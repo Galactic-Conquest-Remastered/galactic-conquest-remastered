@@ -68,6 +68,7 @@ export const CommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("bindHost"), player: PlayerIdSchema }),
   z.object({ type: z.literal("setServerMods"), mods: z.array(ModEntrySchema) }),
   z.object({ type: z.literal("endByHost"), name: z.string().nullable() }),
+  z.object({ type: z.literal("reload") }),
 ]);
 export type Command = z.infer<typeof CommandSchema>;
 export type CommandType = Command["type"];

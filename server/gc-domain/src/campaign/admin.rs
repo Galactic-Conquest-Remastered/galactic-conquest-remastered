@@ -4,8 +4,9 @@ use gc_content::{NativeRemap, PerSide, Side};
 use serde_json::{Map, Value};
 
 use super::{Campaign, Ended, UNLINKED_IN_MULTIPLAYER, fresh_economies};
+use crate::battle::HostStatus;
 use crate::board::Board;
-use crate::clock::PauseCause;
+use crate::clock::{Clock, PauseCause};
 use crate::cx::Cx;
 use crate::event::Event;
 use crate::ids::{Millis, PlayerId};
@@ -191,7 +192,25 @@ impl Campaign {
         self.meta.ended = Some(Ended { by });
         self.emit(Event::CampaignEnded);
     }
+
+    /// Readies a campaign the local host loaded from its save: clears an early end, gives the planning turn its full
+    /// time on a host pause, and holds a battle until the host starts it again.
+    pub(super) fn reload(&mut self, now: Millis) {
+        self.meta.ended = None;
+        let turn_seconds = self.meta.settings.gameplay.turn_seconds;
+        match &mut self.turn.phase {
+            Phase::Planning { clock } => {
+                *clock = Clock::start(now, turn_seconds);
+                clock.pause(now, PauseCause::Host);
+            }
+            Phase::Battle { host, .. } => *host = HostStatus::Failed { message: RELOADED_BATTLE.to_owned() },
+            Phase::Lobby | Phase::GameOver { .. } => {}
+        }
+    }
 }
+
+/// Why a battle waits after the campaign was loaded from its save.
+const RELOADED_BATTLE: &str = "The campaign was loaded from its save. Start the battle again.";
 
 /// True when `next` differs from `current` only in the settings a running campaign may change.
 fn only_live_fields_changed(current: &crate::settings::Settings, next: &crate::settings::Settings) -> bool {

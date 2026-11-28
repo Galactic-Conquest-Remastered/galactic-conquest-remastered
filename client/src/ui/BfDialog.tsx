@@ -1,6 +1,7 @@
 // Battlefront II confirm dialog: dimmed menu, hairline panel, clipped actions.
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { DotRing } from "./DotRing";
 import { playClickSound, playHoverSound } from "./sounds";
 import "./BfDialog.css";
 
@@ -407,6 +408,25 @@ export function NoticeDialog({ aur, title, detail, onClose }: NoticeDialogProps)
         <BfButton kind="hot" onClick={onClose}>
           Back
         </BfButton>
+      </div>
+    </BfDialog>
+  );
+}
+
+type LoadingDialogProps = {
+  aur: string;
+  title: string;
+  /** Escape abandons the wait; there is no Cancel button. */
+  onCancel: () => void;
+};
+
+// Holds the screen behind a spinner while something slow starts.
+export function LoadingDialog({ aur, title, onCancel }: LoadingDialogProps) {
+  return (
+    // `closing={false}`: the owner unmounts it, so Escape must not play the exit on its own.
+    <BfDialog aur={aur} title={title} size="narrow" closeOnBackdrop={false} closing={false} onCancel={onCancel}>
+      <div className="bf-dlg-spin" role="status" aria-label={title}>
+        <DotRing />
       </div>
     </BfDialog>
   );

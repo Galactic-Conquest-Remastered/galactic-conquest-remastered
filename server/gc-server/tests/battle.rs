@@ -55,17 +55,22 @@ fn unauthorized() -> Response {
 /// Starts a fake shell that requires `token` and hosts every battle on server `srv-1`; returns its URL
 /// and call log.
 async fn fake_shell(token: &'static str) -> (String, Arc<Mutex<Calls>>) {
+    fake_shell_replying(token, json!({ "serverId": "srv-1" })).await
+}
+
+/// Starts a fake shell that requires `token` and answers every start with `reply`; returns its URL and call log.
+async fn fake_shell_replying(token: &'static str, reply: Value) -> (String, Arc<Mutex<Calls>>) {
     let shell = FakeShell { calls: Arc::new(Mutex::new(Calls::default())), token };
     let calls = Arc::clone(&shell.calls);
     let app = Router::new()
         .route(
             "/battle/start",
-            post(|State(shell): State<FakeShell>, headers: HeaderMap, Json(body): Json<Value>| async move {
+            post(move |State(shell): State<FakeShell>, headers: HeaderMap, Json(body): Json<Value>| async move {
                 if !shell.admits(&headers) {
                     return unauthorized();
                 }
                 shell.calls.lock().unwrap().started = Some(body);
-                Json(json!({ "serverId": "srv-1" })).into_response()
+                Json(reply).into_response()
             }),
         )
         .route(
@@ -150,6 +155,22 @@ async fn a_battle_is_staged_launched_ticketed_reported_and_torn_down() {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
     panic!("the server was not stopped or the secret file was not deleted");
+}
+
+#[tokio::test]
+async fn a_reused_server_hands_joiners_the_password_it_kept() {
+    let (url, _calls) = fake_shell_replying(SHELL_TOKEN, json!({ "serverId": "srv-1", "password": "kept-password" })).await;
+    let ingest = Arc::new(Ingest::default());
+    let port = ingest::serve(Arc::clone(&ingest)).await.unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let mut harness = Harness::new(shell_host(&url, 30, dir.path()), Arc::clone(&ingest), port);
+    let driver = campaign_in_battle();
+
+    harness.battles.reconcile(&driver.campaign, 0);
+    assert_eq!(harness.battles.launch(&driver.campaign, &support::content()), None);
+    let launched = harness.next_launch().await;
+    assert!(harness.battles.launched(launched).is_some());
+    assert_eq!(harness.battles.ticket().unwrap().password, "kept-password");
 }
 
 #[tokio::test]

@@ -458,7 +458,7 @@ async fn a_frame_that_is_not_json_closes_the_socket_with_a_reason() {
 }
 
 #[tokio::test]
-async fn a_saved_battle_server_status_does_not_survive_a_restart() {
+async fn a_saved_battle_server_status_does_not_survive_a_local_reload() {
     use gc_server::seats::Seats;
     use gc_server::store::{CampaignDir, SCHEMA_VERSION, Save, write_json};
     let data = tempfile::tempdir().unwrap();
@@ -471,6 +471,28 @@ async fn a_saved_battle_server_status_does_not_survive_a_restart() {
     let running = start(data.path(), json!({})).await;
     let mut ws = Client::new(&running).socket(&(player.to_string(), token)).await;
     let snapshot = ws.next_of("snapshot").await;
-    assert_eq!(snapshot["view"]["battle"]["kind"], "starting", "a server from before the restart is shown as ready");
+    assert_eq!(snapshot["view"]["battle"]["kind"], "failed", "a loaded battle waits for the host to start it again");
+    running.shutdown.send_replace(true);
+}
+
+#[tokio::test]
+async fn a_loaded_local_campaign_is_no_longer_ended_and_its_turn_waits_with_full_time() {
+    use gc_server::seats::Seats;
+    use gc_server::store::{CampaignDir, SCHEMA_VERSION, Save, write_json};
+    let data = tempfile::tempdir().unwrap();
+    let mut driver = Driver::started(&Options::default());
+    driver.advance(59_000);
+    driver.system(Command::EndByHost { name: None }).unwrap();
+    let mut seats = Seats::default();
+    let (player, token) = seats.issue();
+    let save = Save { schema_version: SCHEMA_VERSION, version: 1, campaign: driver.campaign.clone(), seats };
+    write_json(&CampaignDir::new(data.path(), "loaded").state(), &save).unwrap();
+    let running = start(data.path(), json!({})).await;
+    let mut ws = Client::new(&running).socket(&(player.to_string(), token)).await;
+    let view = ws.next_of("snapshot").await["view"].clone();
+    assert!(view["ended"].is_null(), "a loaded campaign still refuses every command: {}", view["ended"]);
+    let clock = &view["clock"];
+    assert!(clock["deadline"].is_null(), "the loaded turn runs before the host continues: {clock}");
+    assert_eq!(clock["pausedRemainingMs"], json!(60_000), "the loaded turn lost the time it had used: {clock}");
     running.shutdown.send_replace(true);
 }

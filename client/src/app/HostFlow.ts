@@ -1,9 +1,12 @@
-// Host path: spawn gc-master, join, have the shell claim the host seat, then open the socket.
+// Host path: spawn gc-master, join, have the shell claim the host seat, then open the socket; or load a saved campaign.
 import { Result } from "true-myth/result";
 import { ConquestApi } from "../net/ConquestApi.js";
 import { ConquestSession } from "../net/ConquestSession.js";
 import { HostClaim } from "../net/HostClaim.js";
 import { JoinCodes } from "../net/JoinCodes.js";
+import { SeatVault } from "../net/SeatVault.js";
+import { LocalSaves } from "./LocalSaves.js";
+import type { CatalogEntry } from "./SessionCatalog.js";
 import { appLog } from "./AppLog.js";
 import { DirectReach } from "./DirectReach.js";
 import { EosHost } from "./EosHost.js";
@@ -50,6 +53,16 @@ export class HostFlow {
     return HostFlow.instance.start(draft, displayName, opts);
   }
 
+  /** Loads a campaign this PC hosted from its save and reconnects its host seat. */
+  static resume(
+    draft: LobbyDraftSnapshot,
+    saved: CatalogEntry,
+    displayName: string = getPlayerDisplayName(),
+    opts?: HostStartOptions,
+  ): Promise<Result<HostStartResult, string>> {
+    return HostFlow.instance.resume(draft, saved, displayName, opts);
+  }
+
   /** Spawns the master from the lobby draft and connects the host seat. */
   async start(
     draft: LobbyDraftSnapshot,
@@ -59,45 +72,11 @@ export class HostFlow {
     ListenHost.instance.clear();
     const bootstrapToken = generateBootstrapToken();
     const singleplayer = opts?.singleplayer ?? false;
-    const network = singleplayer ? undefined : draft.network;
-    let config;
-    try {
-      config = HostLaunchConfigBuilder.instance.build({
-        draft,
-        bootstrapToken,
-        // Each campaign owns its data dir, so host registration never collides.
-        dataDir: `./data/campaigns/${generateCampaignId()}`,
-        publicAddress: "127.0.0.1:0",
-        port: 0,
-        singleplayer,
-        network,
-      });
-    } catch (error) {
-      return Result.err(
-        error instanceof Error ? error.message : "Invalid campaign settings.",
-      );
-    }
-
-    const configJson = HostLaunchConfigBuilder.instance.toJson(config);
-    const started = await MasterServerHost.instance.start(configJson);
-    if (started.isErr) {
-      return Result.err(started.error);
-    }
-
-    const master = started.value;
-    const joinCode =
-      network?.mode === "eos"
-        ? await eosJoinCode(master)
-        : network?.mode === "direct"
-          ? await directJoinCode(master, network)
-          : Result.ok<string, string>(master.joinCode);
-    if (joinCode.isErr) {
-      await MasterServerHost.instance.stop();
-      return Result.err(joinCode.error);
-    }
-    const origin = serverOriginFromMaster(master);
+    // Each campaign owns its data dir, so host registration never collides.
+    const booted = await bootMaster(draft, bootstrapToken, `./data/campaigns/${generateCampaignId()}`, singleplayer);
+    if (booted.isErr) return Result.err(booted.error);
+    const { master, joinCode, origin, joinPassword } = booted.value;
     const api = ConquestApi.forOrigin(origin);
-    const joinPassword = config.server.joinPassword;
     const joined = await api.join(master.matchID, {
       name: displayName,
       ...(joinPassword ? { password: joinPassword } : {}),
@@ -124,7 +103,7 @@ export class HostFlow {
       playerID: joined.value.playerID,
       credentials: joined.value.credentials,
       displayName,
-      joinCode: joinCode.value,
+      joinCode,
     });
     if (opened.isErr) {
       await MasterServerHost.instance.stop();
@@ -142,41 +121,140 @@ export class HostFlow {
       }
     }
 
-    const info = await api.info(joined.value.matchID);
-    await SessionCatalog.instance.recordConnected({
-      persist: {
-        joinCode: joinCode.value,
-        serverOrigin: origin,
-        matchID: joined.value.matchID,
-        playerID: joined.value.playerID,
-        credentials: joined.value.credentials,
-        displayName,
-        savedAt: Date.now(),
-      },
-      role: "host",
-      info: info.isOk ? info.value : undefined,
-      settings: draft,
-      singleplayer,
-      network: singleplayer ? undefined : draft.network,
-    });
+    return finishHosting(draft, session, { ...booted.value, displayName, singleplayer }, joined.value, draft);
+  }
 
-    ListenHost.instance.mark();
-    if (network?.mode === "eos" && network.public && master.certFingerprint) {
-      ListingPublisher.instance.start(session, {
-        matchID: joined.value.matchID,
-        fingerprint: master.certFingerprint,
-        password: Boolean(draft.joinPassword),
-        startedAt: Math.floor(Date.now() / 1000),
-      });
+  /** Starts the master on the saved campaign's own data folder and reopens the stored host seat. */
+  async resume(
+    draft: LobbyDraftSnapshot,
+    saved: CatalogEntry,
+    displayName: string,
+    opts?: HostStartOptions,
+  ): Promise<Result<HostStartResult, string>> {
+    ListenHost.instance.clear();
+    const singleplayer = opts?.singleplayer ?? false;
+    const folder = await LocalSaves.instance.folderOf(saved.matchID);
+    if (folder.isErr) return Result.err(folder.error);
+    if (!folder.value) return Result.err("This campaign's save is no longer on this PC.");
+    const credentials = saved.credentials || (await SeatVault.instance.credentials(saved.matchID, saved.playerID));
+    if (!credentials) return Result.err("This PC no longer has the host seat for this campaign.");
+
+    // The save's folder already has a registered host, so this token is never used.
+    const booted = await bootMaster(draft, generateBootstrapToken(), `./data/campaigns/${folder.value}`, singleplayer);
+    if (booted.isErr) return Result.err(booted.error);
+    const { master, joinCode, origin } = booted.value;
+    // The server creates a fresh campaign when the save does not load; that is not the campaign the player picked.
+    if (master.matchID !== saved.matchID) {
+      await MasterServerHost.instance.stop();
+      return Result.err("The campaign's save could not be loaded.");
     }
-    return Result.ok({
-      session,
-      joinCode: singleplayer ? "" : joinCode.value,
-      matchID: joined.value.matchID,
-      master,
+
+    const seat = { matchID: saved.matchID, playerID: saved.playerID, credentials };
+    const opened = await ConquestSession.open({ serverUrl: origin, ...seat, displayName, joinCode });
+    if (opened.isErr) {
+      await MasterServerHost.instance.stop();
+      return Result.err(opened.error);
+    }
+    const session = opened.value;
+    if (!session.getSnapshot().localPlayer?.isHost) {
+      session.dispose();
+      await MasterServerHost.instance.stop();
+      return Result.err("The saved seat is no longer this campaign's host.");
+    }
+    return finishHosting(draft, session, { ...booted.value, displayName, singleplayer }, seat);
+  }
+}
+
+/** A started master and how players reach it. */
+type BootedMaster = {
+  master: MasterServerInfo;
+  joinCode: string;
+  /** Loopback origin this window talks to. */
+  origin: string;
+  joinPassword?: string;
+};
+
+/** Builds the launch config, starts the master on `dataDir`, and opens its EOS or Direct reach. */
+async function bootMaster(
+  draft: LobbyDraftSnapshot,
+  bootstrapToken: string,
+  dataDir: string,
+  singleplayer: boolean,
+): Promise<Result<BootedMaster, string>> {
+  const network = singleplayer ? undefined : draft.network;
+  let config;
+  try {
+    config = HostLaunchConfigBuilder.instance.build({
+      draft,
+      bootstrapToken,
+      dataDir,
+      publicAddress: "127.0.0.1:0",
+      port: 0,
       singleplayer,
+      network,
+    });
+  } catch (error) {
+    return Result.err(error instanceof Error ? error.message : "Invalid campaign settings.");
+  }
+
+  const started = await MasterServerHost.instance.start(HostLaunchConfigBuilder.instance.toJson(config));
+  if (started.isErr) return Result.err(started.error);
+  const master = started.value;
+  const joinCode =
+    network?.mode === "eos"
+      ? await eosJoinCode(master)
+      : network?.mode === "direct"
+        ? await directJoinCode(master, network)
+        : Result.ok<string, string>(master.joinCode);
+  if (joinCode.isErr) {
+    await MasterServerHost.instance.stop();
+    return Result.err(joinCode.error);
+  }
+  return Result.ok({
+    master,
+    joinCode: joinCode.value,
+    origin: serverOriginFromMaster(master),
+    joinPassword: config.server.joinPassword,
+  });
+}
+
+/** Records the hosted seat in the catalog, marks this PC the listen host, and lists a public EOS campaign. */
+async function finishHosting(
+  draft: LobbyDraftSnapshot,
+  session: ConquestSession,
+  hosted: BootedMaster & { displayName: string; singleplayer: boolean },
+  seat: { matchID: string; playerID: string; credentials: string },
+  // The settings a new campaign started with; a loaded campaign keeps the ones already in the catalog.
+  settings?: LobbyDraftSnapshot,
+): Promise<Result<HostStartResult, string>> {
+  const { master, joinCode, origin, displayName, singleplayer } = hosted;
+  const network = singleplayer ? undefined : draft.network;
+  const info = await ConquestApi.forOrigin(origin).info(seat.matchID);
+  await SessionCatalog.instance.recordConnected({
+    persist: { joinCode, serverOrigin: origin, ...seat, displayName, savedAt: Date.now() },
+    role: "host",
+    info: info.isOk ? info.value : undefined,
+    ...(settings ? { settings } : {}),
+    singleplayer,
+    network,
+  });
+
+  ListenHost.instance.mark();
+  if (network?.mode === "eos" && network.public && master.certFingerprint) {
+    ListingPublisher.instance.start(session, {
+      matchID: seat.matchID,
+      fingerprint: master.certFingerprint,
+      password: Boolean(draft.joinPassword),
+      startedAt: Math.floor(Date.now() / 1000),
     });
   }
+  return Result.ok({
+    session,
+    joinCode: singleplayer ? "" : joinCode,
+    matchID: seat.matchID,
+    master,
+    singleplayer,
+  });
 }
 
 /** Starts EOS relay hosting for the master and builds its `eos:` join code, which holds no IP. */

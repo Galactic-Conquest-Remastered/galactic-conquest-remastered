@@ -83,6 +83,11 @@ export class SessionCatalog {
     return this.listHostedSaves().filter((entry) => entry.singleplayer !== true);
   }
 
+  /** Hosted singleplayer saves, the only ones singleplayer Resume loads. */
+  listSingleplayerSaves(): readonly CatalogEntry[] {
+    return this.listHostedSaves().filter((entry) => entry.singleplayer === true);
+  }
+
   /** Finds one catalog row by id. */
   find(id: string): CatalogEntry | undefined {
     return this.entries.find((entry) => entry.id === id);

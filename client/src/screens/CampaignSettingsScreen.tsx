@@ -445,8 +445,13 @@ export function CampaignSettingsScreen({
   const matchupPresets = LocalLobbyDraft.instance.matchupPresets();
   const isHostRole = useIsHost();
 
-  const live = view?.phase === "lobby" && session && seatIsHost && isHostRole;
+  // After the start only the name, max players, battle size and late joiners may change (server `only_live_fields_changed`).
+  const running = mode === "edit" && view !== undefined && view.phase !== "lobby";
+  const live = (view?.phase === "lobby" || running) && session && seatIsHost && isHostRole;
   const settings = live ? view!.settings : draft;
+  // Hosting options or a running campaign show one reduced section.
+  const reduced = hostingOnly || running;
+  const reducedFocus = hostingOnly ? "connection" : "name";
 
   const { backThen } = useCardTransit();
   const catalogs = useModCatalogs();
@@ -469,11 +474,11 @@ export function CampaignSettingsScreen({
     v === "forces" ||
     v === "turns" ||
     v === "mods";
-  const initialGroup: GroupId = hostingOnly ? "campaign" : isPreviewGroup(PREVIEW_GROUP) ? PREVIEW_GROUP : "campaign";
+  const initialGroup: GroupId = reduced ? "campaign" : isPreviewGroup(PREVIEW_GROUP) ? PREVIEW_GROUP : "campaign";
   const [group, setGroup] = useState<GroupId>(initialGroup);
   const [focus, setFocus] = useState(() =>
-    hostingOnly
-      ? "connection"
+    reduced
+      ? reducedFocus
       : initialGroup === "mods"
         ? catalogFocusForMods(mods, catalogs, pickedId, isCosmetic, isSingleplayer)
         : GROUP_FOCUS[initialGroup],
@@ -571,6 +576,60 @@ export function CampaignSettingsScreen({
       value={snapPlayerCap(settings.maxPlayers)}
       onChange={(v) => applyPatch({ maxPlayers: v })}
     />
+  );
+
+  const nameRow = (
+    <SettingRow id="name" label="Campaign name" focus={focus} onFocus={focusRow} error={nameUniqueError ?? fieldErrors.name}>
+      <label className="cs-tx">
+        <input
+          value={settings.name}
+          autoComplete="off"
+          spellCheck={false}
+          onChange={(event) => applyPatch({ name: event.target.value })}
+          onFocus={() => focusRow("name")}
+        />
+      </label>
+    </SettingRow>
+  );
+
+  // Singleplayer battle size, with the player count when custom.
+  const battleSizeRows = (
+    <>
+      <SettingRow id="battleSize" label="Battle size" focus={focus} onFocus={focusRow}>
+        <Segment
+          value={settings.battleSize}
+          options={[
+            { id: "vanilla", label: "Vanilla" },
+            { id: "custom", label: "Custom" },
+          ]}
+          onChange={(v) => applyPatch({ battleSize: v })}
+        />
+      </SettingRow>
+      <CollapsibleRows open={settings.battleSize === "custom"}>
+        <SettingRow id="battlePlayers" label="Players" focus={focus} onFocus={focusRow} error={fieldErrors.maxPlayers}>
+          {playersSlider}
+        </SettingRow>
+      </CollapsibleRows>
+    </>
+  );
+
+  // Multiplayer lobby size and where late joiners go.
+  const lobbyRows = (
+    <>
+      <SettingRow id="maxPlayers" label="Max players" focus={focus} onFocus={focusRow} error={fieldErrors.maxPlayers}>
+        {playersSlider}
+      </SettingRow>
+      <SettingRow id="lateJoin" label="Late joiners" focus={focus} onFocus={focusRow}>
+        <Segment
+          value={settings.lateJoin}
+          options={[
+            { id: "auto-balance", label: "Auto balance" },
+            { id: "player-chooses", label: "Player chooses" },
+          ]}
+          onChange={(v) => applyPatch({ lateJoin: v })}
+        />
+      </SettingRow>
+    </>
   );
 
   // Sets a loadout patch for one side.
@@ -808,20 +867,20 @@ export function CampaignSettingsScreen({
           </>
         );
       }
+      if (running) {
+        return (
+          <>
+            <div className="cs-sec">General</div>
+            {nameRow}
+            <div className="cs-sec">{isSingleplayer ? "Bots" : "Lobby"}</div>
+            {isSingleplayer ? battleSizeRows : lobbyRows}
+          </>
+        );
+      }
       return (
         <>
           <div className="cs-sec">General</div>
-          <SettingRow id="name" label="Campaign name" focus={focus} onFocus={focusRow} error={nameUniqueError ?? fieldErrors.name}>
-            <label className="cs-tx">
-              <input
-                value={settings.name}
-                autoComplete="off"
-                spellCheck={false}
-                onChange={(event) => applyPatch({ name: event.target.value })}
-                onFocus={() => focusRow("name")}
-              />
-            </label>
-          </SettingRow>
+          {nameRow}
           <div className="cs-sec">Matchup</div>
           <SettingRow id="preset" label="Preset" focus={focus} onFocus={focusRow} error={matchupError}>
             <Stepper
@@ -920,27 +979,7 @@ export function CampaignSettingsScreen({
                   onChange={(v) => applyPatch({ cruelAi: v === "on" })}
                 />
               </SettingRow>
-              <SettingRow id="battleSize" label="Battle size" focus={focus} onFocus={focusRow}>
-                <Segment
-                  value={settings.battleSize}
-                  options={[
-                    { id: "vanilla", label: "Vanilla" },
-                    { id: "custom", label: "Custom" },
-                  ]}
-                  onChange={(v) => applyPatch({ battleSize: v })}
-                />
-              </SettingRow>
-              <CollapsibleRows open={settings.battleSize === "custom"}>
-                <SettingRow
-                  id="battlePlayers"
-                  label="Players"
-                  focus={focus}
-                  onFocus={focusRow}
-                  error={fieldErrors.maxPlayers}
-                >
-                  {playersSlider}
-                </SettingRow>
-              </CollapsibleRows>
+              {battleSizeRows}
             </>
           ) : (
             <>
@@ -983,23 +1022,7 @@ export function CampaignSettingsScreen({
             </>
           )}
           {!isSingleplayer ? <div className="cs-sec">Lobby</div> : null}
-          {!isSingleplayer ? (
-            <SettingRow id="maxPlayers" label="Max players" focus={focus} onFocus={focusRow} error={fieldErrors.maxPlayers}>
-              {playersSlider}
-            </SettingRow>
-          ) : null}
-          {!isSingleplayer ? (
-            <SettingRow id="lateJoin" label="Late joiners" focus={focus} onFocus={focusRow}>
-              <Segment
-                value={settings.lateJoin}
-                options={[
-                  { id: "auto-balance", label: "Auto balance" },
-                  { id: "player-chooses", label: "Player chooses" },
-                ]}
-                onChange={(v) => applyPatch({ lateJoin: v })}
-              />
-            </SettingRow>
-          ) : null}
+          {!isSingleplayer ? lobbyRows : null}
           {!isSingleplayer ? (
             <SettingRow id="password" label="Join password" focus={focus} onFocus={focusRow}>
               <label className="cs-tx">
@@ -1267,7 +1290,7 @@ export function CampaignSettingsScreen({
         <div className="cs-side-sec">
           <div className="cs-side-hd">{hostingOnly ? "Hosting" : "Campaign"}</div>
           <div className="cs-groups" role="tablist" aria-label="Campaign setup">
-            {(hostingOnly ? [{ id: "campaign" as GroupId, label: "Hosting" }] : CAMPAIGN_GROUPS).map((g) => (
+            {(reduced ? [{ id: "campaign" as GroupId, label: hostingOnly ? "Hosting" : "Match" }] : CAMPAIGN_GROUPS).map((g) => (
               <button
                 key={g.id}
                 type="button"
@@ -1279,8 +1302,8 @@ export function CampaignSettingsScreen({
                   playClickSound("soft");
                   setGroup(g.id);
                   setFocus(
-                    hostingOnly
-                      ? "connection"
+                    reduced
+                      ? reducedFocus
                       : g.id === "mods"
                         ? catalogFocusForMods(mods, catalogs, pickedId, isCosmetic, isSingleplayer)
                         : GROUP_FOCUS[g.id],
@@ -1288,12 +1311,12 @@ export function CampaignSettingsScreen({
                 }}
               >
                 {g.label}
-                {!hostingOnly && g.id === "mods" && modCount > 0 ? <small>{modCount}</small> : null}
+                {!reduced && g.id === "mods" && modCount > 0 ? <small>{modCount}</small> : null}
               </button>
             ))}
           </div>
         </div>
-        {!hostingOnly ? (
+        {!reduced ? (
         <div className="cs-side-sec">
           <div className="cs-side-hd-row">
             <span className="cs-side-hd">Gameplay</span>

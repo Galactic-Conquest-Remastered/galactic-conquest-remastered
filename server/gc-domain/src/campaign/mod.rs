@@ -193,6 +193,7 @@ impl Campaign {
             Command::Health { player, health } => self.set_health(player, health),
             Command::BindHost { player } => self.bind_host(player),
             Command::EndByHost { name } => infallible(|| self.end_by_host(name)),
+            Command::Reload => infallible(|| self.reload(cx.now)),
         }
     }
 

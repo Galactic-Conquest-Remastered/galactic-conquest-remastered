@@ -38,11 +38,27 @@ pub enum LaunchError {
     Busy,
 }
 
-/// A finished launch: its Kyber server id, or why it failed.
+/// A finished launch: its started server, or why it failed.
 #[derive(Debug)]
 pub struct Launched {
     pub(super) launch: LaunchId,
-    pub(super) outcome: Result<String, LaunchError>,
+    pub(super) outcome: Result<Started, LaunchError>,
+}
+
+/// A battle server that is up: its Kyber server id, and its password when the host reused a running server (a
+/// level change keeps the password that server started with, so joiners need that one, not the launch's).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Started {
+    pub server_id: String,
+    pub kept_password: Option<String>,
+}
+
+impl Started {
+    /// A server started for this launch, with the launch's own password.
+    #[must_use]
+    pub fn fresh(server_id: String) -> Self {
+        Self { server_id, kept_password: None }
+    }
 }
 
 /// What a launch needs: the server spec, its password, and the plugin config.
@@ -124,12 +140,12 @@ enum Engine {
 }
 
 impl Engine {
-    /// Starts a server and returns its Kyber server id.
-    async fn start(&mut self, order: &Order, plugin_dir: &Path) -> Result<String, StartError> {
+    /// Starts a server and returns it.
+    async fn start(&mut self, order: &Order, plugin_dir: &Path) -> Result<Started, StartError> {
         match self {
             Engine::Shell(shell) => shell.start(&order.spec, &order.password, Some(plugin_dir)).await,
             Engine::Docker(engine) => match order.link_port {
-                Some(port) => engine.start(&order.spec, &order.password, plugin_dir, port).await,
+                Some(port) => engine.start(&order.spec, &order.password, plugin_dir, port).await.map(Started::fresh),
                 None => Err(StartError::Refused("A battle container needs a plugin link port".to_owned())),
             },
         }
@@ -172,7 +188,7 @@ impl Worker {
     }
 
     /// Makes `launch` the newest, writes its config, and starts its server.
-    async fn start(&mut self, launch: LaunchId, order: Order) -> Result<String, LaunchError> {
+    async fn start(&mut self, launch: LaunchId, order: Order) -> Result<Started, LaunchError> {
         self.current = Some((launch, false));
         let staging = self.staging.clone();
         let lua = order.lua.clone();
@@ -182,9 +198,9 @@ impl Worker {
             Ok(Err(err)) => return Err(LaunchError::Stage(err)),
             Err(err) => return Err(LaunchError::Stage(anyhow::Error::new(err))),
         }
-        let server_id = self.engine.start(&order, self.staging.target()).await?;
+        let started = self.engine.start(&order, self.staging.target()).await?;
         self.current = Some((launch, true));
-        Ok(server_id)
+        Ok(started)
     }
 
     /// Stops and clears `launch` when it is still the newest launch.

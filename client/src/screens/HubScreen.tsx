@@ -181,6 +181,12 @@ export function HubScreen({
   );
 }
 
+// True when Resume opens another menu at once; a dialog (nothing to resume, or a singleplayer load) keeps the hub up.
+function resumeLeavesHub(): boolean {
+  const last = lastHostedCampaign();
+  return last ? !last.singleplayer : listRunningMatches().length > 0;
+}
+
 type HomeBodyProps = {
   enter: boolean;
   decode: boolean;
@@ -261,7 +267,7 @@ function HomeBody({ enter: enterProp, decode: decodeProp, savedCount, burstThen,
         className={`hub-card hub-card-resume${fade}`}
         style={cardStyle(delay(240, 220))}
         onMouseEnter={playHoverSound}
-        onClick={(event) => burstThen(event.currentTarget, onResume, { fadeUi: lastHostedCampaign() !== undefined || listRunningMatches().length > 0 })}
+        onClick={(event) => burstThen(event.currentTarget, onResume, { fadeUi: resumeLeavesHub() })}
       >
         <div className="hub-art" style={{ backgroundImage: `url(${tileResume})` }} aria-hidden="true" />
         <div className="hub-sc hub-sc--side" aria-hidden="true" />

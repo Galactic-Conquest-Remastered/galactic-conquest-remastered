@@ -29,6 +29,12 @@
   color: #fff;
 }
 
+/* Header actions (New galaxy, Import), kept together at the right end of the bar. */
+.me-home-acts {
+  display: flex;
+  gap: 10px;
+}
+
 .me-home-list {
   max-height: 640px;
   overflow-y: auto;

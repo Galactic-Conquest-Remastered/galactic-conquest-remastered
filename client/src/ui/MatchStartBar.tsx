@@ -1,9 +1,9 @@
 // Top bar shown while the lobby counts down to launch, then while Battlefront launches (BF II matchmaking bar).
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { DotRing } from "./DotRing";
 import { playClickSound, playHoverSound } from "./sounds";
 import "./MatchStartBar.css";
 
-const DOTS = 24;
 /** Breadcrumb rows of the menus the bar can appear over. */
 const CRUMB_SELECTOR = ".cs-crumb, .hs-crumb, .lb-crumb, .rm-crumb";
 /** Space between the crumb's right hairline and the status text. */
@@ -88,12 +88,9 @@ export function MatchStartBar({ secondsLeft, message, showCancel = false, onCanc
     >
       <div className="ms-cluster">
         <span className="ms-msg">{message}</span>
-        <div className="ms-ring">
-          {Array.from({ length: DOTS }, (_, i) => (
-            <i key={i} className="ms-dot" style={{ ["--i" as string]: i }} aria-hidden="true" />
-          ))}
+        <DotRing>
           {secondsLeft !== null && <span className="ms-num">{String(secondsLeft).padStart(2, "0")}</span>}
-        </div>
+        </DotRing>
         {showCancel && onCancel && (
           <button
             type="button"

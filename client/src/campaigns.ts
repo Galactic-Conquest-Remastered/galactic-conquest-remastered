@@ -37,6 +37,11 @@ export function listMultiplayerSaves(): SavedCampaign[] {
   return SessionCatalog.instance.listMultiplayerSaves().map(toSavedCampaign);
 }
 
+/** Hosted saves that singleplayer Resume may load; multiplayer saves are left out. */
+export function listSingleplayerSaves(): SavedCampaign[] {
+  return SessionCatalog.instance.listSingleplayerSaves().map(toSavedCampaign);
+}
+
 /** The newest campaign this PC hosted (singleplayer or multiplayer), or undefined when there is none. */
 export function lastHostedCampaign(): CatalogEntry | undefined {
   return SessionCatalog.instance.listHostedSaves()[0];

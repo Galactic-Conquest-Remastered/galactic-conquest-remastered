@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use subtle::ConstantTimeEq;
 
-use super::listen::{self, ListenStart};
+use super::listen::{self, ListenOutcome, ListenStart};
 use crate::instance::Profile;
 
 /// Random bytes in the session token; 256 bits, so another local process cannot guess it.
@@ -25,9 +25,9 @@ const MAX_REQUEST_BYTES: usize = 65_536;
 
 /// Starts one battle and returns the Kyber server id. Implementations must not log the password.
 pub trait BattleShell: Send + Sync {
-    /// StartServer in the host's game.
-    fn start(&self, request: ListenStart) -> Result<String, String>;
-    /// Ends the battle in the host's game: back to the menu, or closed when its mods cannot load the menu.
+    /// Hosts the battle in the host's game: its server id, and the password of a reused server.
+    fn start(&self, request: ListenStart) -> Result<ListenOutcome, String>;
+    /// Ends the battle in the host's game: back to the menu, or kept on its server when its mods cannot load the menu.
     fn stop(&self) -> Result<(), String>;
 }
 
@@ -35,20 +35,18 @@ pub trait BattleShell: Send + Sync {
 struct LiveShell {
     profile: Profile,
     on_game: Arc<dyn Fn(u32) -> Result<(), String> + Send + Sync>,
-    close_game: Arc<dyn Fn() + Send + Sync>,
 }
 
 impl BattleShell for LiveShell {
     /// Starts the server, then tracks a game this call launched.
-    fn start(&self, request: ListenStart) -> Result<String, String> {
+    fn start(&self, request: ListenStart) -> Result<ListenOutcome, String> {
         self.profile.ensure_game_allowed()?;
-        let outcome = listen::start_listen(request, |pid| (self.on_game)(pid))?;
-        Ok(outcome.server_id)
+        listen::start_listen(request, |pid| (self.on_game)(pid))
     }
 
-    /// Leaves the battle, or closes the game when its mods cannot load the menu.
+    /// Leaves the battle, or keeps the game on its server when its mods cannot load the menu.
     fn stop(&self) -> Result<(), String> {
-        super::leave_battle(|| (self.close_game)())
+        super::leave_battle()
     }
 }
 
@@ -62,17 +60,15 @@ pub struct ShellHost {
 
 impl ShellHost {
     /// Listens on 127.0.0.1 for starts that use `plugin_dir`. on_game runs with the pid when this
-    /// battle had to launch Battlefront; close_game closes it when a battle ends and its mods cannot load the menu.
+    /// battle had to launch Battlefront.
     pub fn spawn(
         plugin_dir: &Path,
         profile: Profile,
         on_game: impl Fn(u32) -> Result<(), String> + Send + Sync + 'static,
-        close_game: impl Fn() + Send + Sync + 'static,
     ) -> Result<Self, String> {
         let shell = Arc::new(LiveShell {
             profile,
             on_game: Arc::new(on_game),
-            close_game: Arc::new(close_game),
         });
         Self::spawn_with(shell, plugin_dir)
     }
@@ -283,11 +279,16 @@ impl Server {
         }
         let password = request.password.clone();
         match self.shell.start(request) {
-            Ok(server_id) if server_id.trim().is_empty() || server_id.contains(&password) => {
+            Ok(outcome) if outcome.server_id.trim().is_empty() || outcome.server_id.contains(&password) => {
                 write_json(stream, 500, r#"{"error":"Kyber did not return a server id."}"#);
             }
-            Ok(server_id) => {
-                write_json(stream, 200, &serde_json::json!({ "serverId": server_id }).to_string());
+            Ok(outcome) => {
+                let mut reply = serde_json::json!({ "serverId": outcome.server_id });
+                // A reused server keeps the password it started with; the campaign must hand joiners that one.
+                if let Some(kept) = outcome.password {
+                    reply["password"] = serde_json::Value::String(kept);
+                }
+                write_json(stream, 200, &reply.to_string());
             }
             Err(error) => {
                 let safe = listen::redact_start_error(&error, &password);
@@ -399,11 +400,11 @@ mod tests {
 
     impl BattleShell for FakeShell {
         /// Echoes a fixed id, or fails with the password still in the text.
-        fn start(&self, request: ListenStart) -> Result<String, String> {
+        fn start(&self, request: ListenStart) -> Result<ListenOutcome, String> {
             if request.map == "FAIL" {
                 return Err(format!("module rejected {}", request.password));
             }
-            Ok("kyber-shell-id".to_string())
+            Ok(ListenOutcome { server_id: "kyber-shell-id".to_string(), password: None })
         }
 
         /// Nothing to leave in a test.

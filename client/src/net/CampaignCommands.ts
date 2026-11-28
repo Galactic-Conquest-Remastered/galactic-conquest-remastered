@@ -6,7 +6,7 @@ import type { ModSync } from "./wire/view.js";
 import type { CommandTask } from "./PendingCommands.js";
 
 /** Commands only the server issues; no seat sends these (joining is `POST /join`). */
-export const SERVER_ONLY_COMMANDS = ["join", "tick", "presence", "health", "bindHost", "setServerMods", "endByHost"] as const;
+export const SERVER_ONLY_COMMANDS = ["join", "tick", "presence", "health", "bindHost", "setServerMods", "endByHost", "reload"] as const;
 
 /** Commands a seat may send. */
 export type SeatCommandType = Exclude<CommandType, (typeof SERVER_ONLY_COMMANDS)[number]>;

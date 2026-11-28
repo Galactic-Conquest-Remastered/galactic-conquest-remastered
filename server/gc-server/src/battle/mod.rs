@@ -267,7 +267,12 @@ impl Battles {
             return None;
         };
         match launched.outcome {
-            Ok(server_id) => {
+            Ok(started) => {
+                let server_id = started.server_id;
+                if let Some(kept) = started.kept_password {
+                    // The host moved its running server to this map; joiners need the password it started with.
+                    launch.password = kept;
+                }
                 info!(battle = %key, server_id = %server_id, "battle.launch.ready");
                 if let Some(port) = launch.link_port {
                     let hello = gc_battle::link::Hello { match_key: launch.armed.match_key.clone(), secret: launch.armed.secret.clone() };

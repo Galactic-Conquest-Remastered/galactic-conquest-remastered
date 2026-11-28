@@ -111,6 +111,8 @@ pub fn redact_start_error(text: &str, password: &str) -> String {
 // The Kyber server id a listen start returned.
 pub struct ListenOutcome {
     pub server_id: String,
+    /// The password of a server that was reused rather than started: a level change keeps the one it started with.
+    pub password: Option<String>,
 }
 
 // Starts the listen server. Launches Battlefront when it is not running or runs other mods; `on_game` records a game
@@ -124,16 +126,29 @@ pub fn start_listen(start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), 
     let has_plugin = start.plugin_dir.is_some();
     if let Some(port) = join::interface_port() {
         if join::port_open(port) && super::parked_with(&start.mods) {
-            let server_id = module_log::wait_until_loaded(port, MENU_LOAD_TIMEOUT)
-                .and_then(|()| grpc::host_server(port, listen_spec(&start)))
-                .map_err(|error| crash_or(error, port))
-                .map_err(|error| redact_start_error(&error, &password))?;
-            if !has_plugin {
-                bots::spawn_fill(generation, port, max_players, cursor);
+            let outcome = if super::parked_can_load_menu() {
+                let server_id = module_log::wait_until_loaded(port, MENU_LOAD_TIMEOUT)
+                    .and_then(|()| grpc::host_server(port, listen_spec(&start)))
+                    .map_err(|error| redact_start_error(&crash_or(error, port), &password))?;
+                super::remember_hosted(super::HostedServer { password: password.clone(), max_players });
+                Some(ListenOutcome { server_id, password: None })
+            } else {
+                match switch_level(port, &start) {
+                    Ok(outcome) => outcome,
+                    // The switch took the game down: boot it afresh for this battle below.
+                    Err(error) if !join::port_open(port) => {
+                        crate::app_log::info("kyber", &format!("map switch lost Battlefront, cold boot follows: {}", redact_start_error(&error, &password)));
+                        None
+                    }
+                    Err(error) => return Err(redact_start_error(&error, &password)),
+                }
+            };
+            if let Some(outcome) = outcome {
+                if !has_plugin {
+                    bots::spawn_fill(generation, port, max_players, cursor);
+                }
+                return Ok(outcome);
             }
-            return Ok(ListenOutcome {
-                server_id,
-            });
         }
     }
     if let Some(ref dir) = start.plugin_dir {
@@ -156,6 +171,7 @@ pub fn start_listen(start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), 
     })
     .map_err(|error| redact_start_error(&error.message, &password))?;
     super::remember_parked_mods(&mods);
+    super::remember_hosted(super::HostedServer { password: password.clone(), max_players });
     on_game(hosted.pid)?;
     let port = join::interface_port().ok_or_else(|| "Kyber interface port was not reserved.".to_string())?;
     if !has_plugin {
@@ -163,7 +179,33 @@ pub fn start_listen(start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), 
     }
     Ok(ListenOutcome {
         server_id: hosted.server_id,
+        password: None,
     })
+}
+
+// Moves the running server of a game whose mods cannot load the menu to the battle's map with Kyber.LoadLevel,
+// which never passes through the menu (StartServer would). The server keeps its id, name, password, and player cap,
+// so None when this battle needs another cap: the caller then boots Battlefront afresh.
+fn switch_level(port: u16, start: &ListenStart) -> Result<Option<ListenOutcome>, String> {
+    let Some(hosted) = super::hosted_server().filter(|hosted| hosted.max_players == start.max_players) else {
+        return Ok(None);
+    };
+    let command = load_level_command(&start.map, &start.mode)?;
+    module_log::wait_until_loaded(port, MENU_LOAD_TIMEOUT)?;
+    module_log::expect_level_change();
+    grpc::run_command(port, &command)?;
+    module_log::wait_until_loaded(port, start.ready_timeout)?;
+    let server_id = grpc::poll_registered_id(port).ok_or_else(|| "Kyber did not report the running server's id.".to_string())?;
+    Ok(Some(ListenOutcome { server_id, password: Some(hosted.password) }))
+}
+
+// The console line that loads `map` in `mode`; refused when either is empty or holds whitespace, which would split
+// the command.
+fn load_level_command(map: &str, mode: &str) -> Result<String, String> {
+    if [map, mode].iter().any(|part| part.is_empty() || part.chars().any(char::is_whitespace)) {
+        return Err("The battle map and mode must each be a single word.".to_string());
+    }
+    Ok(format!("Kyber.LoadLevel {map} {mode}"))
 }
 
 // The plain crash message when the game is gone, else the error as it came.
@@ -186,6 +228,17 @@ fn listen_spec(start: &ListenStart) -> ListenSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // A level change is one console line; a map or mode that would split it is refused.
+    #[test]
+    fn load_level_command_is_one_line() {
+        assert_eq!(
+            load_level_command("Levels/MP/Hoth_01/Hoth_01", "PlanetaryBattles").unwrap(),
+            "Kyber.LoadLevel Levels/MP/Hoth_01/Hoth_01 PlanetaryBattles"
+        );
+        assert!(load_level_command("Levels/MP/Hoth_01/Hoth_01 Kyber.Quit", "PlanetaryBattles").is_err());
+        assert!(load_level_command("", "PlanetaryBattles").is_err());
+    }
 
     // JSON in, password kept off Debug.
     #[test]

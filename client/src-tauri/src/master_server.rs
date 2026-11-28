@@ -29,7 +29,7 @@ const LOG_TAIL_LINES: usize = 12;
 /// gc-master gives itself a little less, so it normally exits on its own.
 const STOP_GRACE: Duration = Duration::from_secs(5);
 /// Folder under the app's local data that holds every hosted campaign's server data.
-const MASTER_DATA_FOLDER: &str = "master-data";
+pub(crate) const MASTER_DATA_FOLDER: &str = "master-data";
 
 /// Successful start payload returned to the webview.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -82,13 +82,9 @@ pub fn start(app: &AppHandle, config_json: String) -> Result<MasterServerInfo, S
     let plugin_dir = crate::kyber_cli::ensure_local_plugin()?;
     let app_for_game = app.clone();
     let profile = app.state::<crate::instance::Profile>().inner().clone();
-    let app_for_close = app.clone();
-    let shell = crate::kyber_cli::ShellHost::spawn(
-        Path::new(&plugin_dir),
-        profile,
-        move |pid| track_launched_game(&app_for_game, pid),
-        move || close_game(&app_for_close),
-    )?;
+    let shell = crate::kyber_cli::ShellHost::spawn(Path::new(&plugin_dir), profile, move |pid| {
+        track_launched_game(&app_for_game, pid)
+    })?;
     let link = ShellLink {
         url: format!("http://127.0.0.1:{}", shell.port()),
         token: shell.token().to_string(),
@@ -124,18 +120,6 @@ fn track_launched_game(app: &AppHandle, pid: u32) -> Result<(), String> {
     {
         let _ = (app, pid);
         Ok(())
-    }
-}
-
-/// Closes Battlefront the way the app always does (game first, then its kyber_cli) after a battle whose mods
-/// cannot load the menu.
-fn close_game(app: &AppHandle) {
-    #[cfg(windows)]
-    crate::game_session::kill(app);
-    #[cfg(not(windows))]
-    {
-        let _ = app;
-        crate::kyber_cli::stop();
     }
 }
 

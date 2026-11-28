@@ -52,17 +52,23 @@ export function useChatState(session: ConquestSessionPort): ChatState {
   };
 }
 
-/** How the closed chat shows: opened by someone else's new line, fading 6 s after the last one; closing typing ends it. */
-export function useChatPeek(lines: readonly ChatLine[], selfId: string | null, typing: boolean): PeekPhase {
+/**
+ * How the closed chat shows: opened by any new line, fading 6 s after the last one. Closing the input after a send
+ * keeps it open the same way (call the returned `sent` before closing); closing it without a send ends the peek.
+ */
+export function useChatPeek(lines: readonly ChatLine[], typing: boolean): [PeekPhase, () => void] {
   const peek = ChatPeek.instance;
   const [state, setState] = useState<PeekState>(() => peek.seed(lines));
   const [tick, setTick] = useState(0);
+  const justSent = useRef(false);
   useEffect(() => {
-    setState((prev) => peek.next(prev, lines, selfId, Date.now(), ServerClock.instance.nowMs()));
-  }, [peek, lines, selfId]);
-  // Opening or closing the chat by hand ends the peek, so lines read while typing do not reopen it.
+    setState((prev) => peek.next(prev, lines, Date.now(), ServerClock.instance.nowMs()));
+  }, [peek, lines]);
+  // Opening the chat by hand, or closing it without a send, ends the peek, so lines read while typing do not reopen it.
   useEffect(() => {
-    setState((prev) => peek.dismiss(prev));
+    const held = justSent.current && !typing;
+    justSent.current = false;
+    setState((prev) => (held ? peek.hold(prev, Date.now()) : peek.dismiss(prev)));
   }, [peek, typing]);
   useEffect(() => {
     const wait = peek.untilChange(state, Date.now());
@@ -70,7 +76,10 @@ export function useChatPeek(lines: readonly ChatLine[], selfId: string | null, t
     const timer = setTimeout(() => setTick((n) => n + 1), wait);
     return () => clearTimeout(timer);
   }, [peek, state, tick]);
-  return typing ? "hidden" : peek.phase(state, Date.now());
+  const sent = useCallback(() => {
+    justSent.current = true;
+  }, []);
+  return [typing ? "hidden" : peek.phase(state, Date.now()), sent];
 }
 
 /** Most presence lines kept; older ones drop off like old chat. */

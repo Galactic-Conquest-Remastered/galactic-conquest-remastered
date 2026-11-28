@@ -12,6 +12,7 @@ pub mod kyber_cli;
 mod master_server;
 mod mods;
 mod plain_path;
+mod saves;
 mod tls_proxy;
 
 #[cfg(windows)]
@@ -123,12 +124,11 @@ async fn kyber_join_server(
     Ok(())
 }
 
-// Leaves any active Kyber match (closing a game whose mods cannot load the menu). With `minimize_game`, also
-// minimizes Battlefront once and focuses our window.
+// Leaves any active Kyber match (a game whose mods cannot load the menu stays on its server). With
+// `minimize_game`, also minimizes Battlefront once and focuses our window.
 #[tauri::command]
 async fn show_main_window(app: tauri::AppHandle, minimize_game: bool) -> Result<(), String> {
-    let app_for_close = app.clone();
-    if let Err(error) = run_blocking(move || kyber_cli::leave_battle(|| kill_session(&app_for_close))).await {
+    if let Err(error) = run_blocking(kyber_cli::leave_battle).await {
         app_log::error("battle", &error);
     }
     if !minimize_game {
@@ -491,6 +491,8 @@ pub fn run() {
             eos_listing_search,
             master_server_status,
             master_server_build_freshness,
+            saves::local_save_folder,
+            saves::local_saves_sweep,
             host_auth::host_claim_local,
             host_auth::host_claim_remote,
             host_secrets::seat_credentials_store,

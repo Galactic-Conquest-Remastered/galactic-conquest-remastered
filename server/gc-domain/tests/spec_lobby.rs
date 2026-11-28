@@ -1070,6 +1070,15 @@ fn after_the_host_ends_the_campaign_only_the_server_may_act() {
     );
 }
 
+#[test]
+fn reloading_an_ended_campaign_lets_players_act_again() {
+    let mut d = Driver::started(&Options::default());
+    d.system(Command::EndByHost { name: None }).unwrap();
+    d.system(Command::Reload).unwrap();
+    assert_eq!(d.campaign.meta().ended, None);
+    assert!(d.player(0, Command::ConfirmTurn).is_ok());
+}
+
 /// A started campaign with `seats` and the settings over the defaults.
 fn started_with(seats: Vec<Seat>, settings: Value) -> Driver {
     Driver::started(&Options { seats, settings, ..Options::default() })

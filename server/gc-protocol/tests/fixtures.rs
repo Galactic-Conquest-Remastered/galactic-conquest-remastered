@@ -471,6 +471,7 @@ fn commands() -> Vec<ClientMsg> {
         Command::BindHost { player },
         Command::SetServerMods { mods },
         Command::EndByHost { name: None },
+        Command::Reload,
     ];
     let mut messages = vec![
         ClientMsg::Auth { player_id: player, credentials: "secret".to_owned() },

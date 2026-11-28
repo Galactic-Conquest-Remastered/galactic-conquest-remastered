@@ -183,4 +183,6 @@ pub enum Command {
         /// The host's name.
         name: Option<String>,
     },
+    /// Server: the local host loaded the campaign from its save; it waits for the host to continue.
+    Reload,
 }

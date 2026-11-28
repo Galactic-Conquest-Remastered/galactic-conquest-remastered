@@ -36,13 +36,39 @@ pub fn same_mods(left: &[crate::mods::ModIdentity], right: &[crate::mods::ModIde
     mod_key(left) == mod_key(right)
 }
 
-// Records the mods a freshly started Battlefront runs.
+// Records the mods a freshly started Battlefront runs; it hosts no server yet.
 pub fn remember_parked_mods(mods: &[crate::mods::ModIdentity]) {
     *PARKED_MODS.lock().unwrap_or_else(|poison| poison.into_inner()) = Some(mod_key(mods));
+    *hosted() = None;
+}
+
+/// The server the running Battlefront hosts: the password and player cap it was started with, which a level change
+/// keeps.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct HostedServer {
+    pub password: String,
+    pub max_players: u32,
+}
+
+static HOSTED: std::sync::Mutex<Option<HostedServer>> = std::sync::Mutex::new(None);
+
+// Locks the hosted server record, recovering from a poisoned lock.
+fn hosted() -> std::sync::MutexGuard<'static, Option<HostedServer>> {
+    HOSTED.lock().unwrap_or_else(|poison| poison.into_inner())
+}
+
+// Records the server the running Battlefront just started hosting.
+fn remember_hosted(server: HostedServer) {
+    *hosted() = Some(server);
+}
+
+// The server the running Battlefront hosts, if it started one.
+fn hosted_server() -> Option<HostedServer> {
+    hosted().clone()
 }
 
 // True unless the parked Battlefront runs mods that crash the menu load (see `mods::can_load_menu`).
-fn parked_can_load_menu() -> bool {
+pub(crate) fn parked_can_load_menu() -> bool {
     PARKED_MODS
         .lock()
         .unwrap_or_else(|poison| poison.into_inner())
@@ -66,10 +92,10 @@ pub fn is_interface_open() -> bool {
 }
 
 // Tells a running Battlefront session to leave the active server and return to the FrontEnd menu, and stops any
-// bot fill still feeding that server. A game whose mods cannot load the menu is closed with `close_game` instead,
-// so it never loads the menu; the next battle boots it straight into its map. A game that is not running has
-// nothing to leave.
-pub fn leave_battle(close_game: impl FnOnce()) -> Result<(), String> {
+// bot fill still feeding that server. A game whose mods cannot load the menu stays on its server instead (the menu
+// would crash it); the next battle moves that server to its map with Kyber.LoadLevel. A game that is not running
+// has nothing to leave.
+pub fn leave_battle() -> Result<(), String> {
     bots::begin();
     let Some(port) = join::interface_port() else {
         log_leave("skipped: no remembered Kyber interface port");
@@ -80,8 +106,7 @@ pub fn leave_battle(close_game: impl FnOnce()) -> Result<(), String> {
         return Ok(());
     }
     if !parked_can_load_menu() {
-        close_game();
-        log_leave("closed Battlefront: its mods cannot load the menu");
+        log_leave("kept Battlefront on its server: its mods cannot load the menu");
         return Ok(());
     }
     match grpc::leave_server(port) {

@@ -17,6 +17,7 @@ import {
 } from "./app/index.js";
 import { nextUniqueCampaignName } from "./app/campaignName.js";
 import { BattleJoinHost } from "./app/BattleJoin.js";
+import { LocalSaves } from "./app/LocalSaves.js";
 import { TauriKyberLauncher } from "./app/KyberLauncherPort.js";
 import { AppProfile } from "./app/AppProfile.js";
 import { ConquestPhaseSync, SessionDisconnectMonitor } from "./app/ConquestAppBridge.js";
@@ -56,6 +57,7 @@ import {
   ExpandedMapsIoiDialog,
   ShopBfPlusDialog,
   JoinDialog,
+  LoadingDialog,
   NoticeDialog,
   IoiVersionDialog,
   RecommendedModDialog,
@@ -70,6 +72,7 @@ import { joinerNeedsLobby } from "./app/ModLobbyGate";
 import { ModSyncHost } from "./mods/container/ModSyncHost";
 import { SettingsWithMods } from "./mods/container/SettingsWithMods";
 import { GalaxyErrorBoundary } from "./galaxy/GalaxyErrorBoundary";
+import { createDevMockSessionIfRequested } from "./galaxy/model/devMock.js";
 import { StarWarsFade } from "./ui/StarWarsFade";
 import { setMusicScope } from "./ui/music";
 import "./theme.css";
@@ -88,12 +91,14 @@ type KyberSetupReport = {
 
 type FlowLabel = "Host new" | "Host existing" | "New singleplayer" | "Resume";
 
-// Builds full menu breadcrumbs for settings and lobby screens.
+// Builds full menu breadcrumbs for settings and lobby screens; a save loaded from Home's Resume card reads Resume.
 function flowCrumbs(
   singleplayer: boolean,
   flowLabel: FlowLabel | undefined,
   extra?: string,
+  resume?: ResumeTarget,
 ): string[] {
+  if (resume?.back === "hub") return extra ? ["Resume", extra] : ["Resume"];
   const mode = singleplayer ? "Singleplayer" : "Multiplayer";
   const step = crumbStep(flowLabel ?? (singleplayer ? "New singleplayer" : "Host new"));
   return extra ? ["Play", mode, step, extra] : ["Play", mode, step];
@@ -105,6 +110,9 @@ function crumbStep(flowLabel: FlowLabel): string {
   if (flowLabel === "Resume") return "Resume";
   return "New";
 }
+
+/** A saved campaign being loaded, and the menu its lobby's Back returns to. */
+type ResumeTarget = { id: string; back: "hub" | "host-select" | "sp-resume" };
 
 type AppPhase =
   | { kind: "checking" }
@@ -131,6 +139,8 @@ type AppPhase =
       closedName?: string;
       /** Re-hosting an existing campaign: reduced settings with hosting options only. */
       hostingOnly?: boolean;
+      /** The saved campaign Host loads instead of creating a new one. */
+      resume?: ResumeTarget;
     }
   | {
       kind: "edit-settings";
@@ -140,8 +150,18 @@ type AppPhase =
       singleplayer: boolean;
       flowLabel?: FlowLabel;
       hostingOnly?: boolean;
+      /** Carried back to the host lobby of a campaign loaded from its save. */
+      resume?: ResumeTarget;
     }
-  | { kind: "host-lobby"; campaignName: string; singleplayer: boolean; flowLabel?: FlowLabel; hostingOnly?: boolean }
+  | {
+      kind: "host-lobby";
+      campaignName: string;
+      singleplayer: boolean;
+      flowLabel?: FlowLabel;
+      hostingOnly?: boolean;
+      /** Set when the lobby holds a campaign loaded from its save. */
+      resume?: ResumeTarget;
+    }
   | { kind: "join-lobby"; gameId: string; campaignName: string }
   | { kind: "match"; role: "host" | "joiner"; campaignName: string; gameId: string };
 
@@ -176,7 +196,13 @@ function previewPhase(): AppPhase | null {
   if (PREVIEW === "host-select") return { kind: "host-select" };
   if (PREVIEW === "saved") return { kind: "saved" };
   if (PREVIEW === "host-settings") {
-    const sp = new URLSearchParams(window.location.search).has("sp");
+    const params = new URLSearchParams(window.location.search);
+    // `&resume` previews the hosting settings Home's Resume card opens for a multiplayer save.
+    if (params.has("resume")) {
+      const resume: ResumeTarget = { id: "preview", back: "hub" };
+      return { kind: "host-settings", back: "hub", singleplayer: false, flowLabel: "Host existing", hostingOnly: true, resume };
+    }
+    const sp = params.has("sp");
     return {
       kind: "host-settings",
       back: sp ? "sp-choice" : "host-choice",
@@ -189,6 +215,10 @@ function previewPhase(): AppPhase | null {
   }
   if (PREVIEW === "host-lobby" || PREVIEW === "roster") {
     return { kind: "host-lobby", campaignName: "New campaign", singleplayer: false, flowLabel: "Host new" };
+  }
+  if (PREVIEW === "edit-settings") {
+    const sp = new URLSearchParams(window.location.search).has("sp");
+    return { kind: "edit-settings", role: "host", campaignName: "TEST-0000", gameId: "", singleplayer: sp };
   }
   if (PREVIEW === "join-lobby") {
     // `&ipwarning` previews a Direct code whose first copy shows the IP warning.
@@ -278,6 +308,21 @@ function App() {
     else setMusicScope("menu");
   }, [bootingUp, phase.kind, handoff]);
 
+  // DEV: `&running` on a lobby or edit-settings preview hosts the mock campaign, as if a running save was loaded.
+  useEffect(() => {
+    if (!PREVIEW || !new URLSearchParams(window.location.search).has("running")) return;
+    let live = true;
+    void createDevMockSessionIfRequested().then((mock) => {
+      if (!live || !mock) return;
+      // The mock implements the session port; the app's state is typed to the live session class.
+      setConquestSession(mock as unknown as ConquestSession);
+      setSessionMeta({ role: "host", joinCode: "", campaignName: "TEST-0000", singleplayer: PREVIEW === "sp-lobby" });
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
   // Preload the 3D galaxy bundle once a lobby opens so Start never hits a cold Vite fetch.
   useEffect(() => {
     if (PREVIEW) return;
@@ -325,6 +370,9 @@ function App() {
         setPlayerDisplayName(await AppProfile.instance.labelName(persona));
       }
 
+      // A lobby left by a quit or crash never started, so it is not a save.
+      await LocalSaves.instance.sweepUnstarted();
+      if (cancelled) return;
       setPhase({ kind: "hub" });
     }
 
@@ -383,8 +431,18 @@ function App() {
     enterNewCampaignSettings({ singleplayer, back, flowLabel });
   }
 
-  // Starts a campaign, or holds it behind the prompts its draft raises.
-  function requestCampaignStart(campaignName: string, singleplayer: boolean, flowLabel: FlowLabel, hostingOnly = false) {
+  // Starts a campaign, or holds it behind the prompts its draft raises. A loaded save already passed them when it was made.
+  function requestCampaignStart(
+    campaignName: string,
+    singleplayer: boolean,
+    flowLabel: FlowLabel,
+    hostingOnly = false,
+    resume?: ResumeTarget,
+  ) {
+    if (resume) {
+      void beginHost(singleplayer, flowLabel, hostingOnly, resume);
+      return;
+    }
     const warnings = startWarnings(LocalLobbyDraft.instance.getSnapshot());
     if (warnings.length > 0) {
       setPendingStart({ campaignName, singleplayer, flowLabel, hostingOnly, warnings });
@@ -414,8 +472,8 @@ function App() {
     void beginHost(pendingStart.singleplayer, pendingStart.flowLabel, pendingStart.hostingOnly);
   }
 
-  // Starts the campaign server on the current menu, then opens the lobby.
-  async function beginHost(singleplayer = false, flowLabel?: FlowLabel, hostingOnly = false) {
+  // Starts the campaign server on the current menu (on the save's own data when resuming), then opens the lobby.
+  async function beginHost(singleplayer = false, flowLabel?: FlowLabel, hostingOnly = false, resume?: ResumeTarget) {
     if (booting.current) return;
     booting.current = true;
     const gen = ++bootGen.current;
@@ -424,7 +482,13 @@ function App() {
     const startedAt = Date.now();
     const draft = LocalLobbyDraft.instance.getSnapshot();
     type HostStart = Awaited<ReturnType<typeof HostFlow.start>>;
-    const result: HostStart = await HostFlow.start(draft, getPlayerDisplayName(), { singleplayer }).catch(
+    const saved = resume ? SessionCatalog.instance.find(resume.id) : undefined;
+    const hosting: Promise<HostStart> = !resume
+      ? HostFlow.start(draft, getPlayerDisplayName(), { singleplayer })
+      : saved
+        ? HostFlow.resume(draft, saved, getPlayerDisplayName(), { singleplayer })
+        : Promise.resolve(err("This campaign is no longer in the saved campaigns."));
+    const result: HostStart = await hosting.catch(
       (error: unknown) => err(error instanceof Error ? error.message : "Could not start the campaign server.") as HostStart,
     );
     if (bootGen.current !== gen) {
@@ -463,6 +527,7 @@ function App() {
       singleplayer,
       flowLabel: resolvedFlow,
       hostingOnly,
+      resume,
     });
   }
 
@@ -793,22 +858,21 @@ function App() {
       setPhase({ kind: "resume" });
       return;
     }
-    if (last.singleplayer) resumeSingleplayer(last);
+    if (last.singleplayer) resumeSingleplayer(last, "hub");
     else openExistingCampaign(last, "hub");
   }
 
-  // Starts a hosted singleplayer campaign from its saved settings; the row is absent only if the catalog changed under the list.
-  function resumeSingleplayer(row: CatalogEntry | undefined) {
-    if (row) {
-      LocalLobbyDraft.instance.loadFromCampaignSettings({
-        ...(row.savedSettings ?? {}),
-        name: row.campaignName,
-        botFillTeams: false,
-        botFillCapacity: true,
-        allowAiReinforcements: true,
-      });
-    }
-    void beginHost(true, "Resume");
+  // Loads a hosted singleplayer campaign from its save into its lobby; the row is absent only if the catalog changed under the list.
+  function resumeSingleplayer(row: CatalogEntry | undefined, back: "hub" | "sp-resume") {
+    if (!row) return;
+    LocalLobbyDraft.instance.loadFromCampaignSettings({
+      ...(row.savedSettings ?? {}),
+      name: row.campaignName,
+      botFillTeams: false,
+      botFillCapacity: true,
+      allowAiReinforcements: true,
+    });
+    void beginHost(true, "Resume", false, { id: row.id, back });
   }
 
   // Host existing: loads a hosted multiplayer campaign's saved settings into the draft and opens its hosting settings.
@@ -826,6 +890,25 @@ function App() {
       singleplayer: false,
       flowLabel: "Host existing",
       hostingOnly: true,
+      ...(row ? { resume: { id: row.id, back } } : {}),
+    });
+  }
+
+  // Closes a loaded campaign's lobby (the save stays) and returns to where it was loaded from: hosting settings in multiplayer.
+  function leaveLoadedCampaign(resume: ResumeTarget, singleplayer: boolean) {
+    void leaveActiveCampaign(conquestSession, sessionMeta, clearSession, leaving);
+    clearHandoff();
+    if (singleplayer || resume.back === "sp-resume") {
+      setPhase({ kind: resume.back });
+      return;
+    }
+    setPhase({
+      kind: "host-settings",
+      back: resume.back,
+      singleplayer: false,
+      flowLabel: "Host existing",
+      hostingOnly: true,
+      resume,
     });
   }
 
@@ -874,7 +957,7 @@ function App() {
     });
   }
 
-  /** ResumeFlow for a catalog row from the resume screen. */
+  /** ResumeFlow for a catalog row from the resume screen; it always opens the lobby, where a running campaign has Join. */
   async function handleResumeMatch(matchId: string) {
     if (resuming.current) return;
     resuming.current = true;
@@ -894,34 +977,19 @@ function App() {
       joinCode: result.value.joinCode,
       campaignName: result.value.campaignName,
     });
-    const snapshot = result.value.session.getSnapshot();
-    const snap = snapshot.view;
-    const inLobby =
-      !snap ||
-      snap.phase === "lobby" ||
-      (result.value.role === "joiner" && joinerNeedsLobby(snap));
-    if (inLobby) {
-      setPhase(
-        result.value.role === "host"
-          ? {
-              kind: "host-lobby",
-              campaignName: result.value.campaignName,
-              singleplayer: SessionCatalog.instance.find(matchId)?.singleplayer ?? false,
-            }
-          : {
-              kind: "join-lobby",
-              gameId: result.value.joinCode,
-              campaignName: result.value.campaignName,
-            },
-      );
-    } else {
-      beginHandoff({
-        kind: "match",
-        role: result.value.role,
-        campaignName: result.value.campaignName,
-        gameId: result.value.joinCode,
-      });
-    }
+    setPhase(
+      result.value.role === "host"
+        ? {
+            kind: "host-lobby",
+            campaignName: result.value.campaignName,
+            singleplayer: SessionCatalog.instance.find(matchId)?.singleplayer ?? false,
+          }
+        : {
+            kind: "join-lobby",
+            gameId: result.value.joinCode,
+            campaignName: result.value.campaignName,
+          },
+    );
   }
 
   const lobbyJoinCode = sessionMeta?.joinCode ?? "";
@@ -972,7 +1040,7 @@ function App() {
           cancelHostBoot();
           setPhase({ kind: "sp-choice" });
         }}
-        onHost={(save) => resumeSingleplayer(SessionCatalog.instance.find(save.id))}
+        onHost={(save) => resumeSingleplayer(SessionCatalog.instance.find(save.id), "sp-resume")}
       />
     ) : phase.kind === "host-choice" ? (
       <HostChoiceScreen
@@ -1000,7 +1068,7 @@ function App() {
         mode="create"
         singleplayer={phase.singleplayer}
         hostingOnly={phase.hostingOnly}
-        crumbs={flowCrumbs(phase.singleplayer, phase.flowLabel)}
+        crumbs={flowCrumbs(phase.singleplayer, phase.flowLabel, undefined, phase.resume)}
         campaignName={LocalLobbyDraft.instance.getSnapshot().name}
         closedCampaignName={phase.closedName}
         onBack={() => {
@@ -1009,7 +1077,7 @@ function App() {
           setPhase({ kind: phase.back });
         }}
         onConfirm={(campaignName) =>
-          requestCampaignStart(campaignName, phase.singleplayer, phase.flowLabel, phase.hostingOnly)
+          requestCampaignStart(campaignName, phase.singleplayer, phase.flowLabel, phase.hostingOnly, phase.resume)
         }
         openModsRequest={settingsModsRequest}
       />
@@ -1017,7 +1085,7 @@ function App() {
       <SettingsWithMods
         mode="edit"
         singleplayer={phase.singleplayer}
-        crumbs={flowCrumbs(phase.singleplayer, phase.flowLabel, "Lobby")}
+        crumbs={flowCrumbs(phase.singleplayer, phase.flowLabel, "Lobby", phase.resume)}
         campaignName={phase.campaignName}
         onBack={() =>
           setPhase(
@@ -1028,6 +1096,7 @@ function App() {
                   singleplayer: phase.singleplayer,
                   flowLabel: phase.flowLabel,
                   hostingOnly: phase.hostingOnly,
+                  resume: phase.resume,
                 }
               : {
                   kind: "join-lobby",
@@ -1045,6 +1114,7 @@ function App() {
                   singleplayer: phase.singleplayer,
                   flowLabel: phase.flowLabel,
                   hostingOnly: phase.hostingOnly,
+                  resume: phase.resume,
                 }
               : {
                   kind: "join-lobby",
@@ -1058,7 +1128,7 @@ function App() {
       <LobbyWithMods
         role="host"
         singleplayer={phase.singleplayer}
-        crumbs={flowCrumbs(phase.singleplayer, phase.flowLabel)}
+        crumbs={flowCrumbs(phase.singleplayer, phase.flowLabel, undefined, phase.resume)}
         campaignName={hostCampaignName}
         gameId={lobbyJoinCode}
         startWithRoster={PREVIEW === "roster"}
@@ -1066,12 +1136,23 @@ function App() {
         onWarmScene={warmLobbyScene}
         entering={handoff !== null}
         onLeave={() => {
+          if (phase.resume) {
+            leaveLoadedCampaign(phase.resume, phase.singleplayer);
+            return;
+          }
+          // A lobby that never started is not a save: Host from the settings below makes a new campaign, so drop this one
+          // from the list now and from disk once its server has stopped.
+          const unstarted = conquestSession?.getSnapshot().view?.phase === "lobby";
+          const matchID = conquestSession?.seat()?.matchID;
+          if (unstarted && matchID) SessionCatalog.instance.remove(matchID);
           // Keep the settings and hosting options the host chose, then reopen settings (reduced if re-hosting).
           const closed = conquestSession?.getSnapshot().view?.settings;
           const keptNetwork = LocalLobbyDraft.instance.getSnapshot().network;
           if (closed) LocalLobbyDraft.instance.loadFromCampaignSettings({ ...closed, network: keptNetwork });
           closedLobby.current = { name: closed?.name, singleplayer: phase.singleplayer };
-          void leaveActiveCampaign(conquestSession, sessionMeta, clearSession, leaving);
+          void leaveActiveCampaign(conquestSession, sessionMeta, clearSession, leaving).then(() =>
+            unstarted ? LocalSaves.instance.sweepUnstarted() : undefined,
+          );
           clearHandoff();
           setPhase({
             kind: "host-settings",
@@ -1091,6 +1172,7 @@ function App() {
             singleplayer: phase.singleplayer,
             flowLabel: phase.flowLabel,
             hostingOnly: phase.hostingOnly,
+            resume: phase.resume,
           })
         }
       />
@@ -1191,18 +1273,25 @@ function App() {
               }
             />
           )}
+        {/* The hub only starts a host for a singleplayer Resume, which has no menu to show the start bar on. */}
+        {hostBoot && phase.kind === "hub" && (
+          <LoadingDialog aur="Resume campaign" title="Loading match" onCancel={cancelHostBoot} />
+        )}
         {hostBootError &&
-          (phase.kind === "host-select" ||
+          (phase.kind === "hub" ||
+            phase.kind === "host-select" ||
             phase.kind === "sp-resume" ||
             phase.kind === "host-settings") && (
             <NoticeDialog
               aur={
+                phase.kind === "hub" ||
                 phase.kind === "sp-resume" ||
                 (phase.kind === "host-settings" && phase.singleplayer)
                   ? "Match"
                   : "Host"
               }
               title={
+                phase.kind === "hub" ||
                 phase.kind === "sp-resume" ||
                 (phase.kind === "host-settings" && phase.singleplayer)
                   ? "Match did not load"

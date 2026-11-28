@@ -110,33 +110,46 @@ export function MapEditorScreen({ decode = false }: MapEditorScreenProps) {
     <div className={`me-home${decode ? " me-home--in" : ""}`}>
       <div className="me-home-bar">
         <h2>Galaxies</h2>
-        {/* Dev builds only: drops saved copies of built-ins so the shipped galaxies show again. */}
-        {import.meta.env.DEV ? (
+        <div className="me-home-acts">
+          {/* Dev builds only: drops saved copies of built-ins so the shipped galaxies show again. */}
+          {import.meta.env.DEV ? (
+            <button
+              type="button"
+              className="me-btn"
+              disabled={copies.length === 0}
+              title="Dev only: delete saved copies of the built-in galaxies so the shipped versions are used"
+              onMouseEnter={playHoverSound}
+              onClick={() => {
+                playClickSound("soft");
+                setRestoring(true);
+              }}
+            >
+              Restore built-ins
+            </button>
+          ) : null}
           <button
             type="button"
             className="me-btn"
-            disabled={copies.length === 0}
-            title="Dev only: delete saved copies of the built-in galaxies so the shipped versions are used"
             onMouseEnter={playHoverSound}
             onClick={() => {
               playClickSound("soft");
-              setRestoring(true);
+              open(createBlankGalaxyDraft(ids, shippedIds), null);
             }}
           >
-            Restore built-ins
+            New galaxy
           </button>
-        ) : null}
-        <button
-          type="button"
-          className="me-btn"
-          onMouseEnter={playHoverSound}
-          onClick={() => {
-            playClickSound("soft");
-            fileRef.current?.click();
-          }}
-        >
-          Import
-        </button>
+          <button
+            type="button"
+            className="me-btn"
+            onMouseEnter={playHoverSound}
+            onClick={() => {
+              playClickSound("soft");
+              fileRef.current?.click();
+            }}
+          >
+            Import
+          </button>
+        </div>
         <input
           ref={fileRef}
           type="file"
@@ -150,7 +163,6 @@ export function MapEditorScreen({ decode = false }: MapEditorScreenProps) {
         />
       </div>
       <ScrollFadeBox className="me-home-list">
-        {row("New galaxy", "Two worlds", () => open(createBlankGalaxyDraft(ids, shippedIds), null))}
         {/* Built-ins never change: saving one stores a new custom galaxy, which later saves update in place. */}
         {shipped.map((g) =>
           row(g.name, `${g.planetCount} worlds`, () => open(draftFromDefinition(g.definition), g.id), builtInActions(g)),

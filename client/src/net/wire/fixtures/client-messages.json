@@ -417,5 +417,12 @@
       "type": "endByHost",
       "name": null
     }
+  },
+  {
+    "type": "command",
+    "id": 41,
+    "command": {
+      "type": "reload"
+    }
   }
 ]

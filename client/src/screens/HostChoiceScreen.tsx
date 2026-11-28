@@ -5,7 +5,7 @@ import tileStarfighter from "../assets/menu/singleplayer-resume.jpg";
 import tileNew from "../assets/menu/multiplayer-new.jpg";
 import tilePrequel from "../assets/menu/mode-multiplayer.jpg";
 import tileSequel from "../assets/menu/mode-singleplayer.jpg";
-import { listMultiplayerSaves, listSavedCampaigns } from "../campaigns";
+import { listMultiplayerSaves, listSingleplayerSaves } from "../campaigns";
 import { TwoCardChoiceScreen } from "./TwoCardChoiceScreen";
 
 type PlayChoiceScreenProps = {
@@ -58,7 +58,7 @@ export function SingleplayerChoiceScreen({
   onNew,
   onResume,
 }: SingleplayerChoiceScreenProps) {
-  const saveCount = listSavedCampaigns().length;
+  const saveCount = listSingleplayerSaves().length;
   return (
     <TwoCardChoiceScreen
       crumbs={["Play", "Singleplayer"]}
@@ -80,7 +80,7 @@ export function SingleplayerChoiceScreen({
           stat: `${saveCount} saved`,
           art: tileStarfighter,
           disabled: saveCount === 0,
-          disabledReason: "You have no saved campaigns",
+          disabledReason: "You have no singleplayer saves",
           onOpen: onResume,
         },
       ]}

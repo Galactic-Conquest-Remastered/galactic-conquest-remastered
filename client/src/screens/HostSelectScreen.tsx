@@ -5,6 +5,7 @@ import {
   getPlayerDisplayName,
   listMultiplayerSaves,
   listSavedCampaigns,
+  listSingleplayerSaves,
   type SavedCampaign,
 } from "../campaigns";
 import { ConfirmDialog } from "../ui/BfDialog";
@@ -33,7 +34,7 @@ export function HostSelectScreen({ mode = "multiplayer", onBack, onHost }: HostS
   const listRef = useRef<HTMLDivElement>(null);
   const [fades, setFades] = useState(false);
   void version;
-  const saves = mode === "multiplayer" ? listMultiplayerSaves() : listSavedCampaigns();
+  const saves = mode === "multiplayer" ? listMultiplayerSaves() : sp ? listSingleplayerSaves() : listSavedCampaigns();
   const [selection, setSelection] = useState<Selection>(() => singleSelection(saves[0]?.id));
   const selected = saves.find((save) => save.id === selection.anchor);
   const deleteTargets = saves.filter((save) => selection.ids.has(save.id));

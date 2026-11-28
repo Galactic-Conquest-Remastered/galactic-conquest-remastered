@@ -345,14 +345,23 @@ impl CampaignActor {
             let restarted = gc_domain::Health { losing_since: health.losing_since.or(Some(now)), ..health };
             self.followups.push_back((Actor::System, Command::Health { player, health: restarted }));
         }
-        if matches!(self.campaign.turn().phase, Phase::Battle { .. })
-            && let Err(reason) = self.apply(Actor::System, Command::SetBattleHost(HostStatus::Starting))
+        if let Some(command) = self.boot_command()
+            && let Err(reason) = self.apply(Actor::System, command)
         {
             warn!(reason = %reason, "campaign.boot.battle_reset.refused");
         }
         self.battles.reconcile(&self.campaign, 0);
         self.play_ai();
         self.drain();
+    }
+
+    /// What a boot changes in the saved state. A local host's process starts only when the host loads the save, so the
+    /// campaign waits for them to continue; a dedicated restart relaunches a saved battle at once.
+    fn boot_command(&self) -> Option<Command> {
+        if self.shared.process.hosting_mode == HostingMode::Local {
+            return Some(Command::Reload);
+        }
+        matches!(self.campaign.turn().phase, Phase::Battle { .. }).then_some(Command::SetBattleHost(HostStatus::Starting))
     }
 
     /// Tears down the battle, closes every socket, and writes the last save and chat lines.

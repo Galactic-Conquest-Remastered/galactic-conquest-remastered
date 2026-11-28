@@ -1,4 +1,4 @@
-// Campaign chat window, under the lobby team cards or above End turn on the map: opened with Enter or by someone else's new line.
+// Campaign chat window, under the lobby team cards or above End turn on the map: opened with Enter or by any new line.
 import {
   useCallback,
   useEffect,
@@ -53,7 +53,7 @@ function ChatWindow({ session, placement }: { session: ConquestSessionPort; plac
     setTyping(true);
   }, []);
   useChatHotkeys(placement, typing, start);
-  const peek = useChatPeek(chat.lines, chat.selfId, typing);
+  const [peek, peekAfterSend] = useChatPeek(chat.lines, typing);
   useEffect(() => {
     if (typing) inputRef.current?.focus();
   }, [typing]);
@@ -67,6 +67,7 @@ function ChatWindow({ session, placement }: { session: ConquestSessionPort; plac
   const send = (text: string) => {
     const sent = session.say(tab, text);
     if (!sent) showNotice("Not connected");
+    else peekAfterSend();
     lastSent.current = sent ? text : null;
     setRestored(null);
     return sent;

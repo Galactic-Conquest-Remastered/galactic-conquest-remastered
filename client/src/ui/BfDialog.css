@@ -185,6 +185,13 @@
   gap: 12px;
 }
 
+/* Spinner centered under a loading title. */
+.bf-dlg-spin {
+  margin-top: 30px;
+  display: flex;
+  justify-content: center;
+}
+
 /* Lone Cancel row under two primary choices. */
 .bf-dlg-acts--sub {
   margin-top: 12px;

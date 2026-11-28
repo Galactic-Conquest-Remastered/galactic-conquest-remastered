@@ -18,7 +18,8 @@ import { MatchStartBar } from "../ui/MatchStartBar";
 import { playClickSound, playHoverSound } from "../ui/sounds";
 import type { Side } from "../net/wire/primitives.js";
 import { CommandErrorText } from "../net/CommandErrorText.js";
-import type { CommandTask } from "../net/PendingCommands.js";
+import type { CommandError, CommandTask } from "../net/PendingCommands.js";
+import type { CampaignView } from "../net/wire/view.js";
 import { useConquestSession } from "../net/hooks/ConquestProvider.js";
 import { useCampaignView } from "../net/hooks/useCampaignView.js";
 import { useConquestStatus } from "../net/hooks/useConquestStatus.js";
@@ -142,11 +143,18 @@ export function LobbyScreen({
     );
   }, [modSyncResolved, mapper]);
   const galaxies = LocalLobbyDraft.instance.galaxyOptions();
+  // A campaign loaded from its save opens here; the host resumes it instead of starting it.
+  const campaignStarted = view !== undefined && !inLobbyPhase;
   // A joiner still here after the start waits for mods, then joins the running campaign.
-  const campaignRunning = view !== undefined && !inLobbyPhase && !isHostRole;
+  const campaignRunning = campaignStarted && !isHostRole;
   const modsReady = !modSyncView || modSyncView.installed === modSyncView.total;
   // Only joiners sync mods; the host picked them, so the host sees no sync widgets.
-  const showModSync = !isSingleplayer && !isHostRole && !seatIsHost && modSyncView !== null && modSyncResolved !== undefined;
+  // A server without mods shows no mods panel or count at all.
+  const hasServerMods = (modSyncView?.total ?? 0) > 0;
+  const showModSync = !isSingleplayer && !isHostRole && !seatIsHost && hasServerMods && modSyncResolved !== undefined;
+  // The host sees the same Server mods panel with View mods only (the mods are fixed once the server runs).
+  const hostModsPanel = !isSingleplayer && !showModSync && hasServerMods && modSyncResolved?.onViewMods !== undefined;
+  const showModsPanel = showModSync || hostModsPanel;
   const unsynced = useMemo(
     () => (view && !isSingleplayer ? mapper.unsyncedPlayers(view, playerID) : []),
     [view, isSingleplayer, mapper, playerID],
@@ -252,9 +260,9 @@ export function LobbyScreen({
     });
   }, [launchSec]);
 
-  // Host pressed Start: ask first when players are still syncing mods.
+  // Host pressed Start: ask first when players are still syncing mods (a running campaign does not wait for them).
   function requestStart() {
-    if (unsynced.length > 0) {
+    if (unsynced.length > 0 && !campaignStarted) {
       setStartWithoutOpen(true);
       return;
     }
@@ -273,20 +281,19 @@ export function LobbyScreen({
     setLaunchSec(null);
   }
 
-  // Boots server if needed, starts campaign, then launches Battlefront when requested.
+  // Starts the campaign (or lets a loaded one run again), then opens the map.
   async function finishLaunch(): Promise<Result<void, string>> {
     try {
-      const phase = session?.getSnapshot().view?.phase;
-      if (session && phase === "lobby") {
-        if (!seatIsHost) {
+      const current = session?.getSnapshot().view;
+      if (session && current && seatIsHost) {
+        const sent = current.phase === "lobby" ? await session.commands.start() : await continueLoaded(session, current);
+        if (sent.isErr) {
           onWarmScene?.(false);
-          return Result.err("Only the host can start the campaign.");
+          return Result.err(CommandErrorText.instance.of(sent.error));
         }
-        const started = await session.commands.start();
-        if (started.isErr) {
-          onWarmScene?.(false);
-          return Result.err(CommandErrorText.instance.of(started.error));
-        }
+      } else if (current?.phase === "lobby") {
+        onWarmScene?.(false);
+        return Result.err("Only the host can start the campaign.");
       }
       return await onLaunch(true);
     } catch (err) {
@@ -351,7 +358,7 @@ export function LobbyScreen({
       {launchSec !== null && (
         <MatchStartBar
           secondsLeft={launchSec}
-          message={isHostRole ? "Starting campaign…" : "Campaign starting…"}
+          message={isHostRole ? (campaignStarted ? "Resuming campaign…" : "Starting campaign…") : "Campaign starting…"}
           showCancel={isHostRole}
           onCancel={cancelLaunchCountdown}
         />
@@ -431,26 +438,34 @@ export function LobbyScreen({
           </div>
         ) : null}
 
-        {showModSync && modSyncView && modSyncResolved ? (
+        {showModsPanel && modSyncView && modSyncResolved ? (
           <div
             className="lb-pn lb-pn--mods menu-enter-fade"
             style={{ animationDelay: "300ms" }}
-            aria-label="Mods sync"
+            aria-label="Server mods"
           >
             <div className="lb-pn-lbl lb-pn-lbl--bright">Server mods</div>
             <div className="lb-pn-meta">
-              <span>
-                <b>{modSyncView.installed}</b> <em className="is-muted">/</em> <b>{modSyncView.total}</b> synced
-              </span>
-              {modSyncResolved.onSyncMods ? (
-                <span className="lb-pn-acts">
-                  {modSyncResolved.onViewMods ? (
-                    <LobbyActButton label="View mods" onPick={modSyncResolved.onViewMods} />
-                  ) : null}
-                  <LobbyActButton label="Collection" onPick={modSyncResolved.onPickCollection} />
-                  <LobbyActButton label="Sync mods" onPick={modSyncResolved.onSyncMods} />
+              {showModSync ? (
+                <span>
+                  <b>{modSyncView.installed}</b> <em className="is-muted">/</em> <b>{modSyncView.total}</b> synced
                 </span>
-              ) : null}
+              ) : (
+                <span>
+                  <b>{modSyncView.total}</b> {modSyncView.total === 1 ? "mod" : "mods"}
+                </span>
+              )}
+              <span className="lb-pn-acts">
+                {modSyncResolved.onViewMods ? (
+                  <LobbyActButton label="View mods" onPick={modSyncResolved.onViewMods} />
+                ) : null}
+                {modSyncResolved.onPickCollection ? (
+                  <LobbyActButton label="Collection" onPick={modSyncResolved.onPickCollection} />
+                ) : null}
+                {modSyncResolved.onSyncMods ? (
+                  <LobbyActButton label="Sync mods" onPick={modSyncResolved.onSyncMods} />
+                ) : null}
+              </span>
             </div>
           </div>
         ) : null}
@@ -493,7 +508,7 @@ export function LobbyScreen({
         {/* Dev builds only: the panel is compiled out of production builds. */}
         {import.meta.env.DEV && (isHostRole || debugSkipBattles) ? (
           <div
-            className={`lb-pn lb-pn--debug${isSingleplayer ? " is-sp" : showModSync ? " has-mods" : ""} menu-enter-fade`}
+            className={`lb-pn lb-pn--debug${isSingleplayer ? " is-sp" : showModsPanel ? " has-mods" : ""} menu-enter-fade`}
             style={{ animationDelay: isSingleplayer ? "280ms" : "340ms" }}
             aria-label="Debug options"
           >
@@ -552,7 +567,7 @@ export function LobbyScreen({
                 requestStart();
               }}
             >
-              Start campaign
+              {campaignStarted ? "Resume campaign" : "Start campaign"}
             </button>
           )}
           {campaignRunning && onJoinMatch ? (
@@ -634,6 +649,16 @@ export function LobbyScreen({
     </div>
   );
 }
+
+// A campaign loaded from its save waits: its turn clock is paused and its battle held until the host goes on.
+async function continueLoaded(session: SessionCommands, view: CampaignView): Promise<Result<void, CommandError>> {
+  if (view.phase === "planning" && view.clock?.pausedRemainingMs != null) return await session.commands.resumeClock();
+  if (view.phase === "battle" && view.battle.kind === "failed") return await session.commands.retryBattleServer();
+  return Result.ok(undefined);
+}
+
+/** The part of a session that sends commands. */
+type SessionCommands = { commands: { resumeClock: () => CommandTask; retryBattleServer: () => CommandTask } };
 
 // The server's refusal text for a host command, or null once it went through.
 async function refusalOf(task: CommandTask | undefined): Promise<string | null> {

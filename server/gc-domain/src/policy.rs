@@ -33,7 +33,8 @@ fn issuer(command: &Command) -> Issuer {
         | Command::BindHost { .. }
         | Command::SetServerMods { .. }
         | Command::SetBattleHost(_)
-        | Command::EndByHost { .. } => Issuer::System,
+        | Command::EndByHost { .. }
+        | Command::Reload => Issuer::System,
         Command::EditSettings { .. }
         | Command::Kick { .. }
         | Command::Ban { .. }

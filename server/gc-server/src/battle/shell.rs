@@ -6,6 +6,7 @@ use std::time::Duration;
 use gc_battle::BattleSpec;
 use serde::{Deserialize, Serialize};
 
+use crate::battle::queue::Started;
 use crate::config::{Secret, is_loopback};
 
 /// Extra seconds the HTTP call waits beyond the shell's own ready timeout.
@@ -60,6 +61,9 @@ struct StartBody<'a> {
 struct StartReply {
     #[serde(default)]
     server_id: Option<String>,
+    /// Set when the host reused its running server, which keeps the password it started with.
+    #[serde(default)]
+    password: Option<String>,
     #[serde(default)]
     error: Option<String>,
 }
@@ -89,11 +93,11 @@ impl Shell {
         Ok(Self { url: url.trim_end_matches('/').to_owned(), token, client: reqwest::Client::new(), ready_timeout_seconds })
     }
 
-    /// Starts a listen server and returns its Kyber server id.
+    /// Starts a listen server (or moves the host's running one to this map) and returns it.
     ///
     /// # Errors
     /// Returns [`StartError`] when the shell is unreachable or refuses.
-    pub async fn start(&self, spec: &BattleSpec, password: &str, plugin_dir: Option<&Path>) -> Result<String, StartError> {
+    pub async fn start(&self, spec: &BattleSpec, password: &str, plugin_dir: Option<&Path>) -> Result<Started, StartError> {
         let body = StartBody {
             name: &spec.server_name,
             map: &spec.map,
@@ -116,7 +120,8 @@ impl Shell {
         let status = response.status();
         let reply: StartReply = response.json().await.unwrap_or_default();
         if let Some(id) = reply.server_id.filter(|id| status.is_success() && !id.trim().is_empty()) {
-            return Ok(id);
+            let kept_password = reply.password.filter(|kept| !kept.is_empty());
+            return Ok(Started { server_id: id, kept_password });
         }
         let message = reply.error.unwrap_or_else(|| format!("Shell battle start failed ({})", status.as_u16()));
         Err(StartError::Refused(message.replace(password, "***")))

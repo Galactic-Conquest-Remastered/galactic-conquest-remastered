@@ -1,4 +1,4 @@
-// When the closed map chat opens by itself for someone else's new line, and when it fades out again.
+// When the closed chat opens by itself for a new line (anyone's, the reader's own included), and when it fades out again.
 import type { ChatLine } from "../net/wire/chat.js";
 
 /** Idle time after the newest line before the chat starts to fade. */
@@ -23,17 +23,22 @@ export class ChatPeek {
     return { lastSeq: lines.at(-1)?.seq ?? 0, fadeAt: null };
   }
 
-  /** The state after `lines`: a fresh line from another player opens the chat and restarts the idle time. */
-  next(state: PeekState, lines: readonly ChatLine[], selfId: string | null, now: number, serverNow: number): PeekState {
+  /** The state after `lines`: a fresh line opens the chat and restarts the idle time. */
+  next(state: PeekState, lines: readonly ChatLine[], now: number, serverNow: number): PeekState {
     const unseen = lines.filter((line) => line.seq > state.lastSeq);
     if (unseen.length === 0) return state;
     const lastSeq = unseen.at(-1)!.seq;
     // A line from history (connect or reconnect) is too old to announce.
-    const opens = unseen.some((line) => line.player !== selfId && serverNow - line.at < PEEK_MS);
+    const opens = unseen.some((line) => serverNow - line.at < PEEK_MS);
     return { lastSeq, fadeAt: opens ? now + PEEK_MS : state.fadeAt };
   }
 
-  /** The state once the player has opened and closed the chat themselves: it stays closed. */
+  /** The state once the player sent a line and the input closed: the chat stays open for the idle time. */
+  hold(state: PeekState, now: number): PeekState {
+    return { ...state, fadeAt: now + PEEK_MS };
+  }
+
+  /** The state once the player has opened and closed the chat without sending: it stays closed. */
   dismiss(state: PeekState): PeekState {
     return state.fadeAt === null ? state : { ...state, fadeAt: null };
   }

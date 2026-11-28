@@ -365,6 +365,21 @@ fn a_timed_out_turn_with_a_ship_order_is_not_inaction() {
 }
 
 #[test]
+fn a_reloaded_turn_gets_its_full_time_back_and_waits_for_the_host() {
+    let mut d = started(json!({}));
+    d.advance(TURN_MS - 1);
+    d.system(Command::Reload).unwrap();
+    assert_eq!(deadline(&d), None, "the reloaded turn runs before the host continues");
+    d.advance(TURN_MS * 10);
+    d.system(Command::Tick).unwrap();
+    assert_eq!(d.campaign.turn().number, 1);
+    d.ok(0, Command::ResumeClock);
+    d.advance(TURN_MS - 1);
+    d.system(Command::Tick).unwrap();
+    assert_eq!(d.campaign.turn().number, 1, "the resumed turn lost the time it had used before the reload");
+}
+
+#[test]
 fn with_turn_seconds_zero_there_is_no_deadline() {
     let mut d = started(json!({ "gameplay": { "turnSeconds": 0 } }));
     assert_eq!(deadline(&d), None);

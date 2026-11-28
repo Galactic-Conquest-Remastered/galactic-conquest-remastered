@@ -48,6 +48,10 @@ export function LobbyWithMods(props: LobbyWithModsProps) {
         onViewMods: () => setDialog("view"),
       };
     }
+    // DEV: the mock host lobby shows the fixture list with the host's View mods only.
+    if (import.meta.env.DEV && isDevMockQuery() && !isJoinLobbyPreview()) {
+      return { ...devJoinLobbyModSyncFixture(), onViewMods: () => setDialog("view") };
+    }
     if (isDevMockQuery() || !serverMods) return undefined;
     return {
       serverMods,
@@ -58,7 +62,7 @@ export function LobbyWithMods(props: LobbyWithModsProps) {
             onPickCollection: () => setDialog("collection"),
             onViewMods: () => setDialog("view"),
           }
-        : {}),
+        : { onViewMods: () => setDialog("view") }),
     };
   }, [serverMods, states, joiner, hostMods.isHost]);
 
