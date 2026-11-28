@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "id": "galactic-republic",
+  "name": "Galactic Republic",
+  "description": "Clone reinforcements, ground vehicles, and Jedi.",
+  "items": [
+    {
+      "id": "republic-jump-trooper",
+      "name": "Jump Trooper",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/CloneJumpTrooper/Kit_Special_CloneJumpTrooper",
+          "Gameplay/Kits/Specials/CloneJumpTrooper/Kit_Special_CloneJumpTrooper_KAM",
+          "S7_2/Gameplay/Kits/AP/Specials/CloneJumpTrooper_AP/Kit_Special_CloneJumpTrooper_AP"
+        ]
+      }
+    },
+    {
+      "id": "republic-clone-commando",
+      "name": "Clone Commando",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/CloneCommando/Kit_Special_CloneCommando",
+          "S8/Gameplay/Kits/AP/Specials/CloneCommando/Kit_Special_CloneCommando_AP"
+        ]
+      }
+    },
+    {
+      "id": "republic-arc-trooper",
+      "name": "ARC Trooper",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/ARC/Kit_Special_ARC",
+          "S7_2/Gameplay/Kits/AP/Specials/ARC/Kit_Special_ARC_AP"
+        ]
+      }
+    },
+    {
+      "id": "republic-wookiee-warrior",
+      "name": "Wookiee Warrior",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/WookieWarrior/Kit_Special_WookieWarrior",
+          "S7_2/Gameplay/Kits/AP/Specials/WookieWarrior/Kit_Special_WookieWarrior_AP"
+        ]
+      }
+    },
+    {
+      "id": "republic-at-rt",
+      "name": "AT-RT",
+      "category": "vehicles",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Vehicle/ATRT/Kit_Vehicle_ATRT"
+        ]
+      }
+    },
+    {
+      "id": "republic-tx-130",
+      "name": "TX-130",
+      "category": "vehicles",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Vehicle/TX130/Kit_Vehicle_TX130",
+          "S8/Gameplay/Kits/AP/Vehicles/Kit_Vehicle_TX130_AP"
+        ]
+      }
+    },
+    {
+      "id": "anakin",
+      "name": "Anakin Skywalker",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Anakin/Kits/Kit_Hero_Anakin",
+          "S7_2/Gameplay/Kits/Hero/Anakin/Kits/Kit_Hero_Anakin_AP"
+        ]
+      }
+    },
+    {
+      "id": "obi-wan",
+      "name": "Obi-Wan Kenobi",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/ObiWan/Kits/Kit_Hero_ObiWan",
+          "S7_2/Gameplay/Kits/Hero/ObiWan/Kits/Kit_Hero_ObiWan_AP"
+        ]
+      }
+    },
+    {
+      "id": "yoda",
+      "name": "Yoda",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Yoda/Kit_Hero_Yoda",
+          "S7_2/Gameplay/Kits/Hero/Yoda/Kit_Hero_Yoda_AP"
+        ]
+      }
+    },
+    {
+      "id": "chewbacca",
+      "name": "Chewbacca",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca",
+          "S7_2/Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca_AP",
+          "S7_2/Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca_AP-KES",
+          "S7_2/Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca_NT-AP"
+        ]
+      }
+    }
+  ]
+}

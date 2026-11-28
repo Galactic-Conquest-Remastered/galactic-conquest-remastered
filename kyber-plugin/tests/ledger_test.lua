@@ -1,0 +1,52 @@
+-- Tests reinforcement stock math: copy rules, consumption, deaths, and the match-end report.
+
+local T = require("testing")
+local Ledger = require("gc/ledger")
+
+T.test("ledger: keeps only non-negative numeric counts under string keys, floored", function()
+    local ledger = Ledger.new({ a = { death = 2.9, bad = -1, text = "3", [1] = 4 }, b = "nope" })
+    T.eq(ledger.initial, { a = { death = 2 }, b = {} })
+    T.eq(ledger.remaining, { a = { death = 2 }, b = {} })
+    T.eq(Ledger.new(nil).initial, { a = {}, b = {} })
+end)
+
+T.test("ledger: consume takes one while positive and then stops", function()
+    local ledger = Ledger.new({ a = { death = 2 } })
+    T.eq(ledger:consume("a", "death"), 1)
+    T.eq(ledger:consume("a", "death"), 0)
+    T.eq(ledger:consume("a", "death"), nil)
+    T.eq(ledger:consume("a", "missing"), nil)
+    T.eq(ledger:left("a", "death"), 0)
+    T.eq(ledger:start("a", "death"), 2)
+end)
+
+T.test("ledger: only deaths are consumed, capped at spawns", function()
+    local ledger = Ledger.new({ a = { death = 3, vader = 1 }, b = { luke = 0 } })
+    ledger:consume("a", "death")
+    ledger:consume("a", "death")
+    ledger:recordDeath("a", "death")
+    ledger:recordDeath("a", "vader")
+    ledger:recordDeath("a", "vader")
+    ledger:recordDeath("b", "luke")
+    local remaining, used = ledger:report()
+    T.eq(remaining, { a = { death = 1, vader = 1 }, b = { luke = 0 } })
+    T.eq(used, { a = { death = 1, vader = 0 }, b = { luke = 0 } })
+end)
+
+T.test("ledger: force zero sets both counts on every side that budgets the item", function()
+    local ledger = Ledger.new({ a = { trooper = 4 }, b = { trooper = 2, luke = 1 } })
+    T.eq(ledger:forceZero("trooper"), { "a", "b" })
+    T.eq(ledger.initial, { a = { trooper = 0 }, b = { trooper = 0, luke = 1 } })
+    T.eq(ledger:forceZero("missing"), {})
+end)
+
+T.test("ledger: exhausted items and hasBudget", function()
+    local ledger = Ledger.new({ a = { death = 0, vader = 1 }, b = {} })
+    local seen = {}
+    ledger:eachExhausted(function(side, itemId)
+        seen[#seen + 1] = side .. ":" .. itemId
+    end)
+    T.eq(seen, { "a:death" })
+    T.ok(ledger:hasBudget())
+    T.ok(not Ledger.new({}):hasBudget())
+end)

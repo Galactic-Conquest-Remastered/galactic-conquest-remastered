@@ -1,0 +1,181 @@
+-- Tests bot alive limits: singleplayer caps and the mode's own limits, humans counted, stock, heroes, and the push.
+
+local T = require("testing")
+local BotLimits = require("gc/bot_limits")
+local Ledger = require("gc/ledger")
+local MatchConfig = require("gc/match_config")
+local Scenarios = require("scenarios")
+
+-- A match stand-in: the config and the ledgers bots of each side spend (side a has players, side b is bots only).
+local function fakeMatch(mutate)
+    local raw = Scenarios.baseConfig()
+    raw.players = { { playerID = "0", name = "Ada", side = "a" } }
+    raw.botBudget = { a = { death = 5, vader = 0, atst = 0 }, b = {} }
+    if mutate ~= nil then
+        mutate(raw)
+    end
+    local config = MatchConfig.new(raw)
+    local match = { config = config, ledger = Ledger.new(raw.budget), botLedger = Ledger.new(raw.botBudget) }
+    match.spendingLedger = function(self, side, isBot)
+        if isBot and side == "a" then
+            return self.botLedger
+        end
+        return self.ledger
+    end
+    return match, BotLimits.new(config)
+end
+
+-- The game's limits as Console.GetKitLimitations reports them: player Death Trooper 3 per kit in a group of 10, the
+-- bot copy 1 per kit in a group of 2, and the bot Vader 1.
+local function snapshot()
+    return {
+        [1] = {
+            kits = {
+                ["Kits/Death"] = { max = 3, price = 1500, group = 1, bot = false },
+                ["Kits/Death-AP"] = { max = 1, price = 1250, group = 3, bot = true },
+                ["Kits/Vader"] = { max = 1, price = 3250, group = 4, bot = true },
+            },
+            groups = { [1] = 10, [3] = 2, [4] = 1 },
+        },
+        [2] = {
+            kits = { ["Kits/Luke"] = { max = 1, price = 3250, group = 2, bot = true } },
+            groups = { [2] = 1 },
+        },
+    }
+end
+
+-- A player stand-in for the alive counter.
+local function player(id, team, isBot)
+    return { playerId = id, name = "p" .. id, team = team, isBot = isBot, isAlive = true }
+end
+
+T.test("bot limits: singleplayer caps come from the table, and humans alive count toward them", function()
+    local match, limits = fakeMatch(function(raw)
+        raw.botCaps = { perKit = 3, perTeam = 4 }
+    end)
+    limits.snapshot = snapshot()
+    limits:onSpawn(player(1, 1, false), 1, "death", "reinforcements", false)
+    local kitCaps, groupCaps = limits:caps(match, 1, true, true)
+    T.eq(kitCaps["Kits/Death-AP"], 2, "3 per kit less the human alive as one")
+    T.eq(groupCaps["Kits/Death-AP"], 3, "4 per team less the human alive as a reinforcement")
+end)
+
+T.test("bot limits: multiplayer bots fill what the mode's own player limits leave after the humans", function()
+    local match, limits = fakeMatch()
+    limits.snapshot = snapshot()
+    limits:onSpawn(player(1, 1, false), 1, "death", "reinforcements", false)
+    limits:onSpawn(player(2, 1, false), 1, "death", "reinforcements", false)
+    local kitCaps, groupCaps = limits:caps(match, 1, true, true)
+    T.eq(kitCaps["Kits/Death-AP"], 1, "3 per kit less 2 humans")
+    T.eq(groupCaps["Kits/Death-AP"], 8, "10 per team less 2 humans")
+end)
+
+T.test("bot limits: bots alive plus the stock left caps a kit, so a quota of 0 closes it", function()
+    local match, limits = fakeMatch(function(raw)
+        raw.botCaps = { perKit = 5, perTeam = 9 }
+        raw.botBudget.a.death = 1
+    end)
+    limits.snapshot = snapshot()
+    limits:onSpawn(player(7, 1, true), 1, "death", "reinforcements", true)
+    match.botLedger:consume("a", "death")
+    local kitCaps = limits:caps(match, 1, true, true)
+    T.eq(kitCaps["Kits/Death-AP"], 1, "the one bot alive keeps its slot, no new spawns")
+    limits:onGone(player(7, 1, true))
+    T.eq(limits:caps(match, 1, true, true)["Kits/Death-AP"], 0)
+end)
+
+T.test("bot limits: vehicles fill the mode's own vehicle limits less the humans in them, even in singleplayer", function()
+    local match, limits = fakeMatch(function(raw)
+        raw.botCaps = { perKit = 3, perTeam = 4 }
+        raw.botBudget.a.atst = 5
+        raw.units[3].assetNames = { "Kits/ATST", "Kits/ATST-AP" }
+    end)
+    local snap = snapshot()
+    snap[1].kits["Kits/ATST"] = { max = 2, price = 800, group = 5, bot = false }
+    snap[1].kits["Kits/ATST-AP"] = { max = 1, price = 800, group = 6, bot = true }
+    snap[1].groups[5] = 4
+    snap[1].groups[6] = 2
+    limits.snapshot = snap
+    limits:onSpawn(player(1, 1, false), 1, "atst", "vehicles", false)
+    local kitCaps, groupCaps = limits:caps(match, 1, true, true)
+    T.eq(kitCaps["Kits/ATST-AP"], 1, "2 per kit less the human driving one")
+    T.eq(groupCaps["Kits/ATST-AP"], 3, "4 per team less the human in a vehicle")
+    T.eq(groupCaps["Kits/Death-AP"], 4, "a human in a vehicle does not count toward reinforcements")
+    T.eq(limits:caps(match, 1, false, true)["Kits/ATST-AP"], 0, "closed when bots there may not reinforce")
+end)
+
+T.test("bot limits: a team whose bots may not reinforce or play heroes gets caps of 0", function()
+    local match, limits = fakeMatch(function(raw)
+        raw.botCaps = { perKit = 3, perTeam = 4 }
+        raw.botBudget.a.vader = 2
+    end)
+    limits.snapshot = snapshot()
+    local kitCaps = limits:caps(match, 1, false, false)
+    T.eq(kitCaps["Kits/Death-AP"], 0)
+    T.eq(kitCaps["Kits/Vader"], 0)
+end)
+
+T.test("bot limits: heroes keep the game's own bot cap within the stock of a side with no players", function()
+    local match, limits = fakeMatch()
+    limits.snapshot = snapshot()
+    T.eq(limits:caps(match, 2, true, true)["Kits/Luke"], 1, "game cap 1, stock 1")
+    match.ledger:consume("b", "luke")
+    T.eq(limits:caps(match, 2, true, true)["Kits/Luke"], 0, "stock used up")
+end)
+
+T.test("bot limits: a push sends the caps once and again only when they change", function()
+    local savedConsole, savedPrint = Console, print
+    local calls = {}
+    Console = {
+        SetBotLimits = function(team, kitCaps, groupCaps)
+            calls[#calls + 1] = { team = team, kit = kitCaps["Kits/Death-AP"], group = groupCaps["Kits/Death-AP"] }
+        end,
+    }
+    print = function() end
+    local ok, err = pcall(function()
+        local match, limits = fakeMatch(function(raw)
+            raw.botCaps = { perKit = 3, perTeam = 4 }
+        end)
+        limits.snapshot = snapshot()
+        limits:push(match, 1, true, true, false)
+        limits:push(match, 1, true, true, false)
+        limits:onSpawn(player(1, 1, false), 1, "death", "reinforcements", false)
+        limits:push(match, 1, true, true, false)
+        T.eq(calls, { { team = 1, kit = 3, group = 4 }, { team = 1, kit = 2, group = 3 } })
+    end)
+    Console, print = savedConsole, savedPrint
+    if not ok then
+        error(err, 0)
+    end
+end)
+
+-- The bot reinforcement spawn chance AiPolicy sets for a config, read from the console commands it runs.
+local function spawnChance(singleplayer)
+    local AiPolicy = require("gc/ai_policy")
+    local savedConsole = Console
+    local chance = nil
+    Console = {
+        Execute = function(command)
+            local value = string.match(command, "^AutoPlayers%.SpecialSpawnProbability_Gameplay (.+)$")
+            if value ~= nil then
+                chance = value
+            end
+        end,
+    }
+    local ok, err = pcall(function()
+        local match = fakeMatch(function(raw)
+            raw.singleplayer = singleplayer
+        end)
+        AiPolicy.push(match, true, false)
+    end)
+    Console = savedConsole
+    if not ok then
+        error(err, 0)
+    end
+    return chance
+end
+
+T.test("bot limits: bots always take a reinforcement they can afford in singleplayer and one roll in five in multiplayer", function()
+    T.eq(spawnChance(true), "1")
+    T.eq(spawnChance(false), "0.2")
+end)

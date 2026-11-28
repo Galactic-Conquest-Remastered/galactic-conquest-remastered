@@ -1,0 +1,83 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Galactic Conquest Remastered",
+  "version": "0.1.0",
+  "identifier": "com.battlefront.conquest",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Galactic Conquest Remastered",
+        "width": 1600,
+        "height": 900,
+        "resizable": true,
+        "center": true,
+        "closable": true,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' asset: https://asset.localhost blob: data: https://nexusmods.com https://*.nexusmods.com; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net",
+      "devCsp": "default-src 'self' ipc: http://ipc.localhost; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' asset: https://asset.localhost blob: data: https://nexusmods.com https://*.nexusmods.com; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net"
+    }
+  },
+  "plugins": {
+    "deep-link": {
+      "desktop": {
+        "schemes": [
+          "nxm"
+        ]
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "Galactic Conquest contributors",
+    "copyright": "Copyright (c) 2026 Galactic Conquest contributors. MIT License; see the licenses folder for third-party terms.",
+    "category": "Game",
+    "shortDescription": "Galactic Conquest, a fan-made campaign mode for Star Wars Battlefront II.",
+    "license": "MIT",
+    "licenseFile": "licenses/EULA.txt",
+    "resources": {
+      "resources/mods/": "mods/",
+      "resources/server/bin/": "server/bin/",
+      "resources/eos/": "eos/",
+      "resources/server/galaxies/": "server/galaxies/",
+      "resources/server/factions/": "server/factions/",
+      "../../third_party/Kyber/Launcher/third_party/libs/UnRAR.dll": "UnRAR.dll",
+      "resources/kyber-cli/": "kyber-cli/",
+      "resources/kyber-module/": "kyber-module/",
+      "resources/kyber-plugin/": "kyber-plugin/gc-conquest/",
+      "licenses/": "licenses/",
+      "../../LICENSE": "LICENSE.txt",
+      "../../THIRD-PARTY-NOTICES.md": "THIRD-PARTY-NOTICES.md",
+      "../../SOURCES.md": "SOURCES.md",
+      "../../PRIVACY.md": "PRIVACY.md"
+    },
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English"
+        ],
+        "displayLanguageSelector": false
+      }
+    }
+  }
+}

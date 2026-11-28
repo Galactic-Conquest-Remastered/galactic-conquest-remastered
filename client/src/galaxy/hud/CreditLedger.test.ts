@@ -1,0 +1,54 @@
+// Credit ledger pacing: spends at once, income after the turn, one line per step, then the lines clear.
+import { describe, expect, it } from "vitest";
+import type { CreditChangeView } from "../model/types.js";
+import { CreditLedger, LEDGER_HOLD_MS, LEDGER_STEP_MS } from "./CreditLedger.js";
+
+const spend = (seq: number, amount: number): CreditChangeView => ({ seq, kind: "spend", amount: -amount, label: `Buy ${seq}` });
+const income = (seq: number, amount: number): CreditChangeView => ({ seq, kind: "income", amount, label: `Earn ${seq}` });
+
+describe("CreditLedger", () => {
+  it("never replays changes that were already in the log", () => {
+    const old = [spend(1, 100), income(2, 50)];
+    const ledger = new CreditLedger(old);
+    ledger.ingest(old, true);
+    ledger.advance(0);
+    expect(ledger.visible()).toEqual([]);
+    expect(ledger.uncounted()).toBe(0);
+  });
+
+  it("shows a spend at once and counts it as it enters", () => {
+    const ledger = new CreditLedger([]);
+    ledger.ingest([spend(1, 300)], false);
+    expect(ledger.uncounted()).toBe(-300);
+    ledger.advance(1000);
+    expect(ledger.visible().map((row) => row.label)).toEqual(["Buy 1"]);
+    expect(ledger.uncounted()).toBe(0);
+  });
+
+  it("holds income back until the turn has played out", () => {
+    const ledger = new CreditLedger([]);
+    ledger.ingest([income(1, 500), income(2, 200)], false);
+    ledger.advance(1000);
+    expect(ledger.visible()).toEqual([]);
+    expect(ledger.uncounted()).toBe(700);
+    ledger.ingest([income(1, 500), income(2, 200)], true);
+    ledger.advance(2000);
+    expect(ledger.visible().map((row) => row.label)).toEqual(["Earn 1"]);
+    expect(ledger.uncounted()).toBe(200);
+    ledger.advance(2000 + LEDGER_STEP_MS);
+    expect(ledger.visible().map((row) => row.label)).toEqual(["Earn 1", "Earn 2"]);
+    expect(ledger.uncounted()).toBe(0);
+  });
+
+  it("clears the lines once the hold after the last one runs out", () => {
+    const ledger = new CreditLedger([]);
+    ledger.ingest([spend(1, 100)], false);
+    ledger.advance(0);
+    expect(ledger.nextWakeAt()).toBe(LEDGER_HOLD_MS);
+    ledger.advance(LEDGER_HOLD_MS - 1);
+    expect(ledger.visible()).toHaveLength(1);
+    ledger.advance(LEDGER_HOLD_MS);
+    expect(ledger.visible()).toEqual([]);
+    expect(ledger.nextWakeAt()).toBeNull();
+  });
+});

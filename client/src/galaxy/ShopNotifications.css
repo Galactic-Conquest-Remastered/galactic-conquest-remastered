@@ -1,0 +1,169 @@
+/* Left-edge stack container and shop vote/purchase cards matching ElectionCallNotice chrome. */
+
+.gx-left-stack {
+  position: absolute;
+  left: 24px;
+  top: 186px;
+  width: 340px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+/* Election and succession notices inside the unified left stack flow naturally without overlapping. */
+.gx-left-stack > .gx-ecn {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 100%;
+  transform: translateX(-380px);
+}
+
+.gx-left-stack > .gx-ecn.is-in {
+  transform: translateX(0);
+}
+
+/* Slide back out past the left edge; `usePresence` unmounts it after NOTICE_EXIT_MS. */
+.gx-left-stack > .gx-ecn.is-leaving {
+  transform: translateX(-380px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gx-sn {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 36px 14px 20px;
+  background: rgba(0, 0, 0, 0.82);
+  border: 1px solid #d2dce2;
+  font-family: "Roboto Condensed", sans-serif;
+  text-transform: uppercase;
+  animation: gx-sn-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Slide back out past the left edge; `usePresence` unmounts it after NOTICE_EXIT_MS. */
+.gx-sn.is-leaving {
+  animation: gx-sn-out 320ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+.gx-sn::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  background: #cdd6db;
+  opacity: 0.45;
+}
+
+.gx-sn--buy {
+  border-color: var(--amber);
+}
+
+.gx-sn--buy::before {
+  background: var(--amber);
+  opacity: 0.9;
+}
+
+.gx-sn-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 11px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.16em;
+  color: #808a90;
+}
+
+.gx-sn--buy .gx-sn-kicker {
+  color: var(--amber);
+}
+
+.gx-sn-pip {
+  width: 7px;
+  height: 7px;
+  background: #9aa6ab;
+  border-radius: 50%;
+}
+
+.gx-sn--buy .gx-sn-pip {
+  background: var(--amber);
+  box-shadow: 0 0 8px rgba(255, 145, 0, 0.75);
+}
+
+.gx-sn-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 7px;
+  color: #dde7ec;
+  font: 500 20px/1.1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+}
+
+.gx-sn-title small {
+  font: 500 13px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  color: #9aa6ab;
+}
+
+.gx-sn-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gx-sn-meta b {
+  font: 700 26px/1 "Roboto Condensed", sans-serif;
+  color: #fff;
+}
+
+.gx-sn-meta span {
+  font: 500 13px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  color: #808a90;
+}
+
+.gx-sn-meta--buy {
+  color: var(--amber);
+  font: 700 18px/1 "Roboto Condensed", sans-serif;
+}
+
+@keyframes gx-sn-in {
+  from {
+    opacity: 0;
+    transform: translateX(-380px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes gx-sn-out {
+  to {
+    opacity: 0;
+    transform: translateX(-380px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gx-sn,
+  .gx-sn.is-leaving {
+    animation: none;
+  }
+}
+
+/* Commander order notice: Go to button under the title, same chrome as the election Stand button. */
+.gx-sn-go {
+  display: block;
+  height: 34px;
+  margin-top: 12px;
+  font-size: 14px;
+}

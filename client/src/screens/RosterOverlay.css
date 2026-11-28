@@ -1,0 +1,423 @@
+/* Tab scoreboard (lobby roster and map scoreboard): copies the BF II Supremacy scoreboard. */
+.rs-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+}
+
+.rs-dim {
+  position: absolute;
+  inset: var(--stage-bleed);
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.rs-ttl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 62px;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* BF II scoreboard title: map name in gray over the mode name. */
+.rs-ttl small {
+  display: block;
+  font: 500 21px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #a3abb0;
+}
+
+.rs-ttl h1 {
+  font: 700 50px/1.05 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #f3f7f9;
+}
+
+.rs-panel {
+  position: absolute;
+  left: 140px;
+  top: 155px;
+  width: 1640px;
+  height: 700px;
+  border: 1px solid rgba(210, 220, 226, 0.7);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.rs-mid {
+  position: absolute;
+  left: 819px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(210, 220, 226, 0.35);
+}
+
+.rs-col {
+  position: absolute;
+  top: 18px;
+  width: 680px;
+}
+
+.rs-col--rebel {
+  left: 90px;
+}
+
+.rs-col--empire {
+  left: 870px;
+}
+
+/* Header: plain faction emblem and name, then the stat column labels sitting on the column lines. */
+.rs-hd {
+  display: flex;
+  align-items: flex-end;
+  height: 52px;
+}
+
+/* The faction emblem as drawn; never tinted. */
+.rs-em {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: 14px;
+  align-self: center;
+}
+
+.rs-hd h2 {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 700 40px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #f3f7f9;
+}
+
+.rs-lab {
+  flex: none;
+  box-sizing: border-box;
+  width: 140px;
+  height: 34px;
+  padding: 0 0 6px 12px;
+  border-left: 1px solid rgba(210, 220, 226, 0.3);
+  display: flex;
+  align-items: flex-end;
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #d4d9dc;
+}
+
+.rs-col.is-me .rs-hd h2,
+.rs-col.is-me .rs-lab {
+  color: var(--amber);
+}
+
+.rs-empty {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  font: 400 17px "Roboto Condensed", sans-serif;
+  color: var(--muted);
+}
+
+/* One player line: rank, name, then stat cells whose left edges continue the header's column lines. */
+.rs-r {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  height: 30px;
+  border: 0;
+  padding: 0;
+  font: 400 19px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.01em;
+  color: #d4d9dc;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  position: relative;
+}
+
+.rs-r:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.075);
+}
+
+.rs-n {
+  flex: none;
+  width: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: #b6bec2;
+}
+
+.rs-nmz {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rs-nmz em {
+  flex: none;
+  font-style: normal;
+  margin-left: 10px;
+  padding: 0 6px;
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--amber);
+  border: 1px solid var(--amber);
+}
+
+.rs-c {
+  flex: none;
+  box-sizing: border-box;
+  width: 140px;
+  display: flex;
+  align-items: center;
+  padding-left: 12px;
+  border-left: 1px solid rgba(210, 220, 226, 0.3);
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-c.is-go {
+  color: var(--amber);
+}
+
+.rs-r.is-you {
+  background: rgba(210, 220, 226, 0.18);
+  color: #fff;
+}
+
+.rs-r.is-you::before,
+.rs-r.is-you::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  border: 5px solid transparent;
+}
+
+.rs-r.is-you::before {
+  left: -18px;
+  border-left: 7px solid #f3f7f9;
+}
+
+.rs-r.is-you::after {
+  right: -18px;
+  border-right: 7px solid #f3f7f9;
+}
+
+.rs-r.is-pick {
+  background: var(--amber-scan-row-fill), #0d0805;
+  color: #fff;
+  outline: 2px solid var(--amber);
+  outline-offset: -1px;
+  filter: var(--amber-scan-filter);
+  z-index: 2;
+}
+
+/* Strip under the panel: amber label, then evenly spread numbers with amber captions. */
+.rs-strip {
+  position: absolute;
+  left: 140px;
+  top: 875px;
+  width: 1640px;
+  height: 100px;
+  border: 1px solid rgba(210, 220, 226, 0.7);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+}
+
+.rs-strip-lb {
+  flex: none;
+  width: 520px;
+  display: flex;
+  align-items: center;
+  padding-left: 20px;
+  font: 700 36px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.rs-strip-c {
+  flex: 1;
+  border-left: 1px solid rgba(210, 220, 226, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.rs-strip-c b {
+  font: 500 32px/1 "Roboto Condensed", sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #f3f7f9;
+}
+
+.rs-strip-c b small {
+  font-size: 20px;
+  color: var(--muted);
+}
+
+.rs-strip-c span {
+  margin-top: 6px;
+  font: 700 18px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.rs-menu {
+  position: absolute;
+  width: 330px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.82);
+  z-index: 5;
+}
+
+.rs-menu::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  width: 12px;
+  height: 12px;
+  background: rgba(0, 0, 0, 0.82);
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+
+.rs-menu--left::before {
+  left: -7px;
+  transform: rotate(-45deg);
+}
+
+.rs-menu--right::before {
+  right: -7px;
+  transform: rotate(135deg);
+}
+
+.rs-mh {
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--rule);
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.rs-mh b {
+  color: var(--title);
+  font-weight: 700;
+}
+
+.rs-mi {
+  display: block;
+  width: calc(100% - 12px);
+  margin: 6px;
+  padding: 11px 18px;
+  border: 1px solid transparent;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rs-mi b {
+  display: block;
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.rs-mi small {
+  display: block;
+  font: 400 13px Roboto, sans-serif;
+  color: var(--muted);
+}
+
+.rs-mi:hover,
+.rs-mi:focus-visible {
+  border-color: var(--amber);
+  background: var(--amber-scan-fill), #090401;
+  filter: var(--amber-scan-filter);
+  outline: none;
+}
+
+.rs-mi--bad b {
+  color: var(--bad);
+}
+
+.rs-mi:disabled {
+  cursor: default;
+}
+
+.rs-mi:disabled b {
+  color: var(--muted);
+}
+
+.rs-mi:disabled:hover {
+  border-color: transparent;
+  background: none;
+  filter: none;
+}
+
+/* The server's refusal of the last host action, under the menu header. */
+.rs-merr {
+  padding: 8px 18px;
+  border-bottom: 1px solid var(--rule);
+  font: 400 13px Roboto, sans-serif;
+  color: var(--bad);
+}
+
+.rs-bad {
+  color: var(--bad);
+  font-weight: 500;
+}
+
+/* Observers sit in one line under the strip. */
+.rs-obs {
+  position: absolute;
+  left: 140px;
+  width: 1640px;
+  box-sizing: border-box;
+  top: 990px;
+  padding: 8px 16px;
+  background: rgba(8, 12, 14, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.rs-obs-hd {
+  font: 500 14px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.rs-obs-rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rs-obs-rows .rs-r {
+  flex: 1 1 220px;
+  max-width: 320px;
+}

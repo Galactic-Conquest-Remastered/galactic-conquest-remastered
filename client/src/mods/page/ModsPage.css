@@ -1,0 +1,781 @@
+/* Hub Mods tab: sub-tabs, collection list, collection editor, and the browse panel frame. */
+@import "../modThumb.css";
+.mp-root {
+  position: absolute;
+  left: 98px;
+  top: 210px;
+  width: 1724px;
+  height: 730px;
+  display: flex;
+  flex-direction: column;
+  color: var(--title);
+}
+
+.mp-root > .menu-pane-stage {
+  flex: 1;
+  min-height: 0;
+}
+
+.menu-pane > .mp-split,
+.menu-pane > .mp-panel {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+/* Sub-tabs: muted idle, white selected, amber hover like hub tabs */
+.mp-sub {
+  display: flex;
+  align-items: center;
+  gap: 56px;
+  height: 46px;
+  margin-bottom: 22px;
+  flex-shrink: 0;
+}
+
+.mp-sub-tab {
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: #808a90;
+  font: 500 22px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.mp-sub-tab.is-on {
+  color: #dde7ec;
+  border-bottom-color: #d2dce2;
+}
+
+.mp-sub-tab:hover {
+  color: var(--amber);
+  border-bottom-color: var(--amber);
+}
+
+.mp-sub-tab:focus-visible {
+  outline: none;
+}
+
+/* Hairline panel */
+.mp-panel {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.74);
+  backdrop-filter: blur(20px);
+  overflow: hidden;
+}
+
+.mp-split {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 520px 1fr;
+  gap: 24px;
+}
+
+.mp-split > * {
+  min-height: 0;
+  height: 100%;
+}
+
+.mp-detail {
+  height: 100%;
+}
+
+.mp-browse,
+.mp-installed {
+  flex: 1;
+}
+
+
+.mp-installed .mp-hd h2 {
+  flex: 1;
+  margin: 0;
+  font: 500 22px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Installed mod rows: checkbox, thumb, name, size */
+.mp-inst,
+.mp-pickall {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 22px 80px 1fr 80px;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 0 24px 0 24px;
+  border: 0;
+  border-bottom: 1px solid #2c3438;
+  background: transparent;
+  text-align: left;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.mp-inst {
+  grid-template-columns: 36px 1fr;
+}
+
+.mp-chk-btn,
+.mp-inst-main {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mp-chk-btn {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  width: 100%;
+}
+
+.mp-inst-main {
+  display: grid;
+  grid-template-columns: 80px 1fr 80px;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  text-align: left;
+}
+
+.mp-pickall {
+  min-height: 48px;
+  grid-template-columns: 22px auto 1fr;
+  font: 500 14px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.mp-pickall small {
+  text-align: right;
+  font: inherit;
+  color: #6c767a;
+}
+
+.mp-inst.is-on {
+  background: #27282a;
+  color: #fff;
+}
+
+.mp-inst.is-on::before,
+.mp-inst:hover::before,
+.mp-inst:has(:focus-visible)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #fff;
+}
+
+.mp-inst:hover,
+.mp-inst:has(:focus-visible),
+.mp-pickall:hover,
+.mp-pickall:focus-visible {
+  color: var(--amber);
+  outline: none;
+}
+
+.mp-chk-btn:focus-visible,
+.mp-inst-main:focus-visible {
+  outline: none;
+}
+
+.mp-inst:hover::before,
+.mp-inst:has(:focus-visible)::before {
+  background: var(--amber);
+}
+
+.mp-chk {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--line);
+  background: transparent;
+}
+
+.mp-chk.is-on {
+  background: #fff;
+  box-shadow: inset 0 0 0 3px #000;
+}
+
+.mp-miss {
+  color: var(--amber);
+}
+
+.mp-hd {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 72px;
+  padding: 0 24px;
+  border-bottom: 1px solid #2c3438;
+  flex-shrink: 0;
+}
+
+.mp-hd h2 {
+  flex: 1;
+  margin: 0;
+  font: 500 24px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f3f7f9;
+}
+
+.mp-hd-cap {
+  flex: 1;
+  font: 500 15px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.mp-acts {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Square hairline icon action (import folder, trash). */
+.mp-icon-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--title);
+  cursor: pointer;
+}
+
+.mp-icon-btn:hover,
+.mp-icon-btn:focus-visible,
+.mp-icon-btn.is-on {
+  border-color: var(--amber);
+  color: var(--amber);
+  outline: none;
+}
+
+.mp-icon-btn.is-on svg path {
+  fill: currentColor;
+}
+
+.mp-icon-btn:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.mp-icon-btn:disabled:hover,
+.mp-icon-btn:disabled:focus-visible {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.mp-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.mp-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* BF text box */
+.mp-tx {
+  width: 380px;
+  height: 36px;
+  display: flex;
+  border: 1px solid var(--line);
+  background: #000;
+  padding: 0 14px;
+}
+
+.mp-tx input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--title);
+  font: 500 18px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  outline: none;
+  caret-color: var(--title);
+}
+
+/* Collection list rows: selected has the 3px light bar, hover amber */
+.mp-cat {
+  position: relative;
+  width: 100%;
+  min-height: 72px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 24px;
+  border: 0;
+  border-bottom: 1px solid #2c3438;
+  background: transparent;
+  text-align: left;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.mp-cat-name {
+  font: 500 20px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-cat-sub {
+  font: 500 14px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6c767a;
+}
+
+.mp-cat.is-on {
+  background: #27282a;
+  color: #fff;
+}
+
+.mp-cat.is-on::before,
+.mp-cat:hover::before,
+.mp-cat:focus-visible::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #fff;
+}
+
+.mp-cat:hover,
+.mp-cat:focus-visible {
+  color: var(--amber);
+  outline: none;
+}
+
+.mp-cat:hover::before,
+.mp-cat:focus-visible::before {
+  background: var(--amber);
+}
+
+/* Server side / Client side label above each group of a collection's mods */
+.mp-group {
+  padding: 12px 16px 6px 18px;
+  border-bottom: 1px solid #2c3438;
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Mod rows in a collection: compact so the name can wrap */
+.mp-mod {
+  display: grid;
+  grid-template-columns: 12px 18px 40px minmax(0, 1fr) 48px 28px;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 16px 6px 18px;
+  border-bottom: 1px solid #2c3438;
+  cursor: grab;
+  user-select: none;
+}
+
+.mp-mod:hover {
+  background: #0d1214;
+}
+
+.mp-mod.is-drag {
+  opacity: 0.4;
+  cursor: grabbing;
+}
+
+.mp-mod.is-over {
+  box-shadow: inset 0 2px 0 #d2dce2;
+}
+
+.mp-mod-list.is-sorting {
+  user-select: none;
+  touch-action: none;
+  cursor: grabbing;
+}
+
+.mp-mod .mp-icon-btn {
+  width: 28px;
+  height: 28px;
+}
+
+.mp-grip::before {
+  content: "⋮⋮";
+  display: block;
+  font: 700 12px/1 Roboto, sans-serif;
+  letter-spacing: -2px;
+  color: #6c767a;
+}
+
+.mp-idx {
+  text-align: right;
+  font: 500 13px "Roboto Condensed", sans-serif;
+  color: var(--muted);
+}
+
+.mp-thumb {
+  width: 80px;
+  height: 46px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  background: #000;
+}
+
+.mp-mod .mp-thumb {
+  width: 40px;
+  height: 24px;
+}
+
+.mp-thumb--ph {
+  display: block;
+}
+
+.mp-mod-name {
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font: 500 19px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.mp-mod-name b {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mp-mod-name small {
+  font: 500 14px "Roboto Condensed", sans-serif;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.mp-mod-size {
+  text-align: right;
+  font: 500 15px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.mp-mod .mp-mod-name {
+  flex-wrap: wrap;
+  column-gap: 8px;
+  row-gap: 1px;
+  font: 500 14px/1.2 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.mp-mod .mp-mod-name b {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  overflow-wrap: anywhere;
+}
+
+.mp-mod .mp-mod-name small {
+  font-size: 12px;
+}
+
+.mp-mod .mp-mod-size {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+/* Empty and blank states */
+.mp-empty {
+  padding: 24px;
+  font: 400 15px/1.5 Roboto, sans-serif;
+  color: var(--muted);
+}
+
+.mp-blank {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  padding: 0 80px;
+}
+
+.mp-blank--in {
+  min-height: 100%;
+}
+
+.mp-aur {
+  font: 400 15px/1 Aurebesh, "Roboto Condensed", sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6c767a;
+}
+
+.mp-blank h2 {
+  margin: 0;
+  font: 500 40px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.mp-blank p {
+  max-width: 460px;
+  margin: 0 0 10px;
+  font: 400 16px/1.5 Roboto, sans-serif;
+  color: var(--muted);
+}
+
+.mp-empty-label {
+  font: 500 22px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Add mode: installed list left, target collection pinned right */
+.mp-add {
+  grid-template-columns: 1fr 520px;
+}
+
+.mp-add .mp-inst {
+  grid-template-columns: 36px 1fr;
+}
+
+.mp-mod--lite {
+  grid-template-columns: 1fr auto;
+  min-height: 56px;
+  cursor: default;
+}
+
+.mp-more {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0;
+}
+
+.mp-detail .mp-tx {
+  width: auto;
+  flex: 1;
+  min-width: 0;
+}
+
+/* Collection row: name block (toggles the drop-down) plus action icons */
+.mp-crow {
+  position: relative;
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 24px;
+  border-bottom: 1px solid #2c3438;
+}
+
+.mp-crow.is-open {
+  background: #27282a;
+}
+
+.mp-crow.is-open::before,
+.mp-crow:hover::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #fff;
+}
+
+.mp-crow:hover::before {
+  background: var(--amber);
+}
+
+.mp-crow-main {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.mp-crow.is-open .mp-crow-main {
+  color: #fff;
+}
+
+.mp-crow-main:hover,
+.mp-crow-main:focus-visible {
+  color: var(--amber);
+  outline: none;
+}
+
+.mp-crow-rename {
+  flex: 1;
+}
+
+/* Drop-down: rows grow open instead of snapping */
+.mp-drop {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms ease-out;
+}
+
+.mp-drop.is-open {
+  grid-template-rows: 1fr;
+}
+
+.mp-drop-in {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mp-drop-empty {
+  padding: 22px 24px;
+  border-bottom: 1px solid #2c3438;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-drop {
+    transition: none;
+  }
+}
+
+
+/* Server mod without a Nexus link: a muted note in the row and a small Add link action at its end. */
+.mp-inst:has(.mp-inst-acts) {
+  grid-template-columns: 36px 1fr auto;
+}
+
+.mp-inst-main:has(.mp-nolink) {
+  grid-template-columns: 80px 1fr auto 80px;
+}
+
+.mp-nolink {
+  font: 500 12px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+/* Collection row of a server mod without a Nexus link: gray, with Add link before the size. */
+.mp-mod.is-unlinked {
+  grid-template-columns: 12px 18px 40px minmax(0, 1fr) auto 48px 28px;
+}
+
+.mp-mod.is-unlinked .mp-mod-name b,
+.mp-mod.is-unlinked .mp-thumb {
+  opacity: 0.45;
+}
+
+/* Row actions at the end of an installed row: Add link, then a pack's parts toggle; a fixed width keeps sizes aligned. */
+.mp-inst-acts {
+  width: 172px;
+  display: flex;
+  gap: 8px;
+}
+
+.mp-inst-acts .nld-btn[aria-expanded="true"] {
+  border-color: var(--title);
+  color: #fff;
+}
+
+/* A pack's parts, listed under its row in the name column; read-only. */
+.mp-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px;
+  align-items: center;
+  gap: 14px;
+  min-height: 40px;
+  padding: 0 24px 0 168px;
+  border-bottom: 1px solid #2c3438;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--muted);
+}
+
+.mp-part .mp-mod-name {
+  font-size: 15px;
+}
+
+.mp-part .mp-mod-name small,
+.mp-part .mp-mod-size {
+  font-size: 13px;
+}
+
+/* Import from this PC in progress: the file name, then a hairline bar with megabytes once the size is known. */
+.mp-import {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid #2c3438;
+}
+
+.mp-import-name {
+  grid-column: 1 / -1;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 15px/1.5 Roboto, sans-serif;
+  color: var(--muted);
+}
+
+.mp-import-bar {
+  height: 10px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.mp-import-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+  transition: width 200ms linear;
+}
+
+.mp-import-size {
+  font: 500 12px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}

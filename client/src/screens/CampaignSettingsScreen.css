@@ -1,0 +1,856 @@
+/* BF II Options layout for campaign settings. */
+.cs-frame {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: transparent;
+  color: var(--title);
+  font: 400 16px/1.45 Roboto, sans-serif;
+}
+
+.cs-bk {
+  position: absolute;
+  top: -100px;
+  bottom: -40px;
+  width: 78px;
+  background: linear-gradient(
+    180deg,
+    rgba(180, 215, 225, 0),
+    rgba(190, 220, 230, 0.3) 24%,
+    rgba(190, 220, 230, 0.3) 68%,
+    rgba(180, 215, 225, 0)
+  );
+  filter: blur(16px);
+  pointer-events: none;
+}
+
+.cs-prof {
+  position: absolute;
+  left: 98px;
+  top: 62px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.cs-av {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--title);
+}
+
+.cs-nm {
+  height: 30px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  font: 500 15px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: #0a0d0e;
+}
+
+.cs-crumb {
+  position: absolute;
+  left: 98px;
+  top: 120px;
+  display: flex;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  padding: 9px 16px;
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cs-crumb b {
+  color: var(--title);
+  font-weight: 700;
+}
+
+.cs-crumb i {
+  font-style: normal;
+  margin: 0 8px;
+}
+
+.cs-side {
+  position: absolute;
+  left: 98px;
+  top: 226px;
+  width: 322px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.cs-side-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cs-side-hd {
+  padding: 0 2px;
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cs-side-hd-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.cs-side-hd-acts {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cs-side-ico {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: #000;
+  color: var(--title);
+  cursor: pointer;
+}
+
+.cs-side-ico:hover,
+.cs-side-ico:focus-visible {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: var(--amber-scan-fill), #090401;
+  filter: var(--amber-scan-filter);
+  outline: none;
+}
+
+.cs-groups {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: #000;
+}
+
+.cs-g {
+  width: 100%;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  border: 0;
+  border-top: 1px solid #3a4448;
+  font: 500 19px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--title);
+  background: transparent;
+  cursor: pointer;
+}
+
+.cs-g:first-child {
+  border-top: 0;
+}
+
+.cs-g small {
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.cs-g:hover,
+.cs-g:focus-visible {
+  color: var(--amber);
+  background: var(--amber-scan-fill), #090401;
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+  filter: var(--amber-scan-filter);
+  position: relative;
+  z-index: 2;
+}
+
+.cs-g.is-on {
+  background: #0c1214;
+  outline: 2px solid var(--line);
+  outline-offset: -2px;
+  position: relative;
+  z-index: 1;
+}
+
+.cs-g.is-on:hover,
+.cs-g.is-on:focus-visible {
+  color: var(--amber);
+  outline-color: var(--amber);
+}
+
+.has-scroll-fade {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 72px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 72px), transparent 100%);
+}
+
+.cs-box {
+  position: absolute;
+  left: 460px;
+  top: 226px;
+  width: 800px;
+  height: 630px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.82);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cs-box-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cs-box-scroll::-webkit-scrollbar {
+  width: 3px;
+}
+
+.cs-box-scroll::-webkit-scrollbar-button {
+  display: none;
+}
+
+.cs-box-scroll::-webkit-scrollbar-track {
+  background: #2c3438;
+}
+
+.cs-box-scroll::-webkit-scrollbar-thumb {
+  background: var(--line);
+}
+
+/* Conditional row groups: animate in and out without snapping. */
+.cs-drop {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 220ms ease-out, opacity 180ms ease-out;
+}
+
+.cs-drop.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.cs-drop-in {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.cs-drop .cs-st:first-child {
+  border-top: 1px solid #2c3438;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-drop {
+    transition: none;
+  }
+}
+
+.cs-sec {
+  display: flex;
+  align-items: center;
+  padding: 28px 24px 10px;
+  border-top: 1px solid #2c3438;
+  border-bottom: 1px solid #3a4448;
+  font: 500 20px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f3f7f9;
+}
+
+.cs-sec:first-child {
+  border-top: 0;
+  padding-top: 18px;
+}
+
+.cs-st {
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  border-top: 1px solid #2c3438;
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cs-sec + .cs-st {
+  border-top: 0;
+}
+
+.cs-st.is-tall {
+  height: auto;
+  min-height: 54px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.cs-st.is-foc {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+  background: var(--amber-scan-row-fill), #0d0805;
+  filter: var(--amber-scan-filter);
+  position: relative;
+  z-index: 1;
+}
+
+.cs-st.is-foc > span {
+  color: var(--amber);
+}
+
+.cs-st-ctl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.cs-err {
+  font: 400 12px Roboto, sans-serif;
+  color: var(--bad);
+  max-width: 380px;
+  text-align: right;
+}
+
+.cs-era-cap {
+  font: 400 12px Roboto, sans-serif;
+  color: var(--muted);
+  max-width: 380px;
+  text-align: right;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.cs-ctl {
+  width: 380px;
+  height: 34px;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.cs-tx {
+  width: 380px;
+  height: 34px;
+  border: 1px solid var(--line);
+  background: #000;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cs-tx input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--title);
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  outline: none;
+  caret-color: var(--title);
+}
+
+.cs-tx input::placeholder {
+  color: var(--muted);
+}
+
+.cs-eye {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  padding: 0;
+}
+
+.cs-eye:hover,
+.cs-eye:focus-visible {
+  color: var(--amber);
+  outline: none;
+}
+
+.cs-sl {
+  background: #4c5357;
+  overflow: visible;
+}
+
+/* The drag halo stays inside its row; past the last row it made the list overflow and turned on the scroll fade. */
+.cs-st:has(.cs-sl) {
+  overflow: clip;
+}
+
+.cs-sl i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: #dde7ec;
+  pointer-events: none;
+}
+
+.cs-sl.is-drag i {
+  background: var(--amber-fill);
+  box-shadow: 0 0 12px var(--amber-glow);
+}
+
+.cs-sl.is-drag:not(.is-empty) i::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  right: -12px;
+  top: -13px;
+  bottom: -13px;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--amber-scan-halo);
+  -webkit-mask-image:
+    linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.42) 18%, #000 34%, #000 66%, rgba(0, 0, 0, 0.42) 82%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.42) 5px, #000 12px, #000 calc(100% - 12px), rgba(0, 0, 0, 0.42) calc(100% - 5px), transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.42) 18%, #000 34%, #000 66%, rgba(0, 0, 0, 0.42) 82%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.42) 5px, #000 12px, #000 calc(100% - 12px), rgba(0, 0, 0, 0.42) calc(100% - 5px), transparent 100%);
+  mask-composite: intersect;
+  filter: blur(0.4px);
+}
+
+.cs-sl-val {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 700 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.cs-sl-val--light {
+  color: #dde7ec;
+}
+
+.cs-sl-val--dark {
+  color: #4c5357;
+}
+
+.cs-sl.is-drag .cs-sl-val--light {
+  color: var(--amber);
+}
+
+.cs-sl.is-drag .cs-sl-val--dark {
+  color: #4c5357;
+}
+
+.cs-sl input[type="range"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.cs-sl input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 1px;
+  height: 34px;
+}
+
+.cs-tg button {
+  flex: 1;
+  height: 100%;
+  border: 0;
+  background: none;
+  font: 500 15px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c9d3d9;
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 0 6px;
+}
+
+.cs-tg button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cs-tg button.is-on {
+  background: #d6dde1;
+  color: #0b1012;
+  font-weight: 700;
+}
+
+.cs-st.is-foc .cs-tg button.is-on {
+  position: relative;
+  background: var(--amber-fill);
+  color: #0b1012;
+  box-shadow: 0 0 12px var(--amber-glow);
+}
+
+.cs-st.is-foc .cs-tg button.is-on::before {
+  content: "";
+  position: absolute;
+  left: -12px;
+  right: -12px;
+  top: -13px;
+  bottom: -13px;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--amber-scan-halo);
+  -webkit-mask-image:
+    linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.42) 18%, #000 34%, #000 66%, rgba(0, 0, 0, 0.42) 82%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.42) 5px, #000 12px, #000 calc(100% - 12px), rgba(0, 0, 0, 0.42) calc(100% - 5px), transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.42) 18%, #000 34%, #000 66%, rgba(0, 0, 0, 0.42) 82%, transparent 100%),
+    linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, 0.42) 5px, #000 12px, #000 calc(100% - 12px), rgba(0, 0, 0, 0.42) calc(100% - 5px), transparent 100%);
+  mask-composite: intersect;
+  filter: blur(0.4px);
+}
+
+.cs-st.is-foc .cs-tg button:not(.is-on) {
+  color: var(--amber);
+}
+
+.cs-sp {
+  justify-content: space-between;
+}
+
+.cs-sp button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  flex: none;
+}
+
+.cs-sp button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.cs-sp button:first-child {
+  justify-content: flex-start;
+}
+
+.cs-sp button:last-child {
+  justify-content: flex-end;
+}
+
+.cs-sp button::after {
+  content: "";
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  transition: border-color 120ms ease;
+}
+
+.cs-sp button:first-child::after {
+  border-right: 11px solid var(--line);
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+}
+
+.cs-sp button:last-child::after {
+  border-left: 11px solid var(--line);
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+}
+
+.cs-sp button:hover:not(:disabled):first-child::after,
+.cs-sp button:focus-visible:not(:disabled):first-child::after {
+  border-right-color: var(--amber);
+}
+
+.cs-sp button:hover:not(:disabled):last-child::after,
+.cs-sp button:focus-visible:not(:disabled):last-child::after {
+  border-left-color: var(--amber);
+}
+
+.cs-sp button:focus-visible {
+  outline: none;
+}
+
+.cs-sp b {
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cs-pk {
+  justify-content: flex-end;
+  gap: 14px;
+  border: 0;
+  background: none;
+  color: var(--title);
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.cs-pk span {
+  width: 0;
+  height: 0;
+  border-left: 9px solid var(--line);
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+}
+
+.cs-help {
+  position: absolute;
+  left: 1320px;
+  top: 226px;
+  width: 502px;
+}
+
+.cs-aur {
+  font: 400 15px/1 Aurebesh, "Roboto Condensed", sans-serif;
+  color: #6c767a;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  height: 16px;
+}
+
+.cs-help h2 {
+  margin-top: 10px;
+  font: 500 44px/1.05 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.cs-help p {
+  margin-top: 14px;
+  font: 400 16px/1.5 Roboto, sans-serif;
+  color: var(--muted);
+}
+
+.cs-help-opts {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cs-help-opt {
+  font: 400 15px/1.45 Roboto, sans-serif;
+  color: var(--muted);
+}
+
+.cs-help-opt b {
+  font: 500 15px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--title);
+}
+
+.cs-galaxy-ctl {
+  width: 380px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.cs-galaxy-ctl .cs-sp {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.cs-row-ico {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: #000;
+  color: var(--title);
+  cursor: pointer;
+}
+
+.cs-row-ico:hover,
+.cs-row-ico:focus-visible {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: var(--amber-scan-fill), #090401;
+  filter: var(--amber-scan-filter);
+  outline: none;
+}
+
+.cs-hk {
+  margin-top: 24px;
+}
+
+.cs-hk div {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-top: 1px solid #4a5357;
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.cs-hk div span {
+  color: var(--muted);
+}
+
+.cs-hk div:last-child {
+  border-bottom: 1px solid #4a5357;
+}
+
+
+
+.cs-acts {
+  position: absolute;
+  left: 98px;
+  top: 988px;
+  display: flex;
+  gap: 10px;
+}
+
+.cs-gp-err {
+  font: 400 12px Roboto, sans-serif;
+  color: var(--bad);
+  line-height: 1.35;
+}
+
+.cs-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  padding: 12px 27px;
+  border: 0;
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--title);
+  background: transparent;
+  cursor: pointer;
+}
+
+.cs-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--line);
+  background: #000;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+
+.cs-btn::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 13px;
+  height: 13px;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.6px),
+    var(--line) 50%,
+    transparent calc(50% + 0.6px)
+  );
+}
+
+.cs-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.cs-btn:hover:not(:disabled),
+.cs-btn:focus-visible:not(:disabled) {
+  color: var(--amber);
+  filter: var(--amber-scan-filter);
+  outline: none;
+}
+
+.cs-btn:hover:not(:disabled)::before,
+.cs-btn:focus-visible:not(:disabled)::before {
+  border-color: var(--amber);
+  background: var(--amber-scan-fill), #090401;
+}
+
+.cs-btn:hover:not(:disabled)::after,
+.cs-btn:focus-visible:not(:disabled)::after {
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.6px),
+    var(--amber) 50%,
+    transparent calc(50% + 0.6px)
+  );
+}
+
+
+.cs-sec--row {
+  justify-content: space-between;
+}
+
+.cs-sec-btn {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--title);
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.cs-sec-btn:hover,
+.cs-sec-btn:focus-visible {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: var(--amber-scan-fill), #090401;
+  filter: var(--amber-scan-filter);
+  outline: none;
+}
+
+.cs-help-warn {
+  margin: 10px 0 8px;
+  font: 600 13px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--bad);
+}
+
+

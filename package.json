@@ -1,0 +1,16 @@
+{
+  "name": "galactic-conquest-workspace",
+  "private": true,
+  "scripts": {
+    "prebuild": "node scripts/build/prebuild.mjs",
+    "build": "node scripts/build/build.mjs",
+    "build:tauri": "node scripts/build/build.mjs --with-tauri",
+    "build:installer": "node scripts/build/build.mjs --installer",
+    "check:installer": "node scripts/build/build.mjs --installer --check",
+    "notices": "node scripts/build/gen-notices.mjs",
+    "assets:placeholders": "node scripts/build/placeholders.mjs create",
+    "assets:clean": "node scripts/build/placeholders.mjs remove",
+    "assets:check": "node scripts/build/placeholders.mjs check"
+  },
+  "license": "MIT"
+}

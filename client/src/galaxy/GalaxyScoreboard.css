@@ -1,0 +1,199 @@
+/* Commander tracker: one quiet row per side. */
+.gx-cmdr {
+  position: absolute;
+  left: 24px;
+  top: 90px;
+  width: 300px;
+  z-index: 10;
+  background: rgba(0, 0, 0, 0.74);
+  border: 1px solid #9aa6ab;
+  font-family: "Roboto Condensed", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 500;
+  --side: var(--light);
+}
+
+.gx-cmdr--empire {
+  --side: var(--dark);
+}
+
+.gx-cmdr-hex {
+  flex: none;
+  width: 28px;
+  height: 31px;
+  display: grid;
+  place-items: center;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: var(--side);
+}
+
+/* Status mark: pulsing dot while deciding, check when done. */
+.gx-cmdr-mark {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+}
+
+.gx-cmdr-mark--deciding {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d9e2ea;
+  animation: gx-cmdr-dot 1.2s ease-in-out infinite;
+}
+
+.gx-cmdr-mark--done {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #8fc3a2;
+  color: #8fc3a2;
+}
+
+.gx-cmdr-mark--done svg {
+  width: 10px;
+  height: 10px;
+}
+
+/* One line per side. */
+.gx-cmdr-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 14px;
+  font-size: 14px;
+  color: #8b979c;
+}
+
+.gx-cmdr-row + .gx-cmdr-row {
+  border-top: 1px solid #2c3438;
+}
+
+.gx-cmdr-row.is-vacant {
+  opacity: 0.55;
+}
+
+/* Your row: brighter name and a faction-color tick on the edge. */
+.gx-cmdr-row.is-own {
+  color: #fff;
+}
+
+.gx-cmdr-row.is-own::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  background: var(--side);
+}
+
+.gx-cmdr-row .gx-cmdr-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gx-cmdr-st {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-align: right;
+}
+
+.gx-cmdr-st--deciding {
+  color: #9aa6ab;
+}
+
+.gx-cmdr-row.is-conn-warn {
+  background: rgba(255, 145, 0, 0.08);
+}
+
+.gx-cmdr-row.is-conn-warn::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--amber);
+}
+
+.gx-cmdr-row.is-conn-bad {
+  background: rgba(228, 84, 63, 0.14);
+}
+
+.gx-cmdr-row.is-conn-bad::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--bad, #e4543f);
+}
+
+.gx-cmdr-st--warn {
+  color: var(--amber);
+}
+
+.gx-cmdr-st--bad {
+  color: var(--bad, #e4543f);
+}
+
+.gx-cmdr-sig {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 10px;
+}
+
+.gx-cmdr-sig i {
+  display: block;
+  width: 2px;
+  background: currentColor;
+}
+
+.gx-cmdr-sig .b1 {
+  height: 4px;
+}
+
+.gx-cmdr-sig .b2 {
+  height: 7px;
+  opacity: 0.35;
+}
+
+.gx-cmdr-sig .b3 {
+  height: 10px;
+  opacity: 0.22;
+}
+
+.gx-cmdr-sig--warn .b2 {
+  opacity: 0.9;
+}
+
+.gx-cmdr-sig--bad .b1 {
+  animation: gx-cmdr-dot 0.9s ease-in-out infinite;
+}
+
+.gx-cmdr-st--done {
+  color: #8fc3a2;
+}
+
+@keyframes gx-cmdr-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.7);
+  }
+}

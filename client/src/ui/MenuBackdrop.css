@@ -1,0 +1,31 @@
+/* Shared menu sky: hub ground, light bars, and a left/bottom vignette. */
+.menu-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 72% 38%, #122024 0, #050809 55%, #000 80%);
+}
+
+.menu-backdrop-bar {
+  position: absolute;
+  top: -80px;
+  bottom: -80px;
+  width: 92px;
+  background: linear-gradient(
+    180deg,
+    rgba(150, 190, 200, 0),
+    rgba(150, 190, 200, 0.24) 28%,
+    rgba(150, 190, 200, 0.24) 72%,
+    rgba(150, 190, 200, 0)
+  );
+  filter: blur(22px);
+}
+
+.menu-backdrop-vig {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0, rgba(0, 0, 0, 0) 55%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.55) 0, rgba(0, 0, 0, 0) 22%);
+}

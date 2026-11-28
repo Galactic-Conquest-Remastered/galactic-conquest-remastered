@@ -1,0 +1,95 @@
+/* BF II-style top matchmaking / launch countdown: text, dotted ring with number, outlined Cancel. */
+.ms-bar {
+  position: absolute;
+  /* Full stage width so left is (1920 - 1920) / 2. Flex centers the cluster. menu-enter-fade clears translate. */
+  left: 0;
+  top: 46px;
+  width: 1920px;
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* Beside the breadcrumb: left/top come from the crumb, the cluster sizes to its content. */
+.ms-bar--crumb {
+  width: auto;
+  justify-content: flex-start;
+}
+
+.ms-cluster {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  pointer-events: auto;
+}
+
+.ms-msg {
+  font: 500 19px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--title);
+  white-space: nowrap;
+}
+
+.ms-ring {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ms-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: var(--title);
+  transform: rotate(calc(var(--i) * 15deg)) translateY(-29px);
+  opacity: 0.25;
+  animation: ms-dot-pulse 1.2s linear infinite;
+  animation-delay: calc(var(--i) * 0.05s - 1.2s);
+}
+
+@keyframes ms-dot-pulse {
+  0% {
+    opacity: 1;
+  }
+  60%,
+  100% {
+    opacity: 0.2;
+  }
+}
+
+.ms-num {
+  position: relative;
+  font: 500 22px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.04em;
+  color: var(--title);
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-cancel {
+  padding: 8px 26px;
+  border: 1.5px solid var(--line);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--title);
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.ms-cancel:hover,
+.ms-cancel:focus-visible {
+  border-color: var(--amber);
+  outline: none;
+}

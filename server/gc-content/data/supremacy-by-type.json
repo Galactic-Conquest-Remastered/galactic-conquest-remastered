@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "byLook": {
+    "desert": ["Tatooine", "Jakku", "Geonosis"],
+    "ice": ["Hoth"],
+    "forest": ["Yavin 4", "Takodana", "Kashyyyk"],
+    "ocean": ["Scarif", "Kamino"],
+    "lava": ["Geonosis", "Death Star II"],
+    "city": ["Naboo", "Death Star II"],
+    "gas": ["Death Star II", "Kamino", "Naboo"],
+    "rock": ["Geonosis", "Jakku", "Hoth"],
+    "jungle": ["Felucia", "Kashyyyk", "Yavin 4", "Ajan Kloss"]
+  },
+  "playable": [
+    "Geonosis",
+    "Kamino",
+    "Naboo",
+    "Kashyyyk",
+    "Felucia",
+    "Scarif",
+    "Tatooine",
+    "Yavin 4",
+    "Hoth",
+    "Death Star II",
+    "Jakku",
+    "Takodana",
+    "Ajan Kloss"
+  ]
+}

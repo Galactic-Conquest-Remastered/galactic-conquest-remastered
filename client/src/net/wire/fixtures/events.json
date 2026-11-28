@@ -1,0 +1,285 @@
+[
+  {
+    "type": "events",
+    "version": 1,
+    "events": [
+      {
+        "type": "playerJoined",
+        "player": "0"
+      }
+    ],
+    "playbackMs": 0
+  },
+  {
+    "type": "events",
+    "version": 14,
+    "events": [
+      {
+        "type": "commanderSeated",
+        "side": "a",
+        "player": "0"
+      },
+      {
+        "type": "commanderSeated",
+        "side": "b",
+        "player": "1"
+      },
+      {
+        "type": "campaignStarted"
+      },
+      {
+        "type": "turnStarted",
+        "turn": 1
+      }
+    ],
+    "playbackMs": 0
+  },
+  {
+    "type": "events",
+    "version": 17,
+    "events": [
+      {
+        "type": "shipMoved",
+        "side": "a",
+        "ship": "1",
+        "from": "sullust",
+        "to": "naboo"
+      },
+      {
+        "type": "battleDeclared",
+        "fight": {
+          "planet": "naboo",
+          "attacker": "a",
+          "attackerShip": "1",
+          "defender": "b",
+          "stage": "ground",
+          "map": "Levels/MP/Endor_01/Endor_01",
+          "mode": "PlanetaryBattles"
+        }
+      }
+    ],
+    "playbackMs": 14000
+  },
+  {
+    "type": "events",
+    "version": 19,
+    "events": [
+      {
+        "type": "planetCaptured",
+        "planet": "naboo",
+        "from": "b",
+        "to": "a"
+      },
+      {
+        "type": "creditsEarned",
+        "side": "a",
+        "amount": 690,
+        "source": "captured",
+        "planet": "naboo"
+      },
+      {
+        "type": "battleEnded",
+        "fight": {
+          "planet": "naboo",
+          "attacker": "a",
+          "attackerShip": "1",
+          "defender": "b",
+          "stage": "ground",
+          "map": "Levels/MP/Endor_01/Endor_01",
+          "mode": "PlanetaryBattles"
+        },
+        "winner": "a"
+      },
+      {
+        "type": "turnStarted",
+        "turn": 2
+      }
+    ],
+    "playbackMs": 1600
+  },
+  {
+    "type": "events",
+    "version": 20,
+    "events": [
+      {
+        "type": "shipBuilt",
+        "side": "a",
+        "ship": "2",
+        "planet": "moncala",
+        "price": 2700
+      }
+    ],
+    "playbackMs": 0
+  },
+  {
+    "type": "events",
+    "version": 26,
+    "events": [
+      {
+        "type": "itemBought",
+        "side": "a",
+        "purchase": {
+          "item": "gun-tier",
+          "name": "Gun tier",
+          "tierLabel": "1",
+          "price": 800,
+          "exhausted": true
+        }
+      }
+    ],
+    "playbackMs": 0
+  },
+  {
+    "type": "events",
+    "version": 32,
+    "events": [
+      {
+        "type": "ballotClosed",
+        "side": "a",
+        "result": {
+          "winner": "3",
+          "tallies": {
+            "0": 0,
+            "2": 0,
+            "3": 2
+          },
+          "quorumMet": true,
+          "decision": "plurality"
+        }
+      }
+    ],
+    "playbackMs": 0
+  },
+  {
+    "type": "events",
+    "version": 29,
+    "events": [
+      {
+        "type": "commanderSeated",
+        "side": "a",
+        "player": "2"
+      },
+      {
+        "type": "commanderReplaced",
+        "side": "a",
+        "previous": "0",
+        "successor": "2",
+        "reason": "disconnected"
+      }
+    ],
+    "playbackMs": 0
+  },
+  {
+    "type": "events",
+    "version": 27,
+    "events": [
+      {
+        "type": "playerLeft",
+        "player": "3"
+      }
+    ],
+    "playbackMs": 0
+  },
+  {
+    "type": "events",
+    "version": 27,
+    "events": [
+      {
+        "type": "campaignEnded"
+      }
+    ],
+    "playbackMs": 0
+  },
+  {
+    "type": "events",
+    "version": 22,
+    "events": [
+      {
+        "type": "shipDestroyed",
+        "side": "b",
+        "ship": "1",
+        "planet": "kuat"
+      },
+      {
+        "type": "planetCaptured",
+        "planet": "kuat",
+        "from": "b",
+        "to": "a"
+      },
+      {
+        "type": "creditsEarned",
+        "side": "a",
+        "amount": 980,
+        "source": "captured",
+        "planet": "kuat"
+      },
+      {
+        "type": "battleEnded",
+        "fight": {
+          "planet": "kuat",
+          "attacker": "a",
+          "attackerShip": "1",
+          "defender": "b",
+          "stage": "orbit",
+          "map": "S9_3/Hoth_02/Hoth_02",
+          "mode": "Mode1"
+        },
+        "winner": "a"
+      },
+      {
+        "type": "shipRespawned",
+        "side": "b",
+        "ship": "2",
+        "planet": "coruscant"
+      },
+      {
+        "type": "turnStarted",
+        "turn": 3
+      }
+    ],
+    "playbackMs": 4550
+  },
+  {
+    "type": "events",
+    "version": 26,
+    "events": [
+      {
+        "type": "shipDestroyed",
+        "side": "b",
+        "ship": "2",
+        "planet": "coruscant"
+      },
+      {
+        "type": "planetCaptured",
+        "planet": "coruscant",
+        "from": "b",
+        "to": "a"
+      },
+      {
+        "type": "creditsEarned",
+        "side": "a",
+        "amount": 1700,
+        "source": "captured",
+        "planet": "coruscant"
+      },
+      {
+        "type": "battleEnded",
+        "fight": {
+          "planet": "coruscant",
+          "attacker": "a",
+          "attackerShip": "1",
+          "defender": "b",
+          "stage": "orbit",
+          "map": "Levels/MP/DeathStar02_01/DeathStar02_01",
+          "mode": "Mode1"
+        },
+        "winner": "a"
+      },
+      {
+        "type": "campaignWon",
+        "winner": "a"
+      }
+    ],
+    "playbackMs": 3000
+  }
+]

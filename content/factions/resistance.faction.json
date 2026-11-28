@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "resistance",
+  "name": "Resistance",
+  "description": "Resistance reinforcements, ground vehicles, and light-side heroes.",
+  "items": [
+    {
+      "id": "resistance-jump-trooper",
+      "name": "Jump Trooper",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/ResistanceJumpTrooper/Kit_Special_ResistanceJumpTrooper",
+          "S7_2/Gameplay/Kits/AP/Specials/ResistanceJumpTrooper_AP/Kit_Special_ResistanceJumpTrooper_AP"
+        ]
+      }
+    },
+    {
+      "id": "resistance-spy",
+      "name": "Resistance Spy",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/ResistanceSpy/Kit_Special_ResistanceSpy",
+          "S9/Gameplay/Kits/AP/Kit_Special_ResistanceSpy_AP"
+        ]
+      }
+    },
+    {
+      "id": "resistance-gunner",
+      "name": "Ovissian Gunner",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/Gunner/Kit_Special_Gunner",
+          "S9/Gameplay/Kits/AP/Kit_Special_Gunner_AP"
+        ]
+      }
+    },
+    {
+      "id": "resistance-at-st",
+      "name": "Resistance AT-ST",
+      "category": "vehicles",
+      "kyber": {
+        "kits": [
+          "S1/Gameplay/Vehicles/Ground/NT_FO_AT_ST/Kit_Vehicle_FO_ATST",
+          "S8/Gameplay/Kits/AP/Vehicles/Vehicle_FO_ATST-AP/Kit_Vehicle_FO_ATST-AP"
+        ]
+      }
+    },
+    {
+      "id": "rey",
+      "name": "Rey",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Rey/Kit_Hero_Rey",
+          "S7_2/Gameplay/Kits/Hero/Rey/Kits/Kit_Hero_Rey_AP",
+          "S7_2/Gameplay/Kits/Hero/Rey/Kits/Kit_Hero_Rey_AP-EP09"
+        ]
+      }
+    },
+    {
+      "id": "finn",
+      "name": "Finn",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "S1/Gameplay/Kits/Hero/Finn/Kit/Kit_Hero_Finn",
+          "S7_2/Gameplay/Kits/Hero/Finn/Kit_Hero_Finn_AP"
+        ]
+      }
+    },
+    {
+      "id": "bb8",
+      "name": "BB-8",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/BB8/Kit/Kit_Hero_BB8",
+          "S7_2/Gameplay/Kits/Hero/BB8/Kit_Hero_BB8-AP"
+        ]
+      }
+    },
+    {
+      "id": "chewbacca",
+      "name": "Chewbacca",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca",
+          "S7_2/Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca_AP",
+          "S7_2/Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca_AP-KES",
+          "S7_2/Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca_NT-AP"
+        ]
+      }
+    }
+  ]
+}

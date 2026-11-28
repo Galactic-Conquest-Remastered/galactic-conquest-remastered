@@ -1,0 +1,20 @@
+/* In-match Tab scoreboard: the shared .rs-* BF II scoreboard chrome over the map, never blocking the pointer. */
+.ms-frame,
+.ms-frame * {
+  pointer-events: none;
+}
+
+.ms-frame {
+  z-index: 40;
+}
+
+.ms-frame .rs-dim {
+  background: rgba(0, 0, 0, 0.56);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+/* Score is the narrower last column, as in BF II. */
+.ms-c--score {
+  width: 112px;
+}

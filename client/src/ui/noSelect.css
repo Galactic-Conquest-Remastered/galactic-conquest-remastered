@@ -1,0 +1,11 @@
+/* Nothing in the app is selectable except text inputs. */
+* {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}

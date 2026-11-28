@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "bounty-hunters",
+  "name": "Bounty Hunters",
+  "description": "A small example roster: one trooper, one vehicle, two heroes.",
+  "items": [
+    {
+      "id": "rocket-trooper",
+      "name": "Rocket Trooper",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": ["Gameplay/Kits/Specials/RebelJumpTrooper/Kit_Special_RebelJumpTrooper"]
+      }
+    },
+    {
+      "id": "at-rt",
+      "name": "AT-RT",
+      "category": "vehicles",
+      "kyber": { "kits": ["Gameplay/Kits/Vehicle/ATRT/Kit_Vehicle_ATRT_Rebel"] }
+    },
+    {
+      "id": "luke",
+      "name": "Luke Skywalker",
+      "category": "heroes",
+      "kyber": { "kits": ["Gameplay/Kits/Hero/Luke/Kit_Hero_Luke"] }
+    },
+    { "id": "untracked-hero", "name": "A hero with no kit", "category": "heroes" }
+  ]
+}

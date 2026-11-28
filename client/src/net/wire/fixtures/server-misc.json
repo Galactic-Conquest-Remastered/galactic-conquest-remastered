@@ -1,0 +1,91 @@
+[
+  {
+    "type": "welcome",
+    "playerId": "2",
+    "protocolVersion": 2
+  },
+  {
+    "type": "ack",
+    "id": 7
+  },
+  {
+    "type": "pong",
+    "sent": 1234.5,
+    "serverTime": 1700000000000
+  },
+  {
+    "type": "chat",
+    "lines": [
+      {
+        "seq": 1,
+        "at": 1700000001000,
+        "channel": "all",
+        "side": "a",
+        "player": "0",
+        "name": "Dev_Rebel",
+        "text": "gg"
+      },
+      {
+        "seq": 2,
+        "at": 1700000002000,
+        "channel": "team",
+        "side": "a",
+        "player": "0",
+        "name": "Dev_Rebel",
+        "text": "hold Hoth"
+      }
+    ]
+  },
+  {
+    "type": "chatRefused",
+    "reason": "rate-limited"
+  },
+  {
+    "type": "chatRefused",
+    "reason": "empty"
+  },
+  {
+    "type": "chatRefused",
+    "reason": "too-long"
+  },
+  {
+    "type": "chatRefused",
+    "reason": "no-team"
+  },
+  {
+    "type": "closed",
+    "reason": "unauthorized"
+  },
+  {
+    "type": "closed",
+    "reason": "removed"
+  },
+  {
+    "type": "closed",
+    "reason": "ended"
+  },
+  {
+    "type": "closed",
+    "reason": "shutdown"
+  },
+  {
+    "type": "closed",
+    "reason": "flood"
+  },
+  {
+    "type": "closed",
+    "reason": "auth_timeout"
+  },
+  {
+    "type": "closed",
+    "reason": "unavailable"
+  },
+  {
+    "type": "closed",
+    "reason": "bad_message"
+  },
+  {
+    "type": "closed",
+    "reason": "replaced"
+  }
+]

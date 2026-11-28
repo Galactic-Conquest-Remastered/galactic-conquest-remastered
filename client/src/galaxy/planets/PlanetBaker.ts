@@ -1,0 +1,305 @@
+// Bakes planet recipes into GPU cubemaps once per (recipe, seed) and shares them by refcount.
+import {
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  Mesh,
+  OrthographicCamera,
+  PlaneGeometry,
+  RedFormat,
+  RGBAFormat,
+  Scene,
+  ShaderMaterial,
+  UnsignedByteType,
+  Vector3,
+  WebGLCubeRenderTarget,
+  WebGLRenderTarget,
+  type CubeTexture,
+  type PixelFormat,
+  type WebGLRenderer,
+} from "three";
+import { BAKE_NOISE_GLSL } from "./glsl/bakeNoise";
+import type { PlanetRecipe } from "./PlanetRecipe";
+
+/** Cubemaps for one planet. */
+export type PlanetBake = {
+  key: string;
+  /** sqrt-encoded albedo in RGB, water mask in A. */
+  albedo: CubeTexture;
+  /** Object-space normal in RGB, night lights in A. */
+  relief: CubeTexture;
+  /** Cloud cover in R. */
+  clouds: CubeTexture;
+};
+
+type Entry = {
+  bake: PlanetBake;
+  targets: WebGLCubeRenderTarget[];
+  refs: number;
+  disposeTimer: number | null;
+  gl: WebGLRenderer;
+};
+/** Per-renderer id and context generation; the generation bumps each time the WebGL context is restored. */
+type RendererState = { id: number; generation: number };
+type Pass = "albedo" | "relief" | "clouds";
+
+const ALBEDO_SIZE = 1024;
+const RELIEF_SIZE = 768;
+const CLOUD_SIZE = 1024;
+const DISPOSE_DELAY_MS = 2000;
+const PASS_INDEX: Record<Pass, number> = { albedo: 0, relief: 1, clouds: 2 };
+
+const BAKE_VERT = /* glsl */ `
+void main() {
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}
+`;
+
+const BAKE_HEADER = /* glsl */ `
+uniform int uFace;
+uniform float uSize;
+uniform vec3 uSeedOff;
+uniform float uReliefScale;
+const float PI = 3.14159265359;
+${BAKE_NOISE_GLSL}
+
+// Unit direction for this texel of the current cube face (GL cube map convention).
+vec3 faceDir() {
+  vec2 c = gl_FragCoord.xy / uSize * 2.0 - 1.0;
+  if (uFace == 0) return normalize(vec3(1.0, -c.y, -c.x));
+  if (uFace == 1) return normalize(vec3(-1.0, -c.y, c.x));
+  if (uFace == 2) return normalize(vec3(c.x, 1.0, c.y));
+  if (uFace == 3) return normalize(vec3(c.x, -1.0, -c.y));
+  if (uFace == 4) return normalize(vec3(c.x, -c.y, 1.0));
+  return normalize(vec3(-c.x, -c.y, -1.0));
+}
+
+// Tangent frame around a unit direction.
+void tangentFrame(vec3 s, out vec3 t1, out vec3 t2) {
+  vec3 up = abs(s.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+  t1 = normalize(cross(up, s));
+  t2 = cross(s, t1);
+}
+`;
+
+const BAKE_MAIN = /* glsl */ `
+void main() {
+  vec3 s = faceDir();
+#if BAKE_PASS == 0
+  float h = planetHeight(s);
+  vec4 a = planetSurface(s, h);
+  gl_FragColor = vec4(sqrt(max(a.rgb, 0.0)), a.a);
+#elif BAKE_PASS == 1
+  vec3 t1;
+  vec3 t2;
+  tangentFrame(s, t1, t2);
+  float e = 3.0 / uSize;
+  // One planetHeight call site in a real loop; three inlined copies compile far slower on D3D.
+  vec3 taps[3] = vec3[3](s, normalize(s + t1 * e), normalize(s + t2 * e));
+  float h[3];
+  for (int i = 0; i < 3 + uLoopZero; i++) h[i] = planetHeight(taps[i]);
+  float h0 = max(h[0], 0.0);
+  float h1 = max(h[1], 0.0);
+  float h2 = max(h[2], 0.0);
+  vec3 n = normalize(s - uReliefScale * ((h1 - h0) * t1 + (h2 - h0) * t2) / e);
+  gl_FragColor = vec4(n * 0.5 + 0.5, planetLights(s, h[0]));
+#else
+  gl_FragColor = vec4(planetClouds(s), 0.0, 0.0, 1.0);
+#endif
+}
+`;
+
+/** Owns every baked planet texture set. */
+export class PlanetBaker {
+  private static _instance: PlanetBaker | undefined;
+  private readonly cache = new Map<string, Entry>();
+  private readonly materials = new Map<string, ShaderMaterial>();
+  private readonly compiles = new WeakMap<WebGLRenderer, Map<string, Promise<void>>>();
+  private readonly renderers = new WeakMap<WebGLRenderer, RendererState>();
+  private readonly listeners = new Set<() => void>();
+  private nextRendererId = 1;
+  private compileTarget: WebGLRenderTarget | undefined;
+  private readonly scene = new Scene();
+  private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private readonly quad = new Mesh(new PlaneGeometry(2, 2));
+
+  private constructor() {
+    this.quad.frustumCulled = false;
+    this.scene.add(this.quad);
+  }
+
+  /** Shared baker. */
+  static get instance(): PlanetBaker {
+    PlanetBaker._instance ??= new PlanetBaker();
+    return PlanetBaker._instance;
+  }
+
+  /** Subscribes to context restores; bakes made before a restore are blank and must be acquired again. */
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  /** Context generation of a renderer; it changes when the WebGL context is lost and restored. */
+  generation(gl: WebGLRenderer): number {
+    return this.rendererState(gl).generation;
+  }
+
+  // Tracks a renderer and, on its first use, drops its bakes and compiles whenever its context is restored.
+  private rendererState(gl: WebGLRenderer): RendererState {
+    let state = this.renderers.get(gl);
+    if (state) return state;
+    const created: RendererState = { id: this.nextRendererId++, generation: 0 };
+    this.renderers.set(gl, created);
+    gl.domElement.addEventListener("webglcontextrestored", () => this.onContextRestored(gl, created));
+    return created;
+  }
+
+  // A lost context takes every cubemap with it; forget them so the next acquire re-bakes on the new context.
+  private onContextRestored(gl: WebGLRenderer, state: RendererState): void {
+    state.generation += 1;
+    this.compiles.delete(gl);
+    this.compileTarget = undefined;
+    for (const [key, entry] of this.cache) {
+      if (entry.gl !== gl) continue;
+      if (entry.disposeTimer !== null) window.clearTimeout(entry.disposeTimer);
+      this.cache.delete(key);
+    }
+    for (const listener of this.listeners) listener();
+  }
+
+  /** Compiles a recipe's bake programs off the main thread; acquire() after this resolves never blocks on a compile. */
+  prepare(gl: WebGLRenderer, recipe: PlanetRecipe): Promise<void> {
+    this.rendererState(gl);
+    let compiles = this.compiles.get(gl);
+    if (!compiles) {
+      compiles = new Map();
+      this.compiles.set(gl, compiles);
+    }
+    let pending = compiles.get(recipe.id);
+    if (!pending) {
+      const scene = new Scene();
+      for (const pass of Object.keys(PASS_INDEX) as Pass[]) {
+        const quad = new Mesh(this.quad.geometry, this.material(recipe, pass));
+        quad.frustumCulled = false;
+        scene.add(quad);
+      }
+      // Program keys differ with and without a bound target (tone mapping, output space); compile as the bake will draw.
+      this.compileTarget ??= new WebGLRenderTarget(1, 1, { depthBuffer: false });
+      const prevTarget = gl.getRenderTarget();
+      const prevFace = gl.getActiveCubeFace();
+      const prevMip = gl.getActiveMipmapLevel();
+      gl.setRenderTarget(this.compileTarget);
+      pending = gl.compileAsync(scene, this.camera).then(() => undefined);
+      gl.setRenderTarget(prevTarget, prevFace, prevMip);
+      compiles.set(recipe.id, pending);
+    }
+    return pending;
+  }
+
+  /** Returns the bake for a recipe and seed at a texture scale (1 = full size), baking it on first use. */
+  acquire(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale = 1, reliefOverride?: number): PlanetBake {
+    const relief = reliefOverride ?? recipe.reliefScale;
+    // Renderer id and context generation in the key keep a stale release from touching a re-baked entry.
+    const state = this.rendererState(gl);
+    const key = `${state.id}.${state.generation}:${recipe.id}:${seed.toFixed(6)}:${relief.toFixed(4)}:${scale}`;
+    let entry = this.cache.get(key);
+    if (!entry) {
+      entry = this.bake(gl, recipe, seed, scale, key, relief);
+      this.cache.set(key, entry);
+    }
+    if (entry.disposeTimer !== null) {
+      window.clearTimeout(entry.disposeTimer);
+      entry.disposeTimer = null;
+    }
+    entry.refs += 1;
+    return entry.bake;
+  }
+
+  /** Drops one use; frees the textures shortly after the last user leaves. */
+  release(bake: PlanetBake): void {
+    const entry = this.cache.get(bake.key);
+    if (!entry) return;
+    entry.refs -= 1;
+    if (entry.refs > 0) return;
+    entry.disposeTimer = window.setTimeout(() => {
+      if (entry.refs > 0) return;
+      for (const target of entry.targets) target.dispose();
+      this.cache.delete(bake.key);
+    }, DISPOSE_DELAY_MS);
+  }
+
+  // Renders all three cubemaps for one planet.
+  private bake(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale: number, key: string, reliefScale: number): Entry {
+    const seedOff = new Vector3(seed * 13.7, seed * 7.3 + 3.1, seed * 19.1 + 1.7);
+    const albedo = this.renderPass(gl, recipe, "albedo", Math.round(ALBEDO_SIZE * scale), RGBAFormat, seedOff, reliefScale);
+    const relief = this.renderPass(gl, recipe, "relief", Math.round(RELIEF_SIZE * scale), RGBAFormat, seedOff, reliefScale);
+    const clouds = this.renderPass(gl, recipe, "clouds", Math.round(CLOUD_SIZE * scale), RedFormat, seedOff, reliefScale);
+    return {
+      bake: { key, albedo: albedo.texture, relief: relief.texture, clouds: clouds.texture },
+      targets: [albedo, relief, clouds],
+      refs: 0,
+      disposeTimer: null,
+      gl,
+    };
+  }
+
+  // Draws one bake pass into each face of a new mipmapped cube target.
+  private renderPass(
+    gl: WebGLRenderer,
+    recipe: PlanetRecipe,
+    pass: Pass,
+    size: number,
+    format: PixelFormat,
+    seedOff: Vector3,
+    reliefScale: number,
+  ): WebGLCubeRenderTarget {
+    const target = new WebGLCubeRenderTarget(size, {
+      format,
+      type: UnsignedByteType,
+      generateMipmaps: true,
+      minFilter: LinearMipmapLinearFilter,
+      magFilter: LinearFilter,
+      depthBuffer: false,
+    });
+    target.texture.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
+    const material = this.material(recipe, pass);
+    material.uniforms.uSize.value = size;
+    material.uniforms.uSeedOff.value.copy(seedOff);
+    material.uniforms.uReliefScale.value = reliefScale;
+    this.quad.material = material;
+    const prevTarget = gl.getRenderTarget();
+    const prevFace = gl.getActiveCubeFace();
+    const prevMip = gl.getActiveMipmapLevel();
+    for (let face = 0; face < 6; face++) {
+      material.uniforms.uFace.value = face;
+      target.texture.generateMipmaps = face === 5;
+      gl.setRenderTarget(target, face);
+      gl.render(this.scene, this.camera);
+    }
+    gl.setRenderTarget(prevTarget, prevFace, prevMip);
+    return target;
+  }
+
+  // Bake material for a recipe pass, compiled once.
+  private material(recipe: PlanetRecipe, pass: Pass): ShaderMaterial {
+    const id = `${recipe.id}:${pass}`;
+    const cached = this.materials.get(id);
+    if (cached) return cached;
+    const material = new ShaderMaterial({
+      vertexShader: BAKE_VERT,
+      fragmentShader: `${BAKE_HEADER}\n${recipe.bakeGlsl}\n${BAKE_MAIN}`,
+      defines: { BAKE_PASS: PASS_INDEX[pass] },
+      uniforms: {
+        uFace: { value: 0 },
+        uSize: { value: 1 },
+        uSeedOff: { value: new Vector3() },
+        uReliefScale: { value: 0 },
+        uLoopZero: { value: 0 },
+      },
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.materials.set(id, material);
+    return material;
+  }
+}

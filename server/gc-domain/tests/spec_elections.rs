@@ -1,0 +1,507 @@
+//! Ported spec (server/src/game/spec/elections): petitions, ballots, quorum, ties, immunity, succession.
+
+mod support;
+
+use gc_content::{PerSide, Side};
+use gc_domain::{
+    CallBlock, Command, Contest, Decision, Health, HealthStatus, Millis, PlayerId, Reject,
+};
+use serde_json::{Value, json};
+use support::{Driver, Options, seat};
+
+/// Ballot length in milliseconds.
+const BALLOT_MS: u64 = 30_000;
+
+/// `per_side` players each side: a = 0, 2, 4..., b = 1, 3, 5...; 0 commands a, 1 commands b.
+fn teams(per_side: u32, gameplay: &Value) -> Driver {
+    let seats = (0..per_side * 2)
+        .map(|id| seat(id, if id % 2 == 0 { Side::A } else { Side::B }))
+        .collect();
+    let mut d = Driver::lobby(&Options {
+        seats,
+        settings: json!({ "gameplay": gameplay }),
+        ..Options::default()
+    });
+    d.ok(
+        0,
+        Command::Start {
+            commanders: PerSide::new(None, Some(PlayerId::new(1))),
+        },
+    );
+    d
+}
+
+/// Seat 2 calls a petition on side a and the given seats stand.
+fn petition(d: &mut Driver, standers: &[u32]) {
+    d.ok(2, Command::CallElection);
+    for id in standers {
+        d.ok(*id, Command::Stand);
+    }
+}
+
+/// Lets the ballot run out and closes it with a tick.
+fn close_ballot(d: &mut Driver) {
+    d.advance(BALLOT_MS);
+    d.system(Command::Tick).unwrap();
+}
+
+/// Casts a ballot.
+fn vote(d: &mut Driver, voter: u32, candidate: u32) {
+    d.ok(
+        voter,
+        Command::CastBallot {
+            candidate: PlayerId::new(candidate),
+        },
+    );
+}
+
+/// Side a's contest status name.
+fn status(d: &Driver) -> &'static str {
+    match d.campaign.office(Side::A).contest() {
+        Contest::Idle => "idle",
+        Contest::Petition { .. } => "petition",
+        Contest::Ballot { .. } => "ballot",
+    }
+}
+
+/// The last ballot's winner seat and decision on side a.
+fn last(d: &Driver) -> (Option<u32>, Decision) {
+    let result = d.campaign.office(Side::A).last_result().unwrap();
+    (result.winner.map(PlayerId::get), result.decision)
+}
+
+#[test]
+fn a_connected_player_may_call_a_petition_during_planning() {
+    let mut d = teams(4, &json!({}));
+    d.ok(2, Command::CallElection);
+    assert_eq!(status(&d), "petition");
+}
+
+#[test]
+fn a_petition_needs_petition_minimum_connected_players() {
+    let mut d = teams(2, &json!({}));
+    assert_eq!(
+        d.player(2, Command::CallElection),
+        Err(Reject::ElectionBlocked(CallBlock::TeamTooSmall))
+    );
+    let mut e = teams(3, &json!({}));
+    e.system(Command::Presence {
+        player: PlayerId::new(4),
+        connected: false,
+    })
+    .unwrap();
+    assert_eq!(
+        e.player(2, Command::CallElection),
+        Err(Reject::ElectionBlocked(CallBlock::TeamTooSmall))
+    );
+}
+
+#[test]
+fn a_petition_needs_a_full_ballot_plus_ten_seconds_left_on_the_turn_clock() {
+    let gameplay = json!({ "turnSeconds": 60 });
+    let mut d = teams(4, &gameplay);
+    d.advance(20_000);
+    d.ok(2, Command::CallElection);
+    let mut e = teams(4, &gameplay);
+    e.advance(20_001);
+    assert_eq!(
+        e.player(2, Command::CallElection),
+        Err(Reject::ElectionBlocked(CallBlock::TooLate))
+    );
+    let mut untimed = teams(4, &json!({ "turnSeconds": 0 }));
+    untimed.advance(600_000);
+    untimed.ok(2, Command::CallElection);
+}
+
+#[test]
+fn only_one_contest_runs_per_side() {
+    let mut d = teams(4, &json!({}));
+    d.ok(2, Command::CallElection);
+    assert_eq!(
+        d.player(4, Command::CallElection),
+        Err(Reject::ElectionBlocked(CallBlock::Active))
+    );
+}
+
+#[test]
+fn the_ballot_opens_at_the_petition_bar() {
+    let mut d = teams(4, &json!({}));
+    petition(&mut d, &[2, 4]);
+    assert_eq!(status(&d), "petition");
+    d.ok(6, Command::Stand);
+    assert_eq!(status(&d), "ballot");
+    let mut big = teams(16, &json!({}));
+    petition(&mut big, &[2, 4, 6]);
+    assert_eq!(status(&big), "petition", "25% of 16 is 4");
+    big.ok(8, Command::Stand);
+    assert_eq!(status(&big), "ballot");
+}
+
+#[test]
+fn standing_twice_counts_once() {
+    let mut d = teams(4, &json!({}));
+    petition(&mut d, &[2, 2]);
+    assert_eq!(status(&d), "petition");
+}
+
+#[test]
+fn petitions_are_refused_outside_planning() {
+    let mut d = teams(4, &json!({}));
+    d.order(Side::A, "bcap").unwrap();
+    d.confirm_both();
+    assert_eq!(d.player(2, Command::CallElection), Err(Reject::WrongPhase));
+}
+
+#[test]
+fn a_declared_battle_cancels_an_open_petition_and_starts_the_cooldown() {
+    let mut d = teams(4, &json!({}));
+    petition(&mut d, &[2]);
+    d.order(Side::A, "bcap").unwrap();
+    d.confirm_both();
+    assert_eq!(status(&d), "idle");
+    d.report(Side::B).unwrap();
+    assert_eq!(d.campaign.turn().number, 2);
+    assert!(
+        d.player(2, Command::CallElection).is_ok(),
+        "the one-turn cooldown is over on turn 2"
+    );
+}
+
+#[test]
+fn the_ballot_lists_the_incumbent_first_then_standers_at_most_three() {
+    let mut d = teams(6, &json!({}));
+    petition(&mut d, &[2, 4, 6]);
+    let Contest::Ballot { candidates, .. } = d.campaign.office(Side::A).contest() else {
+        panic!("no ballot")
+    };
+    assert_eq!(
+        candidates,
+        &[PlayerId::new(0), PlayerId::new(2), PlayerId::new(4)]
+    );
+}
+
+#[test]
+fn ballots_accept_listed_candidates_until_the_deadline_and_never_enemies() {
+    let mut d = teams(4, &json!({}));
+    petition(&mut d, &[2, 4, 6]);
+    vote(&mut d, 6, 2);
+    vote(&mut d, 6, 4);
+    assert_eq!(
+        d.player(
+            6,
+            Command::CastBallot {
+                candidate: PlayerId::new(6)
+            }
+        ),
+        Err(Reject::NotACandidate)
+    );
+    assert_eq!(
+        d.player(
+            1,
+            Command::CastBallot {
+                candidate: PlayerId::new(0)
+            }
+        ),
+        Err(Reject::NoBallot)
+    );
+    d.advance(BALLOT_MS);
+    assert_eq!(
+        d.player(
+            6,
+            Command::CastBallot {
+                candidate: PlayerId::new(2)
+            }
+        ),
+        Err(Reject::NoBallot)
+    );
+}
+
+#[test]
+fn a_tick_before_the_deadline_leaves_the_ballot_open() {
+    let mut d = teams(4, &json!({}));
+    petition(&mut d, &[2, 4, 6]);
+    d.advance(BALLOT_MS - 1);
+    d.system(Command::Tick).unwrap();
+    assert_eq!(status(&d), "ballot");
+}
+
+#[test]
+fn below_quorum_the_incumbent_stays() {
+    let mut d = teams(4, &json!({}));
+    petition(&mut d, &[2, 4, 6]);
+    vote(&mut d, 6, 2);
+    close_ballot(&mut d);
+    assert_eq!(last(&d), (Some(0), Decision::QuorumFailed));
+    d.confirm_both();
+    assert_eq!(d.commander_seat(Side::A), 0);
+}
+
+#[test]
+fn quorum_is_met_by_two_of_four_and_the_winner_takes_office_next_planning_window() {
+    let mut d = teams(4, &json!({}));
+    petition(&mut d, &[2, 4, 6]);
+    vote(&mut d, 6, 2);
+    vote(&mut d, 4, 2);
+    close_ballot(&mut d);
+    assert_eq!(last(&d), (Some(2), Decision::Plurality));
+    assert_eq!(d.commander_seat(Side::A), 0);
+    d.confirm_both();
+    assert_eq!(d.commander_seat(Side::A), 2);
+}
+
+#[test]
+fn ties_go_to_the_incumbent_then_to_the_earliest_stander() {
+    let mut d = teams(4, &json!({}));
+    petition(&mut d, &[2, 4, 6]);
+    vote(&mut d, 6, 2);
+    vote(&mut d, 4, 0);
+    close_ballot(&mut d);
+    assert_eq!(last(&d), (Some(0), Decision::TieIncumbent));
+    let mut e = teams(4, &json!({}));
+    petition(&mut e, &[4, 2, 6]);
+    vote(&mut e, 6, 2);
+    vote(&mut e, 0, 4);
+    close_ballot(&mut e);
+    assert_eq!(last(&e), (Some(4), Decision::TieEarliest));
+}
+
+#[test]
+fn ballots_of_players_who_disconnected_before_the_close_do_not_count() {
+    let mut d = teams(4, &json!({}));
+    petition(&mut d, &[2, 4, 6]);
+    vote(&mut d, 6, 2);
+    vote(&mut d, 4, 2);
+    d.system(Command::Presence {
+        player: PlayerId::new(4),
+        connected: false,
+    })
+    .unwrap();
+    d.system(Command::Presence {
+        player: PlayerId::new(6),
+        connected: false,
+    })
+    .unwrap();
+    close_ballot(&mut d);
+    assert_eq!(last(&d).1, Decision::QuorumFailed);
+}
+
+#[test]
+fn a_newly_seated_commander_is_immune_for_immunity_turns_and_loses_their_shop_vote() {
+    let mut d = teams(4, &json!({}));
+    d.ok(
+        2,
+        Command::ShopVote {
+            item: Driver::slug("rebel-rocket-trooper"),
+        },
+    );
+    petition(&mut d, &[2, 4, 6]);
+    vote(&mut d, 6, 2);
+    vote(&mut d, 4, 2);
+    close_ballot(&mut d);
+    d.confirm_both();
+    assert!(
+        d.campaign
+            .economy(Side::A)
+            .votes()
+            .get(&PlayerId::new(2))
+            .is_none()
+    );
+    assert_eq!(
+        d.player(4, Command::CallElection),
+        Err(Reject::ElectionBlocked(CallBlock::Immunity))
+    );
+    d.confirm_both();
+    assert_eq!(
+        d.player(4, Command::CallElection),
+        Err(Reject::ElectionBlocked(CallBlock::Immunity))
+    );
+    d.confirm_both();
+    assert_eq!(d.campaign.turn().number, 4);
+    assert!(d.player(4, Command::CallElection).is_ok());
+}
+
+#[test]
+fn ballot_voting_stays_open_through_the_battle_phase() {
+    let mut d = teams(4, &json!({}));
+    petition(&mut d, &[2, 4, 6]);
+    d.order(Side::A, "bcap").unwrap();
+    d.confirm_both();
+    assert!(
+        d.player(
+            6,
+            Command::CastBallot {
+                candidate: PlayerId::new(2)
+            }
+        )
+        .is_ok()
+    );
+}
+
+#[test]
+fn a_commander_who_leaves_is_replaced_by_a_connected_teammate_and_the_change_is_recorded() {
+    let mut d = teams(4, &json!({}));
+    d.ok(0, Command::Leave);
+    let next = d.commander_seat(Side::A);
+    assert!([2, 4, 6].contains(&next));
+    let succession = d.campaign.office(Side::A).succession().unwrap();
+    assert_eq!(
+        (succession.previous, succession.successor),
+        (PlayerId::new(0), PlayerId::new(next))
+    );
+}
+
+#[test]
+fn a_commander_disconnected_past_grace_is_replaced_by_the_tick() {
+    let mut d = teams(4, &json!({}));
+    let losing = Health {
+        status: HealthStatus::Losing,
+        losing_since: Some(d.now()),
+        ..Health::default()
+    };
+    d.system(Command::Presence {
+        player: PlayerId::new(0),
+        connected: false,
+    })
+    .unwrap();
+    d.system(Command::Health {
+        player: PlayerId::new(0),
+        health: losing,
+    })
+    .unwrap();
+    d.advance(4_999);
+    d.system(Command::Tick).unwrap();
+    assert_eq!(d.commander_seat(Side::A), 0, "still inside the 5 s grace");
+    d.advance(1);
+    d.system(Command::Tick).unwrap();
+    assert!([2, 4, 6].contains(&d.commander_seat(Side::A)));
+}
+
+#[test]
+fn a_one_player_faction_keeps_its_only_player_as_commander_even_disconnected() {
+    let mut d = Driver::started(&Options::default());
+    let lost = Health {
+        status: HealthStatus::Disconnected,
+        losing_since: Some(Millis::new(0)),
+        ..Health::default()
+    };
+    d.system(Command::Presence {
+        player: PlayerId::new(0),
+        connected: false,
+    })
+    .unwrap();
+    d.system(Command::Health {
+        player: PlayerId::new(0),
+        health: lost,
+    })
+    .unwrap();
+    d.advance(60_000);
+    d.system(Command::Tick).unwrap();
+    d.system(Command::Presence {
+        player: PlayerId::new(0),
+        connected: true,
+    })
+    .unwrap();
+    d.confirm_both();
+    assert_eq!(d.commander(Side::A), Some(PlayerId::new(0)));
+}
+
+#[test]
+fn a_disconnected_player_takes_over_a_side_only_once_they_reconnect() {
+    let mut d = teams(2, &json!({}));
+    d.system(Command::Presence { player: PlayerId::new(2), connected: false }).unwrap();
+    d.ok(0, Command::Leave);
+    assert_eq!(d.commander(Side::A), None);
+    d.system(Command::Presence { player: PlayerId::new(2), connected: true }).unwrap();
+    assert_eq!(d.commander(Side::A), Some(PlayerId::new(2)));
+}
+
+/// ensure_solo keeps an offline commander only inside the disconnect grace.
+#[test]
+fn an_offline_commander_past_grace_does_not_keep_the_office_from_the_lone_connected_teammate() {
+    let mut d = teams(2, &json!({}));
+    let gone = Health { status: HealthStatus::Disconnected, losing_since: None, ..Health::default() };
+    d.system(Command::Health { player: PlayerId::new(0), health: gone }).unwrap();
+    d.presence(0, false);
+    d.system(Command::Tick).unwrap();
+    assert_eq!(d.commander(Side::A), Some(PlayerId::new(2)), "an offline commander past grace keeps the office forever");
+}
+
+/// Side a's ballot candidates.
+fn candidates(d: &Driver) -> Vec<u32> {
+    match d.campaign.office(Side::A).contest() {
+        Contest::Ballot { candidates, .. } => candidates.iter().map(|id| id.get()).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// Opens a ballot of 0, 2 and 4 on side a with two votes for 2, then lets the host or seat 2 act.
+fn drop_candidate_two(act: impl FnOnce(&mut Driver)) -> Driver {
+    let mut d = teams(4, &json!({}));
+    petition(&mut d, &[2, 4, 6]);
+    vote(&mut d, 4, 2);
+    vote(&mut d, 6, 2);
+    act(&mut d);
+    d
+}
+
+/// Asserts seat 2 is off the ballot and does not win it.
+fn assert_candidate_two_dropped(mut d: Driver, how: &str) {
+    assert!(!candidates(&d).contains(&2), "a candidate who {how} stays on the ballot");
+    close_ballot(&mut d);
+    assert_ne!(last(&d).0, Some(2), "a candidate who {how} wins the ballot");
+}
+
+/// A candidate who leaves cannot stay on or win the ballot.
+#[test]
+fn a_candidate_who_leaves_is_dropped_from_the_ballot() {
+    let d = drop_candidate_two(|d| {
+        d.ok(2, Command::Leave);
+    });
+    assert_candidate_two_dropped(d, "left");
+}
+
+/// A kicked candidate cannot stay on or win the ballot.
+#[test]
+fn a_kicked_candidate_is_dropped_from_the_ballot() {
+    let d = drop_candidate_two(|d| {
+        d.ok(0, Command::Kick { player: PlayerId::new(2) });
+    });
+    assert_candidate_two_dropped(d, "was kicked");
+}
+
+/// A candidate moved off the side cannot stay on or win the ballot.
+#[test]
+fn a_candidate_moved_to_the_other_side_is_dropped_from_the_ballot() {
+    let d = drop_candidate_two(|d| {
+        d.ok(0, Command::AssignSide { player: PlayerId::new(2), side: Some(Side::B) });
+    });
+    assert_candidate_two_dropped(d, "moved side");
+}
+
+/// The commander may not open a petition against their own office.
+#[test]
+fn the_commander_cannot_call_a_petition_against_themselves() {
+    let mut d = teams(4, &json!({}));
+    assert!(d.player(0, Command::CallElection).is_err(), "the commander petitioned against themselves");
+    assert_eq!(status(&d), "idle");
+}
+
+/// The commander may not stand in a petition against their own office.
+#[test]
+fn the_commander_cannot_stand_in_a_petition_against_themselves() {
+    let mut d = teams(4, &json!({}));
+    petition(&mut d, &[]);
+    assert!(d.player(0, Command::Stand).is_err(), "the commander stood against themselves");
+    let Contest::Petition { standing, .. } = d.campaign.office(Side::A).contest() else { panic!("no petition") };
+    assert!(standing.is_empty(), "the commander counts as a stander");
+}
+
+/// A petition that never reached a ballot ends with its turn.
+#[test]
+fn an_open_petition_expires_at_the_end_of_a_turn_without_a_battle() {
+    let mut d = teams(4, &json!({}));
+    petition(&mut d, &[2]);
+    d.confirm_both();
+    assert_eq!(d.campaign.turn().number, 2, "arrange: the turn ended without a battle");
+    assert_eq!(status(&d), "idle", "an unresolved petition outlived its turn");
+}

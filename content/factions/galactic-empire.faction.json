@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "id": "galactic-empire",
+  "name": "Galactic Empire",
+  "description": "Imperial reinforcements, ground vehicles, heroes, and tactical bonuses.",
+  "items": [
+    {
+      "id": "empire-rocket-trooper",
+      "name": "Rocket Trooper",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/JumpTrooper/Kit_Special_JumpTrooper",
+          "S9_1/Gameplay/Kits/Specials/JumpTrooper/Kit_Special_JumpTrooper-AP"
+        ]
+      }
+    },
+    {
+      "id": "empire-isb-agent",
+      "name": "ISB Agent",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/ISBAgent/Kit_Special_ISBAgent",
+          "Gameplay/Kits/Specials/ISBAgent/Kit_Special_ISBAgent-AP"
+        ]
+      }
+    },
+    {
+      "id": "empire-death-trooper",
+      "name": "Death Trooper",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/DeathTrooper/Kit_Special_DeathTrooper",
+          "S9_1/Gameplay/Kits/Specials/DeathTrooper/Kit_Special_DeathTrooper-AP"
+        ]
+      }
+    },
+    {
+      "id": "empire-at-st",
+      "name": "AT-ST",
+      "category": "vehicles",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Vehicle/ATST/Kit_Vehicle_ATST",
+          "S8/Gameplay/Kits/AP/Vehicles/Vehicle_ATST-AP/Kit_Vehicle_ATST-AP",
+          "Gameplay/Kits/Vehicle/ATST/Kit_Vehicle_ATST-Stolen",
+          "Gameplay/Kits/Vehicle/ATST/Kit_Vehicle_ATST-Stolen_AP"
+        ]
+      }
+    },
+    {
+      "id": "vader",
+      "name": "Darth Vader",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/DarthVader/Kit_Hero_DarthVader",
+          "S7_2/Gameplay/Kits/Hero/DarthVader/Kit_Hero_DarthVader_AP"
+        ]
+      }
+    },
+    {
+      "id": "iden",
+      "name": "Iden Versio",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Iden/Kit_Hero_Iden",
+          "S7_2/Gameplay/Kits/Hero/Iden/Kit_Hero_Iden-AP"
+        ]
+      }
+    },
+    {
+      "id": "bossk",
+      "name": "Bossk",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Bossk/Kit_Hero_Bossk",
+          "S7_2/Gameplay/Kits/Hero/Bossk/Kit_Hero_Bossk_AP"
+        ]
+      }
+    },
+    {
+      "id": "boba",
+      "name": "Boba Fett",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/BobaFett/Kit_Hero_BobaFett",
+          "S7_2/Gameplay/Kits/AI/Heroes/BobaFett/Kit_Hero_BobaFett-AP",
+          "gameplay/kits/ai/heroes/bobafett/kit_hero_bobafett"
+        ]
+      }
+    },
+    {
+      "id": "emperor",
+      "name": "Emperor Palpatine",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Emperor/Kit_Hero_Emperor",
+          "S7_2/Gameplay/Kits/Hero/Emperor/Kit_Hero_Emperor-AP",
+          "S7_2/Gameplay/Kits/Hero/Emperor/Kit_Hero_Emperor-AP-EP9"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+/* Collection picker dialog: the collection rows scroll inside the wide BF II dialog. */
+.cld-list {
+  margin-top: 8px;
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+.cld-list::-webkit-scrollbar {
+  width: 3px;
+}
+
+.cld-list::-webkit-scrollbar-button {
+  display: none;
+}
+
+.cld-list::-webkit-scrollbar-track {
+  background: #2c3438;
+}
+
+.cld-list::-webkit-scrollbar-thumb {
+  background: var(--line);
+}
+
+/* Inside the dialog the collection list flows in the panel instead of filling the old overlay box. */
+.cld-list .msl-rows {
+  position: static;
+  overflow: visible;
+}

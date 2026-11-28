@@ -1,0 +1,2213 @@
+{
+  "type": "snapshot",
+  "version": 27,
+  "view": {
+    "serverTime": 1700001800000,
+    "turn": 3,
+    "phase": "gameover",
+    "firstMover": "a",
+    "resolvingSide": null,
+    "clock": null,
+    "waitingFor": [],
+    "lastInaction": null,
+    "winner": "a",
+    "you": {
+      "id": "0",
+      "name": "Dev_Rebel",
+      "side": "a",
+      "role": "player",
+      "isHost": true,
+      "isCommander": true
+    },
+    "settings": {
+      "name": "Dev galaxy",
+      "factions": {
+        "a": "rebel-alliance",
+        "b": "galactic-empire"
+      },
+      "expandedMaps": false,
+      "galaxyId": "mock-classic",
+      "winCondition": "capital",
+      "maxPlayers": 64,
+      "battleSize": "vanilla",
+      "lateJoin": "auto-balance",
+      "allowAiReinforcements": false,
+      "botFillTeams": false,
+      "botFillCapacity": false,
+      "botDifficulty": "knight",
+      "cruelAi": false,
+      "debugSkipBattles": false,
+      "shopEnabled": true,
+      "mods": [],
+      "gameplay": {
+        "scale": 1000.0,
+        "rounding": {
+          "step": "magnitude",
+          "mode": "up"
+        },
+        "winReward": 1.0,
+        "lossReward": 0.2,
+        "defendReward": 0.0,
+        "conquerPercent": 50.0,
+        "startingUnits": 6.0,
+        "categoryDefaults": {
+          "reinforcement": 0.5,
+          "vehicle": 0.4,
+          "hero": 2.5
+        },
+        "itemCosts": {
+          "anakin": 3.5,
+          "bb8": 2.5,
+          "bb9e": 1.5,
+          "boba": 2.5,
+          "bossk": 2.5,
+          "chewbacca": 2.5,
+          "cis-aat": 1.5,
+          "cis-commando-droid": 0.8,
+          "cis-droideka": 0.8,
+          "cis-rocket-trooper": 0.65,
+          "cis-super-battle-droid": 0.9,
+          "dooku": 3.5,
+          "emperor": 3.0,
+          "empire-at-st": 1.5,
+          "empire-death-trooper": 1.0,
+          "empire-isb-agent": 0.8,
+          "empire-rocket-trooper": 0.65,
+          "finn": 2.5,
+          "first-order-at-st": 1.5,
+          "first-order-flametrooper": 0.5,
+          "first-order-jet-trooper": 0.8,
+          "first-order-sith-trooper": 1.0,
+          "grievous": 3.5,
+          "han": 2.5,
+          "iden": 2.5,
+          "kylo": 3.5,
+          "lando": 2.5,
+          "leia": 2.5,
+          "luke": 3.5,
+          "maul": 3.5,
+          "obi-wan": 3.5,
+          "phasma": 2.5,
+          "rebel-at-rt": 0.7,
+          "rebel-ewok-hunter": 0.45,
+          "rebel-rocket-trooper": 0.65,
+          "rebel-wookiee-warrior": 0.55,
+          "republic-arc-trooper": 1.0,
+          "republic-at-rt": 0.7,
+          "republic-clone-commando": 1.0,
+          "republic-jump-trooper": 0.65,
+          "republic-tx-130": 1.5,
+          "republic-wookiee-warrior": 0.55,
+          "resistance-at-st": 1.5,
+          "resistance-gunner": 0.8,
+          "resistance-jump-trooper": 0.65,
+          "resistance-spy": 1.0,
+          "rey": 3.5,
+          "ski-speeder": 0.8,
+          "vader": 4.5,
+          "wookiee": 0.15,
+          "yoda": 3.5
+        },
+        "unlockCategoryDefaults": {
+          "reinforcement": 0.5,
+          "vehicle": 7.0,
+          "hero": 6.0
+        },
+        "unlockCosts": {
+          "anakin": 7.0,
+          "bb8": 6.0,
+          "bb9e": 5.0,
+          "boba": 6.0,
+          "bossk": 6.0,
+          "chewbacca": 6.0,
+          "cis-aat": 7.0,
+          "cis-commando-droid": 5.0,
+          "cis-droideka": 5.0,
+          "cis-rocket-trooper": 4.0,
+          "cis-super-battle-droid": 5.0,
+          "dooku": 7.0,
+          "emperor": 6.0,
+          "empire-at-st": 7.0,
+          "empire-death-trooper": 6.0,
+          "empire-isb-agent": 5.0,
+          "empire-rocket-trooper": 4.0,
+          "finn": 6.0,
+          "first-order-at-st": 7.0,
+          "first-order-flametrooper": 1.5,
+          "first-order-jet-trooper": 5.0,
+          "first-order-sith-trooper": 6.0,
+          "grievous": 7.0,
+          "han": 6.0,
+          "iden": 6.0,
+          "kylo": 7.0,
+          "lando": 6.0,
+          "leia": 6.0,
+          "luke": 7.0,
+          "maul": 7.0,
+          "obi-wan": 7.0,
+          "phasma": 6.0,
+          "rebel-at-rt": 5.0,
+          "rebel-ewok-hunter": 1.5,
+          "rebel-rocket-trooper": 4.0,
+          "rebel-wookiee-warrior": 3.0,
+          "republic-arc-trooper": 6.0,
+          "republic-at-rt": 5.0,
+          "republic-clone-commando": 6.0,
+          "republic-jump-trooper": 4.0,
+          "republic-tx-130": 7.0,
+          "republic-wookiee-warrior": 3.0,
+          "resistance-at-st": 7.0,
+          "resistance-gunner": 5.0,
+          "resistance-jump-trooper": 4.0,
+          "resistance-spy": 6.0,
+          "rey": 7.0,
+          "ski-speeder": 5.0,
+          "vader": 8.0,
+          "wookiee": 0.75,
+          "yoda": 7.0
+        },
+        "shipCost": 3.0,
+        "priceMultiplier": 1.0,
+        "tiers": {
+          "gun-tier": [
+            0.0,
+            0.8,
+            1.3,
+            1.5,
+            1.5
+          ],
+          "gun-attachments": [
+            0.0,
+            0.5,
+            0.7,
+            0.9
+          ],
+          "star-level": [
+            0.0,
+            0.7,
+            0.7,
+            0.7
+          ],
+          "star-unlocks": [
+            0.0,
+            0.5,
+            0.8,
+            1.2,
+            1.5
+          ]
+        },
+        "factionDefaults": {},
+        "matchupOverrides": {},
+        "modes": {
+          "reinforcement": "count",
+          "vehicle": "count",
+          "hero": "count"
+        },
+        "packScaling": {
+          "reinforcements": {
+            "base": 4.0,
+            "perPlayer": 0.4
+          },
+          "vehicles": {
+            "base": 2.0,
+            "perPlayer": 0.15
+          },
+          "bots": {
+            "reinforcements": 10,
+            "vehicles": 4
+          }
+        },
+        "loadout": {
+          "a": {
+            "counts": {},
+            "unlocked": [],
+            "gunTier": 0,
+            "attachmentTier": 0,
+            "starLevel": 0,
+            "starUnlocks": 0
+          },
+          "b": {
+            "counts": {},
+            "unlocked": [],
+            "gunTier": 0,
+            "attachmentTier": 0,
+            "starLevel": 0,
+            "starUnlocks": 0
+          }
+        },
+        "turnSeconds": 60,
+        "maxShips": 3,
+        "elections": {
+          "petitionMinimum": 2,
+          "petitionPercent": 25,
+          "ballotSeconds": 30,
+          "quorumPercent": 40,
+          "immunityTurns": 0,
+          "callCooldownTurns": 1,
+          "commanderDisconnectGraceSeconds": 5
+        }
+      }
+    },
+    "hosting": {
+      "modsEditable": true,
+      "singleplayer": false
+    },
+    "host": [
+      "0",
+      "Dev_Rebel"
+    ],
+    "ended": null,
+    "galaxy": {
+      "id": "mock-classic",
+      "name": "Classic",
+      "description": "Classic galactic conquest with neutral hyperlane waypoints and unaligned worlds. Battles use plain-English map and gamemode selections. Yavin 4 rolls Galactic Assault, Supremacy, or Supremacy Ground.",
+      "planets": [
+        {
+          "id": "coruscant",
+          "name": "Coruscant",
+          "capturable": true,
+          "owner": "b",
+          "winMultiplier": 1.2,
+          "lossMultiplier": 2.0,
+          "bonuses": [],
+          "capital": "b",
+          "layout": {
+            "x": 2.4,
+            "z": -3.2,
+            "radius": 0.6,
+            "look": "city",
+            "blurb": "The Imperial capital, one planet-wide city."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/MP/Yavin_01/Yavin_01",
+            "mode": "PlanetaryBattles",
+            "mapName": "Yavin 4",
+            "modeName": "Galactic Assault"
+          }
+        },
+        {
+          "id": "kuat",
+          "name": "Kuat",
+          "capturable": true,
+          "owner": "b",
+          "winMultiplier": 0.7,
+          "lossMultiplier": 1.25,
+          "bonuses": [],
+          "layout": {
+            "x": 6.4,
+            "z": -2.4,
+            "radius": 0.5,
+            "look": "rock",
+            "blurb": "Shipyards that build the Imperial fleet."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/Space/SB_Fondor_01/SB_Fondor_01",
+            "mode": "SpaceBattle",
+            "mapName": "Fondor",
+            "modeName": "Starfighter Assault"
+          }
+        },
+        {
+          "id": "corellia",
+          "name": "Corellia",
+          "capturable": true,
+          "owner": "b",
+          "winMultiplier": 0.7,
+          "lossMultiplier": 1.25,
+          "bonuses": [
+            {
+              "type": "battle-income",
+              "percent": 25
+            },
+            {
+              "type": "shop-discount",
+              "itemId": "empire-death-trooper",
+              "percent": 10
+            }
+          ],
+          "layout": {
+            "x": 0.0,
+            "z": 5.6,
+            "radius": 0.65,
+            "look": "desert",
+            "blurb": "Shipbuilders and smugglers."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/MP/Tatooine_01/Tatooine_01",
+            "mode": "PlanetaryBattles",
+            "mapName": "Tatooine",
+            "modeName": "Galactic Assault"
+          }
+        },
+        {
+          "id": "carida",
+          "name": "Carida",
+          "capturable": true,
+          "owner": "b",
+          "winMultiplier": 0.7,
+          "lossMultiplier": 1.25,
+          "bonuses": [],
+          "layout": {
+            "x": 4.0,
+            "z": -8.0,
+            "radius": 0.6,
+            "look": "rock",
+            "blurb": "Home of the Imperial Academy."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/MP/Hoth_01/Hoth_01",
+            "mode": "PlanetaryBattles",
+            "mapName": "Hoth",
+            "modeName": "Galactic Assault"
+          }
+        },
+        {
+          "id": "naboo",
+          "name": "Naboo",
+          "capturable": true,
+          "owner": "b",
+          "winMultiplier": 0.6,
+          "lossMultiplier": 1.0,
+          "bonuses": [
+            {
+              "type": "unlock",
+              "itemId": "rebel-ewok-hunter"
+            }
+          ],
+          "layout": {
+            "x": 4.8,
+            "z": 16.8,
+            "radius": 0.6,
+            "look": "forest",
+            "blurb": "Green plains and the palace city of Theed."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/MP/Endor_01/Endor_01",
+            "mode": "PlanetaryBattles",
+            "mapName": "Endor",
+            "modeName": "Galactic Assault"
+          }
+        },
+        {
+          "id": "kashyyyk",
+          "name": "Kashyyyk",
+          "capturable": true,
+          "owner": "a",
+          "winMultiplier": 0.6,
+          "lossMultiplier": 1.0,
+          "bonuses": [
+            {
+              "type": "grant",
+              "itemId": "rebel-rocket-trooper",
+              "qty": 2
+            }
+          ],
+          "layout": {
+            "x": -20.0,
+            "z": -4.0,
+            "radius": 0.55,
+            "look": "jungle",
+            "blurb": "Wookiee homeworld of wroshyr forests."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/MP/Yavin_01/Yavin_01",
+            "mode": "PlanetaryBattles",
+            "mapName": "Yavin 4",
+            "modeName": "Galactic Assault"
+          }
+        },
+        {
+          "id": "moncala",
+          "name": "Mon Cala",
+          "capturable": true,
+          "owner": "a",
+          "winMultiplier": 0.6,
+          "lossMultiplier": 1.0,
+          "bonuses": [
+            {
+              "type": "shipyard",
+              "percent": 10
+            }
+          ],
+          "layout": {
+            "x": -23.1,
+            "z": 17.6,
+            "radius": 0.6,
+            "look": "ocean",
+            "blurb": "Ocean world that builds Rebel cruisers."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/Space/SB_Fondor_01/SB_Fondor_01",
+            "mode": "SpaceBattle",
+            "mapName": "Fondor",
+            "modeName": "Starfighter Assault"
+          }
+        },
+        {
+          "id": "sullust",
+          "name": "Sullust",
+          "capturable": true,
+          "owner": "a",
+          "winMultiplier": 0.6,
+          "lossMultiplier": 1.0,
+          "bonuses": [
+            {
+              "type": "battle-income",
+              "percent": 15
+            },
+            {
+              "type": "shop-discount",
+              "itemId": "star-level",
+              "percent": 20
+            }
+          ],
+          "layout": {
+            "x": -3.2,
+            "z": 23.1,
+            "radius": 0.6,
+            "look": "lava",
+            "blurb": "Volcanic world of underground cities."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/MP/Tatooine_01/Tatooine_01",
+            "mode": "PlanetaryBattles",
+            "mapName": "Tatooine",
+            "modeName": "Galactic Assault"
+          }
+        },
+        {
+          "id": "tatooine",
+          "name": "Tatooine",
+          "capturable": true,
+          "owner": "b",
+          "winMultiplier": 0.7,
+          "lossMultiplier": 1.25,
+          "bonuses": [],
+          "hero": "Luke Skywalker",
+          "layout": {
+            "x": -8.8,
+            "z": 28.7,
+            "radius": 1.0,
+            "look": "desert",
+            "blurb": "Twin-sun desert world and Luke Skywalker's homeworld. Held by an Imperial garrison."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/MP/Tatooine_01/Tatooine_01",
+            "mode": "PlanetaryBattles",
+            "mapName": "Tatooine",
+            "modeName": "Galactic Assault"
+          }
+        },
+        {
+          "id": "bespin",
+          "name": "Bespin",
+          "capturable": true,
+          "owner": "b",
+          "winMultiplier": 0.7,
+          "lossMultiplier": 1.25,
+          "bonuses": [],
+          "layout": {
+            "x": 6.4,
+            "z": 26.3,
+            "radius": 0.7,
+            "look": "gas",
+            "blurb": "Gas giant with Cloud City floating in it."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "S2/Levels/CloudCity_01/CloudCity_01",
+            "mode": "Blast",
+            "mapName": "Bespin",
+            "modeName": "Blast"
+          }
+        },
+        {
+          "id": "hoth",
+          "name": "Hoth",
+          "capturable": true,
+          "owner": "a",
+          "winMultiplier": 0.6,
+          "lossMultiplier": 1.0,
+          "bonuses": [],
+          "layout": {
+            "x": 8.8,
+            "z": 29.5,
+            "radius": 0.55,
+            "look": "ice",
+            "blurb": "Frozen world hiding Echo Base."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/MP/Hoth_01/Hoth_01",
+            "mode": "PlanetaryBattles",
+            "mapName": "Hoth",
+            "modeName": "Galactic Assault"
+          }
+        },
+        {
+          "id": "mustafar",
+          "name": "Mustafar",
+          "capturable": true,
+          "owner": "b",
+          "winMultiplier": 0.7,
+          "lossMultiplier": 1.25,
+          "bonuses": [],
+          "layout": {
+            "x": 23.1,
+            "z": 20.0,
+            "radius": 0.6,
+            "look": "lava",
+            "blurb": "Lava world and Vader's fortress."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/MP/Yavin_01/Yavin_01",
+            "mode": "Mode1",
+            "mapName": "Yavin 4",
+            "modeName": "Supremacy"
+          }
+        },
+        {
+          "id": "endor",
+          "name": "Endor",
+          "capturable": true,
+          "owner": "b",
+          "winMultiplier": 0.7,
+          "lossMultiplier": 1.25,
+          "bonuses": [],
+          "layout": {
+            "x": 31.9,
+            "z": 11.2,
+            "radius": 0.55,
+            "look": "forest",
+            "blurb": "Forest moon under the second Death Star."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/MP/Endor_01/Endor_01",
+            "mode": "PlanetaryBattles",
+            "mapName": "Endor",
+            "modeName": "Galactic Assault"
+          }
+        },
+        {
+          "id": "yavin4",
+          "name": "Yavin 4",
+          "capturable": true,
+          "owner": "a",
+          "winMultiplier": 1.0,
+          "lossMultiplier": 1.75,
+          "bonuses": [],
+          "capital": "a",
+          "layout": {
+            "x": -28.7,
+            "z": 8.8,
+            "radius": 0.75,
+            "look": "jungle",
+            "blurb": "Jungle moon and the Rebel base."
+          },
+          "battle": {
+            "kind": "weighted",
+            "options": [
+              {
+                "map": "Levels/MP/Yavin_01/Yavin_01",
+                "mode": "PlanetaryBattles",
+                "mapName": "Yavin 4",
+                "modeName": "Galactic Assault",
+                "weight": 50.0
+              },
+              {
+                "map": "Levels/MP/Yavin_01/Yavin_01",
+                "mode": "Mode1",
+                "mapName": "Yavin 4",
+                "modeName": "Supremacy",
+                "weight": 40.0
+              },
+              {
+                "map": "Levels/MP/Yavin_01/Yavin_01",
+                "mode": "ModeGcGround",
+                "mapName": "Yavin 4",
+                "modeName": "Supremacy Ground",
+                "weight": 10.0
+              }
+            ]
+          }
+        },
+        {
+          "id": "dantooine",
+          "name": "Dantooine",
+          "capturable": true,
+          "owner": "a",
+          "winMultiplier": 0.6,
+          "lossMultiplier": 1.0,
+          "bonuses": [],
+          "layout": {
+            "x": -26.3,
+            "z": -14.4,
+            "radius": 0.7,
+            "look": "ocean",
+            "blurb": "Quiet grasslands, an old Rebel haven."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/MP/Hoth_01/Hoth_01",
+            "mode": "PlanetaryBattles",
+            "mapName": "Hoth",
+            "modeName": "Galactic Assault"
+          }
+        },
+        {
+          "id": "alderaan-graveyard",
+          "name": "Alderaan Graveyard",
+          "capturable": false,
+          "owner": null,
+          "winMultiplier": 0.0,
+          "lossMultiplier": 0.0,
+          "bonuses": [],
+          "layout": {
+            "x": -8.8,
+            "z": -3.6,
+            "radius": 0.65,
+            "look": "rock",
+            "blurb": "Debris of the destroyed world of Alderaan."
+          }
+        },
+        {
+          "id": "hoth-belt",
+          "name": "Hoth Asteroid Belt",
+          "capturable": false,
+          "owner": null,
+          "winMultiplier": 0.0,
+          "lossMultiplier": 0.0,
+          "bonuses": [],
+          "layout": {
+            "x": -1.2,
+            "z": 28.2,
+            "radius": 0.75,
+            "look": "ice",
+            "blurb": "Asteroid field off the Hoth hyperlane."
+          }
+        },
+        {
+          "id": "the-wheel",
+          "name": "The Wheel",
+          "capturable": true,
+          "owner": null,
+          "winMultiplier": 0.4,
+          "lossMultiplier": 0.75,
+          "bonuses": [],
+          "layout": {
+            "x": 8.6,
+            "z": 7.2,
+            "radius": 0.45,
+            "look": "city",
+            "blurb": "Neutral trading station in the Mid Rim."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/Space/SB_Fondor_01/SB_Fondor_01",
+            "mode": "SpaceBattle",
+            "mapName": "Fondor",
+            "modeName": "Starfighter Assault"
+          }
+        },
+        {
+          "id": "bothawui",
+          "name": "Bothawui",
+          "capturable": true,
+          "owner": null,
+          "winMultiplier": 0.35,
+          "lossMultiplier": 0.5,
+          "bonuses": [],
+          "layout": {
+            "x": -12.5,
+            "z": 17.9,
+            "radius": 0.55,
+            "look": "forest",
+            "blurb": "Bothan homeworld of spies and shadow feeds."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/MP/Endor_01/Endor_01",
+            "mode": "PlanetaryBattles",
+            "mapName": "Endor",
+            "modeName": "Galactic Assault"
+          }
+        },
+        {
+          "id": "ryloth",
+          "name": "Ryloth",
+          "capturable": true,
+          "owner": null,
+          "winMultiplier": 0.35,
+          "lossMultiplier": 0.5,
+          "bonuses": [],
+          "layout": {
+            "x": 25.6,
+            "z": 26.4,
+            "radius": 0.55,
+            "look": "desert",
+            "blurb": "Twi'lek homeworld of mesas and canyons."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/Space/SB_Fondor_01/SB_Fondor_01",
+            "mode": "SpaceBattle",
+            "mapName": "Fondor",
+            "modeName": "Starfighter Assault"
+          }
+        },
+        {
+          "id": "fondor",
+          "name": "Fondor",
+          "capturable": true,
+          "owner": null,
+          "winMultiplier": 0.5,
+          "lossMultiplier": 0.0,
+          "bonuses": [],
+          "layout": {
+            "x": 2.2,
+            "z": 11.0,
+            "radius": 0.5,
+            "look": "city",
+            "blurb": "Neutral shipyard. A fleet in orbit can take it without a battle."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/Space/SB_Fondor_01/SB_Fondor_01",
+            "mode": "SpaceBattle",
+            "mapName": "Fondor",
+            "modeName": "Starfighter Assault"
+          }
+        },
+        {
+          "id": "ord-mantell",
+          "name": "Ord Mantell",
+          "capturable": true,
+          "owner": null,
+          "winMultiplier": 0.4,
+          "lossMultiplier": 0.0,
+          "bonuses": [],
+          "layout": {
+            "x": -5.2,
+            "z": 7.4,
+            "radius": 0.5,
+            "look": "desert",
+            "blurb": "Neutral world on the Corellian lane."
+          },
+          "battle": {
+            "kind": "fixed",
+            "map": "Levels/Space/SB_Fondor_01/SB_Fondor_01",
+            "mode": "SpaceBattle",
+            "mapName": "Fondor",
+            "modeName": "Starfighter Assault"
+          }
+        },
+        {
+          "id": "anoat",
+          "name": "Anoat",
+          "capturable": false,
+          "owner": null,
+          "winMultiplier": 0.0,
+          "lossMultiplier": 0.0,
+          "bonuses": [],
+          "layout": {
+            "x": -1.6,
+            "z": 15.2,
+            "radius": 0.5,
+            "look": "rock",
+            "blurb": "A hyperlane waypoint. Nobody holds it."
+          }
+        },
+        {
+          "id": "graveyard",
+          "name": "Graveyard",
+          "capturable": false,
+          "owner": null,
+          "winMultiplier": 0.0,
+          "lossMultiplier": 0.0,
+          "bonuses": [],
+          "layout": {
+            "x": 6.2,
+            "z": 12.4,
+            "radius": 0.5,
+            "look": "rock",
+            "blurb": "Wreckage along the lane. A waypoint, not a world."
+          }
+        }
+      ],
+      "lanes": [
+        [
+          "dantooine",
+          "kashyyyk"
+        ],
+        [
+          "yavin4",
+          "kashyyyk"
+        ],
+        [
+          "moncala",
+          "kashyyyk"
+        ],
+        [
+          "kashyyyk",
+          "alderaan-graveyard"
+        ],
+        [
+          "alderaan-graveyard",
+          "coruscant"
+        ],
+        [
+          "alderaan-graveyard",
+          "corellia"
+        ],
+        [
+          "coruscant",
+          "carida"
+        ],
+        [
+          "coruscant",
+          "kuat"
+        ],
+        [
+          "kuat",
+          "corellia"
+        ],
+        [
+          "kuat",
+          "the-wheel"
+        ],
+        [
+          "the-wheel",
+          "corellia"
+        ],
+        [
+          "the-wheel",
+          "naboo"
+        ],
+        [
+          "corellia",
+          "naboo"
+        ],
+        [
+          "naboo",
+          "sullust"
+        ],
+        [
+          "sullust",
+          "corellia"
+        ],
+        [
+          "yavin4",
+          "bothawui"
+        ],
+        [
+          "moncala",
+          "bothawui"
+        ],
+        [
+          "bothawui",
+          "sullust"
+        ],
+        [
+          "sullust",
+          "tatooine"
+        ],
+        [
+          "tatooine",
+          "hoth-belt"
+        ],
+        [
+          "hoth-belt",
+          "bespin"
+        ],
+        [
+          "hoth-belt",
+          "hoth"
+        ],
+        [
+          "sullust",
+          "bespin"
+        ],
+        [
+          "bespin",
+          "hoth"
+        ],
+        [
+          "naboo",
+          "mustafar"
+        ],
+        [
+          "mustafar",
+          "endor"
+        ],
+        [
+          "hoth",
+          "ryloth"
+        ],
+        [
+          "ryloth",
+          "mustafar"
+        ],
+        [
+          "ryloth",
+          "endor"
+        ],
+        [
+          "corellia",
+          "fondor"
+        ],
+        [
+          "fondor",
+          "naboo"
+        ],
+        [
+          "corellia",
+          "ord-mantell"
+        ],
+        [
+          "corellia",
+          "anoat"
+        ],
+        [
+          "anoat",
+          "sullust"
+        ],
+        [
+          "fondor",
+          "graveyard"
+        ],
+        [
+          "graveyard",
+          "naboo"
+        ]
+      ],
+      "fleetStart": {
+        "a": "sullust",
+        "b": "kuat"
+      },
+      "spaceBattle": {
+        "kind": "fixed",
+        "map": "Levels/Space/SB_Fondor_01/SB_Fondor_01",
+        "mode": "SpaceBattle",
+        "mapName": "Fondor",
+        "modeName": "Starfighter Assault"
+      },
+      "fallbackBattle": {
+        "map": "Levels/MP/Tatooine_01/Tatooine_01",
+        "mode": "PlanetaryBattles",
+        "mapName": "Tatooine",
+        "modeName": "Galactic Assault"
+      }
+    },
+    "factions": {
+      "a": {
+        "id": "rebel-alliance",
+        "name": "Rebel Alliance",
+        "shipCost": 3000
+      },
+      "b": {
+        "id": "galactic-empire",
+        "name": "Galactic Empire",
+        "shipCost": 3000
+      }
+    },
+    "planets": [
+      {
+        "id": "coruscant",
+        "owner": "a",
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [
+          "a"
+        ],
+        "bonuses": [],
+        "attackWin": 1700,
+        "attackLoss": 560,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "kuat",
+        "owner": "a",
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 980,
+        "attackLoss": 350,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "corellia",
+        "owner": "a",
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [
+          {
+            "type": "battle-income",
+            "percent": 25,
+            "credits": 180,
+            "factions": null
+          },
+          {
+            "type": "shop-discount",
+            "itemId": "empire-death-trooper",
+            "itemName": "Death Trooper",
+            "percent": 10,
+            "factions": null
+          }
+        ],
+        "attackWin": 980,
+        "attackLoss": 350,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "carida",
+        "owner": "b",
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 980,
+        "attackLoss": 350,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "naboo",
+        "owner": "b",
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [
+          {
+            "type": "unlock",
+            "itemId": "rebel-ewok-hunter",
+            "itemName": "Ewok Hunter",
+            "free": false,
+            "factions": null
+          }
+        ],
+        "attackWin": 840,
+        "attackLoss": 280,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "kashyyyk",
+        "owner": "a",
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 840,
+        "attackLoss": 280,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "moncala",
+        "owner": "a",
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [
+          {
+            "type": "shipyard",
+            "percent": 10,
+            "factions": null
+          }
+        ],
+        "attackWin": 840,
+        "attackLoss": 280,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "sullust",
+        "owner": "a",
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [
+          {
+            "type": "battle-income",
+            "percent": 15,
+            "credits": 90,
+            "factions": null
+          },
+          {
+            "type": "shop-discount",
+            "itemId": "star-level",
+            "itemName": "Star card level",
+            "percent": 20,
+            "factions": null
+          }
+        ],
+        "attackWin": 840,
+        "attackLoss": 280,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "tatooine",
+        "owner": "b",
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 980,
+        "attackLoss": 350,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "bespin",
+        "owner": "b",
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 980,
+        "attackLoss": 350,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "hoth",
+        "owner": "a",
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 840,
+        "attackLoss": 280,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "mustafar",
+        "owner": "b",
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 980,
+        "attackLoss": 350,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "endor",
+        "owner": "b",
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 980,
+        "attackLoss": 350,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "yavin4",
+        "owner": "a",
+        "capturable": true,
+        "isCapital": true,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 1400,
+        "attackLoss": 490,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "dantooine",
+        "owner": "a",
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 840,
+        "attackLoss": 280,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "alderaan-graveyard",
+        "owner": null,
+        "capturable": false,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 0,
+        "attackLoss": 0,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "hoth-belt",
+        "owner": null,
+        "capturable": false,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 0,
+        "attackLoss": 0,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "the-wheel",
+        "owner": null,
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 0,
+        "attackLoss": 0,
+        "conquer": 500,
+        "defend": 0
+      },
+      {
+        "id": "bothawui",
+        "owner": null,
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 0,
+        "attackLoss": 0,
+        "conquer": 500,
+        "defend": 0
+      },
+      {
+        "id": "ryloth",
+        "owner": null,
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 0,
+        "attackLoss": 0,
+        "conquer": 500,
+        "defend": 0
+      },
+      {
+        "id": "fondor",
+        "owner": null,
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 0,
+        "attackLoss": 0,
+        "conquer": 500,
+        "defend": 0
+      },
+      {
+        "id": "ord-mantell",
+        "owner": null,
+        "capturable": true,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 0,
+        "attackLoss": 0,
+        "conquer": 500,
+        "defend": 0
+      },
+      {
+        "id": "anoat",
+        "owner": null,
+        "capturable": false,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 0,
+        "attackLoss": 0,
+        "conquer": 0,
+        "defend": 0
+      },
+      {
+        "id": "graveyard",
+        "owner": null,
+        "capturable": false,
+        "isCapital": false,
+        "contested": false,
+        "inBattle": false,
+        "fleetsPresent": [],
+        "bonuses": [],
+        "attackWin": 0,
+        "attackLoss": 0,
+        "conquer": 0,
+        "defend": 0
+      }
+    ],
+    "ownership": {
+      "a": 9,
+      "b": 6
+    },
+    "fleets": {
+      "a": {
+        "ships": [
+          {
+            "id": "1",
+            "planet": "coruscant",
+            "order": null,
+            "destroyed": false,
+            "purchasedTurn": null,
+            "regeneratedTurn": null,
+            "votes": {
+              "count": 0,
+              "myVote": null,
+              "voters": []
+            }
+          }
+        ],
+        "done": true,
+        "holdVotes": {
+          "voted": 0,
+          "voters": 2,
+          "myVote": false
+        },
+        "shipCost": 2700,
+        "maxShips": 3,
+        "nextShipTurn": null
+      },
+      "b": {
+        "ships": [],
+        "done": true,
+        "holdVotes": {
+          "voted": 0,
+          "voters": 0,
+          "myVote": false
+        },
+        "shipCost": 3000,
+        "maxShips": 3,
+        "nextShipTurn": null
+      }
+    },
+    "myVote": null,
+    "commanders": {
+      "a": {
+        "player": "0",
+        "name": "Dev_Rebel",
+        "done": true,
+        "health": {
+          "status": "good",
+          "rttMs": null,
+          "lastSeen": null,
+          "losingSince": null
+        },
+        "graceSecondsLeft": null,
+        "badConnection": false
+      },
+      "b": {
+        "player": "1",
+        "name": "Dev_Empire",
+        "done": true,
+        "health": {
+          "status": "good",
+          "rttMs": null,
+          "lastSeen": null,
+          "losingSince": null
+        },
+        "graceSecondsLeft": null,
+        "badConnection": false
+      }
+    },
+    "succession": null,
+    "treasury": {
+      "a": 9660,
+      "b": null
+    },
+    "shop": {
+      "side": "a",
+      "factionId": "rebel-alliance",
+      "categories": [
+        [
+          "reinforcements",
+          "Reinforcements"
+        ],
+        [
+          "vehicles",
+          "Vehicles"
+        ],
+        [
+          "heroes",
+          "Heroes"
+        ],
+        [
+          "upgrades",
+          "Upgrades"
+        ]
+      ],
+      "items": [
+        {
+          "kind": "unit",
+          "id": "rebel-rocket-trooper",
+          "name": "Rocket Trooper",
+          "category": "reinforcements",
+          "cost": 650,
+          "owned": 0,
+          "boughtThisRound": 0,
+          "spentThisRound": 0,
+          "votes": 0,
+          "myVote": false,
+          "lockPlanet": null,
+          "unlockMode": false,
+          "packSize": 5,
+          "botOwned": 0,
+          "botPackSize": 10,
+          "botBoughtThisRound": 0,
+          "unlimited": false,
+          "finished": false
+        },
+        {
+          "kind": "unit",
+          "id": "rebel-wookiee-warrior",
+          "name": "Wookiee Warrior",
+          "category": "reinforcements",
+          "cost": 550,
+          "owned": 0,
+          "boughtThisRound": 0,
+          "spentThisRound": 0,
+          "votes": 0,
+          "myVote": false,
+          "lockPlanet": null,
+          "unlockMode": false,
+          "packSize": 5,
+          "botOwned": 0,
+          "botPackSize": 10,
+          "botBoughtThisRound": 0,
+          "unlimited": false,
+          "finished": false
+        },
+        {
+          "kind": "unit",
+          "id": "rebel-ewok-hunter",
+          "name": "Ewok Hunter",
+          "category": "reinforcements",
+          "cost": 450,
+          "owned": 0,
+          "boughtThisRound": 0,
+          "spentThisRound": 0,
+          "votes": 0,
+          "myVote": false,
+          "lockPlanet": "Naboo",
+          "unlockMode": false,
+          "packSize": 5,
+          "botOwned": 0,
+          "botPackSize": 10,
+          "botBoughtThisRound": 0,
+          "unlimited": false,
+          "finished": true
+        },
+        {
+          "kind": "unit",
+          "id": "rebel-at-rt",
+          "name": "AT-RT",
+          "category": "vehicles",
+          "cost": 700,
+          "owned": 0,
+          "boughtThisRound": 0,
+          "spentThisRound": 0,
+          "votes": 0,
+          "myVote": false,
+          "lockPlanet": null,
+          "unlockMode": false,
+          "packSize": 2,
+          "botOwned": 0,
+          "botPackSize": 4,
+          "botBoughtThisRound": 0,
+          "unlimited": false,
+          "finished": false
+        },
+        {
+          "kind": "unit",
+          "id": "luke",
+          "name": "Luke Skywalker",
+          "category": "heroes",
+          "cost": 3500,
+          "owned": 0,
+          "boughtThisRound": 0,
+          "spentThisRound": 0,
+          "votes": 0,
+          "myVote": false,
+          "lockPlanet": null,
+          "unlockMode": false,
+          "packSize": 1,
+          "unlimited": false,
+          "finished": false
+        },
+        {
+          "kind": "unit",
+          "id": "leia",
+          "name": "Leia Organa",
+          "category": "heroes",
+          "cost": 2500,
+          "owned": 0,
+          "boughtThisRound": 0,
+          "spentThisRound": 0,
+          "votes": 0,
+          "myVote": false,
+          "lockPlanet": null,
+          "unlockMode": false,
+          "packSize": 1,
+          "unlimited": false,
+          "finished": false
+        },
+        {
+          "kind": "unit",
+          "id": "han",
+          "name": "Han Solo",
+          "category": "heroes",
+          "cost": 2500,
+          "owned": 0,
+          "boughtThisRound": 0,
+          "spentThisRound": 0,
+          "votes": 0,
+          "myVote": false,
+          "lockPlanet": null,
+          "unlockMode": false,
+          "packSize": 1,
+          "unlimited": false,
+          "finished": false
+        },
+        {
+          "kind": "unit",
+          "id": "chewbacca",
+          "name": "Chewbacca",
+          "category": "heroes",
+          "cost": 2500,
+          "owned": 0,
+          "boughtThisRound": 0,
+          "spentThisRound": 0,
+          "votes": 0,
+          "myVote": false,
+          "lockPlanet": null,
+          "unlockMode": false,
+          "packSize": 1,
+          "unlimited": false,
+          "finished": false
+        },
+        {
+          "kind": "unit",
+          "id": "lando",
+          "name": "Lando Calrissian",
+          "category": "heroes",
+          "cost": 2500,
+          "owned": 0,
+          "boughtThisRound": 0,
+          "spentThisRound": 0,
+          "votes": 0,
+          "myVote": false,
+          "lockPlanet": null,
+          "unlockMode": false,
+          "packSize": 1,
+          "unlimited": false,
+          "finished": false
+        },
+        {
+          "kind": "unit",
+          "id": "yoda",
+          "name": "Yoda",
+          "category": "heroes",
+          "cost": 3500,
+          "owned": 0,
+          "boughtThisRound": 0,
+          "spentThisRound": 0,
+          "votes": 0,
+          "myVote": false,
+          "lockPlanet": null,
+          "unlockMode": false,
+          "packSize": 1,
+          "unlimited": false,
+          "finished": false
+        },
+        {
+          "kind": "upgrade",
+          "id": "gun-tier",
+          "name": "Gun tier",
+          "category": "upgrades",
+          "tiers": [
+            {
+              "label": "0",
+              "price": 0,
+              "color": null,
+              "unlockRank": null
+            },
+            {
+              "label": "1",
+              "price": 800,
+              "color": null,
+              "unlockRank": null
+            },
+            {
+              "label": "2",
+              "price": 1300,
+              "color": null,
+              "unlockRank": null
+            },
+            {
+              "label": "3",
+              "price": 1500,
+              "color": null,
+              "unlockRank": null
+            },
+            {
+              "label": "4",
+              "price": 1500,
+              "color": null,
+              "unlockRank": null
+            }
+          ],
+          "ownedIndex": 0,
+          "boughtThisRound": 0,
+          "spentThisRound": 0,
+          "votes": 0,
+          "myVote": false,
+          "lockPlanet": null,
+          "labelPrefix": null,
+          "finished": false
+        },
+        {
+          "kind": "upgrade",
+          "id": "gun-attachments",
+          "name": "Attachments",
+          "category": "upgrades",
+          "tiers": [
+            {
+              "label": "0",
+              "price": 0,
+              "color": null,
+              "unlockRank": null
+            },
+            {
+              "label": "1",
+              "price": 500,
+              "color": null,
+              "unlockRank": null
+            },
+            {
+              "label": "2",
+              "price": 700,
+              "color": null,
+              "unlockRank": null
+            },
+            {
+              "label": "3",
+              "price": 900,
+              "color": null,
+              "unlockRank": null
+            }
+          ],
+          "ownedIndex": 0,
+          "boughtThisRound": 0,
+          "spentThisRound": 0,
+          "votes": 0,
+          "myVote": false,
+          "lockPlanet": null,
+          "labelPrefix": null,
+          "finished": false
+        },
+        {
+          "kind": "upgrade",
+          "id": "star-level",
+          "name": "Star card level",
+          "category": "upgrades",
+          "tiers": [
+            {
+              "label": "Common",
+              "price": 0,
+              "color": "#d2dce2",
+              "unlockRank": null
+            },
+            {
+              "label": "Uncommon",
+              "price": 560,
+              "color": "#3dba5e",
+              "unlockRank": null
+            },
+            {
+              "label": "Rare",
+              "price": 560,
+              "color": "#3a8fe8",
+              "unlockRank": null
+            },
+            {
+              "label": "Epic",
+              "price": 560,
+              "color": "#9b5de5",
+              "unlockRank": null
+            }
+          ],
+          "ownedIndex": 0,
+          "boughtThisRound": 0,
+          "spentThisRound": 0,
+          "votes": 0,
+          "myVote": false,
+          "lockPlanet": null,
+          "labelPrefix": null,
+          "finished": false
+        },
+        {
+          "kind": "upgrade",
+          "id": "star-unlocks",
+          "name": "Star card unlocks",
+          "category": "upgrades",
+          "tiers": [
+            {
+              "label": "0",
+              "price": 0,
+              "color": null,
+              "unlockRank": 0
+            },
+            {
+              "label": "1",
+              "price": 500,
+              "color": null,
+              "unlockRank": 1
+            },
+            {
+              "label": "2",
+              "price": 800,
+              "color": null,
+              "unlockRank": 5
+            },
+            {
+              "label": "3",
+              "price": 1200,
+              "color": null,
+              "unlockRank": 10
+            },
+            {
+              "label": "4",
+              "price": 1500,
+              "color": null,
+              "unlockRank": 20
+            }
+          ],
+          "ownedIndex": 0,
+          "boughtThisRound": 0,
+          "spentThisRound": 0,
+          "votes": 0,
+          "myVote": false,
+          "lockPlanet": null,
+          "labelPrefix": null,
+          "finished": false
+        }
+      ],
+      "myVote": null
+    },
+    "election": {
+      "status": "idle",
+      "standingCount": 0,
+      "standingNeed": 2,
+      "eligibleVoters": 3,
+      "quorum": 2,
+      "ballotEndsAt": null,
+      "ballotTotalSeconds": 30,
+      "commander": "0",
+      "commanderName": "Dev_Rebel",
+      "candidates": [],
+      "myBallot": null,
+      "petitionMinimum": 2,
+      "teamPlayerCount": 3,
+      "callBlock": null,
+      "immuneUntilTurn": 0,
+      "cooldownUntilTurn": 0,
+      "showLiveTallies": false,
+      "callCutoffSeconds": 40,
+      "lastResult": null,
+      "lastWinner": null
+    },
+    "stock": {
+      "a": {
+        "pool": [],
+        "unlocks": []
+      },
+      "b": null
+    },
+    "battle": {
+      "kind": "ended",
+      "stage": "orbit",
+      "planet": "coruscant",
+      "map": null,
+      "mode": null,
+      "attacker": "a",
+      "defender": "b",
+      "viewerParticipates": true,
+      "kyberError": null,
+      "winner": "a",
+      "eliminations": 18,
+      "deaths": 3,
+      "historyCount": 3,
+      "finalBattle": false
+    },
+    "history": [
+      {
+        "fight": {
+          "planet": "corellia",
+          "attacker": "a",
+          "attackerShip": "1",
+          "defender": "b",
+          "stage": "ground",
+          "map": "Levels/MP/Tatooine_01/Tatooine_01",
+          "mode": "PlanetaryBattles"
+        },
+        "winner": "a",
+        "kills": {
+          "0": 14,
+          "1": 9,
+          "2": 11,
+          "3": 6
+        },
+        "assists": {
+          "0": 4,
+          "1": 3,
+          "2": 5,
+          "3": 4
+        },
+        "eliminations": {
+          "0": 18,
+          "1": 12,
+          "2": 16,
+          "3": 10
+        },
+        "deaths": {
+          "0": 3,
+          "1": 8,
+          "2": 6,
+          "3": 7
+        },
+        "score": {
+          "0": 7200,
+          "1": 5100,
+          "2": 6850,
+          "3": 4120
+        },
+        "placements": {
+          "0": 1,
+          "1": 3,
+          "2": 2,
+          "3": 4
+        },
+        "durationSeconds": 842.0
+      },
+      {
+        "fight": {
+          "planet": "kuat",
+          "attacker": "a",
+          "attackerShip": "1",
+          "defender": "b",
+          "stage": "orbit",
+          "map": "S9_3/Hoth_02/Hoth_02",
+          "mode": "Mode1"
+        },
+        "winner": "a",
+        "kills": {
+          "0": 14,
+          "1": 9,
+          "2": 11,
+          "3": 6
+        },
+        "assists": {
+          "0": 4,
+          "1": 3,
+          "2": 5,
+          "3": 4
+        },
+        "eliminations": {
+          "0": 18,
+          "1": 12,
+          "2": 16,
+          "3": 10
+        },
+        "deaths": {
+          "0": 3,
+          "1": 8,
+          "2": 6,
+          "3": 7
+        },
+        "score": {
+          "0": 7200,
+          "1": 5100,
+          "2": 6850,
+          "3": 4120
+        },
+        "placements": {
+          "0": 1,
+          "1": 3,
+          "2": 2,
+          "3": 4
+        },
+        "durationSeconds": 842.0
+      },
+      {
+        "fight": {
+          "planet": "coruscant",
+          "attacker": "a",
+          "attackerShip": "1",
+          "defender": "b",
+          "stage": "orbit",
+          "map": "Levels/MP/DeathStar02_01/DeathStar02_01",
+          "mode": "Mode1"
+        },
+        "winner": "a",
+        "kills": {
+          "0": 14,
+          "1": 9,
+          "2": 11,
+          "3": 6
+        },
+        "assists": {
+          "0": 4,
+          "1": 3,
+          "2": 5,
+          "3": 4
+        },
+        "eliminations": {
+          "0": 18,
+          "1": 12,
+          "2": 16,
+          "3": 10
+        },
+        "deaths": {
+          "0": 3,
+          "1": 8,
+          "2": 6,
+          "3": 7
+        },
+        "score": {
+          "0": 7200,
+          "1": 5100,
+          "2": 6850,
+          "3": 4120
+        },
+        "placements": {
+          "0": 1,
+          "1": 3,
+          "2": 2,
+          "3": 4
+        },
+        "durationSeconds": 842.0
+      }
+    ],
+    "players": [
+      {
+        "id": "0",
+        "name": "Dev_Rebel",
+        "side": "a",
+        "role": "player",
+        "connected": true,
+        "health": {
+          "status": "good",
+          "rttMs": null,
+          "lastSeen": null,
+          "losingSince": null
+        },
+        "modSync": null,
+        "isCommander": true,
+        "isHost": true,
+        "score": {
+          "kills": 42,
+          "assists": 12,
+          "eliminations": 54,
+          "deaths": 9,
+          "score": 21600,
+          "battlesPlayed": 3,
+          "battlesWon": 3,
+          "battlesLost": 0,
+          "placementSum": 3,
+          "placements": [
+            1,
+            1,
+            1
+          ]
+        },
+        "standing": {
+          "rank": 1,
+          "total": 4,
+          "teamRank": 1,
+          "teamSize": 3
+        }
+      },
+      {
+        "id": "1",
+        "name": "Dev_Empire",
+        "side": "b",
+        "role": "player",
+        "connected": true,
+        "health": {
+          "status": "good",
+          "rttMs": null,
+          "lastSeen": null,
+          "losingSince": null
+        },
+        "modSync": null,
+        "isCommander": true,
+        "isHost": false,
+        "score": {
+          "kills": 27,
+          "assists": 9,
+          "eliminations": 36,
+          "deaths": 24,
+          "score": 15300,
+          "battlesPlayed": 3,
+          "battlesWon": 0,
+          "battlesLost": 3,
+          "placementSum": 9,
+          "placements": [
+            3,
+            3,
+            3
+          ]
+        },
+        "standing": {
+          "rank": 3,
+          "total": 4,
+          "teamRank": 1,
+          "teamSize": 1
+        }
+      },
+      {
+        "id": "2",
+        "name": "Wedge_A",
+        "side": "a",
+        "role": "player",
+        "connected": true,
+        "health": {
+          "status": "good",
+          "rttMs": null,
+          "lastSeen": null,
+          "losingSince": null
+        },
+        "modSync": null,
+        "isCommander": false,
+        "isHost": false,
+        "score": {
+          "kills": 33,
+          "assists": 15,
+          "eliminations": 48,
+          "deaths": 18,
+          "score": 20550,
+          "battlesPlayed": 3,
+          "battlesWon": 3,
+          "battlesLost": 0,
+          "placementSum": 6,
+          "placements": [
+            2,
+            2,
+            2
+          ]
+        },
+        "standing": {
+          "rank": 2,
+          "total": 4,
+          "teamRank": 2,
+          "teamSize": 3
+        }
+      },
+      {
+        "id": "3",
+        "name": "Porkins_R",
+        "side": "a",
+        "role": "player",
+        "connected": true,
+        "health": {
+          "status": "good",
+          "rttMs": null,
+          "lastSeen": null,
+          "losingSince": null
+        },
+        "modSync": null,
+        "isCommander": false,
+        "isHost": false,
+        "score": {
+          "kills": 18,
+          "assists": 12,
+          "eliminations": 30,
+          "deaths": 21,
+          "score": 12360,
+          "battlesPlayed": 3,
+          "battlesWon": 3,
+          "battlesLost": 0,
+          "placementSum": 12,
+          "placements": [
+            4,
+            4,
+            4
+          ]
+        },
+        "standing": {
+          "rank": 4,
+          "total": 4,
+          "teamRank": 3,
+          "teamSize": 3
+        }
+      }
+    ],
+    "unsynced": []
+  }
+}

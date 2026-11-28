@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "railVehicleKits": [
+    "gameplay/kits/vehicle/atat_objective/kit_vehicle_atat_objective",
+    "gameplay/kits/vehicle/atat_objective/kit_vehicle_atat_objective_rebel"
+  ],
+  "sharedLockedVehicleKits": [
+    "gameplay/kits/vehicle/atrt/kit_vehicle_atrt",
+    "gameplay/kits/vehicle/atrt/kit_vehicle_atrt_rebel"
+  ]
+}

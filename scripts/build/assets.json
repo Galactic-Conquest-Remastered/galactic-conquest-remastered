@@ -1,0 +1,612 @@
+{
+  "groups": [
+    {
+      "title": "Menu and boot screen",
+      "files": [
+        {
+          "path": "client/src/assets/menu/hub-host.jpg",
+          "use": "Hub: Host card"
+        },
+        {
+          "path": "client/src/assets/menu/hub-join.jpg",
+          "use": "Hub: Join card"
+        },
+        {
+          "path": "client/src/assets/menu/hub-resume.jpg",
+          "use": "Hub: Resume card"
+        },
+        {
+          "path": "client/src/assets/menu/mode-singleplayer.jpg",
+          "use": "Singleplayer card"
+        },
+        {
+          "path": "client/src/assets/menu/mode-multiplayer.jpg",
+          "use": "Multiplayer card"
+        },
+        {
+          "path": "client/src/assets/menu/singleplayer-new.jpg",
+          "use": "Singleplayer: New card"
+        },
+        {
+          "path": "client/src/assets/menu/singleplayer-resume.jpg",
+          "use": "Singleplayer: Resume card"
+        },
+        {
+          "path": "client/src/assets/menu/multiplayer-new.jpg",
+          "use": "Multiplayer: Host new card, and mods with no picture"
+        },
+        {
+          "path": "client/src/assets/menu/multiplayer-existing.jpg",
+          "use": "Multiplayer: Host existing card"
+        },
+        {
+          "path": "client/src/assets/menu/boot-background.webm",
+          "use": "Boot screen background video"
+        },
+        {
+          "path": "client/src/assets/menu/boot-background.jpg",
+          "use": "Boot screen still, shown before the video plays"
+        }
+      ]
+    },
+    {
+      "title": "Backgrounds and icons",
+      "files": [
+        {
+          "path": "client/src/assets/gc-sky.jpg",
+          "use": "Sky behind the galaxy screens"
+        },
+        {
+          "path": "client/public/favicon.png",
+          "use": "Window tab icon"
+        }
+      ]
+    },
+    {
+      "title": "Planet cards",
+      "files": [
+        {
+          "path": "client/src/assets/planet-cards/city.webp",
+          "use": "Planet detail card: city worlds"
+        },
+        {
+          "path": "client/src/assets/planet-cards/desert.webp",
+          "use": "Planet detail card: desert worlds"
+        },
+        {
+          "path": "client/src/assets/planet-cards/forest.webp",
+          "use": "Planet detail card: forest worlds"
+        },
+        {
+          "path": "client/src/assets/planet-cards/gas.webp",
+          "use": "Planet detail card: gas worlds"
+        },
+        {
+          "path": "client/src/assets/planet-cards/ice.webp",
+          "use": "Planet detail card: ice worlds"
+        },
+        {
+          "path": "client/src/assets/planet-cards/jungle.webp",
+          "use": "Planet detail card: jungle worlds"
+        },
+        {
+          "path": "client/src/assets/planet-cards/lava.webp",
+          "use": "Planet detail card: lava worlds"
+        },
+        {
+          "path": "client/src/assets/planet-cards/ocean.webp",
+          "use": "Planet detail card: ocean worlds"
+        },
+        {
+          "path": "client/src/assets/planet-cards/rock.webp",
+          "use": "Planet detail card: rock worlds"
+        }
+      ]
+    },
+    {
+      "title": "Sound effects",
+      "files": [
+        {
+          "path": "client/src/assets/sfx/hover.wav",
+          "use": "Pointer over a menu item"
+        },
+        {
+          "path": "client/src/assets/sfx/click-soft.wav",
+          "use": "Light click (tabs)"
+        },
+        {
+          "path": "client/src/assets/sfx/click-hard.wav",
+          "use": "Confirm click"
+        },
+        {
+          "path": "client/src/assets/sfx/victory.wav",
+          "use": "Campaign victory"
+        },
+        {
+          "path": "client/src/assets/sfx/defeat.wav",
+          "use": "Campaign defeat"
+        },
+        {
+          "path": "client/src/assets/sfx/hyperspace-enter.wav",
+          "use": "Entering hyperspace"
+        },
+        {
+          "path": "client/src/assets/sfx/hyperspace-inside.wav",
+          "use": "Travelling in hyperspace"
+        },
+        {
+          "path": "client/src/assets/sfx/hyperspace-exit.wav",
+          "use": "Leaving hyperspace"
+        },
+        {
+          "path": "client/src/assets/sfx/planet-conquer.wav",
+          "use": "Planet captured"
+        },
+        {
+          "path": "client/src/assets/sfx/ship-explosion.wav",
+          "use": "Fleet destroyed"
+        }
+      ]
+    },
+    {
+      "title": "Shop unit pictures",
+      "files": [
+        {
+          "path": "client/public/shop/fullbody/anakin.png",
+          "use": "Shop card: anakin"
+        },
+        {
+          "path": "client/public/shop/fullbody/at-rt.png",
+          "use": "Shop card: republic-at-rt, rebel-at-rt"
+        },
+        {
+          "path": "client/public/shop/fullbody/at-st.png",
+          "use": "Shop card: empire-at-st, first-order-at-st, resistance-at-st"
+        },
+        {
+          "path": "client/public/shop/fullbody/bb8.png",
+          "use": "Shop card: bb8"
+        },
+        {
+          "path": "client/public/shop/fullbody/bb9e.png",
+          "use": "Shop card: bb9e"
+        },
+        {
+          "path": "client/public/shop/fullbody/boba.png",
+          "use": "Shop card: boba"
+        },
+        {
+          "path": "client/public/shop/fullbody/bossk.png",
+          "use": "Shop card: bossk"
+        },
+        {
+          "path": "client/public/shop/fullbody/chewbacca.png",
+          "use": "Shop card: chewbacca"
+        },
+        {
+          "path": "client/public/shop/fullbody/cis-aat.png",
+          "use": "Shop card: cis-aat"
+        },
+        {
+          "path": "client/public/shop/fullbody/cis-commando-droid.png",
+          "use": "Shop card: cis-commando-droid"
+        },
+        {
+          "path": "client/public/shop/fullbody/cis-droideka.png",
+          "use": "Shop card: cis-droideka"
+        },
+        {
+          "path": "client/public/shop/fullbody/cis-rocket-trooper.png",
+          "use": "Shop card: cis-rocket-trooper"
+        },
+        {
+          "path": "client/public/shop/fullbody/cis-super-battle-droid.png",
+          "use": "Shop card: cis-super-battle-droid"
+        },
+        {
+          "path": "client/public/shop/fullbody/dooku.png",
+          "use": "Shop card: dooku"
+        },
+        {
+          "path": "client/public/shop/fullbody/emperor.png",
+          "use": "Shop card: emperor"
+        },
+        {
+          "path": "client/public/shop/fullbody/empire-death-trooper.png",
+          "use": "Shop card: empire-death-trooper"
+        },
+        {
+          "path": "client/public/shop/fullbody/empire-isb-agent.png",
+          "use": "Shop card: empire-isb-agent"
+        },
+        {
+          "path": "client/public/shop/fullbody/empire-rocket-trooper.png",
+          "use": "Shop card: empire-rocket-trooper"
+        },
+        {
+          "path": "client/public/shop/fullbody/finn.png",
+          "use": "Shop card: finn"
+        },
+        {
+          "path": "client/public/shop/fullbody/first-order-flametrooper.png",
+          "use": "Shop card: first-order-flametrooper"
+        },
+        {
+          "path": "client/public/shop/fullbody/first-order-jet-trooper.png",
+          "use": "Shop card: first-order-jet-trooper"
+        },
+        {
+          "path": "client/public/shop/fullbody/first-order-sith-trooper.png",
+          "use": "Shop card: first-order-sith-trooper"
+        },
+        {
+          "path": "client/public/shop/fullbody/grievous.png",
+          "use": "Shop card: grievous"
+        },
+        {
+          "path": "client/public/shop/fullbody/han.png",
+          "use": "Shop card: han"
+        },
+        {
+          "path": "client/public/shop/fullbody/iden.png",
+          "use": "Shop card: iden"
+        },
+        {
+          "path": "client/public/shop/fullbody/kylo.png",
+          "use": "Shop card: kylo"
+        },
+        {
+          "path": "client/public/shop/fullbody/lando.png",
+          "use": "Shop card: lando"
+        },
+        {
+          "path": "client/public/shop/fullbody/leia.png",
+          "use": "Shop card: leia"
+        },
+        {
+          "path": "client/public/shop/fullbody/luke.png",
+          "use": "Shop card: luke"
+        },
+        {
+          "path": "client/public/shop/fullbody/maul.png",
+          "use": "Shop card: maul"
+        },
+        {
+          "path": "client/public/shop/fullbody/obi-wan.png",
+          "use": "Shop card: obi-wan"
+        },
+        {
+          "path": "client/public/shop/fullbody/phasma.png",
+          "use": "Shop card: phasma"
+        },
+        {
+          "path": "client/public/shop/fullbody/rebel-ewok-hunter.png",
+          "use": "Shop card: rebel-ewok-hunter"
+        },
+        {
+          "path": "client/public/shop/fullbody/rebel-rocket-trooper.png",
+          "use": "Shop card: rebel-rocket-trooper"
+        },
+        {
+          "path": "client/public/shop/fullbody/republic-arc-trooper.png",
+          "use": "Shop card: republic-arc-trooper"
+        },
+        {
+          "path": "client/public/shop/fullbody/republic-clone-commando.png",
+          "use": "Shop card: republic-clone-commando"
+        },
+        {
+          "path": "client/public/shop/fullbody/republic-jump-trooper.png",
+          "use": "Shop card: republic-jump-trooper"
+        },
+        {
+          "path": "client/public/shop/fullbody/republic-tx-130.png",
+          "use": "Shop card: republic-tx-130"
+        },
+        {
+          "path": "client/public/shop/fullbody/resistance-gunner.png",
+          "use": "Shop card: resistance-gunner"
+        },
+        {
+          "path": "client/public/shop/fullbody/resistance-jump-trooper.png",
+          "use": "Shop card: resistance-jump-trooper"
+        },
+        {
+          "path": "client/public/shop/fullbody/resistance-spy.png",
+          "use": "Shop card: resistance-spy"
+        },
+        {
+          "path": "client/public/shop/fullbody/rey.png",
+          "use": "Shop card: rey"
+        },
+        {
+          "path": "client/public/shop/fullbody/vader.png",
+          "use": "Shop card: vader"
+        },
+        {
+          "path": "client/public/shop/fullbody/wookiee-warrior.png",
+          "use": "Shop card: rebel-wookiee-warrior, republic-wookiee-warrior"
+        },
+        {
+          "path": "client/public/shop/fullbody/yoda.png",
+          "use": "Shop card: yoda"
+        }
+      ]
+    },
+    {
+      "title": "Shop upgrade pictures",
+      "files": [
+        {
+          "path": "client/public/shop/upgrades/gun-tier.png",
+          "use": "Gun upgrade"
+        },
+        {
+          "path": "client/public/shop/upgrades/gun-attachments.png",
+          "use": "Gun attachments upgrade"
+        },
+        {
+          "path": "client/public/shop/upgrades/star-level.png",
+          "use": "Star card level upgrade"
+        },
+        {
+          "path": "client/public/shop/upgrades/star-unlocks.png",
+          "use": "Star card unlocks"
+        }
+      ]
+    },
+    {
+      "title": "Star cards",
+      "files": [
+        {
+          "path": "client/public/shop/starcards/01.png",
+          "use": "Troopers boost card \"Assault Training\", gate rank 2"
+        },
+        {
+          "path": "client/public/shop/starcards/02.png",
+          "use": "Troopers boost card \"Bodyguard\", gate rank 2"
+        },
+        {
+          "path": "client/public/shop/starcards/03.png",
+          "use": "Troopers boost card \"Bounty Hunter\", gate rank 20"
+        },
+        {
+          "path": "client/public/shop/starcards/04.png",
+          "use": "Troopers boost card \"Brawler\", gate rank 30"
+        },
+        {
+          "path": "client/public/shop/starcards/05.png",
+          "use": "Troopers boost card \"Combat Heal\", gate rank 20"
+        },
+        {
+          "path": "client/public/shop/starcards/06.png",
+          "use": "Troopers boost card \"Cooldown Bonus\", gate rank 25"
+        },
+        {
+          "path": "client/public/shop/starcards/07.png",
+          "use": "Troopers boost card \"Cooling Expert\", gate rank 5"
+        },
+        {
+          "path": "client/public/shop/starcards/08.png",
+          "use": "Troopers boost card \"Marksman\", gate rank 10"
+        },
+        {
+          "path": "client/public/shop/starcards/09.png",
+          "use": "Troopers boost card \"Survivalist\", gate rank 15"
+        },
+        {
+          "path": "client/public/shop/starcards/10.png",
+          "use": "Troopers ability card \"Acid Launcher\", gate rank 25"
+        },
+        {
+          "path": "client/public/shop/starcards/11.png",
+          "use": "Troopers ability card \"Smart Ion Grenade\", gate rank 5"
+        },
+        {
+          "path": "client/public/shop/starcards/12.png",
+          "use": "Troopers ability card \"Thermal Detonator\", gate rank 2"
+        },
+        {
+          "path": "client/public/shop/starcards/13.png",
+          "use": "Troopers ability card \"Scan Dart\", gate rank 2"
+        },
+        {
+          "path": "client/public/shop/starcards/14.png",
+          "use": "Troopers ability card \"Flash Pistol\", gate rank 15"
+        },
+        {
+          "path": "client/public/shop/starcards/15.png",
+          "use": "Troopers ability card \"Vanguard Chain\", gate rank 30"
+        },
+        {
+          "path": "client/public/shop/starcards/16.png",
+          "use": "Troopers ability card \"Vanguard Refresh\", gate rank 10"
+        },
+        {
+          "path": "client/public/shop/starcards/17.png",
+          "use": "Troopers ability card \"Vanguard Slug\", gate rank 30"
+        },
+        {
+          "path": "client/public/shop/starcards/aerial/01.png",
+          "use": "Reinforcements boost card 1, gate rank 5"
+        },
+        {
+          "path": "client/public/shop/starcards/aerial/02.png",
+          "use": "Reinforcements boost card 2, gate rank 5"
+        },
+        {
+          "path": "client/public/shop/starcards/aerial/03.png",
+          "use": "Reinforcements boost card 3, gate rank 2"
+        },
+        {
+          "path": "client/public/shop/starcards/aerial/04.png",
+          "use": "Reinforcements boost card 4, gate rank 2"
+        },
+        {
+          "path": "client/public/shop/starcards/aerial/05.png",
+          "use": "Reinforcements boost card 5, gate rank 10"
+        },
+        {
+          "path": "client/public/shop/starcards/enforcer/01.png",
+          "use": "Reinforcements boost card 1, gate rank 10"
+        },
+        {
+          "path": "client/public/shop/starcards/enforcer/02.png",
+          "use": "Reinforcements boost card 2, gate rank 2"
+        },
+        {
+          "path": "client/public/shop/starcards/enforcer/03.png",
+          "use": "Reinforcements boost card 3, gate rank 2"
+        },
+        {
+          "path": "client/public/shop/starcards/enforcer/04.png",
+          "use": "Reinforcements boost card 4, gate rank 5"
+        },
+        {
+          "path": "client/public/shop/starcards/enforcer/05.png",
+          "use": "Reinforcements boost card 5, gate rank 5"
+        },
+        {
+          "path": "client/public/shop/starcards/fighters/01.png",
+          "use": "Starfighters ability card 1, gate rank 2"
+        },
+        {
+          "path": "client/public/shop/starcards/fighters/02.png",
+          "use": "Starfighters ability card 2, gate rank 2"
+        },
+        {
+          "path": "client/public/shop/starcards/fighters/03.png",
+          "use": "Starfighters ability card 3, gate rank 5"
+        },
+        {
+          "path": "client/public/shop/starcards/fighters/04.png",
+          "use": "Starfighters boost card 4, gate rank 10"
+        },
+        {
+          "path": "client/public/shop/starcards/fighters/05.png",
+          "use": "Starfighters boost card 5, gate rank 5"
+        },
+        {
+          "path": "client/public/shop/starcards/fighters/06.png",
+          "use": "Starfighters boost card 6, gate rank 20"
+        },
+        {
+          "path": "client/public/shop/starcards/fighters/07.png",
+          "use": "Starfighters boost card 7, gate rank 20"
+        },
+        {
+          "path": "client/public/shop/starcards/fighters/08.png",
+          "use": "Starfighters boost card 8, gate rank 15"
+        },
+        {
+          "path": "client/public/shop/starcards/fighters/09.png",
+          "use": "Starfighters boost card 9, gate rank 15"
+        },
+        {
+          "path": "client/public/shop/starcards/heroes/01.png",
+          "use": "Heroes boost card 1, gate rank 10"
+        },
+        {
+          "path": "client/public/shop/starcards/heroes/02.png",
+          "use": "Heroes boost card 2, gate rank 15"
+        },
+        {
+          "path": "client/public/shop/starcards/heroes/03.png",
+          "use": "Heroes boost card 3, gate rank 20"
+        },
+        {
+          "path": "client/public/shop/starcards/heroes/04.png",
+          "use": "Heroes boost card 4, gate rank 15"
+        },
+        {
+          "path": "client/public/shop/starcards/heroes/05.png",
+          "use": "Heroes boost card 5, gate rank 2"
+        },
+        {
+          "path": "client/public/shop/starcards/heroes/06.png",
+          "use": "Heroes boost card 6, gate rank 5"
+        },
+        {
+          "path": "client/public/shop/starcards/heroes/07.png",
+          "use": "Heroes boost card 7, gate rank 5"
+        },
+        {
+          "path": "client/public/shop/starcards/heroes/08.png",
+          "use": "Heroes boost card 8, gate rank 20"
+        },
+        {
+          "path": "client/public/shop/starcards/heroes/09.png",
+          "use": "Heroes boost card 9, gate rank 2"
+        },
+        {
+          "path": "client/public/shop/starcards/vehicles/01.png",
+          "use": "Vehicles boost card 1, gate rank 10"
+        },
+        {
+          "path": "client/public/shop/starcards/vehicles/02.png",
+          "use": "Vehicles boost card 2, gate rank 2"
+        },
+        {
+          "path": "client/public/shop/starcards/vehicles/03.png",
+          "use": "Vehicles boost card 3, gate rank 10"
+        },
+        {
+          "path": "client/public/shop/starcards/vehicles/04.png",
+          "use": "Vehicles ability card 4, gate rank 2"
+        },
+        {
+          "path": "client/public/shop/starcards/vehicles/05.png",
+          "use": "Vehicles ability card 5, gate rank 5"
+        },
+        {
+          "path": "client/public/shop/starcards/vehicles/06.png",
+          "use": "Vehicles ability card 6, gate rank 5"
+        }
+      ]
+    },
+    {
+      "title": "Star card frames",
+      "files": [
+        {
+          "path": "client/public/shop/starcards/frames/rarity1-boost.png",
+          "use": "Frame over a boost card at rarity 1 (transparent centre)",
+          "template": "overlay"
+        },
+        {
+          "path": "client/public/shop/starcards/frames/rarity1-ability.png",
+          "use": "Frame over a ability card at rarity 1 (transparent centre)",
+          "template": "overlay"
+        },
+        {
+          "path": "client/public/shop/starcards/frames/rarity2-boost.png",
+          "use": "Frame over a boost card at rarity 2 (transparent centre)",
+          "template": "overlay"
+        },
+        {
+          "path": "client/public/shop/starcards/frames/rarity2-ability.png",
+          "use": "Frame over a ability card at rarity 2 (transparent centre)",
+          "template": "overlay"
+        },
+        {
+          "path": "client/public/shop/starcards/frames/rarity3-boost.png",
+          "use": "Frame over a boost card at rarity 3 (transparent centre)",
+          "template": "overlay"
+        },
+        {
+          "path": "client/public/shop/starcards/frames/rarity3-ability.png",
+          "use": "Frame over a ability card at rarity 3 (transparent centre)",
+          "template": "overlay"
+        },
+        {
+          "path": "client/public/shop/starcards/frames/rarity4-boost.png",
+          "use": "Frame over a boost card at rarity 4 (transparent centre)",
+          "template": "overlay"
+        },
+        {
+          "path": "client/public/shop/starcards/frames/rarity4-ability.png",
+          "use": "Frame over a ability card at rarity 4 (transparent centre)",
+          "template": "overlay"
+        }
+      ]
+    }
+  ]
+}

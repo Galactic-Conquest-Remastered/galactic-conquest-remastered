@@ -1,0 +1,49 @@
+/* Opaque full-stage backdrop shared by shop, election, and campaign screens. */
+
+.gx-screen-backdrop {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gx-screen-backdrop--viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: #02050a;
+}
+
+.gx-screen-backdrop--stage {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+}
+
+.gx-screen-backdrop__sky {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  opacity: 0.35;
+}
+
+.gx-screen-backdrop__haze {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 90% 80% at 50% 50%, transparent 40%, #000 100%);
+}
+
+.gx-screen-backdrop__beam {
+  position: absolute;
+  top: -80px;
+  bottom: -40px;
+  width: 110px;
+  background: linear-gradient(
+    180deg,
+    rgba(180, 215, 225, 0),
+    rgba(190, 220, 230, 0.5) 24%,
+    rgba(190, 220, 230, 0.5) 68%,
+    rgba(180, 215, 225, 0)
+  );
+  filter: blur(36px);
+  pointer-events: none;
+}

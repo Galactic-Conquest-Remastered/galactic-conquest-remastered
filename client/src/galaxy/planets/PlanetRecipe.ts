@@ -1,0 +1,37 @@
+// Contract for one baked planet type: bake GLSL plus the runtime look parameters.
+
+export type PlanetRecipe = {
+  id: string;
+  /**
+   * GLSL that defines, for a unit direction s:
+   * `float planetHeight(vec3 s)` (sea level 0, land above),
+   * `vec4 planetSurface(vec3 s, float h)` (linear albedo, water mask),
+   * `float planetLights(vec3 s, float h)` (night lights 0..1),
+   * `float planetClouds(vec3 s)` (cloud cover 0..1).
+   * `uSeedOff`, `PI`, and the bake noise library are in scope.
+   */
+  bakeGlsl: string;
+  /** Normal-map strength of the baked height. */
+  reliefScale: number;
+  atmosphere: {
+    /** Outer radius in planet radii. */
+    top: number;
+    rayleighHeight: number;
+    mieHeight: number;
+    /** Zenith optical depth per RGB channel. */
+    rayleighDepth: [number, number, number];
+    mieDepth: number;
+    mieG: number;
+  };
+  /** `opacity` is the alpha of the densest cloud (default 0.72). */
+  clouds: { spin: number; height: number; shadow: number; bump: number; opacity?: number };
+  ocean: { roughness: number };
+  /** Baked emission; `day` is the share still visible in full sun (0 for city lights, near 1 for lava). */
+  lights: { hex: string; power: number; day?: number };
+  sunPower: number;
+  exposure: number;
+  /** Pole tilt away from the map camera so the equator faces the viewer, radians. */
+  axisTilt: number;
+  /** Optional default noise seed (0..1) when a planet does not specify one. */
+  defaultSeed?: number;
+};

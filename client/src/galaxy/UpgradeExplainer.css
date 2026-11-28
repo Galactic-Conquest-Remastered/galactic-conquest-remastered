@@ -1,0 +1,73 @@
+/* Explainer: BF II dialog card (Aurebesh line, big title, muted body), dismissed by any input. */
+.gx-explain-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: gx-explain-dim-in 160ms ease-out both;
+  cursor: pointer;
+}
+
+.gx-explain-dim.is-closing {
+  animation: gx-explain-dim-out 180ms ease-in both;
+  pointer-events: none;
+}
+
+.gx-explain {
+  width: 640px;
+  padding: 34px 40px 38px;
+  border: 1px solid #d2dce2;
+  background: rgba(0, 0, 0, 0.88);
+  text-align: center;
+  animation: gx-explain-in 220ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.gx-explain-dim.is-closing .gx-explain {
+  animation: gx-explain-out 180ms ease-in both;
+}
+
+.gx-explain-aur {
+  height: 16px;
+  font: 400 15px/1 Aurebesh, "Roboto Condensed", sans-serif;
+  color: #6c767a;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.gx-explain h2 {
+  margin: 10px 0 0;
+  font: 500 46px/1.05 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.gx-explain p {
+  margin: 18px 0 0;
+  font: 400 19px/1.5 Roboto, sans-serif;
+  color: #a3adb3;
+}
+
+@keyframes gx-explain-dim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes gx-explain-dim-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes gx-explain-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes gx-explain-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(8px); }
+}

@@ -1,0 +1,426 @@
+/* Full-stage election call and ballot. */
+
+.gx-elec {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  font-family: "Roboto Condensed", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #dde7ec;
+}
+
+.gx-elec-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* Centered by the flex stage (a transform would be clobbered by menu-enter-fade); lifted 35px to match Campaign. */
+.gx-elec-box {
+  position: relative;
+  flex: none;
+  margin-top: -70px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #d2dce2;
+  background: rgba(0, 0, 0, 0.82);
+  pointer-events: auto;
+}
+
+.gx-elec-box--call {
+  width: 820px;
+}
+
+.gx-elec-box--ballot {
+  width: 1160px;
+  height: 760px;
+}
+
+.gx-elec-hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 28px 32px 22px;
+  border-bottom: 1px solid #2c3438;
+}
+
+.gx-elec-live {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 13px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.16em;
+  color: var(--amber);
+}
+
+.gx-elec-live i {
+  width: 9px;
+  height: 9px;
+  background: var(--amber);
+  box-shadow: 0 0 8px rgba(255, 145, 0, 0.8);
+}
+
+.gx-elec-aur {
+  margin-top: 14px;
+  font: 400 15px/1 Aurebesh, "Roboto Condensed", sans-serif;
+  color: #6c767a;
+  letter-spacing: 0.14em;
+}
+
+.gx-elec-hd h2 {
+  margin: 8px 0 0;
+  font: 500 52px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  color: #f3f7f9;
+}
+
+.gx-elec-meta {
+  text-align: right;
+}
+
+.gx-elec-meta small {
+  display: block;
+  font: 500 12px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.12em;
+  color: #808a90;
+  text-align: right;
+}
+
+.gx-elec-meta b {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+  font: 500 26px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+
+.gx-elec-meta .gx-elec-rebel svg path {
+  fill: #ee5240;
+}
+
+.gx-elec-clock {
+  text-align: right;
+}
+
+.gx-elec-clock small {
+  display: block;
+  font: 500 12px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.12em;
+  color: #808a90;
+}
+
+.gx-elec-clock b {
+  display: block;
+  margin-top: 8px;
+  font: 700 56px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+
+.gx-elec-k {
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.14em;
+  color: #808a90;
+}
+
+.gx-elec-big {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.gx-elec-box--call .gx-elec-big b {
+  font: 700 88px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+
+.gx-elec-big span {
+  font: 500 22px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  color: #808a90;
+}
+
+.gx-elec-seg {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-top: 20px;
+}
+
+.gx-elec-seg i {
+  display: block;
+  height: 8px;
+  background: #323a3e;
+}
+
+.gx-elec-seg i.is-on {
+  background: #cdd6db;
+}
+
+.gx-elec-call-body {
+  padding: 32px 32px 34px;
+}
+
+.gx-elec-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 34px;
+  padding-top: 24px;
+  border-top: 1px solid #2c3438;
+}
+
+/* Idle card: same row as the petition footer, no extra rule. */
+.gx-elec-foot--flush {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.gx-elec-note {
+  flex: 1;
+  min-width: 0;
+  font: 500 14px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  color: #808a90;
+}
+
+.gx-elec-foot .gx-elec-act {
+  flex: none;
+  width: auto;
+  min-width: 220px;
+}
+
+/* Panel action: BF2 EQUIP — hairline box, panel shows through, no extra fill or clipped corner. */
+.gx-elec-act {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid #d2dce2;
+  color: #dde7ec;
+  background: transparent;
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: center;
+  cursor: pointer;
+}
+
+.gx-elec-act:hover:not(:disabled),
+.gx-elec-act:focus-visible:not(:disabled) {
+  border-color: var(--amber);
+  color: var(--amber);
+  outline: none;
+}
+
+.gx-elec-note.is-blocked {
+  color: #c9866b;
+}
+
+.gx-elec-act:disabled {
+  border-color: #4a5357;
+  color: #808a90;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.gx-elec-tl {
+  height: 3px;
+  background: #323a3e;
+  flex-shrink: 0;
+}
+
+.gx-elec-tl i {
+  display: block;
+  height: 100%;
+  background: #cdd6db;
+}
+
+.gx-elec-ballot-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 320px 1fr;
+}
+
+.gx-elec-left {
+  display: flex;
+  flex-direction: column;
+  padding: 26px 32px 28px;
+  border-right: 1px solid #2c3438;
+}
+
+.gx-elec-sel {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 14px;
+  border: 1px solid #d2dce2;
+  background: #0c1214;
+  font: 500 22px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+}
+
+.gx-elec-sel span {
+  margin-left: auto;
+  font: 700 26px/1 "Roboto Condensed", sans-serif;
+  color: #fff;
+}
+
+.gx-elec-acts {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gx-elec-acts .gx-elec-act {
+  width: 100%;
+  height: 46px;
+  padding: 0 18px;
+}
+
+.gx-elec-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.gx-elec-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: scroll;
+  margin: 0;
+}
+
+.gx-elec-list::-webkit-scrollbar {
+  width: 3px;
+}
+
+.gx-elec-list::-webkit-scrollbar-track {
+  background: #2c3438;
+}
+
+.gx-elec-list::-webkit-scrollbar-thumb {
+  background: #d2dce2;
+}
+
+.gx-elec-cols {
+  display: grid;
+  grid-template-columns: 1fr 220px 90px 90px;
+  align-items: center;
+  padding: 0 32px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gx-elec-cols--head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 44px;
+  background: #050607;
+  border-bottom: 1px solid #2c3438;
+  font: 500 13px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.14em;
+  color: #808a90;
+  cursor: default;
+}
+
+.gx-elec-cols--head span:nth-child(n + 3) {
+  text-align: right;
+}
+
+.gx-elec-row {
+  position: relative;
+  height: 60px;
+  border-bottom: 1px solid #2c3438;
+  font: 500 18px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+}
+
+.gx-elec-row.is-on::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 18px;
+  top: 8px;
+  bottom: 8px;
+  border: 2px solid #d2dce2;
+  background: #0c1214;
+  pointer-events: none;
+}
+
+.gx-elec-row > * {
+  position: relative;
+  z-index: 1;
+}
+
+.gx-elec-nm {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gx-elec-nm em {
+  width: 22px;
+  font: 700 14px/1 "Roboto Condensed", sans-serif;
+  font-style: normal;
+  color: #808a90;
+}
+
+.gx-elec-v {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.gx-elec-v b {
+  width: 28px;
+  text-align: right;
+  font: 700 24px/1 "Roboto Condensed", sans-serif;
+  color: #fff;
+}
+
+.gx-elec-v u {
+  flex: 1;
+  height: 4px;
+  background: #323a3e;
+  text-decoration: none;
+}
+
+.gx-elec-v u i {
+  display: block;
+  height: 100%;
+  background: #cdd6db;
+}
+
+.gx-elec-s {
+  text-align: right;
+  color: #808a90;
+}

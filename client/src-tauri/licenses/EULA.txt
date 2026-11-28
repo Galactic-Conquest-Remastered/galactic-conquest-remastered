@@ -1,0 +1,135 @@
+GALACTIC CONQUEST REMASTERED - END USER LICENSE AGREEMENT
+
+Please read this before installing. By installing or using Galactic Conquest
+Remastered ("the Software") you agree to it. If you do not agree, do not
+install the Software. PRIVACY.md, installed with the Software, explains how
+data is handled.
+
+1. WHAT THIS IS
+
+The Software is a free fan-made game mode for Star Wars Battlefront II (2017).
+It is not affiliated with or endorsed by Electronic Arts, DICE, Lucasfilm,
+Disney, Epic Games, the Kyber project or Nexus Mods. Star Wars and Star Wars
+Battlefront are trademarks of their owners. You need your own legal copy of
+Star Wars Battlefront II and an EA account to use it. It is provided free of
+charge and is not for sale.
+
+2. LICENSE
+
+The Software's own source code and original assets are licensed under the MIT
+License, copied in full below. Other components keep their own licenses; they
+are listed in THIRD-PARTY-NOTICES.md, SOURCES.md and the "licenses" folder of
+the installation. This agreement does not remove any right those licenses give
+you.
+
+MIT License. Copyright (c) 2026 Galactic Conquest contributors. Permission is
+hereby granted, free of charge, to any person obtaining a copy of this software
+and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy,
+modify, merge, publish, distribute, sublicense, and/or sell copies of the
+Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions: The above copyright notice and this
+permission notice shall be included in all copies or substantial portions of
+the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES
+OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+3. GAME CONTENT AND REDISTRIBUTION
+
+The Software contains art, sounds, music, game mods and other material that
+belongs to others, including Electronic Arts, DICE and Lucasfilm. It is
+included only for this free, non-commercial fan project. You receive no
+ownership of it.
+
+You may not extract, copy, modify or redistribute that material, and you may
+not sell the Software or use it commercially. This does not limit what a
+part's own license allows, such as the MIT License for our source code, the
+GNU General Public License for the programs in section 4, or the Creative
+Commons licenses of the ship models.
+
+4. THIRD-PARTY PROGRAMS INSTALLED WITH THE SOFTWARE
+
+The installer includes Kyber (a game module and a command-line tool) and
+Maxima, which are free software under the GNU General Public License version
+3. They are separate programs, and you may use, study, change and share them
+under that license. The text of the license is in licenses\GPL-3.0.txt, and
+the source code is available as described in THIRD-PARTY-NOTICES.md.
+
+The Software and these programs change your PC outside the installation folder:
+
+- Each time the Software starts, it copies its Kyber.dll and two data files to
+  %ProgramData%\Kyber\Module. A different Kyber.dll already there is saved as a
+  backup first. The official Kyber launcher uses the same folder.
+- When Maxima is first set up, it asks for administrator permission and
+  installs the "Maxima Background Service", which runs with system privileges
+  when needed.
+- Maxima also edits the Windows registry: it records itself as the EA (Origin)
+  client and takes over "qrc" links, which it uses for sign-in.
+
+Uninstalling the Software does not undo these changes.
+
+Hosting in Direct mode also changes your router. The Software asks it, over
+UPnP, to open the campaign's port to the internet, so players can connect to
+your PC. It closes the port when hosting stops. If it cannot, for example after
+a crash, the opening is set to expire within an hour.
+
+5. EPIC ONLINE SERVICES
+
+The Software can use Epic Online Services, provided by Epic Games, Inc.
+("Epic"), to list public campaigns and to connect players. You do not need it:
+the Direct connection mode works without it. In this section, "Epic Materials"
+means the Epic Online Services SDK, its components and the related services.
+
+The Epic Materials are proprietary. They are included only in object code, as
+an inseparable part of the Software, and you may use them only with the
+Software. You may not separate, copy, modify, reverse engineer or redistribute
+them, except where the law allows this despite this agreement. You may not use
+them unlawfully, or to disrupt or overload Epic's services.
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, EPIC, ITS LICENSORS, ITS AFFILIATES
+AND THE SOFTWARE'S AUTHORS MAKE NO REPRESENTATIONS AND DISCLAIM ALL WARRANTIES
+AND CONDITIONS CONCERNING THE EPIC MATERIALS, WHETHER EXPRESS, IMPLIED OR
+STATUTORY, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NON-INFRINGEMENT. THE EPIC MATERIALS ARE PROVIDED "AS IS" AND "AS AVAILABLE".
+ALL LIABILITY RELATING TO THE EPIC MATERIALS IS DISCLAIMED, INCLUDING
+LIABILITY FOR SERVICE INTERRUPTION, LOST DATA OR INABILITY TO USE THEM.
+
+Epic is not a party to this agreement, owes you no support, and may change or
+stop its services at any time. Notices for third-party software inside the
+Epic SDK are in the "eos" folder of the installation.
+
+6. PLAYING ONLINE
+
+Do not impersonate another person, get into a campaign or account you are not
+allowed to use, disrupt other players or online services, or use chat to
+harass people, share unlawful content or post someone's private information. A
+campaign's host may remove or ban you.
+
+7. YOUR DATA
+
+The authors collect nothing. A campaign's host stores your name, chat
+messages, EA name and Kyber ID. The services the Software connects to (Epic,
+EA, Kyber, Nexus Mods, Google Fonts, jsDelivr) see your IP address, and so do
+other players in Direct mode. These services may process data outside your
+country, including in the United States. PRIVACY.md has the details.
+
+8. NO WARRANTY AND LIMIT OF LIABILITY
+
+The Software is provided "as is", without warranty of any kind. It can crash
+the game or lose campaign data, so keep backups of campaigns you care about.
+Support, updates and continued availability are not promised. To the maximum
+extent the law allows, the authors are not liable for any damage, data loss,
+account action, or other claim arising from the Software or its use. Using mods
+or third-party tools with an online game can break its rules; you use the
+Software at your own risk. Nothing in this agreement limits a right or
+liability that the law does not allow to be limited.
+
+9. CHANGES AND CONTACT
+
+These terms can change with new versions of the Software. Continuing to use a
+new version means you accept its terms. Questions:
+https://github.com/harpcollins1999/galactic-conquest-remastered/issues

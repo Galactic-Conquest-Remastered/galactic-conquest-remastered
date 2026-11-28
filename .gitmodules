@@ -1,0 +1,4 @@
+[submodule "third_party/Kyber"]
+	path = third_party/Kyber
+	url = https://github.com/harpcollins1999/Kyber.git
+	branch = main

@@ -1,0 +1,204 @@
+//! Host rules: settings, removing and banning seats, side assignment, mods, starting, and the clock.
+
+use gc_content::{NativeRemap, PerSide, Side};
+use serde_json::{Map, Value};
+
+use super::{Campaign, Ended, UNLINKED_IN_MULTIPLAYER, fresh_economies};
+use crate::board::Board;
+use crate::clock::PauseCause;
+use crate::cx::Cx;
+use crate::event::Event;
+use crate::ids::{Millis, PlayerId};
+use crate::phase::Phase;
+use crate::reject::Reject;
+use crate::roster::{Role, SyncStatus};
+use crate::settings::ModEntry;
+use crate::snapshot::Snapshot;
+
+impl Campaign {
+    /// Applies a settings patch; in the lobby a new galaxy, era, or balance rebuilds the board and shops.
+    /// After the lobby only the name, max players, battle size, and late-join rule stay editable.
+    pub(super) fn edit_settings(&mut self, patch: &Map<String, Value>, cx: &Cx<'_>) -> Result<(), Reject> {
+        let next = self.meta.settings.patched(patch, cx.content).map_err(|err| Reject::BadSettings(err.0))?;
+        super::check_hosting(&next, self.meta.hosting, cx.content).map_err(|err| Reject::BadSettings(err.0))?;
+        if Side::BOTH.iter().any(|side| self.side_headcount(*side) > super::lobby::side_cap(next.max_players)) {
+            return Err(Reject::BadSettings("max players is below a side's player count".to_owned()));
+        }
+        let setup_changed = next.galaxy_id != self.meta.settings.galaxy_id || next.factions != self.meta.settings.factions;
+        let in_lobby = self.turn.phase == Phase::Lobby;
+        if !in_lobby && !only_live_fields_changed(&self.meta.settings, &next) {
+            return Err(Reject::SetupLocked);
+        }
+        let rebuild = setup_changed || next.gameplay != self.meta.settings.gameplay;
+        self.meta.settings = next;
+        if rebuild && in_lobby {
+            self.refreeze(cx)?;
+        }
+        Ok(())
+    }
+
+    /// Re-freezes content from the current settings and resets the board and shops to their start.
+    fn refreeze(&mut self, cx: &Cx<'_>) -> Result<(), Reject> {
+        self.snapshot = Snapshot::build(&self.meta.settings, cx.content).map_err(|err| Reject::BadSettings(err.0))?;
+        self.board = Board::new(&self.snapshot.galaxy);
+        self.economy = fresh_economies(&self.snapshot, &self.meta.settings);
+        for side in Side::BOTH {
+            self.claim_free_unlocks(side);
+        }
+        Ok(())
+    }
+
+    /// Removes a seat (it may rejoin); a removed commander's office is emptied and refilled when possible.
+    pub(super) fn kick(&mut self, player: PlayerId, cx: &Cx<'_>) -> Result<(), Reject> {
+        self.remove_seat(player).ok_or(Reject::UnknownPlayer)?;
+        for side in Side::BOTH {
+            self.vacate_absent_commander(side, cx.now);
+        }
+        Ok(())
+    }
+
+    /// Removes a seat and bars its reported Kyber account from this campaign; a seat with no account is only removed.
+    pub(super) fn ban(&mut self, player: PlayerId, cx: &mut Cx<'_>) -> Result<(), Reject> {
+        let account = self.roster.get(player).and_then(|seat| seat.kyber.as_ref()).map(|kyber| kyber.user_id.clone());
+        if let Some(user_id) = account {
+            self.bans.insert(&user_id, cx.rng);
+        }
+        self.kick(player, cx)
+    }
+
+    /// Moves a seat to a side as a player, or off both as an observer who cannot pick a side; clears its votes
+    /// and office on the side it leaves.
+    pub(super) fn assign_side(&mut self, player: PlayerId, side: Option<Side>, cx: &Cx<'_>) -> Result<(), Reject> {
+        let full = side.is_some_and(|side| !self.has_room_on(side));
+        let seat = self.roster.get_mut(player).ok_or(Reject::UnknownPlayer)?;
+        if full && !(seat.side == side && seat.role == Role::Player) {
+            return Err(Reject::SideFull);
+        }
+        let previous = seat.side;
+        seat.side = side;
+        seat.role = if side.is_some() { Role::Player } else { Role::Observer };
+        if let Some(left) = previous.filter(|previous| Some(*previous) != side) {
+            self.orders[left].forget_voter(player);
+            self.economy[left].forget_voter(player);
+            self.offices[left].forget_player(player);
+        }
+        for each in Side::BOTH {
+            self.vacate_absent_commander(each, cx.now);
+        }
+        Ok(())
+    }
+
+    /// Replaces the mod list: by the host on a local server, or by the server on a dedicated one.
+    pub(super) fn set_mods(&mut self, mods: Vec<ModEntry>, by_host: bool) -> Result<(), Reject> {
+        if by_host != self.meta.hosting.mods_editable {
+            return Err(Reject::ModsLocked);
+        }
+        if mods.len() > crate::settings::MAX_MODS {
+            return Err(Reject::BadMods("too many mods".to_owned()));
+        }
+        mods.iter().try_for_each(ModEntry::check).map_err(Reject::BadMods)?;
+        if !self.meta.hosting.singleplayer && !mods.iter().all(ModEntry::is_linked) {
+            return Err(Reject::BadMods(UNLINKED_IN_MULTIPLAYER.to_owned()));
+        }
+        if mods.iter().enumerate().any(|(index, entry)| mods[..index].iter().any(|seen| seen.same_mod(entry))) {
+            return Err(Reject::BadMods("a mod is listed twice".to_owned()));
+        }
+        self.meta.settings.mods = mods;
+        for (_, seat) in self.roster.iter_mut() {
+            seat.mod_sync = None;
+        }
+        Ok(())
+    }
+
+    /// Starts the campaign: seats turn-one commanders, re-freezes content, and opens turn 1.
+    pub(super) fn start(&mut self, named: &PerSide<Option<PlayerId>>, host: PlayerId, cx: &mut Cx<'_>) -> Result<(), Reject> {
+        let ready = if self.meta.hosting.singleplayer {
+            Side::BOTH.iter().any(|side| self.roster.has_human_on(*side))
+        } else {
+            Side::BOTH.iter().all(|side| self.roster.has_human_on(*side))
+        };
+        if !ready {
+            return Err(Reject::NotEnoughPlayers);
+        }
+        self.meta.settings.check_expanded_maps().map_err(|err| Reject::BadSettings(err.0))?;
+        self.seat_start_commanders(named, host)?;
+        self.refreeze(cx)?;
+        self.place_native_battles(cx);
+        self.turn.number = 1;
+        self.emit(Event::CampaignStarted);
+        self.begin_planning(cx);
+        Ok(())
+    }
+
+    /// On native maps (expanded maps off), moves every battle of the frozen galaxy onto worlds of the matchup's
+    /// era, once for the whole campaign.
+    fn place_native_battles(&mut self, cx: &mut Cx<'_>) {
+        let settings = &self.meta.settings;
+        let Some(era) = settings.native_era().filter(|_| !settings.expanded_maps) else { return };
+        let (worlds, maps) = (cx.content.native_worlds(), cx.content.maps());
+        let remap = NativeRemap::new(era, worlds, maps, self.meta.hosting.singleplayer, settings.runs_ioi());
+        self.snapshot.galaxy = self.snapshot.galaxy.with_native_battles(&remap, cx.rng);
+    }
+
+    /// Fills both offices: a solo player, else the host on their own side, else the named pick, else the
+    /// first mod-synced member (when there are mods), else the first member.
+    fn seat_start_commanders(&mut self, named: &PerSide<Option<PlayerId>>, host: PlayerId) -> Result<(), Reject> {
+        let synced_matters = !self.meta.settings.mods.is_empty();
+        for side in Side::BOTH {
+            let connected = self.roster.active(side);
+            let members = if connected.is_empty() { self.roster.members(side) } else { connected };
+            let choice = match members.as_slice() {
+                [] if self.meta.hosting.singleplayer => {
+                    self.offices[side].vacate();
+                    continue;
+                }
+                [] => return Err(Reject::NotEnoughPlayers),
+                [only] => *only,
+                _ if members.contains(&host) => host,
+                _ => match named[side] {
+                    Some(pick) if members.contains(&pick) => pick,
+                    Some(_) => return Err(Reject::BadCommanderPick),
+                    None => {
+                        let synced = members.iter().copied().find(|id| {
+                            self.roster.get(*id).and_then(|player| player.mod_sync).is_some_and(|sync| sync.status == SyncStatus::Synced)
+                        });
+                        synced.filter(|_| synced_matters).unwrap_or(members[0])
+                    }
+                },
+            };
+            self.seat_commander(side, choice);
+        }
+        Ok(())
+    }
+
+    /// Pauses the planning countdown.
+    pub(super) fn pause_clock(&mut self, now: Millis) {
+        if let Phase::Planning { clock } = &mut self.turn.phase {
+            clock.pause(now, PauseCause::Host);
+        }
+    }
+
+    /// Resumes the planning countdown.
+    pub(super) fn resume_clock(&mut self, now: Millis) {
+        if let Phase::Planning { clock } = &mut self.turn.phase {
+            clock.resume(now, PauseCause::Host);
+        }
+    }
+
+    /// Ends the campaign because the local host left.
+    pub(super) fn end_by_host(&mut self, name: Option<String>) {
+        let by = name.filter(|name| !name.is_empty()).or_else(|| self.host_name().map(str::to_owned)).unwrap_or_else(|| "Host".to_owned());
+        self.meta.ended = Some(Ended { by });
+        self.emit(Event::CampaignEnded);
+    }
+}
+
+/// True when `next` differs from `current` only in the settings a running campaign may change.
+fn only_live_fields_changed(current: &crate::settings::Settings, next: &crate::settings::Settings) -> bool {
+    let mut kept = next.clone();
+    kept.name.clone_from(&current.name);
+    kept.max_players = current.max_players;
+    kept.battle_size = current.battle_size;
+    kept.late_join = current.late_join;
+    &kept == current
+}

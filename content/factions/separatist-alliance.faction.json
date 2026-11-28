@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "id": "separatist-alliance",
+  "name": "Separatist Alliance",
+  "description": "Droid reinforcements, tanks, and Separatist heroes.",
+  "items": [
+    {
+      "id": "cis-rocket-trooper",
+      "name": "B2-RP Rocket Trooper",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/B2/Kit_Special_B2RP",
+          "S7_2/Gameplay/Kits/Specials/B2/Kit_Special_B2RP_AP"
+        ]
+      }
+    },
+    {
+      "id": "cis-super-battle-droid",
+      "name": "B2 Super Battle Droid",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/B2/Kit_Special_B2",
+          "Gameplay/Kits/Specials/B2/Kit_Special_B2_COOP_AI"
+        ]
+      }
+    },
+    {
+      "id": "cis-commando-droid",
+      "name": "BX Commando Droid",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/BX/Kit_Special_BX",
+          "S7_2/Gameplay/Kits/Specials/BX/Kit_Special_BX_AP"
+        ]
+      }
+    },
+    {
+      "id": "cis-droideka",
+      "name": "Droideka",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/Droideka/Kit_Special_Droideka",
+          "S7_2/Gameplay/Kits/AP/Specials/Droideka/Kit_Special_Droideka_AP"
+        ]
+      }
+    },
+    {
+      "id": "cis-aat",
+      "name": "AAT",
+      "category": "vehicles",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Vehicle/AAT/Kit_Vehicle_AAT",
+          "Gameplay/Kits/Vehicle/AAT/Kit_Vehicle_AAT_Blue",
+          "S8/Gameplay/Kits/AP/Vehicles/Kit_Vehicle_AAT_Blue_AP"
+        ]
+      }
+    },
+    {
+      "id": "grievous",
+      "name": "General Grievous",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Grievous/Kits/Kit_Hero_Grievous",
+          "S7_2/Gameplay/Kits/AP/Heroes/Grievous/Kits/Kit_Hero_Grievous_AP"
+        ]
+      }
+    },
+    {
+      "id": "dooku",
+      "name": "Count Dooku",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Dooku/Kits/Kit_Hero_Dooku",
+          "S7_2/Gameplay/Kits/AP/Heroes/Dooku/Kits/Kit_Hero_Dooku_AP"
+        ]
+      }
+    },
+    {
+      "id": "maul",
+      "name": "Darth Maul",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Maul/Kit_Hero_Maul",
+          "S7_2/Gameplay/Kits/AP/Heroes/Kit_Hero_Maul_AP",
+          "S7_2/Gameplay/Kits/AP/Heroes/Kit_Hero_Maul_AP-OT",
+          "gameplay/kits/ap/heroes/kit_hero_maul_ap"
+        ]
+      }
+    }
+  ]
+}

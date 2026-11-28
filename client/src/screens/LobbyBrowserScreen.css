@@ -1,0 +1,290 @@
+/* Lobby browser: a scoreboard-style campaign table left, the selected campaign's details right. */
+.lbx-root {
+  position: absolute;
+  inset: 0;
+  color: var(--title);
+}
+
+.lbx-board {
+  position: absolute;
+  left: 98px;
+  top: 210px;
+  width: 1130px;
+  height: 716px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.lbx-bar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 66px;
+  padding: 0 20px;
+  border-bottom: 1px solid #2c3438;
+  flex-shrink: 0;
+}
+
+.lbx-count {
+  flex: 1;
+  font: 500 14px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lbx-refresh {
+  height: 34px;
+  padding: 0 18px;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--title);
+  font: 500 14px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.lbx-refresh:hover,
+.lbx-refresh:focus-visible {
+  border-color: var(--amber);
+  color: var(--amber);
+  outline: none;
+}
+
+/* Column layout shared by the header and every row. */
+.lbx-head,
+.lbx-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px 100px 100px;
+  align-items: center;
+  column-gap: 16px;
+  padding: 0 20px;
+}
+
+.lbx-head {
+  height: 40px;
+  flex-shrink: 0;
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.lbx-rows {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-top: 1px solid #3a4448;
+}
+
+/* Rows sit apart: a hairline under each and a band on every other one. */
+.lbx-row {
+  width: 100%;
+  height: 54px;
+  border: 0;
+  border-bottom: 1px solid #2c3438;
+  background: transparent;
+  color: var(--title);
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+}
+
+.lbx-row:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.lbx-row > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.lbx-row .lbx-c-factions {
+  color: #b9c3c7;
+  font-size: 15px;
+}
+
+.lbx-row em {
+  font-style: normal;
+  color: var(--muted);
+}
+
+.lbx-c-planets,
+.lbx-c-players {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.lbx-row.is-on {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--title);
+  outline-offset: -2px;
+  background: #0c1214;
+}
+
+.lbx-row:hover:not(.is-on),
+.lbx-row:focus-visible:not(.is-on) {
+  position: relative;
+  z-index: 2;
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+  background: var(--amber-scan-row-fill), #0d0805;
+  filter: var(--amber-scan-filter);
+  color: var(--amber);
+}
+
+.lbx-row:hover:not(.is-on) > span {
+  color: var(--amber);
+}
+
+.lbx-lock {
+  display: inline-grid;
+  place-items: center;
+  margin-right: 10px;
+  color: var(--muted);
+  vertical-align: 1px;
+}
+
+.lbx-note {
+  padding: 22px 20px;
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Big title where the board would be, when EOS is not set up (same type as the Hub empty states). */
+.lbx-off {
+  position: absolute;
+  left: 98px;
+  top: 226px;
+  max-width: 1400px;
+}
+
+.lbx-off-aur {
+  height: 16px;
+  font: 400 14px/1 Aurebesh, "Roboto Condensed", sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6c767a;
+  white-space: nowrap;
+}
+
+.lbx-off-title {
+  margin: 10px 0 0;
+  font: 700 56px/1.02 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.lbx-foot {
+  flex-shrink: 0;
+  min-height: 56px;
+}
+
+.lbx-detail {
+  position: absolute;
+  left: 1290px;
+  top: 226px;
+  width: 530px;
+}
+
+.lbx-aur {
+  height: 16px;
+  font: 400 15px/1 Aurebesh, "Roboto Condensed", sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #6c767a;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.lbx-title {
+  margin-top: 10px;
+  font: 500 48px/1.02 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--title);
+  overflow-wrap: anywhere;
+}
+
+.lbx-kvs {
+  margin-top: 26px;
+}
+
+.lbx-kv {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 20px;
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lbx-kv:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.lbx-kv span {
+  flex: none;
+  color: var(--muted);
+}
+
+.lbx-kv b {
+  font-weight: 500;
+  text-align: right;
+}
+
+/* BF II clipped-corner button, as on Select mission. */
+.lbx-join {
+  position: relative;
+  isolation: isolate;
+  margin-top: 30px;
+  padding: 13px 27px;
+  border: 0;
+  background: transparent;
+  color: var(--title);
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.lbx-join::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 1px solid var(--line);
+  background: #000;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+
+.lbx-join:hover:not(:disabled),
+.lbx-join:focus-visible {
+  color: var(--amber);
+  filter: var(--amber-scan-filter);
+  outline: none;
+}
+
+.lbx-join:hover:not(:disabled)::before,
+.lbx-join:focus-visible::before {
+  border-color: var(--amber);
+  background: var(--amber-scan-fill), #090401;
+}
+
+.lbx-join:disabled {
+  color: var(--muted);
+  cursor: default;
+}

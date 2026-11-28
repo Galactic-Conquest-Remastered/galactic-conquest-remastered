@@ -1,0 +1,271 @@
+/* Ship ordering on the map: planet yard block, map pins, teammate notice. */
+
+/* Teammate notice sits above the election call card. */
+.gx-son {
+  top: 94px;
+  left: 50%;
+  margin-left: -170px;
+  transform: translateY(-16px);
+  border-color: var(--amber);
+}
+
+.gx-son.is-in {
+  transform: translateY(0);
+}
+
+.gx-son::before {
+  background: var(--amber);
+  opacity: 0.6;
+}
+
+.gx-son .gx-ecn-kicker {
+  color: var(--amber);
+}
+
+.gx-son .gx-ecn-kicker i {
+  background: var(--amber);
+  box-shadow: 0 0 8px rgba(255, 145, 0, 0.75);
+}
+
+.gx-son-at {
+  margin-top: 8px;
+  font: 500 15px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.12em;
+  color: #808a90;
+}
+
+.gx-son .gx-ecn-count {
+  margin-top: 14px;
+}
+
+.gx-son-bar {
+  height: 8px;
+  margin: 14px 0 18px;
+  background: #323a3e;
+}
+
+.gx-son-bar i {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+}
+
+/* Yard block inside the planet card. Shorter art so the actions clear Skip turn. */
+.gx-rp--yard .gx-rp-hero {
+  height: 132px;
+}
+
+.gx-yard {
+  margin-top: 12px;
+}
+
+.gx-yard-amt {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 12px;
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #808a90;
+}
+
+.gx-yard-amt b {
+  font: 700 22px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.04em;
+  color: #dde7ec;
+}
+
+.gx-yard-bar {
+  height: 8px;
+  margin-top: 8px;
+  border: 1px solid #d2dce2;
+}
+
+.gx-yard-bar i {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+}
+
+.gx-yard-note {
+  margin: 10px 0 0;
+  font: 400 14px/1.4 Roboto, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #808a90;
+}
+
+.gx-yard-amts {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.gx-ship-btn {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 44px;
+  margin-top: 12px;
+  color: #dde7ec;
+  background: transparent;
+  border: 0;
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.gx-ship-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #000;
+  border: 1px solid #d2dce2;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+
+.gx-ship-btn::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 13px;
+  height: 13px;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.6px),
+    #d2dce2 50%,
+    transparent calc(50% + 0.6px)
+  );
+}
+
+.gx-ship-btn:hover:not(:disabled),
+.gx-ship-btn:focus-visible:not(:disabled) {
+  color: var(--amber);
+  filter: var(--amber-scan-filter);
+  outline: none;
+}
+
+.gx-ship-btn:hover:not(:disabled)::before,
+.gx-ship-btn:focus-visible:not(:disabled)::before {
+  border-color: var(--amber);
+  background: var(--amber-scan-fill), #090401;
+}
+
+.gx-ship-btn:hover:not(:disabled)::after,
+.gx-ship-btn:focus-visible:not(:disabled)::after {
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.6px),
+    var(--amber) 50%,
+    transparent calc(50% + 0.6px)
+  );
+}
+
+.gx-ship-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Map pins under a planet: BF2 hairline tag (black .74, 1px line, pipe-divided diamond cell). Amber only for an open pledge. */
+.gx-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.gx-pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: stretch;
+  height: 28px;
+  margin-top: 10px;
+  padding: 0;
+  border: 1px solid #9aa6ab;
+  background: rgba(0, 0, 0, 0.74);
+  backdrop-filter: blur(12px);
+  color: #dde7ec;
+  font: 500 14px/26px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* Stem up to the planet this pin belongs to. */
+.gx-pin::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -11px;
+  width: 1px;
+  height: 10px;
+  background: #9aa6ab;
+  pointer-events: none;
+}
+
+.gx-pin i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  border-right: 1px solid #3a4448;
+}
+
+.gx-pin i::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.gx-pin span {
+  padding: 0 12px;
+}
+
+.gx-pin b {
+  padding: 0 10px;
+  border-left: 1px solid #3a4448;
+  font-weight: 500;
+}
+
+.gx-pin:hover,
+.gx-pin:focus-visible {
+  color: var(--amber);
+  outline: 1px solid var(--amber);
+  outline-offset: -1px;
+}
+
+/* Open ship pledge: attention. */
+.gx-pin--yard {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.gx-pin--yard::before {
+  background: var(--amber);
+}
+
+.gx-pin--yard b {
+  color: #dde7ec;
+}
+
+/* Why a fleet buy was refused: the shop's BF2 warning line, sized for the planet card. */
+.gx-yard-err {
+  margin-top: 8px;
+  color: var(--amber);
+  font: 700 12px/1.2 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 0 10px rgba(255, 145, 0, 0.45);
+}

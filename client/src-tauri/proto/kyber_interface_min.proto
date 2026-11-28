@@ -1,0 +1,71 @@
+// Slim Client.JoinServer stub. Field numbers match Module/Proto/kyber_interface.proto.
+syntax = "proto3";
+package kyber_interface;
+
+message Empty {}
+
+enum JoinServerType {
+  DIRECT = 0;
+  PROXIED = 1;
+}
+
+message JoinServerRequest {
+  optional string id = 1;
+  JoinServerType type = 2;
+  string ip = 3;
+  uint32 port = 4;
+  bool spectate = 5;
+  string joinToken = 6;
+}
+
+service Client {
+  rpc JoinServer(JoinServerRequest) returns (Empty);
+}
+
+// LevelSetup field numbers match kyber_common.LevelSetup.
+message LevelSetup {
+  string map = 1;
+  string mode = 2;
+  optional string mapName = 3;
+  optional string modeName = 4;
+}
+
+// StartServerRequest field numbers match Module/Proto/kyber_interface.proto.
+message StartServerRequest {
+  repeated LevelSetup mapRotation = 1;
+  string name = 2;
+  string password = 3;
+  string description = 4;
+  uint32 maxPlayers = 5;
+  bool proximityChat = 6;
+}
+
+message ClientState {
+  string serverId = 1;
+}
+
+// Extra ServerState fields are ignored; id is field 1.
+message ServerState {
+  string id = 1;
+}
+
+message CommonState {
+  bool vivoxInitialized = 1;
+  oneof body {
+    ClientState client = 2;
+    ServerState server = 3;
+  }
+}
+
+message RunCommandRequest {
+  string command = 1;
+}
+
+service Common {
+  rpc GetInfo(Empty) returns (CommonState);
+  rpc RunCommand(RunCommandRequest) returns (Empty);
+}
+
+service Server {
+  rpc StartServer(StartServerRequest) returns (ServerState);
+}

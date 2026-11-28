@@ -1,0 +1,738 @@
+/* Nexus browser inside the Mods page panel: BF II hairline cards, text box, and list rows. */
+
+.nx-browser {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  font-family: "Roboto Condensed", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--title);
+}
+
+.nx-browser > .menu-pane-stage {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Local card-root so the burst fades this panel, not the hub tabs. */
+.nx-browse-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.nx-browse-root > .menu-chrome {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Hidden scrollbars, like the settings box. */
+.nx-grid,
+.nx-cats,
+.nx-detail-main,
+.nx-detail-files,
+.nx-detail-side {
+  scrollbar-width: none;
+}
+
+.nx-grid::-webkit-scrollbar,
+.nx-cats::-webkit-scrollbar,
+.nx-detail-main::-webkit-scrollbar,
+.nx-detail-files::-webkit-scrollbar,
+.nx-detail-side::-webkit-scrollbar {
+  display: none;
+}
+
+.nx-body,
+.nx-page {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.nx-body {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+}
+
+.nx-main {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Toolbar row: search, sort, count, target */
+.nx-bar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 68px;
+  padding: 0 24px;
+  border-bottom: 1px solid #2c3438;
+  flex-shrink: 0;
+}
+
+.nx-bar-gap {
+  flex: 1;
+}
+
+.nx-search {
+  width: 340px;
+  flex-shrink: 0;
+}
+
+.nx-search-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  background: #000;
+  color: var(--title);
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  caret-color: var(--title);
+  outline: none;
+}
+
+.nx-search-input::placeholder {
+  color: var(--muted);
+}
+
+.nx-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* Segmented sort control (white selected cell, as the lobby mod filter) */
+.nx-sort {
+  display: flex;
+  border: 1px solid var(--line);
+}
+
+.nx-sort-btn {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font: 500 14px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.nx-sort-btn:first-child {
+  border-left: 0;
+}
+
+.nx-sort-btn:hover,
+.nx-sort-btn:focus-visible {
+  color: var(--amber);
+  outline: none;
+}
+
+.nx-sort-btn.is-on {
+  background: #e4ecef;
+  color: #000;
+}
+
+.nx-count {
+  flex: 1;
+  min-width: 80px;
+  text-align: right;
+  font: 500 14px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.nx-state {
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  font: 500 18px/1 "Roboto Condensed", sans-serif;
+  color: var(--muted);
+}
+
+.nx-state small {
+  max-width: 560px;
+  font: 400 13px/1.4 Roboto, sans-serif;
+  text-transform: none;
+  letter-spacing: normal;
+  text-align: center;
+}
+
+.nx-state--bad p {
+  color: var(--bad);
+}
+
+/* Inline notice above the content */
+.nx-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 24px;
+  border-bottom: 1px solid #2c3438;
+  border-left: 3px solid var(--amber);
+  background: rgba(255, 145, 0, 0.06);
+  flex-shrink: 0;
+}
+
+.nx-banner--error {
+  border-left-color: var(--bad);
+  background: rgba(228, 84, 63, 0.08);
+}
+
+.nx-banner--info {
+  border-left-color: var(--chip);
+  background: rgba(142, 202, 230, 0.07);
+}
+
+.nx-banner-msg {
+  flex: 1;
+  font: 500 15px/1.3 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  color: var(--title);
+}
+
+/* Result grid: five equal plates per row */
+.nx-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  gap: 16px;
+  align-content: start;
+  /* Tiles fade out toward the toolbar and the pager. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 90px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20px, #000 calc(100% - 90px), transparent 100%);
+}
+
+.nx-grid.is-loading {
+  opacity: 0.55;
+  transition: opacity 120ms;
+}
+
+/* Tiles fade and rise in, staggered, so results never pop in at once. */
+.nx-tile--in {
+  opacity: 0;
+  animation: menu-enter-fade 320ms ease-out forwards;
+}
+
+/* Loading text fades in and out of the same slot as the grid. */
+.nx-state {
+  animation: menu-enter-fade 240ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-tile--in,
+  .nx-state {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/* Plate: art fills it, black fade from the bottom, text stacked bottom-up */
+.nx-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: #000;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 80ms ease;
+}
+
+.nx-tile:hover,
+.nx-tile:focus-visible {
+  border-color: var(--amber);
+  outline: none;
+}
+
+.nx-tile-img,
+.nx-tile-ph {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nx-tile-ph {
+  background: linear-gradient(145deg, #1d2428 0%, #050607 75%);
+}
+
+.nx-tile-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #000 0, rgba(0, 0, 0, 0.9) 30%, rgba(0, 0, 0, 0) 68%);
+  pointer-events: none;
+}
+
+/* Small hairline tag: Server / Installed */
+.nx-tag {
+  position: absolute;
+  top: 10px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.7);
+  color: var(--title);
+  font: 500 12px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.nx-tile-badge {
+  left: 10px;
+}
+
+.nx-tile-installed {
+  right: 10px;
+}
+
+.nx-tile-body {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+}
+
+.nx-tile-body small {
+  display: block;
+  font: 500 13px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  color: #b4bec4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nx-tile-body h3 {
+  margin: 5px 0 0;
+  font: 700 21px/1.05 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  color: #fff;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  transition: color 140ms ease-out;
+}
+
+.nx-tile:hover .nx-tile-body h3,
+.nx-tile:focus-visible .nx-tile-body h3 {
+  color: var(--amber);
+  filter: var(--amber-scan-filter);
+}
+
+.nx-tile-stats {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--rule);
+  font: 500 13px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+
+/* Pagination */
+.nx-pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  height: 56px;
+  min-width: 420px;
+  margin: 0 auto;
+  border-top: 1px solid #2c3438;
+  flex-shrink: 0;
+}
+
+.nx-pg {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--muted);
+  font: 500 13px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.nx-pg:hover:not(:disabled),
+.nx-pg:focus-visible {
+  border-color: var(--amber);
+  color: var(--amber);
+  outline: none;
+}
+
+.nx-pg.is-on {
+  background: #e4ecef;
+  border-color: #e4ecef;
+  color: #000;
+}
+
+.nx-pg:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.nx-pg-gap {
+  color: var(--muted);
+  padding: 0 4px;
+}
+
+/* Category list: pipe rows, selected has the 3px light bar */
+.nx-cats {
+  border-left: 1px solid #2c3438;
+  overflow-y: auto;
+}
+
+.nx-cats h3 {
+  height: 68px;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  border-bottom: 1px solid #2c3438;
+  font: 500 20px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  color: #f3f7f9;
+}
+
+.nx-cat {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-bottom: 1px solid #2c3438;
+  background: transparent;
+  color: var(--muted);
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.nx-cat:hover,
+.nx-cat:focus-visible {
+  color: var(--amber);
+  outline: none;
+}
+
+.nx-cat.is-on {
+  background: #27282a;
+  color: #fff;
+}
+
+.nx-cat.is-on::before,
+.nx-cat:hover::before,
+.nx-cat:focus-visible::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: #fff;
+}
+
+.nx-cat:hover::before,
+.nx-cat:focus-visible::before {
+  background: var(--amber);
+}
+
+/* Connect gate */
+.nx-gate {
+  margin: auto;
+  width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+}
+
+.nx-gate-aur {
+  font: 400 15px/1 Aurebesh, "Roboto Condensed", sans-serif;
+  color: #6c767a;
+  letter-spacing: 0.14em;
+}
+
+.nx-gate h2 {
+  margin: 10px 0 0;
+  font: 500 34px/1.1 "Roboto Condensed", sans-serif;
+  color: #f3f7f9;
+}
+
+.nx-gate h2 + .nx-gate-opt {
+  margin-top: 26px;
+}
+
+.nx-gate-opt {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.nx-gate-or {
+  margin: 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font: 500 13px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.14em;
+}
+
+.nx-gate-or::before,
+.nx-gate-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #2c3438;
+}
+
+.nx-gate-input {
+  flex: 1;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  background: #000;
+  color: var(--title);
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  outline: none;
+}
+
+.nx-gate-input::placeholder {
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+/* Detail page: art + facts | description | files */
+.nx-detail {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 360px 1fr 400px;
+}
+
+.nx-detail-side {
+  padding: 24px;
+  border-right: 1px solid #2c3438;
+  overflow-y: auto;
+}
+
+.nx-detail-art {
+  position: relative;
+  aspect-ratio: 16 / 11;
+  border: 1px solid var(--line);
+  background: #000;
+  overflow: hidden;
+}
+
+.nx-detail-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nx-facts {
+  margin: 22px 0 0;
+}
+
+.nx-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid #4a5357;
+  font: 500 16px/1.2 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.07em;
+}
+
+.nx-facts div:last-child {
+  border-bottom: 1px solid #4a5357;
+}
+
+.nx-facts dt {
+  color: var(--muted);
+}
+
+.nx-facts dd {
+  margin: 0;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nx-detail-main {
+  padding: 24px 32px;
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.nx-detail-aur {
+  font: 400 15px/1 Aurebesh, "Roboto Condensed", sans-serif;
+  color: #6c767a;
+  letter-spacing: 0.14em;
+  height: 16px;
+  overflow: hidden;
+}
+
+.nx-detail-main h2 {
+  margin: 10px 0 0;
+  font: 500 40px/1.05 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  color: #fff;
+}
+
+.nx-detail-installed {
+  margin-left: 14px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  color: var(--title);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  vertical-align: middle;
+}
+
+.nx-detail-desc {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid #2c3438;
+  font: 400 15px/1.6 Roboto, sans-serif;
+  color: #c8d2d8;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.nx-detail-files {
+  padding: 24px;
+  border-left: 1px solid #2c3438;
+  overflow-y: auto;
+}
+
+.nx-detail-files h3 {
+  margin-bottom: 8px;
+  font: 500 20px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  color: #f3f7f9;
+}
+
+.nx-file-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nx-file-row {
+  padding: 16px 0;
+  border-bottom: 1px solid #2c3438;
+}
+
+.nx-file-main {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.nx-file-kind {
+  font: 500 12px/1 "Roboto Condensed", sans-serif;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+
+.nx-file-name {
+  font: 500 17px/1.2 "Roboto Condensed", sans-serif;
+  color: var(--title);
+}
+
+.nx-file-sub {
+  margin-top: 6px;
+  font: 500 13px/1 "Roboto Condensed", sans-serif;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.nx-file-desc {
+  margin-top: 8px;
+  font: 400 13px/1.4 Roboto, sans-serif;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.nx-file-actions {
+  margin-top: 12px;
+}
+
+.nx-file-done {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  color: var(--title);
+  font: 500 14px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+}
+
+.nx-file-prog {
+  margin-top: 12px;
+}
+
+.nx-file-prog-bar {
+  height: 4px;
+  border: 1px solid var(--line);
+  background: #000;
+}
+
+.nx-file-prog-fill {
+  height: 100%;
+  background: #e4ecef;
+  transition: width 120ms ease-out;
+}
+
+.nx-file-prog-label {
+  display: block;
+  margin-top: 6px;
+  font: 500 12px/1 "Roboto Condensed", sans-serif;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.nx-file-prog-label--bad {
+  display: block;
+  margin-top: 8px;
+  color: var(--bad);
+}

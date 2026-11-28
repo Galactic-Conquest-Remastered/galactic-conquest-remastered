@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "worlds": [
+    { "name": "Tatooine", "era": "ot", "looks": ["desert"], "maps": ["Tatooine", "Tatooine - Mos Eisley", "Tatooine - Jabba's Palace", "Jabba's Palace"] },
+    { "name": "Hoth", "era": "ot", "looks": ["ice"], "maps": ["Hoth"] },
+    { "name": "Endor", "era": "ot", "looks": ["forest"], "maps": ["Endor", "Endor - Ewok Village", "Endor - Research Station 9"] },
+    { "name": "Yavin 4", "era": "ot", "looks": ["jungle", "forest"], "maps": ["Yavin 4"] },
+    { "name": "Bespin", "era": "ot", "looks": ["gas", "city"], "maps": ["Bespin"] },
+    { "name": "Death Star II", "era": "ot", "looks": ["city"], "maps": ["Death Star II"] },
+    { "name": "Scarif", "era": "ot", "looks": ["ocean"], "maps": ["Scarif"] },
+    { "name": "Kessel", "era": "ot", "looks": ["desert"], "maps": ["Kessel"] },
+    { "name": "Fondor", "era": "ot", "looks": [], "maps": ["Fondor"] },
+    { "name": "Naboo", "era": "prequel", "looks": ["forest", "city"], "maps": ["Naboo", "Naboo - Palace Hangar", "Naboo - Theed Palace"] },
+    { "name": "Kashyyyk", "era": "prequel", "looks": ["forest", "jungle"], "maps": ["Kashyyyk"] },
+    { "name": "Kamino", "era": "prequel", "looks": ["ocean"], "maps": ["Kamino"] },
+    { "name": "Geonosis", "era": "prequel", "looks": ["desert", "lava"], "maps": ["Geonosis"] },
+    { "name": "Felucia", "era": "prequel", "looks": ["jungle"], "maps": ["Felucia"] },
+    { "name": "Ryloth", "era": "prequel", "looks": [], "maps": ["Ryloth"] },
+    { "name": "Republic Venator", "era": "prequel", "looks": [], "maps": ["Republic Venator"] },
+    { "name": "Separatist Dreadnought", "era": "prequel", "looks": [], "maps": ["Separatist Dreadnought"] },
+    { "name": "Takodana", "era": "sequel", "looks": ["forest"], "maps": ["Takodana"] },
+    { "name": "Jakku", "era": "sequel", "looks": ["desert"], "maps": ["Jakku"] },
+    { "name": "Starkiller Base", "era": "sequel", "looks": ["ice"], "maps": ["Starkiller Base"] },
+    { "name": "Crait", "era": "sequel", "looks": ["desert"], "maps": ["Crait"] },
+    { "name": "Ajan Kloss", "era": "sequel", "looks": ["jungle"], "maps": ["Ajan Kloss"] },
+    { "name": "D'Qar", "era": "sequel", "looks": [], "maps": ["D'Qar"] },
+    { "name": "Unknown Regions", "era": "sequel", "looks": [], "maps": ["Unknown Regions"] },
+    { "name": "MC85 Star Cruiser", "era": "sequel", "looks": [], "maps": ["MC85 Star Cruiser"] },
+    { "name": "First Order Star Destroyer", "era": "sequel", "looks": [], "maps": ["First Order Star Destroyer"] },
+    { "name": "Resurgent Star Destroyer", "era": "sequel", "looks": [], "maps": ["Resurgent Star Destroyer"] }
+  ]
+}

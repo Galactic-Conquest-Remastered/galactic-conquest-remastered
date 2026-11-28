@@ -1,0 +1,308 @@
+// DEV-only session for `?mock=1`: serves Rust-generated fixture views, acks every command without rules, and echoes chat.
+import { Task } from "true-myth/task";
+import { CampaignCommands, CommandSink } from "../../net/CampaignCommands.js";
+import { ConquestSessionPort, type SeatAuth } from "../../net/ConquestSessionPort.js";
+import { ConquestSessionStore, type ConquestSnapshot } from "../../net/ConquestSessionStore.js";
+import type { LocalConnectionHealth } from "../../net/LinkHealth.js";
+import type { CommandTask } from "../../net/PendingCommands.js";
+import { ChatHistory } from "../../net/ChatHistory.js";
+import { ServerClock } from "../../net/ServerClock.js";
+import type { ChatChannel, ChatLine } from "../../net/wire/chat.js";
+import type { Command } from "../../net/wire/commands.js";
+import type { CampaignEvent } from "../../net/wire/events.js";
+import type { CampaignView } from "../../net/wire/view.js";
+import { WireFixtures } from "../../net/wire/WireFixtures.js";
+
+export type MockSessionOptions = {
+  /** Local link warning preview: degraded | losing | disconnected. */
+  connHealth?: string;
+  /** Enemy commander link preview on the scoreboard: degraded | losing | disconnected. */
+  cmdrHealth?: string;
+  /** Own commander lost-connection grace preview. */
+  cmdrLost?: boolean;
+  /** Commander auto-succession notice preview. */
+  cmdrSuccession?: boolean;
+  /** Live ready battle preview (banner, Surrender). */
+  battle?: boolean;
+  /** Battle whose server failed to start (banner error, host Retry). */
+  battleFailed?: boolean;
+  /** Victory preview: `battle` or `campaign`. */
+  victory?: string;
+  /** Defeat preview: `battle` or `campaign`. */
+  defeat?: string;
+  /** Election preview: petition | ballot | closed | closing (a ballot that closes after a few seconds) | cooldown. */
+  election?: string;
+  /** Paused planning preview: side `b` has nobody connected. */
+  waiting?: boolean;
+  /** Fills each side's fleet to its ship cap on owned worlds, for marker previews. */
+  fullFleets?: boolean;
+  /** Has the viewer's commander order the first ship after a short delay, for the order notice preview. */
+  orderDemo?: boolean;
+  /** Times the turn out with no moves after a short delay, for the inaction banner preview. */
+  inactionDemo?: boolean;
+  /** Has another player post a chat line after a short delay, for the auto-opened chat preview. */
+  chatDemo?: boolean;
+  /** Loops a commander buy and a turn end with battle and trade income, for the credits ledger preview. */
+  creditsDemo?: boolean;
+};
+
+/** Delay before the order preview lands, so the first snapshot seeds the notice diff. */
+const ORDER_DEMO_MS = 1500;
+/** Credits preview: when the buys land, when the turn ends, and how often the loop repeats. */
+const CREDITS_BUY_MS = 1500;
+const CREDITS_TURN_MS = 6000;
+const CREDITS_LOOP_MS = 13000;
+/** Ballot length of the closing-election preview. */
+const BALLOT_DEMO_MS = 5000;
+
+/** Local link states the mock can preview. */
+const LINK_PREVIEWS: Record<string, LocalConnectionHealth> = {
+  degraded: { status: "degraded", rttMs: 245, lastOkAt: null },
+  losing: { status: "losing", rttMs: 540, lastOkAt: null },
+  disconnected: { status: "disconnected", rttMs: null, lastOkAt: null },
+};
+
+/** Lines the mock chat opens with, so the chat window has something to show. */
+const SAMPLE_CHAT: readonly Omit<ChatLine, "seq" | "at">[] = [
+  { channel: "all", side: "b", player: "1", name: "Dev_Empire", text: "Your fleet is lost, rebel scum." },
+  { channel: "all", side: "a", player: "2", name: "Wedge_A", text: "We'll see about that at Hoth." },
+  { channel: "team", side: "a", player: "3", name: "Porkins_R", text: "I can hold Yavin if someone covers Dantooine." },
+];
+
+/** Acks every command at once; the mock view never changes. */
+class AckingSink extends CommandSink {
+  /** Accepts the command. */
+  send(command: Command): CommandTask {
+    console.info("[mock] command", command.type);
+    return Task.resolve<void, never>(undefined) as CommandTask;
+  }
+}
+
+/** Fake session used with `?mock` in DEV builds. */
+export class MockConquestSession extends ConquestSessionPort {
+  private readonly commandSenders = new CampaignCommands(new AckingSink());
+
+  private constructor(private readonly store: ConquestSessionStore) {
+    super();
+  }
+
+  /** Loads the fixture view the options pick and publishes it as connected. */
+  static async create(playerID = "0", options: MockSessionOptions = {}): Promise<MockConquestSession> {
+    const loaded = await WireFixtures.instance.view(MockConquestSession.fixtureFor(playerID, options));
+    const fixture = MockConquestSession.withElectionPreview(loaded, options.election);
+    const shown = options.battleFailed ? MockConquestSession.withFailedServer(fixture) : fixture;
+    const paused = options.waiting ? { ...shown, waitingFor: ["b" as const] } : shown;
+    const view = options.fullFleets ? MockConquestSession.withFullFleets(paused) : paused;
+    ServerClock.instance.noteServerNow(view.serverTime);
+    const store = new ConquestSessionStore(view.you?.id ?? playerID);
+    const link = options.connHealth ? LINK_PREVIEWS[options.connHealth] : undefined;
+    store.update({
+      view,
+      version: 1,
+      chat: MockConquestSession.sampleChat(view),
+      status: link?.status === "disconnected" ? "disconnected" : "connected",
+      ...(link ? { localConnection: link } : {}),
+    });
+    const session = new MockConquestSession(store);
+    if (options.orderDemo) window.setTimeout(() => session.orderFirstShip(), ORDER_DEMO_MS);
+    if (options.inactionDemo) window.setTimeout(() => session.timeOutIdleTurn(), ORDER_DEMO_MS);
+    if (options.chatDemo) window.setTimeout(() => session.postOthersLine(), ORDER_DEMO_MS);
+    if (options.creditsDemo) session.loopCreditsDemo(0);
+    if (options.election === "closing") window.setTimeout(() => void session.closeBallot(), BALLOT_DEMO_MS);
+    return session;
+  }
+
+  /** The view with its ballot closing a few seconds from now (`closing`) or calls on a two-turn cooldown (`cooldown`). */
+  private static withElectionPreview(view: CampaignView, preview: string | undefined): CampaignView {
+    const election = view.election;
+    if (!election) return view;
+    if (preview === "closing") return { ...view, election: { ...election, ballotEndsAt: view.serverTime + BALLOT_DEMO_MS } };
+    if (preview === "cooldown") {
+      return { ...view, election: { ...election, callBlock: "cooldown", cooldownUntilTurn: view.turn + 2 } };
+    }
+    return view;
+  }
+
+  /** Swaps in the closed-ballot election, as the server's close at the deadline would. */
+  private async closeBallot(): Promise<void> {
+    const closed = await WireFixtures.instance.view("view-ballot-closed");
+    const view = this.store.getSnapshot().view;
+    if (view) this.store.update({ view: { ...view, election: closed.election } });
+  }
+
+  /** Each side gets extra ships on its own worlds that hold none, up to its cap. */
+  private static withFullFleets(view: CampaignView): CampaignView {
+    const fleets = { ...view.fleets };
+    for (const side of ["a", "b"] as const) {
+      const fleet = fleets[side];
+      const taken = new Set(fleet.ships.map((ship) => ship.planet));
+      const free = view.planets.filter((planet) => planet.owner === side && !taken.has(planet.id));
+      const extra = free.slice(0, Math.max(0, fleet.maxShips - fleet.ships.length)).map((planet, index) => ({
+        ...fleet.ships[0]!,
+        id: String(fleet.ships.length + index + 1),
+        planet: planet.id,
+        order: null,
+        votes: { count: 0, myVote: null, voters: [] },
+      }));
+      fleets[side] = { ...fleet, ships: [...fleet.ships, ...extra] };
+    }
+    return { ...view, fleets };
+  }
+
+  /** Opens the next turn as a timed-out turn with no ship orders would. */
+  private timeOutIdleTurn(): void {
+    const view = this.store.getSnapshot().view;
+    if (view) this.store.update({ view: { ...view, turn: view.turn + 1, lastInaction: view.turn } });
+  }
+
+  /** Posts an All line from another seat, as the server would relay it. */
+  private postOthersLine(): void {
+    const snapshot = this.store.getSnapshot();
+    const you = snapshot.view?.you;
+    const speaker = SAMPLE_CHAT.find((line) => line.channel === "all" && line.player !== you?.id);
+    if (!speaker) return;
+    const seq = (snapshot.chat.lines.at(-1)?.seq ?? 0) + 1;
+    const line: ChatLine = { ...speaker, seq, at: ServerClock.instance.nowMs(), text: "Moving on Hoth next turn. Hold the line." };
+    this.store.update({ chat: snapshot.chat.merge([line]) });
+  }
+
+  /** Plays one credits round (buys, then a turn end with income) and schedules the next; the first round also captures Corellia. */
+  private loopCreditsDemo(round: number): void {
+    window.setTimeout(() => this.buyForCreditsDemo(round), CREDITS_BUY_MS);
+    window.setTimeout(() => this.endTurnForCreditsDemo(round), CREDITS_TURN_MS);
+    window.setTimeout(() => this.loopCreditsDemo(round + 1), CREDITS_LOOP_MS);
+  }
+
+  /** The commander buys a pack and, every other round, a ship, as the server reports them. */
+  private buyForCreditsDemo(round: number): void {
+    const side = this.store.getSnapshot().view?.you?.side;
+    if (!side) return;
+    const pack = round % 2 === 0 ? { item: "rebel-rocket-trooper", name: "Rocket Trooper", price: 350 } : { item: "rebel-wookiee-warrior", name: "Wookiee Warrior", price: 250 };
+    const events: CampaignEvent[] = [{ type: "itemBought", side, purchase: { ...pack, qty: 5, exhausted: false } }];
+    if (round % 2 === 0) events.push({ type: "shipBuilt", side, ship: String(90 + round), planet: "hoth", price: 2700 });
+    this.pushCreditsFrame(events, 0, (view) => view);
+  }
+
+  /** The turn resolves: battle payouts (and a capture on the first round), trade at its end, then the next turn opens. */
+  private endTurnForCreditsDemo(round: number): void {
+    const side = this.store.getSnapshot().view?.you?.side;
+    if (!side) return;
+    const capture = round === 0;
+    const events: CampaignEvent[] = [
+      ...(capture ? [{ type: "planetCaptured" as const, planet: "corellia", from: side === "a" ? ("b" as const) : ("a" as const), to: side }] : []),
+      { type: "creditsEarned", side, amount: 980, source: capture ? "captured" : "conquered", planet: capture ? "corellia" : "ryloth" },
+      { type: "creditsEarned", side, amount: 300, source: "defended", planet: "hoth" },
+      { type: "creditsEarned", side, amount: 240, source: "attackLost", planet: "kuat" },
+      { type: "creditsEarned", side, amount: 150, source: "trade", planet: null },
+    ];
+    const playback = capture ? 1300 + 300 : 0;
+    this.pushCreditsFrame(events, playback, (view) => ({
+      ...view,
+      turn: view.turn + 1,
+      planets: capture ? view.planets.map((planet) => (planet.id === "corellia" ? { ...planet, owner: side } : planet)) : view.planets,
+    }));
+  }
+
+  /** Publishes one events frame with the treasury moved by its credit events, as the server would. */
+  private pushCreditsFrame(events: CampaignEvent[], playbackMs: number, change: (view: CampaignView) => CampaignView): void {
+    const snapshot = this.store.getSnapshot();
+    const view = snapshot.view;
+    const side = view?.you?.side;
+    if (!view || !side) return;
+    const delta = events.reduce((sum, event) => {
+      if (event.type === "creditsEarned") return sum + event.amount;
+      if (event.type === "itemBought") return sum - event.purchase.price;
+      if (event.type === "shipBuilt") return sum - event.price;
+      return sum;
+    }, 0);
+    const version = snapshot.version + 1;
+    const now = ServerClock.instance.nowMs();
+    const next = change({ ...view, serverTime: now, treasury: { ...view.treasury, [side]: (view.treasury[side] ?? 0) + delta } });
+    this.store.update({ view: next, version, events: snapshot.events.append(version, events, playbackMs, now) });
+  }
+
+  /** Gives the viewer side's first ship a move order to a lane neighbor, as its commander would. */
+  private orderFirstShip(): void {
+    const view = this.store.getSnapshot().view;
+    const side = view?.you?.side;
+    if (!view || !side) return;
+    const fleet = view.fleets[side];
+    const ship = fleet.ships[0];
+    if (!ship?.planet) return;
+    const lane = view.galaxy.lanes.find((pair) => pair.includes(ship.planet!));
+    const to = lane?.find((id) => id !== ship.planet);
+    if (!to) return;
+    const ships = fleet.ships.map((row, index) => (index === 0 ? { ...row, order: to } : row));
+    this.store.update({ view: { ...view, fleets: { ...view.fleets, [side]: { ...fleet, ships } } } });
+  }
+
+  /** The fixture name for a seat and preview options. */
+  static fixtureFor(playerID: string, options: MockSessionOptions): string {
+    const outcome = options.defeat ?? options.victory;
+    if (outcome === "campaign") return options.defeat ? "view-gameover-loser" : "view-gameover-winner";
+    if (options.defeat === "battle") return "view-battle-lost";
+    if (options.battle || options.battleFailed) return "view-battle";
+    if (options.cmdrSuccession) return "view-succession";
+    if (options.cmdrLost) return "view-cmdr-lost";
+    if (options.cmdrHealth && ["degraded", "losing", "disconnected"].includes(options.cmdrHealth)) {
+      return `view-cmdr-${options.cmdrHealth}`;
+    }
+    if (options.election === "petition") return "view-petition";
+    if (options.election === "ballot" || options.election === "closing") return "view-ballot";
+    if (options.election === "closed" || options.election === "cooldown") return "view-ballot-closed";
+    return `view-planning-seat${playerID}`;
+  }
+
+  /** The battle view with its server marked failed, as the server shows a launch that did not start. */
+  private static withFailedServer(view: CampaignView): CampaignView {
+    const kyberError = "The desktop shell is unavailable: connection refused";
+    return { ...view, battle: { ...view.battle, kind: "failed", kyberError } };
+  }
+
+  /** The sample lines this seat may read, stamped just before the view's time. */
+  private static sampleChat(view: CampaignView): ChatHistory {
+    const side = view.you?.side ?? null;
+    const lines = SAMPLE_CHAT.map((line, index) => ({ ...line, seq: index + 1, at: view.serverTime - (SAMPLE_CHAT.length - index) * 30_000 }));
+    return ChatHistory.empty().merge(lines.filter((line) => line.channel === "all" || line.side === side));
+  }
+
+  /** Echoes a chat line back as this seat's own, the way the server would. */
+  say(channel: ChatChannel, text: string): boolean {
+    const snapshot = this.store.getSnapshot();
+    const you = snapshot.view?.you;
+    if (!you || text.trim() === "") return false;
+    if (channel === "team" && !you.side) {
+      this.store.update({ chat: snapshot.chat.refused("no-team", Date.now()) });
+      return true;
+    }
+    const seq = (snapshot.chat.lines.at(-1)?.seq ?? 0) + 1;
+    const line: ChatLine = { seq, at: ServerClock.instance.nowMs(), channel, side: you.side, player: you.id, name: you.name, text: text.trim() };
+    this.store.update({ chat: snapshot.chat.merge([line]) });
+    return true;
+  }
+
+  /** Typed command senders; every command is acked. */
+  get commands(): CampaignCommands {
+    return this.commandSenders;
+  }
+
+  /** Latest snapshot for hooks. */
+  getSnapshot(): ConquestSnapshot {
+    return this.store.getSnapshot();
+  }
+
+  /** Registers a React external-store listener. */
+  subscribe(listener: () => void): () => void {
+    return this.store.subscribe(listener);
+  }
+
+  /** No real server stands behind the mock. */
+  seat(): SeatAuth | null {
+    return null;
+  }
+
+  /** Marks the mock session disconnected. */
+  dispose(): void {
+    this.store.update({ status: "disconnected", closedReason: "stopped" });
+  }
+}

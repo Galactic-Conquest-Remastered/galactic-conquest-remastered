@@ -1,0 +1,214 @@
+/* Election call push card on the fleet tab (left-middle of stage). */
+
+.gx-ecn {
+  position: absolute;
+  left: 24px;
+  top: 50%;
+  width: 340px;
+  box-sizing: border-box;
+  padding: 20px 22px 22px;
+  background: rgba(0, 0, 0, 0.82);
+  border: 1px solid #d2dce2;
+  font-family: "Roboto Condensed", sans-serif;
+  text-transform: uppercase;
+  transform: translate(-380px, -50%);
+  opacity: 0;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease-out;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.gx-ecn::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 3px;
+  background: #cdd6db;
+  opacity: 0.35;
+}
+
+.gx-ecn.is-in {
+  transform: translate(0, -50%);
+  opacity: 1;
+}
+
+.gx-ecn-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 11px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.16em;
+  color: #808a90;
+}
+
+.gx-ecn-kicker i {
+  width: 7px;
+  height: 7px;
+  background: #808a90;
+  border-radius: 50%;
+}
+
+.gx-ecn:hover .gx-ecn-kicker,
+.gx-ecn:focus-within .gx-ecn-kicker {
+  color: var(--amber);
+}
+
+.gx-ecn:hover .gx-ecn-kicker i,
+.gx-ecn:focus-within .gx-ecn-kicker i {
+  background: var(--amber);
+  box-shadow: 0 0 8px rgba(255, 145, 0, 0.75);
+}
+
+.gx-ecn-title {
+  margin-top: 10px;
+  color: #dde7ec;
+  font: 500 22px/1.1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+}
+
+.gx-ecn-count {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.gx-ecn-count b {
+  font: 700 40px/1 "Roboto Condensed", sans-serif;
+  color: #fff;
+}
+
+.gx-ecn-count span {
+  font: 500 14px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  color: #808a90;
+}
+
+.gx-ecn-bar {
+  display: flex;
+  gap: 5px;
+  margin: 16px 0 18px;
+}
+
+.gx-ecn-bar span {
+  flex: 1;
+  height: 8px;
+  background: #323a3e;
+}
+
+.gx-ecn-bar span.is-on {
+  background: #cdd6db;
+}
+
+.gx-ecn-btn {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 42px;
+  color: #dde7ec;
+  background: transparent;
+  border: 0;
+  font: 500 15px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.gx-ecn-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #000;
+  border: 1px solid #d2dce2;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+
+.gx-ecn-btn::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 11px;
+  height: 11px;
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.6px),
+    #d2dce2 50%,
+    transparent calc(50% + 0.6px)
+  );
+}
+
+.gx-ecn-btn:hover,
+.gx-ecn-btn:focus-visible {
+  color: var(--amber);
+  filter: var(--amber-scan-filter);
+  outline: none;
+}
+
+.gx-ecn-btn:hover::before,
+.gx-ecn-btn:focus-visible::before {
+  border-color: var(--amber);
+  background: var(--amber-scan-fill), #090401;
+}
+
+.gx-ecn-btn:hover::after,
+.gx-ecn-btn:focus-visible::after {
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.6px),
+    var(--amber) 50%,
+    transparent calc(50% + 0.6px)
+  );
+}
+
+.gx-ecn-x {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: #808a90;
+  background: none;
+  border: 0;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gx-ecn-x:hover,
+.gx-ecn-x:focus-visible {
+  color: #dde7ec;
+  outline: none;
+}
+
+.gx-ecn--succession {
+  border-color: rgba(255, 145, 0, 0.45);
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+.gx-ecn--succession .gx-ecn-kicker {
+  color: var(--accent);
+}
+
+.gx-ecn-sub {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.gx-ecn--result .gx-ecn-sub {
+  margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gx-ecn {
+    transition: none;
+    transform: translate(0, -50%);
+    opacity: 1;
+  }
+}

@@ -1,0 +1,12 @@
+/* Settings screen: reuses the Campaign settings (cs-*) layout; only the over-the-map wash lives here. */
+.set-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(24px);
+}
+
+.set-overlay .stage-letterbox {
+  background: transparent;
+}

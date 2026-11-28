@@ -1,0 +1,119 @@
+/* Sync mods dialog: scrolling server mod rows inside the wide BF II dialog. */
+@import "../modThumb.css";
+.mcd-list {
+  margin-top: 24px;
+  max-height: 432px;
+  overflow-y: auto;
+  border-top: 1px solid var(--rule);
+}
+
+/* Same 3px hairline scrollbar as the campaign settings box. */
+.mcd-list::-webkit-scrollbar {
+  width: 3px;
+}
+
+.mcd-list::-webkit-scrollbar-button {
+  display: none;
+}
+
+.mcd-list::-webkit-scrollbar-track {
+  background: #2c3438;
+}
+
+.mcd-list::-webkit-scrollbar-thumb {
+  background: var(--line);
+}
+
+.mcd-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 72px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.mcd-thumb {
+  width: 96px;
+  height: 54px;
+  flex: none;
+  border: 1px solid var(--rule);
+  overflow: hidden;
+}
+
+.mcd-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mcd-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: 500 18px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--title);
+}
+
+.mcd-name small {
+  margin-left: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.mcd-stat {
+  width: 220px;
+  flex: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: right;
+  font: 500 14px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.mcd-row.is-failed .mcd-stat {
+  color: var(--bad);
+}
+
+.mcd-row.is-synced .mcd-stat {
+  color: var(--title);
+}
+
+/* Per-row Download: the lobby action-button look, a little shorter. */
+.mcd-dl {
+  flex: none;
+  width: 120px;
+  height: 32px;
+  margin-right: 14px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: transparent;
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--title);
+  cursor: pointer;
+}
+
+.mcd-dl:hover,
+.mcd-dl:focus-visible {
+  border-color: var(--amber);
+  color: var(--amber);
+  outline: none;
+}
+
+.mcd-dl-gap {
+  flex: none;
+  width: 134px;
+}
+
+.bf-dlg p.mcd-err {
+  color: var(--bad);
+}

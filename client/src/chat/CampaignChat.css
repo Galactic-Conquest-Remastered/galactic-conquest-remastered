@@ -1,0 +1,211 @@
+/* Campaign chat window: lobby dock under the team cards, map panel above End turn. */
+
+.cc {
+  position: absolute;
+  z-index: 10;
+  font: 400 15px/1.35 Roboto, sans-serif;
+  color: #c4ced4;
+  pointer-events: auto;
+}
+
+.cc--lobby {
+  left: 98px;
+  top: 748px;
+  width: 640px;
+}
+
+.cc--map {
+  left: 24px;
+  bottom: 92px;
+  width: 480px;
+}
+
+.cc-ms {
+  max-height: calc(var(--cc-rows) * 33px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(0, 0, 0, 0.62);
+  border: 1px solid #2c3438;
+  cursor: text;
+}
+
+/* Same 3px hairline scrollbar as the campaign settings box. */
+.cc-ms::-webkit-scrollbar {
+  width: 3px;
+}
+
+.cc-ms::-webkit-scrollbar-button {
+  display: none;
+}
+
+.cc-ms::-webkit-scrollbar-track {
+  background: #2c3438;
+}
+
+.cc-ms::-webkit-scrollbar-thumb {
+  background: var(--line);
+}
+
+.cc--map .cc-ms {
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(18px) saturate(0.9);
+  -webkit-backdrop-filter: blur(18px) saturate(0.9);
+  border-color: rgba(210, 220, 226, 0.35);
+}
+
+.cc-m {
+  padding: 6px 14px;
+  line-height: 20px;
+  border-top: 1px solid #1d2326;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cc-m:first-child {
+  border-top: 0;
+}
+
+.cc-m.is-empty {
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cc-tag {
+  margin-right: 6px;
+  color: var(--muted);
+}
+
+.cc-n {
+  margin-right: 7px;
+  font-weight: 700;
+  color: var(--title);
+}
+
+.cc-n--own {
+  color: #4aa8ff;
+}
+
+.cc-n--foe {
+  color: var(--bad);
+}
+
+.cc-n--host {
+  color: var(--amber);
+}
+
+.cc-t {
+  color: #e6eef3;
+}
+
+.cc-bar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  min-height: 27px;
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid #2c3438;
+  border-top: 0;
+  font: 500 12px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.cc--map .cc-bar {
+  justify-content: flex-start;
+  background: transparent;
+  border: 0;
+}
+
+.cc.is-typing .cc-bar {
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid #2c3438;
+  border-top: 0;
+}
+
+.cc-hint {
+  padding: 5px 14px;
+}
+
+.cc-notice {
+  flex: none;
+  padding: 5px 14px;
+  color: var(--bad);
+}
+
+.cc-in {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--title);
+  font: 400 15px/1.4 Roboto, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 7px 14px;
+  outline: none;
+}
+
+.cc-in::placeholder {
+  color: var(--muted);
+}
+
+.cc.is-typing .cc-bar:focus-within {
+  outline: 1px solid var(--amber);
+  outline-offset: -1px;
+}
+
+.cc-tabs {
+  display: flex;
+}
+
+.cc-tabs button {
+  padding: 7px 26px;
+  font: 700 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #4aa8ff;
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid #2c3438;
+  border-top: 0;
+  cursor: pointer;
+}
+
+.cc--map .cc-tabs button {
+  padding: 3px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  border: 0;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.cc-tabs button.is-on {
+  background: #2a3236;
+  color: var(--title);
+}
+
+.cc-tabs button:hover,
+.cc-tabs button:focus-visible {
+  outline: 1px solid var(--amber);
+  outline-offset: -1px;
+  color: var(--amber);
+}
+
+/* Presence line ("X joined"): muted, so it never reads as a player's message. */
+.cc-m--sys .cc-n,
+.cc-m--sys .cc-t {
+  color: var(--muted);
+}
+
+/* Chat opened by someone else's line: lines and key hint only, fading out once idle. */
+.cc.is-peek {
+  transition: opacity 250ms ease;
+}
+
+.cc.is-fading {
+  opacity: 0;
+}

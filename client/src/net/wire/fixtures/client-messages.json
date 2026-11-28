@@ -1,0 +1,421 @@
+[
+  {
+    "type": "auth",
+    "playerId": "2",
+    "credentials": "secret"
+  },
+  {
+    "type": "ping",
+    "sent": 1234.5,
+    "rttMs": null
+  },
+  {
+    "type": "ping",
+    "sent": 1234.5,
+    "rttMs": 42
+  },
+  {
+    "type": "chat",
+    "channel": "all",
+    "text": "hello there"
+  },
+  {
+    "type": "chat",
+    "channel": "team",
+    "text": "flank left"
+  },
+  {
+    "type": "command",
+    "id": 1,
+    "command": {
+      "type": "join",
+      "name": "Dev_Rebel"
+    }
+  },
+  {
+    "type": "command",
+    "id": 2,
+    "command": {
+      "type": "switchSide",
+      "side": "b"
+    }
+  },
+  {
+    "type": "command",
+    "id": 3,
+    "command": {
+      "type": "leave"
+    }
+  },
+  {
+    "type": "command",
+    "id": 4,
+    "command": {
+      "type": "setKyberIdentity",
+      "userId": "12345",
+      "persona": "DevPersona"
+    }
+  },
+  {
+    "type": "command",
+    "id": 5,
+    "command": {
+      "type": "reportModSync",
+      "synced": 1,
+      "total": 2,
+      "status": "downloading"
+    }
+  },
+  {
+    "type": "command",
+    "id": 6,
+    "command": {
+      "type": "editSettings",
+      "patch": {
+        "debugSkipBattles": true,
+        "name": "Renamed"
+      }
+    }
+  },
+  {
+    "type": "command",
+    "id": 7,
+    "command": {
+      "type": "kick",
+      "player": "2"
+    }
+  },
+  {
+    "type": "command",
+    "id": 8,
+    "command": {
+      "type": "ban",
+      "player": "2"
+    }
+  },
+  {
+    "type": "command",
+    "id": 9,
+    "command": {
+      "type": "assignSide",
+      "player": "2",
+      "side": "a"
+    }
+  },
+  {
+    "type": "command",
+    "id": 10,
+    "command": {
+      "type": "assignSide",
+      "player": "2",
+      "side": null
+    }
+  },
+  {
+    "type": "command",
+    "id": 11,
+    "command": {
+      "type": "setMods",
+      "mods": [
+        {
+          "name": "Mock Mod",
+          "version": "1.0",
+          "nexusModId": 1,
+          "nexusFileId": 2,
+          "fileSize": 1024
+        }
+      ]
+    }
+  },
+  {
+    "type": "command",
+    "id": 12,
+    "command": {
+      "type": "start",
+      "commanders": {
+        "a": "0",
+        "b": null
+      }
+    }
+  },
+  {
+    "type": "command",
+    "id": 13,
+    "command": {
+      "type": "pauseClock"
+    }
+  },
+  {
+    "type": "command",
+    "id": 14,
+    "command": {
+      "type": "resumeClock"
+    }
+  },
+  {
+    "type": "command",
+    "id": 15,
+    "command": {
+      "type": "setOrder",
+      "ship": "1",
+      "to": "naboo"
+    }
+  },
+  {
+    "type": "command",
+    "id": 16,
+    "command": {
+      "type": "clearOrder",
+      "ship": "1"
+    }
+  },
+  {
+    "type": "command",
+    "id": 17,
+    "command": {
+      "type": "buyShip",
+      "planet": "naboo"
+    }
+  },
+  {
+    "type": "command",
+    "id": 18,
+    "command": {
+      "type": "buyItem",
+      "item": "rebel-rocket-trooper"
+    }
+  },
+  {
+    "type": "command",
+    "id": 19,
+    "command": {
+      "type": "confirmTurn"
+    }
+  },
+  {
+    "type": "command",
+    "id": 20,
+    "command": {
+      "type": "skipTurn"
+    }
+  },
+  {
+    "type": "command",
+    "id": 21,
+    "command": {
+      "type": "reopenTurn"
+    }
+  },
+  {
+    "type": "command",
+    "id": 22,
+    "command": {
+      "type": "shopVote",
+      "item": "rebel-rocket-trooper"
+    }
+  },
+  {
+    "type": "command",
+    "id": 23,
+    "command": {
+      "type": "clearShopVote"
+    }
+  },
+  {
+    "type": "command",
+    "id": 24,
+    "command": {
+      "type": "fleetVote",
+      "ship": "1",
+      "to": "naboo"
+    }
+  },
+  {
+    "type": "command",
+    "id": 25,
+    "command": {
+      "type": "holdVote",
+      "hold": true
+    }
+  },
+  {
+    "type": "command",
+    "id": 26,
+    "command": {
+      "type": "holdVote",
+      "hold": null
+    }
+  },
+  {
+    "type": "command",
+    "id": 27,
+    "command": {
+      "type": "callElection"
+    }
+  },
+  {
+    "type": "command",
+    "id": 28,
+    "command": {
+      "type": "stand"
+    }
+  },
+  {
+    "type": "command",
+    "id": 29,
+    "command": {
+      "type": "castBallot",
+      "candidate": "2"
+    }
+  },
+  {
+    "type": "command",
+    "id": 30,
+    "command": {
+      "type": "surrender"
+    }
+  },
+  {
+    "type": "command",
+    "id": 31,
+    "command": {
+      "type": "reportBattle",
+      "winner": "a",
+      "durationSeconds": 842.0,
+      "players": [
+        {
+          "player": "0",
+          "kills": 14,
+          "assists": 4,
+          "eliminations": 18,
+          "deaths": 3,
+          "score": 7200,
+          "placement": null
+        },
+        {
+          "player": "1",
+          "kills": 9,
+          "assists": 3,
+          "eliminations": 12,
+          "deaths": 8,
+          "score": 5100,
+          "placement": null
+        },
+        {
+          "player": "2",
+          "kills": 11,
+          "assists": 5,
+          "eliminations": 16,
+          "deaths": 6,
+          "score": 6850,
+          "placement": null
+        },
+        {
+          "player": "3",
+          "kills": 6,
+          "assists": 4,
+          "eliminations": 10,
+          "deaths": 7,
+          "score": 4120,
+          "placement": null
+        }
+      ],
+      "used": {
+        "a": {},
+        "b": {}
+      },
+      "botUsed": {
+        "a": {},
+        "b": {}
+      }
+    }
+  },
+  {
+    "type": "command",
+    "id": 32,
+    "command": {
+      "type": "setBattleHost",
+      "state": "starting"
+    }
+  },
+  {
+    "type": "command",
+    "id": 33,
+    "command": {
+      "type": "setBattleHost",
+      "state": "ready",
+      "serverId": "kyber-1"
+    }
+  },
+  {
+    "type": "command",
+    "id": 34,
+    "command": {
+      "type": "setBattleHost",
+      "state": "failed",
+      "message": "no server"
+    }
+  },
+  {
+    "type": "command",
+    "id": 35,
+    "command": {
+      "type": "tick"
+    }
+  },
+  {
+    "type": "command",
+    "id": 36,
+    "command": {
+      "type": "presence",
+      "player": "2",
+      "connected": true
+    }
+  },
+  {
+    "type": "command",
+    "id": 37,
+    "command": {
+      "type": "health",
+      "player": "2",
+      "health": {
+        "status": "good",
+        "rttMs": 40,
+        "lastSeen": 1700000000000,
+        "losingSince": null
+      }
+    }
+  },
+  {
+    "type": "command",
+    "id": 38,
+    "command": {
+      "type": "bindHost",
+      "player": "2"
+    }
+  },
+  {
+    "type": "command",
+    "id": 39,
+    "command": {
+      "type": "setServerMods",
+      "mods": [
+        {
+          "name": "Mock Mod",
+          "version": "1.0",
+          "nexusModId": 1,
+          "nexusFileId": 2,
+          "fileSize": 1024
+        }
+      ]
+    }
+  },
+  {
+    "type": "command",
+    "id": 40,
+    "command": {
+      "type": "endByHost",
+      "name": null
+    }
+  }
+]

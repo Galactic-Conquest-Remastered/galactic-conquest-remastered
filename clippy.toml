@@ -1,0 +1,2 @@
+# Clippy settings shared by every crate: proper nouns the doc-markdown lint should accept.
+doc-valid-idents = ["EraLock", "EraLocks", "Kyber", "Frostbite", "Battlefront", "TypeScript", "..",]

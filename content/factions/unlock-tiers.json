@@ -1,0 +1,3306 @@
+{
+  "schemaVersion": 1,
+  "source": "scratch/frosty/scripts/build-unlock-tiers.mjs from Persistence/Catalog/Catalog and Persistence/Unlocks/UnlockDataCollection",
+  "cards": [
+    {
+      "bit": 390,
+      "class": "GrizzlyBoat",
+      "rank": 5,
+      "name": "GrizzlyBoat_ImprovedUnique",
+      "kind": "boost"
+    },
+    {
+      "bit": 391,
+      "class": "GrizzlyBoat",
+      "rank": 2,
+      "name": "GrizzlyBoat_ImprovedKyloHardLock",
+      "kind": "boost"
+    },
+    {
+      "bit": 392,
+      "class": "GrizzlyBoat",
+      "rank": 2,
+      "name": "GrizzlyBoat_ImprovedAfterburner",
+      "kind": "boost"
+    },
+    {
+      "bit": 393,
+      "class": "GrizzlyBoat",
+      "rank": 15,
+      "name": "GrizzlyBoat_MaxHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 394,
+      "class": "GrizzlyBoat",
+      "rank": 5,
+      "name": "GrizzlyBoat_LockOnTime",
+      "kind": "boost"
+    },
+    {
+      "bit": 395,
+      "class": "GrizzlyBoat",
+      "rank": 15,
+      "name": "GrizzlyBoat_LockOnGracePeriod",
+      "kind": "boost"
+    },
+    {
+      "bit": 396,
+      "class": "GrizzlyBoat",
+      "rank": 10,
+      "name": "GrizzlyBoat_EngineUpgrade",
+      "kind": "boost"
+    },
+    {
+      "bit": 397,
+      "class": "GrizzlyBoat",
+      "rank": 20,
+      "name": "GrizzlyBoat_PrimaryWeaponDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 398,
+      "class": "GrizzlyBoat",
+      "rank": 20,
+      "name": "GrizzlyBoat_TurnRates",
+      "kind": "boost"
+    },
+    {
+      "bit": 399,
+      "class": "MillenniumFalcon",
+      "rank": 2,
+      "name": "MillenniumFalcon_ImprovedAfterburner",
+      "kind": "boost"
+    },
+    {
+      "bit": 400,
+      "class": "MillenniumFalcon",
+      "rank": 15,
+      "name": "MillenniumFalcon_ImprovedSpecialModifications",
+      "kind": "boost"
+    },
+    {
+      "bit": 401,
+      "class": "MillenniumFalcon",
+      "rank": 10,
+      "name": "MillenniumFalcon_TorpedoDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 402,
+      "class": "MillenniumFalcon",
+      "rank": 20,
+      "name": "MillenniumFalcon_MaxHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 403,
+      "class": "MillenniumFalcon",
+      "rank": 5,
+      "name": "MillenniumFalcon_HealthRegenRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 404,
+      "class": "MillenniumFalcon",
+      "rank": 20,
+      "name": "MillenniumFalcon_PrimaryWeaponDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 405,
+      "class": "MillenniumFalcon",
+      "rank": 2,
+      "name": "MillenniumFalcon_EngineUpgrade",
+      "kind": "boost"
+    },
+    {
+      "bit": 406,
+      "class": "MillenniumFalcon",
+      "rank": 5,
+      "name": "MillenniumFalcon_AimAssist",
+      "kind": "boost"
+    },
+    {
+      "bit": 407,
+      "class": "MillenniumFalcon",
+      "rank": 15,
+      "name": "MillenniumFalcon_OverheatRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 408,
+      "class": "Red5",
+      "rank": 2,
+      "name": "Red5_ImprovedForceGuidance",
+      "kind": "boost"
+    },
+    {
+      "bit": 409,
+      "class": "Red5",
+      "rank": 5,
+      "name": "Red5_ImprovedR2D2",
+      "kind": "boost"
+    },
+    {
+      "bit": 410,
+      "class": "Red5",
+      "rank": 15,
+      "name": "Red5_ImprovedLukeHardLock",
+      "kind": "boost"
+    },
+    {
+      "bit": 411,
+      "class": "Red5",
+      "rank": 15,
+      "name": "Red5_MaxHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 412,
+      "class": "Red5",
+      "rank": 20,
+      "name": "Red5_TurnRates",
+      "kind": "boost"
+    },
+    {
+      "bit": 413,
+      "class": "Red5",
+      "rank": 2,
+      "name": "Red5_EngineUpgrade",
+      "kind": "boost"
+    },
+    {
+      "bit": 414,
+      "class": "Red5",
+      "rank": 10,
+      "name": "Red5_FireRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 415,
+      "class": "Red5",
+      "rank": 5,
+      "name": "Red5_LockOnResistance",
+      "kind": "boost"
+    },
+    {
+      "bit": 416,
+      "class": "Red5",
+      "rank": 20,
+      "name": "Red5_PrimaryWeaponDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 417,
+      "class": "Scimitar",
+      "rank": 15,
+      "name": "Scimitar_ImprovedMaulHardLock",
+      "kind": "boost"
+    },
+    {
+      "bit": 418,
+      "class": "Scimitar",
+      "rank": 20,
+      "name": "Scimitar_ImprovedCloakingDevice",
+      "kind": "boost"
+    },
+    {
+      "bit": 419,
+      "class": "Scimitar",
+      "rank": 5,
+      "name": "Scimitar_TorpedoDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 420,
+      "class": "Scimitar",
+      "rank": 2,
+      "name": "Scimitar_LockOnResistance",
+      "kind": "boost"
+    },
+    {
+      "bit": 421,
+      "class": "Scimitar",
+      "rank": 15,
+      "name": "Scimitar_HealthRegen",
+      "kind": "boost"
+    },
+    {
+      "bit": 422,
+      "class": "Scimitar",
+      "rank": 20,
+      "name": "Scimitar_OverheatRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 423,
+      "class": "Scimitar",
+      "rank": 10,
+      "name": "Scimitar_PrimaryWeaponFireRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 424,
+      "class": "Scimitar",
+      "rank": 2,
+      "name": "Scimitar_EngineUpgrade",
+      "kind": "boost"
+    },
+    {
+      "bit": 425,
+      "class": "Scimitar",
+      "rank": 5,
+      "name": "Scimitar_LockOnTime",
+      "kind": "boost"
+    },
+    {
+      "bit": 426,
+      "class": "Slave1",
+      "rank": 10,
+      "name": "Slave1_IonCannonIonDuration",
+      "kind": "boost"
+    },
+    {
+      "bit": 427,
+      "class": "Slave1",
+      "rank": 20,
+      "name": "Slave1_ImprovedSeismicCharge",
+      "kind": "boost"
+    },
+    {
+      "bit": 428,
+      "class": "Slave1",
+      "rank": 2,
+      "name": "Slave1_TorpedoDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 429,
+      "class": "Slave1",
+      "rank": 5,
+      "name": "Slave1_AimAssist",
+      "kind": "boost"
+    },
+    {
+      "bit": 430,
+      "class": "Slave1",
+      "rank": 15,
+      "name": "Slave1_LockOnResistance",
+      "kind": "boost"
+    },
+    {
+      "bit": 431,
+      "class": "Slave1",
+      "rank": 15,
+      "name": "Slave1_MaxHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 432,
+      "class": "Slave1",
+      "rank": 5,
+      "name": "Slave1_HealthRegen",
+      "kind": "boost"
+    },
+    {
+      "bit": 433,
+      "class": "Slave1",
+      "rank": 2,
+      "name": "Slave1_EngineUpgrade",
+      "kind": "boost"
+    },
+    {
+      "bit": 434,
+      "class": "Slave1",
+      "rank": 20,
+      "name": "Slave1_TurnRates",
+      "kind": "boost"
+    },
+    {
+      "bit": 435,
+      "class": "BlackOne",
+      "rank": 5,
+      "name": "T70BlackOne_ImprovedBB8",
+      "kind": "boost"
+    },
+    {
+      "bit": 436,
+      "class": "BlackOne",
+      "rank": 20,
+      "name": "T70BlackOne_ImprovedResistanceRally",
+      "kind": "boost"
+    },
+    {
+      "bit": 437,
+      "class": "BlackOne",
+      "rank": 10,
+      "name": "T70BlackOne_TorpedoDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 438,
+      "class": "BlackOne",
+      "rank": 20,
+      "name": "T70BlackOne_AimAssist",
+      "kind": "boost"
+    },
+    {
+      "bit": 439,
+      "class": "BlackOne",
+      "rank": 15,
+      "name": "T70BlackOne_PrimaryWeaponDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 440,
+      "class": "BlackOne",
+      "rank": 5,
+      "name": "T70BlackOne_EngineUpgrade",
+      "kind": "boost"
+    },
+    {
+      "bit": 441,
+      "class": "BlackOne",
+      "rank": 10,
+      "name": "T70BlackOne_OverheatRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 442,
+      "class": "BlackOne",
+      "rank": 2,
+      "name": "T70BlackOne_LockOnResistance",
+      "kind": "boost"
+    },
+    {
+      "bit": 443,
+      "class": "BlackOne",
+      "rank": 15,
+      "name": "T70BlackOne_MaxHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 444,
+      "class": "TIEAdvanced",
+      "rank": 2,
+      "name": "TieAdvancedX1_ImprovedAfterburner",
+      "kind": "boost"
+    },
+    {
+      "bit": 445,
+      "class": "TIEAdvanced",
+      "rank": 5,
+      "name": "TieAdvancedX1_ImprovedLaserBarrage",
+      "kind": "boost"
+    },
+    {
+      "bit": 446,
+      "class": "TIEAdvanced",
+      "rank": 15,
+      "name": "TIEAdvancedX1_ImprovedVaderHardLock",
+      "kind": "boost"
+    },
+    {
+      "bit": 447,
+      "class": "TIEAdvanced",
+      "rank": 5,
+      "name": "TieAdvancedX1_HealthRegenRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 448,
+      "class": "TIEAdvanced",
+      "rank": 2,
+      "name": "TieAdvancedX1_LockOnResistance",
+      "kind": "boost"
+    },
+    {
+      "bit": 449,
+      "class": "TIEAdvanced",
+      "rank": 15,
+      "name": "TieAdvancedX1_MaxHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 450,
+      "class": "TIEAdvanced",
+      "rank": 20,
+      "name": "TieAdvancedX1_TurnRates",
+      "kind": "boost"
+    },
+    {
+      "bit": 451,
+      "class": "TIEAdvanced",
+      "rank": 20,
+      "name": "TieAdvancedX1_OverheatRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 452,
+      "class": "TIEAdvanced",
+      "rank": 10,
+      "name": "TieAdvancedX1_PrimaryWeaponFireRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 453,
+      "class": "YodasStarfighter",
+      "rank": 2,
+      "name": "YodasStarfighter_ImprovedAfterburner",
+      "kind": "boost"
+    },
+    {
+      "bit": 454,
+      "class": "YodasStarfighter",
+      "rank": 15,
+      "name": "YodasStarfighter_ForceStunIonDuration",
+      "kind": "boost"
+    },
+    {
+      "bit": 455,
+      "class": "YodasStarfighter",
+      "rank": 5,
+      "name": "YodasStarfighter_EngineUpgrade",
+      "kind": "boost"
+    },
+    {
+      "bit": 456,
+      "class": "YodasStarfighter",
+      "rank": 10,
+      "name": "YodasStarfighter_HealthRegenDelay",
+      "kind": "boost"
+    },
+    {
+      "bit": 457,
+      "class": "YodasStarfighter",
+      "rank": 2,
+      "name": "YodasStarfighter_LockOnResistance",
+      "kind": "boost"
+    },
+    {
+      "bit": 458,
+      "class": "YodasStarfighter",
+      "rank": 5,
+      "name": "YodasStarfighter_OverheatRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 459,
+      "class": "YodasStarfighter",
+      "rank": 15,
+      "name": "YodasStarfighter_PrimaryWeaponFireRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 460,
+      "class": "YodasStarfighter",
+      "rank": 20,
+      "name": "YodasStarfighter_TurnRates",
+      "kind": "boost"
+    },
+    {
+      "bit": 461,
+      "class": "YodasStarfighter",
+      "rank": 20,
+      "name": "YodasStarfighter_ImprovedYodaHardLock",
+      "kind": "boost"
+    },
+    {
+      "bit": 462,
+      "class": "MillenniumFalconNT",
+      "rank": 2,
+      "name": "MillenniumFalconNT_ImprovedAuxiliaryPower",
+      "kind": "boost"
+    },
+    {
+      "bit": 463,
+      "class": "MillenniumFalconNT",
+      "rank": 5,
+      "name": "MillenniumFalconNT_TorpedoDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 464,
+      "class": "MillenniumFalconNT",
+      "rank": 20,
+      "name": "MillenniumFalconNT_MaxHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 465,
+      "class": "MillenniumFalconNT",
+      "rank": 15,
+      "name": "MillenniumFalconNT_HealthRegenRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 466,
+      "class": "MillenniumFalconNT",
+      "rank": 20,
+      "name": "MillenniumFalconNT_PrimaryWeaponDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 467,
+      "class": "MillenniumFalconNT",
+      "rank": 2,
+      "name": "MillenniumFalconNT_EngineUpgrade",
+      "kind": "boost"
+    },
+    {
+      "bit": 468,
+      "class": "MillenniumFalconNT",
+      "rank": 5,
+      "name": "MillenniumFalconNT_LockOnResistance",
+      "kind": "boost"
+    },
+    {
+      "bit": 469,
+      "class": "MillenniumFalconNT",
+      "rank": 15,
+      "name": "MillenniumFalconNT_OverheatRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 470,
+      "class": "MillenniumFalconNT",
+      "rank": 10,
+      "name": "ReysFalcon_ImprovedReyHardLock",
+      "kind": "boost"
+    },
+    {
+      "bit": 471,
+      "class": "QueenHoneyBee",
+      "rank": 5,
+      "name": "QueenHoneyBee_ImprovedAfterburner",
+      "kind": "boost"
+    },
+    {
+      "bit": 472,
+      "class": "QueenHoneyBee",
+      "rank": 15,
+      "name": "QueenHoneyBee_MissileDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 473,
+      "class": "QueenHoneyBee",
+      "rank": 15,
+      "name": "QueenHoneyBee_ImprovedBlueLeader",
+      "kind": "boost"
+    },
+    {
+      "bit": 474,
+      "class": "QueenHoneyBee",
+      "rank": 2,
+      "name": "QueenHoneyBee_EngineUpgrade",
+      "kind": "boost"
+    },
+    {
+      "bit": 475,
+      "class": "QueenHoneyBee",
+      "rank": 10,
+      "name": "QueenHoneyBee_PrimaryWeaponDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 476,
+      "class": "QueenHoneyBee",
+      "rank": 20,
+      "name": "QueenHoneyBee_OverheatRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 477,
+      "class": "QueenHoneyBee",
+      "rank": 2,
+      "name": "QueenHoneyBee_LockOnResistance",
+      "kind": "boost"
+    },
+    {
+      "bit": 478,
+      "class": "QueenHoneyBee",
+      "rank": 5,
+      "name": "QueenHoneyBee_LockOnTime",
+      "kind": "boost"
+    },
+    {
+      "bit": 479,
+      "class": "QueenHoneyBee",
+      "rank": 20,
+      "name": "QueenHoneyBee_TurnRates",
+      "kind": "boost"
+    },
+    {
+      "bit": 480,
+      "class": "BlackOne",
+      "rank": 2,
+      "name": "SmokeyBear_ImprovedBoostedAcceleratorPod",
+      "kind": "boost"
+    },
+    {
+      "bit": 481,
+      "class": "IdensTIE",
+      "rank": 2,
+      "name": "IdensTIE_ImprovedAfterburner",
+      "kind": "boost"
+    },
+    {
+      "bit": 482,
+      "class": "IdensTIE",
+      "rank": 5,
+      "name": "IdensTIE_DualTorpedoDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 483,
+      "class": "IdensTIE",
+      "rank": 15,
+      "name": "IdensTIE_ImprovedLaserBarrage",
+      "kind": "boost"
+    },
+    {
+      "bit": 484,
+      "class": "IdensTIE",
+      "rank": 10,
+      "name": "IdensTIE_ImprovedInfernoLeader",
+      "kind": "boost"
+    },
+    {
+      "bit": 485,
+      "class": "IdensTIE",
+      "rank": 5,
+      "name": "IdensTIE_EngineUpgrade",
+      "kind": "boost"
+    },
+    {
+      "bit": 486,
+      "class": "IdensTIE",
+      "rank": 2,
+      "name": "IdensTIE_HealthRegenDelay",
+      "kind": "boost"
+    },
+    {
+      "bit": 487,
+      "class": "IdensTIE",
+      "rank": 15,
+      "name": "IdensTIE_MaxHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 488,
+      "class": "IdensTIE",
+      "rank": 10,
+      "name": "IdensTIE_OverheatRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 489,
+      "class": "IdensTIE",
+      "rank": 20,
+      "name": "IdensTIE_PrimaryWeaponDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 490,
+      "class": "IdensTIE",
+      "rank": 20,
+      "name": "IdensTIE_TurnRates",
+      "kind": "boost"
+    },
+    {
+      "bit": 491,
+      "class": "MillenniumFalconRC",
+      "rank": 2,
+      "name": "MillenniumFalcon_RC_EngineUpgrade",
+      "kind": "boost"
+    },
+    {
+      "bit": 492,
+      "class": "MillenniumFalconRC",
+      "rank": 2,
+      "name": "MillenniumFalcon_RC_OverheatRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 493,
+      "class": "MillenniumFalconRC",
+      "rank": 5,
+      "name": "MillenniumFalcon_RC_MaxHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 494,
+      "class": "MillenniumFalconRC",
+      "rank": 5,
+      "name": "MillenniumFalcon_RC_PrimaryWeaponDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 495,
+      "class": "MillenniumFalconRC",
+      "rank": 10,
+      "name": "MillenniumFalcon_RC_HealthRegenRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 496,
+      "class": "MillenniumFalconRC",
+      "rank": 15,
+      "name": "MillenniumFalcon_RC_ImprovedAfterburner",
+      "kind": "boost"
+    },
+    {
+      "bit": 497,
+      "class": "MillenniumFalconRC",
+      "rank": 15,
+      "name": "MillenniumFalcon_RC_TurnRates",
+      "kind": "boost"
+    },
+    {
+      "bit": 498,
+      "class": "MillenniumFalconRC",
+      "rank": 20,
+      "name": "MillenniumFalcon_RC_LockOnResistance",
+      "kind": "boost"
+    },
+    {
+      "bit": 499,
+      "class": "MillenniumFalconRC",
+      "rank": 20,
+      "name": "MillenniumFalcon_RC_ImprovedSensors",
+      "kind": "boost"
+    },
+    {
+      "bit": 528,
+      "class": "Assault",
+      "rank": 2,
+      "name": "Trooper_01_AssaultTraining",
+      "kind": "boost"
+    },
+    {
+      "bit": 529,
+      "class": "Assault",
+      "rank": 2,
+      "name": "Assault_Trooper_02_Bodyguard",
+      "kind": "boost"
+    },
+    {
+      "bit": 530,
+      "class": "Assault",
+      "rank": 20,
+      "name": "Assault_Trooper_03_BountyHunter",
+      "kind": "boost"
+    },
+    {
+      "bit": 531,
+      "class": "Assault",
+      "rank": 30,
+      "name": "Assault_Trooper_04_Brawler",
+      "kind": "boost"
+    },
+    {
+      "bit": 532,
+      "class": "Assault",
+      "rank": 20,
+      "name": "Trooper_05_CombatHeal",
+      "kind": "boost"
+    },
+    {
+      "bit": 533,
+      "class": "Assault",
+      "rank": 25,
+      "name": "Assault_Trooper_06_CooldownBonus",
+      "kind": "boost"
+    },
+    {
+      "bit": 534,
+      "class": "Assault",
+      "rank": 5,
+      "name": "Assault_Trooper_07_CoolingExpert",
+      "kind": "boost"
+    },
+    {
+      "bit": 535,
+      "class": "Assault",
+      "rank": 10,
+      "name": "Assault_Troopers_08_Marksman",
+      "kind": "boost"
+    },
+    {
+      "bit": 536,
+      "class": "Assault",
+      "rank": 15,
+      "name": "Assault_Troopers_09_Survivalist",
+      "kind": "boost"
+    },
+    {
+      "bit": 537,
+      "class": "Assault",
+      "rank": 25,
+      "name": "Trooper_10_AcidLauncher",
+      "kind": "ability"
+    },
+    {
+      "bit": 538,
+      "class": "Assault",
+      "rank": 5,
+      "name": "Trooper_11_SmartIonGrenade",
+      "kind": "ability"
+    },
+    {
+      "bit": 539,
+      "class": "Assault",
+      "rank": 2,
+      "name": "Trooper_12_ThermalDetonator",
+      "kind": "ability"
+    },
+    {
+      "bit": 540,
+      "class": "Assault",
+      "rank": 2,
+      "name": "Trooper_13_ScanDart",
+      "kind": "ability"
+    },
+    {
+      "bit": 541,
+      "class": "Assault",
+      "rank": 15,
+      "name": "Trooper_14_FlashPistol",
+      "kind": "ability"
+    },
+    {
+      "bit": 542,
+      "class": "Assault",
+      "rank": 30,
+      "name": "Trooper_15_VanguardChain",
+      "kind": "ability"
+    },
+    {
+      "bit": 543,
+      "class": "Assault",
+      "rank": 10,
+      "name": "Trooper_16_VanguardRefresh",
+      "kind": "ability"
+    },
+    {
+      "bit": 544,
+      "class": "Assault",
+      "rank": 30,
+      "name": "Trooper_17_VanguardSlug",
+      "kind": "ability"
+    },
+    {
+      "bit": 545,
+      "class": "Heavy",
+      "rank": 20,
+      "name": "Trooper_18_Barrage",
+      "kind": "ability"
+    },
+    {
+      "bit": 546,
+      "class": "Heavy",
+      "rank": 5,
+      "name": "Heavy_Trooper_19_Bodyguard",
+      "kind": "boost"
+    },
+    {
+      "bit": 547,
+      "class": "Heavy",
+      "rank": 20,
+      "name": "Heavy_Trooper_20_BountyHunter",
+      "kind": "boost"
+    },
+    {
+      "bit": 548,
+      "class": "Heavy",
+      "rank": 2,
+      "name": "Heavy_Trooper_21_Brawler",
+      "kind": "boost"
+    },
+    {
+      "bit": 549,
+      "class": "Heavy",
+      "rank": 2,
+      "name": "Trooper_22_CombatShield",
+      "kind": "boost"
+    },
+    {
+      "bit": 550,
+      "class": "Heavy",
+      "rank": 15,
+      "name": "Heavy_Trooper_23_CooldownBonus",
+      "kind": "boost"
+    },
+    {
+      "bit": 551,
+      "class": "Heavy",
+      "rank": 25,
+      "name": "Heavy_Trooper_24_CoolingExpert",
+      "kind": "boost"
+    },
+    {
+      "bit": 552,
+      "class": "Heavy",
+      "rank": 2,
+      "name": "Trooper_25_Defender",
+      "kind": "boost"
+    },
+    {
+      "bit": 553,
+      "class": "Heavy",
+      "rank": 10,
+      "name": "Trooper_26_DetoniteCharge",
+      "kind": "ability"
+    },
+    {
+      "bit": 554,
+      "class": "Heavy",
+      "rank": 2,
+      "name": "Trooper_27_ImpactGrenade",
+      "kind": "ability"
+    },
+    {
+      "bit": 555,
+      "class": "Heavy",
+      "rank": 5,
+      "name": "Trooper_28_IonTorpedo",
+      "kind": "ability"
+    },
+    {
+      "bit": 556,
+      "class": "Heavy",
+      "rank": 10,
+      "name": "Heavy_Trooper_29_Marksman",
+      "kind": "boost"
+    },
+    {
+      "bit": 557,
+      "class": "Heavy",
+      "rank": 25,
+      "name": "Trooper_30_RocketTurret",
+      "kind": "ability"
+    },
+    {
+      "bit": 558,
+      "class": "Heavy",
+      "rank": 30,
+      "name": "Trooper_31_HeavySentry",
+      "kind": "ability"
+    },
+    {
+      "bit": 559,
+      "class": "Heavy",
+      "rank": 15,
+      "name": "Trooper_32_LightSentry",
+      "kind": "ability"
+    },
+    {
+      "bit": 560,
+      "class": "Heavy",
+      "rank": 30,
+      "name": "Trooper_33_MediumSentry",
+      "kind": "ability"
+    },
+    {
+      "bit": 561,
+      "class": "Heavy",
+      "rank": 30,
+      "name": "Heavy_Trooper_34_Survivalist",
+      "kind": "boost"
+    },
+    {
+      "bit": 562,
+      "class": "Officer",
+      "rank": 30,
+      "name": "Trooper_35_BattleCommand_Hope",
+      "kind": "boost"
+    },
+    {
+      "bit": 563,
+      "class": "Officer",
+      "rank": 2,
+      "name": "Trooper_36_BattleCommand_Cooling",
+      "kind": "boost"
+    },
+    {
+      "bit": 564,
+      "class": "Officer",
+      "rank": 30,
+      "name": "Trooper_37_BattleCommand_Fortitude",
+      "kind": "boost"
+    },
+    {
+      "bit": 565,
+      "class": "Officer",
+      "rank": 5,
+      "name": "Trooper_38_BlasterTurret",
+      "kind": "ability"
+    },
+    {
+      "bit": 566,
+      "class": "Officer",
+      "rank": 15,
+      "name": "Officer_Trooper_39_Bodyguard",
+      "kind": "boost"
+    },
+    {
+      "bit": 567,
+      "class": "Officer",
+      "rank": 30,
+      "name": "Officer_Trooper_40_BountyHunter",
+      "kind": "boost"
+    },
+    {
+      "bit": 568,
+      "class": "Officer",
+      "rank": 10,
+      "name": "Officer_Trooper_41_Brawler",
+      "kind": "boost"
+    },
+    {
+      "bit": 569,
+      "class": "Officer",
+      "rank": 5,
+      "name": "Officer_Trooper_42_CooldownBonus",
+      "kind": "boost"
+    },
+    {
+      "bit": 570,
+      "class": "Officer",
+      "rank": 20,
+      "name": "Officer_Trooper_43_CoolingExpert",
+      "kind": "boost"
+    },
+    {
+      "bit": 571,
+      "class": "Officer",
+      "rank": 25,
+      "name": "Trooper_44_Defuser",
+      "kind": "boost"
+    },
+    {
+      "bit": 572,
+      "class": "Officer",
+      "rank": 20,
+      "name": "Trooper_45_Disruption",
+      "kind": "boost"
+    },
+    {
+      "bit": 573,
+      "class": "Officer",
+      "rank": 10,
+      "name": "Trooper_46_HomingShot",
+      "kind": "ability"
+    },
+    {
+      "bit": 574,
+      "class": "Officer",
+      "rank": 25,
+      "name": "Officer_Trooper_47_Marksman",
+      "kind": "boost"
+    },
+    {
+      "bit": 575,
+      "class": "Officer",
+      "rank": 2,
+      "name": "Trooper_48_OfficersPresence",
+      "kind": "boost"
+    },
+    {
+      "bit": 576,
+      "class": "Officer",
+      "rank": 2,
+      "name": "Trooper_49_SplitterGrenade",
+      "kind": "ability"
+    },
+    {
+      "bit": 577,
+      "class": "Officer",
+      "rank": 15,
+      "name": "Trooper_50_SquadShield",
+      "kind": "ability"
+    },
+    {
+      "bit": 578,
+      "class": "Officer",
+      "rank": 2,
+      "name": "Officer_Trooper_51_Survivalist",
+      "kind": "boost"
+    },
+    {
+      "bit": 579,
+      "class": "Specialist",
+      "rank": 2,
+      "name": "Trooper_52_ScoutBinoculars",
+      "kind": "ability"
+    },
+    {
+      "bit": 580,
+      "class": "Specialist",
+      "rank": 2,
+      "name": "Trooper_53_ShockGrenade",
+      "kind": "ability"
+    },
+    {
+      "bit": 581,
+      "class": "Specialist",
+      "rank": 5,
+      "name": "Trooper_54_InfiltrationScrambler",
+      "kind": "ability"
+    },
+    {
+      "bit": 582,
+      "class": "Specialist",
+      "rank": 30,
+      "name": "Trooper_55_InfiltrationSpotter",
+      "kind": "ability"
+    },
+    {
+      "bit": 583,
+      "class": "Specialist",
+      "rank": 30,
+      "name": "Trooper_56_InfiltrationBreacher",
+      "kind": "ability"
+    },
+    {
+      "bit": 584,
+      "class": "Specialist",
+      "rank": 20,
+      "name": "Specialist_Trooper_57_Bodyguard",
+      "kind": "boost"
+    },
+    {
+      "bit": 585,
+      "class": "Specialist",
+      "rank": 5,
+      "name": "Specialist_Trooper_58_BountyHunter",
+      "kind": "boost"
+    },
+    {
+      "bit": 586,
+      "class": "Specialist",
+      "rank": 25,
+      "name": "Specialist_Trooper_59_Brawler",
+      "kind": "boost"
+    },
+    {
+      "bit": 587,
+      "class": "Specialist",
+      "rank": 15,
+      "name": "Trooper_60_PersonalShield",
+      "kind": "boost"
+    },
+    {
+      "bit": 588,
+      "class": "Specialist",
+      "rank": 25,
+      "name": "Trooper_61_ConcussionBlast",
+      "kind": "ability"
+    },
+    {
+      "bit": 589,
+      "class": "Specialist",
+      "rank": 30,
+      "name": "Specialist_Trooper_62_CooldownBonus",
+      "kind": "boost"
+    },
+    {
+      "bit": 590,
+      "class": "Specialist",
+      "rank": 10,
+      "name": "Specialist_Trooper_63_CoolingExpert",
+      "kind": "boost"
+    },
+    {
+      "bit": 591,
+      "class": "Specialist",
+      "rank": 2,
+      "name": "Specialist_Trooper_64_Marksman",
+      "kind": "boost"
+    },
+    {
+      "bit": 592,
+      "class": "Specialist",
+      "rank": 2,
+      "name": "Trooper_65_Stealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 593,
+      "class": "Specialist",
+      "rank": 20,
+      "name": "Trooper_66_StingerPistol",
+      "kind": "ability"
+    },
+    {
+      "bit": 594,
+      "class": "Specialist",
+      "rank": 15,
+      "name": "Specialist_Trooper_67_Survivalist",
+      "kind": "boost"
+    },
+    {
+      "bit": 595,
+      "class": "Specialist",
+      "rank": 10,
+      "name": "Trooper_68_TripMine",
+      "kind": "ability"
+    },
+    {
+      "bit": 596,
+      "class": "Fighter",
+      "rank": 2,
+      "name": "MultiRole_DefensiveAbility",
+      "kind": "boost"
+    },
+    {
+      "bit": 597,
+      "class": "Fighter",
+      "rank": 2,
+      "name": "MultiRole_WeaponSystemAbility",
+      "kind": "boost"
+    },
+    {
+      "bit": 598,
+      "class": "Fighter",
+      "rank": 5,
+      "name": "OffensiveAbility_MultiRole",
+      "kind": "boost"
+    },
+    {
+      "bit": 599,
+      "class": "Fighter",
+      "rank": 10,
+      "name": "MultiRole_EngineUpgrade",
+      "kind": "boost"
+    },
+    {
+      "bit": 600,
+      "class": "Fighter",
+      "rank": 5,
+      "name": "MultiRole_MaxHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 601,
+      "class": "Fighter",
+      "rank": 20,
+      "name": "MultiRole_PrimaryWeaponDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 602,
+      "class": "Fighter",
+      "rank": 20,
+      "name": "MultiRole_HealthRegenDelay",
+      "kind": "boost"
+    },
+    {
+      "bit": 603,
+      "class": "Fighter",
+      "rank": 15,
+      "name": "MultiRole_LockOnResistance",
+      "kind": "boost"
+    },
+    {
+      "bit": 604,
+      "class": "Fighter",
+      "rank": 15,
+      "name": "MultiRole_LockOnTime",
+      "kind": "boost"
+    },
+    {
+      "bit": 605,
+      "class": "Bomber",
+      "rank": 15,
+      "name": "Bomber_DefensiveAbility",
+      "kind": "boost"
+    },
+    {
+      "bit": 606,
+      "class": "Bomber",
+      "rank": 5,
+      "name": "Bomber_WeaponSystemAbility",
+      "kind": "boost"
+    },
+    {
+      "bit": 607,
+      "class": "Bomber",
+      "rank": 15,
+      "name": "Bomber_TorpedoDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 608,
+      "class": "Bomber",
+      "rank": 5,
+      "name": "Bomber_EngineUpgrade",
+      "kind": "boost"
+    },
+    {
+      "bit": 609,
+      "class": "Bomber",
+      "rank": 2,
+      "name": "Bomber_MaxHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 610,
+      "class": "Bomber",
+      "rank": 20,
+      "name": "Bomber_PrimaryWeaponDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 611,
+      "class": "Bomber",
+      "rank": 10,
+      "name": "Bomber_OverheatRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 612,
+      "class": "Bomber",
+      "rank": 2,
+      "name": "Bomber_LockOnTime",
+      "kind": "boost"
+    },
+    {
+      "bit": 613,
+      "class": "Bomber",
+      "rank": 20,
+      "name": "Bomber_LockOnGracePeriod",
+      "kind": "boost"
+    },
+    {
+      "bit": 614,
+      "class": "Interceptor",
+      "rank": 5,
+      "name": "Interceptor_DefensiveAbility",
+      "kind": "boost"
+    },
+    {
+      "bit": 615,
+      "class": "Interceptor",
+      "rank": 15,
+      "name": "Interceptor_WeaponSystemAbility",
+      "kind": "boost"
+    },
+    {
+      "bit": 616,
+      "class": "Interceptor",
+      "rank": 5,
+      "name": "Interceptor_OffensiveAbility",
+      "kind": "boost"
+    },
+    {
+      "bit": 617,
+      "class": "Interceptor",
+      "rank": 2,
+      "name": "Interceptor_EngineUpgrade",
+      "kind": "boost"
+    },
+    {
+      "bit": 618,
+      "class": "Interceptor",
+      "rank": 2,
+      "name": "Interceptor_TurnRates",
+      "kind": "boost"
+    },
+    {
+      "bit": 619,
+      "class": "Interceptor",
+      "rank": 15,
+      "name": "Interceptor_PrimaryWeaponFireRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 620,
+      "class": "Interceptor",
+      "rank": 10,
+      "name": "Interceptor_OverheatRate",
+      "kind": "boost"
+    },
+    {
+      "bit": 621,
+      "class": "Interceptor",
+      "rank": 20,
+      "name": "Interceptor_LockOnResistance",
+      "kind": "boost"
+    },
+    {
+      "bit": 622,
+      "class": "Interceptor",
+      "rank": 20,
+      "name": "Interceptor_PrimaryWeaponDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 623,
+      "class": "Aerial",
+      "rank": 5,
+      "name": "Special_Jumptrooper_BonusHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 624,
+      "class": "Aerial",
+      "rank": 10,
+      "name": "Special_Jumptrooper_JumpPackCD",
+      "kind": "boost"
+    },
+    {
+      "bit": 625,
+      "class": "Aerial",
+      "rank": 5,
+      "name": "Special_Jumptrooper_ImprovedHealthRegen",
+      "kind": "boost"
+    },
+    {
+      "bit": 626,
+      "class": "Aerial",
+      "rank": 2,
+      "name": "Special_Jumptrooper_AdvancedTraining",
+      "kind": "boost"
+    },
+    {
+      "bit": 627,
+      "class": "Aerial",
+      "rank": 2,
+      "name": "Special_Jumptrooper_AbilityCDBonus",
+      "kind": "boost"
+    },
+    {
+      "bit": 628,
+      "class": "Enforcer",
+      "rank": 2,
+      "name": "Special_Enforcer_AdvancedTraining",
+      "kind": "boost"
+    },
+    {
+      "bit": 629,
+      "class": "Enforcer",
+      "rank": 2,
+      "name": "Special_Enforcer_ImprovedHealthRegen",
+      "kind": "boost"
+    },
+    {
+      "bit": 630,
+      "class": "Enforcer",
+      "rank": 10,
+      "name": "Special_Enforcer_BonusHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 631,
+      "class": "Enforcer",
+      "rank": 5,
+      "name": "Special_Enforcer_WeaponModActiveTime",
+      "kind": "boost"
+    },
+    {
+      "bit": 632,
+      "class": "Enforcer",
+      "rank": 5,
+      "name": "Special_Enforcer_SplashDmg",
+      "kind": "boost"
+    },
+    {
+      "bit": 633,
+      "class": "BobaFett",
+      "rank": 2,
+      "name": "BobaFett_1_InfoSharing",
+      "kind": "boost"
+    },
+    {
+      "bit": 634,
+      "class": "BobaFett",
+      "rank": 5,
+      "name": "BobaFett_2_ExtendedPing",
+      "kind": "boost"
+    },
+    {
+      "bit": 635,
+      "class": "BobaFett",
+      "rank": 5,
+      "name": "BobaFett_3_ExtendedBlind",
+      "kind": "boost"
+    },
+    {
+      "bit": 636,
+      "class": "BobaFett",
+      "rank": 10,
+      "name": "BobaFett_4_BlindDisabled",
+      "kind": "boost"
+    },
+    {
+      "bit": 637,
+      "class": "BobaFett",
+      "rank": 2,
+      "name": "BobaFett_5_JetpackRegen",
+      "kind": "boost"
+    },
+    {
+      "bit": 638,
+      "class": "BobaFett",
+      "rank": 15,
+      "name": "BobaFett_6_JetpackEfficiency",
+      "kind": "boost"
+    },
+    {
+      "bit": 639,
+      "class": "BobaFett",
+      "rank": 20,
+      "name": "BobaFett_7_AirstrikeRockets",
+      "kind": "boost"
+    },
+    {
+      "bit": 640,
+      "class": "BobaFett",
+      "rank": 15,
+      "name": "BobaFett_8_MoreRockets",
+      "kind": "boost"
+    },
+    {
+      "bit": 641,
+      "class": "BobaFett",
+      "rank": 20,
+      "name": "BobaFett_9_AntiHeroRocket",
+      "kind": "boost"
+    },
+    {
+      "bit": 642,
+      "class": "Luke",
+      "rank": 10,
+      "name": "Luke_1_RushImmunity",
+      "kind": "boost"
+    },
+    {
+      "bit": 643,
+      "class": "Luke",
+      "rank": 15,
+      "name": "Luke_2_ExtraRush",
+      "kind": "boost"
+    },
+    {
+      "bit": 644,
+      "class": "Luke",
+      "rank": 20,
+      "name": "Luke_3_WiderRepulse",
+      "kind": "boost"
+    },
+    {
+      "bit": 645,
+      "class": "Luke",
+      "rank": 15,
+      "name": "Luke_4_JediFighter",
+      "kind": "boost"
+    },
+    {
+      "bit": 646,
+      "class": "Luke",
+      "rank": 2,
+      "name": "Luke_5_DeflectionMastery",
+      "kind": "boost"
+    },
+    {
+      "bit": 647,
+      "class": "Luke",
+      "rank": 5,
+      "name": "Luke_6_CleansingDarkness",
+      "kind": "boost"
+    },
+    {
+      "bit": 648,
+      "class": "Luke",
+      "rank": 5,
+      "name": "Luke_7_PushKnockback",
+      "kind": "boost"
+    },
+    {
+      "bit": 649,
+      "class": "Luke",
+      "rank": 20,
+      "name": "Luke_8_PushReach",
+      "kind": "boost"
+    },
+    {
+      "bit": 650,
+      "class": "Luke",
+      "rank": 2,
+      "name": "Luke_9_Epicenter",
+      "kind": "boost"
+    },
+    {
+      "bit": 651,
+      "class": "Chewbacca",
+      "rank": 2,
+      "name": "Chewbacca_1_ExtendBowcaster",
+      "kind": "boost"
+    },
+    {
+      "bit": 652,
+      "class": "Chewbacca",
+      "rank": 20,
+      "name": "Chewbacca_2_BowcasterResilience",
+      "kind": "boost"
+    },
+    {
+      "bit": 653,
+      "class": "Chewbacca",
+      "rank": 5,
+      "name": "Chewbacca_3_ExtendedShock",
+      "kind": "boost"
+    },
+    {
+      "bit": 654,
+      "class": "Chewbacca",
+      "rank": 10,
+      "name": "Chewbacca_4_MultiShock",
+      "kind": "boost"
+    },
+    {
+      "bit": 655,
+      "class": "Chewbacca",
+      "rank": 5,
+      "name": "Chewbacca_5_HeavySlam",
+      "kind": "boost"
+    },
+    {
+      "bit": 656,
+      "class": "Chewbacca",
+      "rank": 15,
+      "name": "Chewbacca_6_WookieBerserker",
+      "kind": "boost"
+    },
+    {
+      "bit": 657,
+      "class": "Chewbacca",
+      "rank": 2,
+      "name": "Chewbacca_7_Health",
+      "kind": "boost"
+    },
+    {
+      "bit": 658,
+      "class": "Chewbacca",
+      "rank": 15,
+      "name": "Chewbacca_8_ShockedVulnerable",
+      "kind": "boost"
+    },
+    {
+      "bit": 659,
+      "class": "Chewbacca",
+      "rank": 20,
+      "name": "Chewbacca_9_Slammed",
+      "kind": "boost"
+    },
+    {
+      "bit": 660,
+      "class": "Bossk",
+      "rank": 5,
+      "name": "Bossk_1_LargerThicker",
+      "kind": "boost"
+    },
+    {
+      "bit": 661,
+      "class": "Bossk",
+      "rank": 20,
+      "name": "Bossk_2_LingeringDioxis",
+      "kind": "boost"
+    },
+    {
+      "bit": 662,
+      "class": "Bossk",
+      "rank": 2,
+      "name": "Bossk_3_ArmingSpeed",
+      "kind": "boost"
+    },
+    {
+      "bit": 663,
+      "class": "Bossk",
+      "rank": 15,
+      "name": "Bossk_4_MultiTrap",
+      "kind": "boost"
+    },
+    {
+      "bit": 664,
+      "class": "Bossk",
+      "rank": 2,
+      "name": "Bossk_5_MoreHPReg",
+      "kind": "boost"
+    },
+    {
+      "bit": 665,
+      "class": "Bossk",
+      "rank": 10,
+      "name": "Bossk_6_UnrelentingPredator",
+      "kind": "boost"
+    },
+    {
+      "bit": 666,
+      "class": "Bossk",
+      "rank": 5,
+      "name": "Bossk_7_SniperExpert",
+      "kind": "boost"
+    },
+    {
+      "bit": 667,
+      "class": "Bossk",
+      "rank": 20,
+      "name": "Bossk_8_ExtendedPredator",
+      "kind": "boost"
+    },
+    {
+      "bit": 668,
+      "class": "Bossk",
+      "rank": 15,
+      "name": "Bossk_9_PredatorResilience",
+      "kind": "boost"
+    },
+    {
+      "bit": 669,
+      "class": "DarthVader",
+      "rank": 20,
+      "name": "DarthVader_1_FuelRage",
+      "kind": "boost"
+    },
+    {
+      "bit": 670,
+      "class": "DarthVader",
+      "rank": 2,
+      "name": "DarthVader_2_FuryResilience",
+      "kind": "boost"
+    },
+    {
+      "bit": 671,
+      "class": "DarthVader",
+      "rank": 2,
+      "name": "DarthVader_3_BonusHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 672,
+      "class": "DarthVader",
+      "rank": 10,
+      "name": "DarthVader_4_KillsHeal",
+      "kind": "boost"
+    },
+    {
+      "bit": 673,
+      "class": "DarthVader",
+      "rank": 15,
+      "name": "DarthVader_5_DeflectStamina",
+      "kind": "boost"
+    },
+    {
+      "bit": 674,
+      "class": "DarthVader",
+      "rank": 5,
+      "name": "DarthVader_6_SaberThrowSniping",
+      "kind": "boost"
+    },
+    {
+      "bit": 675,
+      "class": "DarthVader",
+      "rank": 15,
+      "name": "DarthVader_7_ThrowDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 676,
+      "class": "DarthVader",
+      "rank": 5,
+      "name": "DarthVader_8_ChokeGrip",
+      "kind": "boost"
+    },
+    {
+      "bit": 677,
+      "class": "DarthVader",
+      "rank": 20,
+      "name": "DarthVader_9_ChokeDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 678,
+      "class": "HanSolo",
+      "rank": 20,
+      "name": "HanSolo_1_LessOverheat",
+      "kind": "boost"
+    },
+    {
+      "bit": 679,
+      "class": "HanSolo",
+      "rank": 20,
+      "name": "HanSolo_2_SharpshooterCooldownRed",
+      "kind": "boost"
+    },
+    {
+      "bit": 680,
+      "class": "HanSolo",
+      "rank": 10,
+      "name": "HanSolo_3_ShoulderTackleRage",
+      "kind": "boost"
+    },
+    {
+      "bit": 681,
+      "class": "HanSolo",
+      "rank": 2,
+      "name": "HanSolo_4_ShoulderResilience",
+      "kind": "boost"
+    },
+    {
+      "bit": 682,
+      "class": "HanSolo",
+      "rank": 2,
+      "name": "HanSolo_5_ExtendedSharpshooter_Alpha",
+      "kind": "boost"
+    },
+    {
+      "bit": 683,
+      "class": "HanSolo",
+      "rank": 5,
+      "name": "HanSolo_6_HeadCool",
+      "kind": "boost"
+    },
+    {
+      "bit": 684,
+      "class": "HanSolo",
+      "rank": 15,
+      "name": "HanSolo_7_GrenadeAirDetonation_Alpha",
+      "kind": "boost"
+    },
+    {
+      "bit": 685,
+      "class": "HanSolo",
+      "rank": 5,
+      "name": "HanSolo_8_GrenadeBiggerBlast",
+      "kind": "boost"
+    },
+    {
+      "bit": 686,
+      "class": "HanSolo",
+      "rank": 15,
+      "name": "HanSolo_9_HeadGames",
+      "kind": "boost"
+    },
+    {
+      "bit": 687,
+      "class": "Iden",
+      "rank": 2,
+      "name": "Iden_1_SniperCooldown",
+      "kind": "boost"
+    },
+    {
+      "bit": 688,
+      "class": "Iden",
+      "rank": 5,
+      "name": "Iden_2_altfirecooldown",
+      "kind": "boost"
+    },
+    {
+      "bit": 689,
+      "class": "Iden",
+      "rank": 2,
+      "name": "Iden_3_ShieldHP",
+      "kind": "boost"
+    },
+    {
+      "bit": 690,
+      "class": "Iden",
+      "rank": 10,
+      "name": "Iden_4_ShieldActivetime",
+      "kind": "boost"
+    },
+    {
+      "bit": 691,
+      "class": "Iden",
+      "rank": 5,
+      "name": "Iden_5_ShockReach",
+      "kind": "boost"
+    },
+    {
+      "bit": 692,
+      "class": "Iden",
+      "rank": 15,
+      "name": "Iden_6_DroidShockArea",
+      "kind": "boost"
+    },
+    {
+      "bit": 693,
+      "class": "Iden",
+      "rank": 15,
+      "name": "Iden_7_DmgReduction",
+      "kind": "boost"
+    },
+    {
+      "bit": 694,
+      "class": "Iden",
+      "rank": 20,
+      "name": "Iden_8_DroidRecharge",
+      "kind": "boost"
+    },
+    {
+      "bit": 695,
+      "class": "Iden",
+      "rank": 20,
+      "name": "Iden_9_CoolBlaster",
+      "kind": "boost"
+    },
+    {
+      "bit": 696,
+      "class": "KyloRen",
+      "rank": 2,
+      "name": "KyloRen_1_CloserDistance",
+      "kind": "boost"
+    },
+    {
+      "bit": 697,
+      "class": "KyloRen",
+      "rank": 15,
+      "name": "KyloRen_2_MoreFrenzyStrikes",
+      "kind": "boost"
+    },
+    {
+      "bit": 698,
+      "class": "KyloRen",
+      "rank": 5,
+      "name": "KyloRen_3_FreezeDuration",
+      "kind": "boost"
+    },
+    {
+      "bit": 699,
+      "class": "KyloRen",
+      "rank": 5,
+      "name": "KyloRen_4_WiderFreeze",
+      "kind": "boost"
+    },
+    {
+      "bit": 700,
+      "class": "KyloRen",
+      "rank": 15,
+      "name": "KyloRen_5_TiedHands",
+      "kind": "boost"
+    },
+    {
+      "bit": 701,
+      "class": "KyloRen",
+      "rank": 20,
+      "name": "KyloRen_6_PullReach",
+      "kind": "boost"
+    },
+    {
+      "bit": 702,
+      "class": "KyloRen",
+      "rank": 20,
+      "name": "KyloRen_7_BerserkingTantrum",
+      "kind": "boost"
+    },
+    {
+      "bit": 703,
+      "class": "KyloRen",
+      "rank": 10,
+      "name": "KyloRen_8_Bloodletting",
+      "kind": "boost"
+    },
+    {
+      "bit": 704,
+      "class": "KyloRen",
+      "rank": 2,
+      "name": "KyloRen_9_SithResilience",
+      "kind": "boost"
+    },
+    {
+      "bit": 705,
+      "class": "Lando",
+      "rank": 15,
+      "name": "Lando_1_LingeringSmoke",
+      "kind": "boost"
+    },
+    {
+      "bit": 706,
+      "class": "Lando",
+      "rank": 5,
+      "name": "Lando_2_WiderSmoke",
+      "kind": "boost"
+    },
+    {
+      "bit": 707,
+      "class": "Lando",
+      "rank": 2,
+      "name": "Lando_3_DisablerLifetime",
+      "kind": "boost"
+    },
+    {
+      "bit": 708,
+      "class": "Lando",
+      "rank": 15,
+      "name": "Lando_4_DisablerRadius",
+      "kind": "boost"
+    },
+    {
+      "bit": 709,
+      "class": "Lando",
+      "rank": 20,
+      "name": "Lando_5_ExtendedShock",
+      "kind": "boost"
+    },
+    {
+      "bit": 710,
+      "class": "Lando",
+      "rank": 20,
+      "name": "Lando_6_wideeyed",
+      "kind": "boost"
+    },
+    {
+      "bit": 711,
+      "class": "Lando",
+      "rank": 5,
+      "name": "Lando_7_MaxEfficiency",
+      "kind": "boost"
+    },
+    {
+      "bit": 712,
+      "class": "Lando",
+      "rank": 10,
+      "name": "Lando_8_InTheZone",
+      "kind": "boost"
+    },
+    {
+      "bit": 713,
+      "class": "Lando",
+      "rank": 2,
+      "name": "Lando_9_OverheatReduction",
+      "kind": "boost"
+    },
+    {
+      "bit": 714,
+      "class": "Leia",
+      "rank": 2,
+      "name": "Leia_1_ShieldLifetime",
+      "kind": "boost"
+    },
+    {
+      "bit": 715,
+      "class": "Leia",
+      "rank": 20,
+      "name": "Leia_2_ShieldDurability",
+      "kind": "boost"
+    },
+    {
+      "bit": 716,
+      "class": "Leia",
+      "rank": 2,
+      "name": "Leia_3_ShieldUp",
+      "kind": "boost"
+    },
+    {
+      "bit": 717,
+      "class": "Leia",
+      "rank": 5,
+      "name": "Leia_4_Flashed",
+      "kind": "boost"
+    },
+    {
+      "bit": 718,
+      "class": "Leia",
+      "rank": 15,
+      "name": "Leia_5_BlindingReveal",
+      "kind": "boost"
+    },
+    {
+      "bit": 719,
+      "class": "Leia",
+      "rank": 5,
+      "name": "Leia_6_RebelHeart",
+      "kind": "boost"
+    },
+    {
+      "bit": 720,
+      "class": "Leia",
+      "rank": 20,
+      "name": "Leia_7_RelentlessFiring",
+      "kind": "boost"
+    },
+    {
+      "bit": 721,
+      "class": "Leia",
+      "rank": 10,
+      "name": "Leia_8_RapidKilling",
+      "kind": "boost"
+    },
+    {
+      "bit": 722,
+      "class": "Leia",
+      "rank": 15,
+      "name": "Leia_9_GunForGun",
+      "kind": "boost"
+    },
+    {
+      "bit": 723,
+      "class": "Maul",
+      "rank": 5,
+      "name": "Maul_1_SaberThrowDistance_Alpha",
+      "kind": "boost"
+    },
+    {
+      "bit": 724,
+      "class": "Maul",
+      "rank": 20,
+      "name": "Maul_2_SaberThrowSpeed_Alpha",
+      "kind": "boost"
+    },
+    {
+      "bit": 725,
+      "class": "Maul",
+      "rank": 10,
+      "name": "Maul_3_ThrowLength_Alpha",
+      "kind": "boost"
+    },
+    {
+      "bit": 726,
+      "class": "Maul",
+      "rank": 2,
+      "name": "Maul_4_ThrowSlow",
+      "kind": "boost"
+    },
+    {
+      "bit": 727,
+      "class": "Maul",
+      "rank": 20,
+      "name": "Maul_5_LargerChokeArea",
+      "kind": "boost"
+    },
+    {
+      "bit": 728,
+      "class": "Maul",
+      "rank": 15,
+      "name": "Maul_6_FlowMotion",
+      "kind": "boost"
+    },
+    {
+      "bit": 729,
+      "class": "Maul",
+      "rank": 2,
+      "name": "Maul_7_SpinAttackEvasion_Alpha",
+      "kind": "boost"
+    },
+    {
+      "bit": 730,
+      "class": "Maul",
+      "rank": 15,
+      "name": "Maul_8_StaminaReduction",
+      "kind": "boost"
+    },
+    {
+      "bit": 731,
+      "class": "Maul",
+      "rank": 5,
+      "name": "Maul_9_ImmunteToImmobilize",
+      "kind": "boost"
+    },
+    {
+      "bit": 732,
+      "class": "Rey",
+      "rank": 2,
+      "name": "Rey_1_VisionRadius_Alpha",
+      "kind": "boost"
+    },
+    {
+      "bit": 733,
+      "class": "Rey",
+      "rank": 15,
+      "name": "Rey_2_LongerPing",
+      "kind": "boost"
+    },
+    {
+      "bit": 734,
+      "class": "Rey",
+      "rank": 5,
+      "name": "Rey_3_MeleeStamina",
+      "kind": "boost"
+    },
+    {
+      "bit": 735,
+      "class": "Rey",
+      "rank": 2,
+      "name": "Rey_4_MeleeEndurance_Alpha",
+      "kind": "boost"
+    },
+    {
+      "bit": 736,
+      "class": "Rey",
+      "rank": 15,
+      "name": "Rey_5_MindTrickRadius_Alpha",
+      "kind": "boost"
+    },
+    {
+      "bit": 737,
+      "class": "Rey",
+      "rank": 20,
+      "name": "Rey_6_FocusedMindTrick_Alpha",
+      "kind": "boost"
+    },
+    {
+      "bit": 738,
+      "class": "Rey",
+      "rank": 20,
+      "name": "Rey_7_MindTrickDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 739,
+      "class": "Rey",
+      "rank": 5,
+      "name": "Rey_8_DashResilience",
+      "kind": "boost"
+    },
+    {
+      "bit": 740,
+      "class": "Rey",
+      "rank": 10,
+      "name": "Rey_9_DashBonusDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 741,
+      "class": "Yoda",
+      "rank": 10,
+      "name": "Yoda_1_Absorbgrowth",
+      "kind": "boost"
+    },
+    {
+      "bit": 742,
+      "class": "Yoda",
+      "rank": 2,
+      "name": "Yoda_2_absorbSize",
+      "kind": "boost"
+    },
+    {
+      "bit": 743,
+      "class": "Yoda",
+      "rank": 20,
+      "name": "Yoda_3_UnleashDamage",
+      "kind": "boost"
+    },
+    {
+      "bit": 744,
+      "class": "Yoda",
+      "rank": 2,
+      "name": "Yoda_4_BarrierTime",
+      "kind": "boost"
+    },
+    {
+      "bit": 745,
+      "class": "Yoda",
+      "rank": 15,
+      "name": "Yoda_5_BarrierHeal",
+      "kind": "boost"
+    },
+    {
+      "bit": 746,
+      "class": "Yoda",
+      "rank": 5,
+      "name": "Yoda_6_ExtraDash",
+      "kind": "boost"
+    },
+    {
+      "bit": 747,
+      "class": "Yoda",
+      "rank": 20,
+      "name": "Yoda_7",
+      "kind": "boost"
+    },
+    {
+      "bit": 748,
+      "class": "Yoda",
+      "rank": 5,
+      "name": "Yoda_8",
+      "kind": "boost"
+    },
+    {
+      "bit": 749,
+      "class": "Yoda",
+      "rank": 15,
+      "name": "Yoda_9",
+      "kind": "boost"
+    },
+    {
+      "bit": 750,
+      "class": "Finn",
+      "rank": 15,
+      "name": "Finn_Starcard_1",
+      "kind": "boost"
+    },
+    {
+      "bit": 751,
+      "class": "Finn",
+      "rank": 20,
+      "name": "Finn_StarCard_2",
+      "kind": "boost"
+    },
+    {
+      "bit": 752,
+      "class": "Finn",
+      "rank": 5,
+      "name": "Finn_StarCard_3",
+      "kind": "boost"
+    },
+    {
+      "bit": 753,
+      "class": "Finn",
+      "rank": 2,
+      "name": "Finn_StarCard_4",
+      "kind": "boost"
+    },
+    {
+      "bit": 754,
+      "class": "Finn",
+      "rank": 20,
+      "name": "Finn_StarCard_5",
+      "kind": "boost"
+    },
+    {
+      "bit": 755,
+      "class": "Finn",
+      "rank": 10,
+      "name": "Finn_StarCard_6",
+      "kind": "boost"
+    },
+    {
+      "bit": 756,
+      "class": "Finn",
+      "rank": 2,
+      "name": "Finn_StarCard_7",
+      "kind": "boost"
+    },
+    {
+      "bit": 757,
+      "class": "Finn",
+      "rank": 5,
+      "name": "Finn_StarCard_8",
+      "kind": "boost"
+    },
+    {
+      "bit": 758,
+      "class": "Finn",
+      "rank": 15,
+      "name": "Finn_StarCard_9",
+      "kind": "boost"
+    },
+    {
+      "bit": 759,
+      "class": "Phasma",
+      "rank": 5,
+      "name": "Phasma_StarCard_1",
+      "kind": "boost"
+    },
+    {
+      "bit": 760,
+      "class": "Phasma",
+      "rank": 2,
+      "name": "Phasma_StarCard_2",
+      "kind": "boost"
+    },
+    {
+      "bit": 761,
+      "class": "Phasma",
+      "rank": 5,
+      "name": "Phasma_StarCard_3",
+      "kind": "boost"
+    },
+    {
+      "bit": 762,
+      "class": "Phasma",
+      "rank": 15,
+      "name": "Phasma_StarCard_4",
+      "kind": "boost"
+    },
+    {
+      "bit": 763,
+      "class": "Phasma",
+      "rank": 2,
+      "name": "Phasma_StarCard_5",
+      "kind": "boost"
+    },
+    {
+      "bit": 764,
+      "class": "Phasma",
+      "rank": 15,
+      "name": "Phasma_StarCard_6",
+      "kind": "boost"
+    },
+    {
+      "bit": 765,
+      "class": "Phasma",
+      "rank": 20,
+      "name": "Phasma_StarCard_7",
+      "kind": "boost"
+    },
+    {
+      "bit": 766,
+      "class": "Phasma",
+      "rank": 20,
+      "name": "Phasma_StarCard_8",
+      "kind": "boost"
+    },
+    {
+      "bit": 767,
+      "class": "Phasma",
+      "rank": 10,
+      "name": "Phasma_StarCard_9",
+      "kind": "boost"
+    },
+    {
+      "bit": 768,
+      "class": "Emperor",
+      "rank": 20,
+      "name": "Emperor_1_LargerRadiusElectrocute",
+      "kind": "boost"
+    },
+    {
+      "bit": 769,
+      "class": "Emperor",
+      "rank": 5,
+      "name": "Emperor_2_ElectrocuteDuration",
+      "kind": "boost"
+    },
+    {
+      "bit": 770,
+      "class": "Emperor",
+      "rank": 2,
+      "name": "Emperor_3_AmplifiedAura",
+      "kind": "boost"
+    },
+    {
+      "bit": 771,
+      "class": "Emperor",
+      "rank": 10,
+      "name": "Emperor_4_BroadeningAura",
+      "kind": "boost"
+    },
+    {
+      "bit": 772,
+      "class": "Emperor",
+      "rank": 5,
+      "name": "Emperor_5_LightningHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 773,
+      "class": "Emperor",
+      "rank": 15,
+      "name": "Emperor_6_LightningBounces",
+      "kind": "boost"
+    },
+    {
+      "bit": 774,
+      "class": "Emperor",
+      "rank": 15,
+      "name": "Emperor_7_PowerlessToPower",
+      "kind": "boost"
+    },
+    {
+      "bit": 775,
+      "class": "Emperor",
+      "rank": 2,
+      "name": "Emperor_8_DualHandRange",
+      "kind": "boost"
+    },
+    {
+      "bit": 776,
+      "class": "Emperor",
+      "rank": 20,
+      "name": "Emperor_9_SingleHandSpread",
+      "kind": "boost"
+    },
+    {
+      "bit": 777,
+      "class": "GroundVehicle",
+      "rank": 2,
+      "name": "GroundVehicle_02_HealthRegenDelay",
+      "kind": "boost"
+    },
+    {
+      "bit": 778,
+      "class": "GroundVehicle",
+      "rank": 10,
+      "name": "GroundVehicle_03_MaxHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 779,
+      "class": "GroundVehicle",
+      "rank": 10,
+      "name": "GroundVehicle_01_WeakspotDamageMultiplier",
+      "kind": "boost"
+    },
+    {
+      "bit": 780,
+      "class": "GroundVehicle",
+      "rank": 2,
+      "name": "GroundVehicle_04_LeftAbilityBoost",
+      "kind": "boost"
+    },
+    {
+      "bit": 781,
+      "class": "GroundVehicle",
+      "rank": 5,
+      "name": "GroundVehicle_05_MiddleAbilityBoost",
+      "kind": "boost"
+    },
+    {
+      "bit": 782,
+      "class": "GroundVehicle",
+      "rank": 5,
+      "name": "GroundVehicle_06_RightAbilityBoost",
+      "kind": "boost"
+    },
+    {
+      "bit": 783,
+      "class": "Speeder",
+      "rank": 2,
+      "name": "Speeder_01_OverheatCooldown",
+      "kind": "boost"
+    },
+    {
+      "bit": 784,
+      "class": "Speeder",
+      "rank": 5,
+      "name": "Speeder_02_LockOnResistance",
+      "kind": "boost"
+    },
+    {
+      "bit": 785,
+      "class": "Speeder",
+      "rank": 10,
+      "name": "Speeder_03_MaxHealth",
+      "kind": "boost"
+    },
+    {
+      "bit": 786,
+      "class": "Speeder",
+      "rank": 2,
+      "name": "Speeder_04_LeftAbilityBoost",
+      "kind": "boost"
+    },
+    {
+      "bit": 787,
+      "class": "Speeder",
+      "rank": 10,
+      "name": "Speeder_05_MiddleAbilityBoost",
+      "kind": "boost"
+    },
+    {
+      "bit": 788,
+      "class": "Speeder",
+      "rank": 5,
+      "name": "Speeder_06_RightAbilityBoost",
+      "kind": "boost"
+    },
+    {
+      "bit": 789,
+      "class": "Grievous",
+      "rank": 2,
+      "name": "Grievous_1_BeatingHeart",
+      "kind": "boost"
+    },
+    {
+      "bit": 790,
+      "class": "Grievous",
+      "rank": 2,
+      "name": "Grievous_3_SithTrained",
+      "kind": "boost"
+    },
+    {
+      "bit": 791,
+      "class": "Grievous",
+      "rank": 10,
+      "name": "Grievous_2_CyborgRage",
+      "kind": "boost"
+    },
+    {
+      "bit": 792,
+      "class": "Grievous",
+      "rank": 5,
+      "name": "Grievous_4_JediKiller",
+      "kind": "boost"
+    },
+    {
+      "bit": 793,
+      "class": "Grievous",
+      "rank": 15,
+      "name": "Grievous_5_Momentum",
+      "kind": "boost"
+    },
+    {
+      "bit": 794,
+      "class": "Grievous",
+      "rank": 5,
+      "name": "Grievous_6_CowardlyRetreat",
+      "kind": "boost"
+    },
+    {
+      "bit": 795,
+      "class": "Grievous",
+      "rank": 20,
+      "name": "Grievous_7_LineupWeaklings",
+      "kind": "boost"
+    },
+    {
+      "bit": 796,
+      "class": "Grievous",
+      "rank": 15,
+      "name": "Grievous_8_CeaselessAssault",
+      "kind": "boost"
+    },
+    {
+      "bit": 797,
+      "class": "Grievous",
+      "rank": 20,
+      "name": "Grievous_9_DeadlySlashes",
+      "kind": "boost"
+    },
+    {
+      "bit": 798,
+      "class": "ObiWan",
+      "rank": 2,
+      "name": "ObiWan_1_JediResilience",
+      "kind": "boost"
+    },
+    {
+      "bit": 799,
+      "class": "ObiWan",
+      "rank": 10,
+      "name": "ObiWan_2_JediGeneral",
+      "kind": "boost"
+    },
+    {
+      "bit": 800,
+      "class": "ObiWan",
+      "rank": 2,
+      "name": "ObiWan_3_PerfectDefense",
+      "kind": "boost"
+    },
+    {
+      "bit": 801,
+      "class": "ObiWan",
+      "rank": 5,
+      "name": "ObiWan_4_GiveItAll",
+      "kind": "boost"
+    },
+    {
+      "bit": 802,
+      "class": "ObiWan",
+      "rank": 15,
+      "name": "ObiWan_5_QuickenedFocus",
+      "kind": "boost"
+    },
+    {
+      "bit": 803,
+      "class": "ObiWan",
+      "rank": 5,
+      "name": "ObiWan_6_ThinkItOver",
+      "kind": "boost"
+    },
+    {
+      "bit": 804,
+      "class": "ObiWan",
+      "rank": 20,
+      "name": "ObiWan_7_MoreDoubts",
+      "kind": "boost"
+    },
+    {
+      "bit": 805,
+      "class": "ObiWan",
+      "rank": 15,
+      "name": "ObiWan_8_Forward",
+      "kind": "boost"
+    },
+    {
+      "bit": 806,
+      "class": "ObiWan",
+      "rank": 20,
+      "name": "ObiWan_9_CriticalDeflection",
+      "kind": "boost"
+    },
+    {
+      "bit": 807,
+      "class": "Dooku",
+      "rank": 2,
+      "name": "Dooku_1_SithControl",
+      "kind": "boost"
+    },
+    {
+      "bit": 808,
+      "class": "Dooku",
+      "rank": 10,
+      "name": "Dooku_2_RisingPower",
+      "kind": "boost"
+    },
+    {
+      "bit": 809,
+      "class": "Dooku",
+      "rank": 2,
+      "name": "Dooku_3_Finesse",
+      "kind": "boost"
+    },
+    {
+      "bit": 810,
+      "class": "Dooku",
+      "rank": 5,
+      "name": "Dooku_4_StrikesTwice",
+      "kind": "boost"
+    },
+    {
+      "bit": 811,
+      "class": "Dooku",
+      "rank": 15,
+      "name": "Dooku_5_LastSeconds",
+      "kind": "boost"
+    },
+    {
+      "bit": 812,
+      "class": "Dooku",
+      "rank": 5,
+      "name": "Dooku_6_Inferiority",
+      "kind": "boost"
+    },
+    {
+      "bit": 813,
+      "class": "Dooku",
+      "rank": 20,
+      "name": "Dooku_7_GlaringWeakness",
+      "kind": "boost"
+    },
+    {
+      "bit": 814,
+      "class": "Dooku",
+      "rank": 15,
+      "name": "Dooku_8_MasterfulDuelist",
+      "kind": "boost"
+    },
+    {
+      "bit": 815,
+      "class": "Dooku",
+      "rank": 20,
+      "name": "Dooku_9_BalancedDuelist",
+      "kind": "boost"
+    },
+    {
+      "bit": 816,
+      "class": "Anakin",
+      "rank": 2,
+      "name": "Anakin_1_Tenacious",
+      "kind": "boost"
+    },
+    {
+      "bit": 817,
+      "class": "Anakin",
+      "rank": 10,
+      "name": "Anakin_2_Reprisal",
+      "kind": "boost"
+    },
+    {
+      "bit": 818,
+      "class": "Anakin",
+      "rank": 2,
+      "name": "Anakin_3_MassiveStrikes",
+      "kind": "boost"
+    },
+    {
+      "bit": 819,
+      "class": "Anakin",
+      "rank": 5,
+      "name": "Anakin_4_Pressure",
+      "kind": "boost"
+    },
+    {
+      "bit": 820,
+      "class": "Anakin",
+      "rank": 15,
+      "name": "Anakin_5_FireceFighter",
+      "kind": "boost"
+    },
+    {
+      "bit": 821,
+      "class": "Anakin",
+      "rank": 5,
+      "name": "Anakin_6_ControlTheForce",
+      "kind": "boost"
+    },
+    {
+      "bit": 822,
+      "class": "Anakin",
+      "rank": 20,
+      "name": "Anakin_7_RawStrength",
+      "kind": "boost"
+    },
+    {
+      "bit": 823,
+      "class": "Anakin",
+      "rank": 15,
+      "name": "Anakin_8_NoEscape",
+      "kind": "boost"
+    },
+    {
+      "bit": 824,
+      "class": "Anakin",
+      "rank": 20,
+      "name": "Anakin_9_AllofThem",
+      "kind": "boost"
+    },
+    {
+      "bit": 825,
+      "class": "Infiltrator",
+      "rank": 2,
+      "name": "Evasion",
+      "kind": "boost"
+    },
+    {
+      "bit": 826,
+      "class": "Infiltrator",
+      "rank": 2,
+      "name": "Desperation",
+      "kind": "boost"
+    },
+    {
+      "bit": 827,
+      "class": "Infiltrator",
+      "rank": 5,
+      "name": "Infiltration",
+      "kind": "boost"
+    },
+    {
+      "bit": 828,
+      "class": "Infiltrator",
+      "rank": 5,
+      "name": "Acquisition",
+      "kind": "boost"
+    },
+    {
+      "bit": 829,
+      "class": "Infiltrator",
+      "rank": 10,
+      "name": "Stalker",
+      "kind": "boost"
+    },
+    {
+      "bit": 830,
+      "class": "BB8",
+      "rank": 2,
+      "name": "BB8_1",
+      "kind": "boost"
+    },
+    {
+      "bit": 831,
+      "class": "BB8",
+      "rank": 10,
+      "name": "BB8_2",
+      "kind": "boost"
+    },
+    {
+      "bit": 832,
+      "class": "BB8",
+      "rank": 2,
+      "name": "BB8_3",
+      "kind": "boost"
+    },
+    {
+      "bit": 833,
+      "class": "BB8",
+      "rank": 5,
+      "name": "BB8_4",
+      "kind": "boost"
+    },
+    {
+      "bit": 834,
+      "class": "BB8",
+      "rank": 15,
+      "name": "BB8_5",
+      "kind": "boost"
+    },
+    {
+      "bit": 835,
+      "class": "BB8",
+      "rank": 5,
+      "name": "BB8_6",
+      "kind": "boost"
+    },
+    {
+      "bit": 836,
+      "class": "BB8",
+      "rank": 20,
+      "name": "BB8_7",
+      "kind": "boost"
+    },
+    {
+      "bit": 837,
+      "class": "BB8",
+      "rank": 15,
+      "name": "BB8_8",
+      "kind": "boost"
+    },
+    {
+      "bit": 838,
+      "class": "BB8",
+      "rank": 20,
+      "name": "BB8_9",
+      "kind": "boost"
+    },
+    {
+      "bit": 839,
+      "class": "BB9E",
+      "rank": 2,
+      "name": "BB9E_1",
+      "kind": "boost"
+    },
+    {
+      "bit": 840,
+      "class": "BB9E",
+      "rank": 10,
+      "name": "BB9E_2",
+      "kind": "boost"
+    },
+    {
+      "bit": 841,
+      "class": "BB9E",
+      "rank": 2,
+      "name": "BB9E_3",
+      "kind": "boost"
+    },
+    {
+      "bit": 842,
+      "class": "BB9E",
+      "rank": 5,
+      "name": "BB9E_4",
+      "kind": "boost"
+    },
+    {
+      "bit": 843,
+      "class": "BB9E",
+      "rank": 15,
+      "name": "BB9E_5",
+      "kind": "boost"
+    },
+    {
+      "bit": 844,
+      "class": "BB9E",
+      "rank": 5,
+      "name": "BB9E_6",
+      "kind": "boost"
+    },
+    {
+      "bit": 845,
+      "class": "BB9E",
+      "rank": 20,
+      "name": "BB9E_7",
+      "kind": "boost"
+    },
+    {
+      "bit": 846,
+      "class": "BB9E",
+      "rank": 15,
+      "name": "BB9E_8",
+      "kind": "boost"
+    },
+    {
+      "bit": 847,
+      "class": "BB9E",
+      "rank": 20,
+      "name": "BB9E_9",
+      "kind": "boost"
+    }
+  ],
+  "attachments": [
+    {
+      "weapon": "BlasterRifle_CR2",
+      "weaponBit": 513,
+      "mods": [
+        {
+          "bit": 850,
+          "part": "Stock"
+        },
+        {
+          "bit": 849,
+          "part": "Scope"
+        },
+        {
+          "bit": 848,
+          "part": "Barrel"
+        }
+      ]
+    },
+    {
+      "weapon": "BlasterRifle_EL16HFE",
+      "weaponBit": 512,
+      "mods": [
+        {
+          "bit": 853,
+          "part": "Stock"
+        },
+        {
+          "bit": 851,
+          "part": "Barrel"
+        },
+        {
+          "bit": 852,
+          "part": "Scope"
+        }
+      ]
+    },
+    {
+      "weapon": "BlasterRifle_A280C",
+      "weaponBit": 514,
+      "mods": [
+        {
+          "bit": 856,
+          "part": "Scope"
+        },
+        {
+          "bit": 855,
+          "part": "Cell"
+        },
+        {
+          "bit": 854,
+          "part": "Barrel"
+        }
+      ]
+    },
+    {
+      "weapon": "Heavy_TL50",
+      "weaponBit": null,
+      "mods": [
+        {
+          "bit": 859,
+          "part": "Cell"
+        },
+        {
+          "bit": 858,
+          "part": "Barrel"
+        },
+        {
+          "bit": 857,
+          "part": "AltFire"
+        }
+      ]
+    },
+    {
+      "weapon": "HeavyBlaster_FWMB10Mod",
+      "weaponBit": 517,
+      "mods": [
+        {
+          "bit": 861,
+          "part": "BarrelVents"
+        },
+        {
+          "bit": 862,
+          "part": "Scope"
+        },
+        {
+          "bit": 860,
+          "part": "BarrelExtension"
+        }
+      ]
+    },
+    {
+      "weapon": "HeavyBlaster_DC15LE",
+      "weaponBit": null,
+      "mods": [
+        {
+          "bit": 864,
+          "part": "RangeFinder"
+        },
+        {
+          "bit": 865,
+          "part": "Scope"
+        },
+        {
+          "bit": 863,
+          "part": "Barrel"
+        }
+      ]
+    },
+    {
+      "weapon": "LongRange_A280CFE",
+      "weaponBit": 521,
+      "mods": [
+        {
+          "bit": 867,
+          "part": "Scope"
+        },
+        {
+          "bit": 868,
+          "part": "Trigger"
+        },
+        {
+          "bit": 866,
+          "part": "Barrel"
+        }
+      ]
+    },
+    {
+      "weapon": "LongRange_NT242",
+      "weaponBit": 523,
+      "mods": [
+        {
+          "bit": 869,
+          "part": "DualZoom"
+        },
+        {
+          "bit": 871,
+          "part": "HeatCell"
+        },
+        {
+          "bit": 870,
+          "part": "ExplosiveShot"
+        }
+      ]
+    },
+    {
+      "weapon": "LongRange_IQA11",
+      "weaponBit": 522,
+      "mods": [
+        {
+          "bit": 874,
+          "part": "DualZoom"
+        },
+        {
+          "bit": 872,
+          "part": "Barrel"
+        },
+        {
+          "bit": 873,
+          "part": "Cell"
+        }
+      ]
+    },
+    {
+      "weapon": "Pistol_Blurrg1120",
+      "weaponBit": 518,
+      "mods": [
+        {
+          "bit": 877,
+          "part": "Grip"
+        },
+        {
+          "bit": 875,
+          "part": "Barrel"
+        },
+        {
+          "bit": 876,
+          "part": "Cell"
+        }
+      ]
+    },
+    {
+      "weapon": "Pistol_S5",
+      "weaponBit": 519,
+      "mods": [
+        {
+          "bit": 880,
+          "part": "Trigger"
+        },
+        {
+          "bit": 879,
+          "part": "Scope"
+        },
+        {
+          "bit": 878,
+          "part": "Barrel"
+        }
+      ]
+    },
+    {
+      "weapon": "Pistol_SE44C",
+      "weaponBit": 520,
+      "mods": [
+        {
+          "bit": 881,
+          "part": "Cell"
+        },
+        {
+          "bit": 882,
+          "part": "Scope"
+        },
+        {
+          "bit": 883,
+          "part": "Trigger"
+        }
+      ]
+    },
+    {
+      "weapon": "BlasterRifle_E11DMod",
+      "weaponBit": 524,
+      "mods": [
+        {
+          "bit": 886,
+          "part": "Stock"
+        },
+        {
+          "bit": 884,
+          "part": "Barrel"
+        },
+        {
+          "bit": 885,
+          "part": "Cell"
+        }
+      ]
+    },
+    {
+      "weapon": "Pistol_DL18Mod",
+      "weaponBit": 525,
+      "mods": [
+        {
+          "bit": 887,
+          "part": "Cell"
+        },
+        {
+          "bit": 889,
+          "part": "Scope"
+        },
+        {
+          "bit": 888,
+          "part": "Muzzle"
+        }
+      ]
+    },
+    {
+      "weapon": "LongRange_CyclerRifleMod",
+      "weaponBit": 527,
+      "mods": [
+        {
+          "bit": 891,
+          "part": "Scope"
+        },
+        {
+          "bit": 892,
+          "part": "Spring"
+        },
+        {
+          "bit": 890,
+          "part": "BarrelExtension"
+        }
+      ]
+    },
+    {
+      "weapon": "BlasterRifle_T21Mod",
+      "weaponBit": null,
+      "mods": [
+        {
+          "bit": 894,
+          "part": "Scope"
+        },
+        {
+          "bit": 893,
+          "part": "Barrel"
+        },
+        {
+          "bit": 895,
+          "part": "Trigger"
+        }
+      ]
+    }
+  ]
+}

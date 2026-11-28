@@ -1,0 +1,111 @@
+# Battlefront II Galactic Conquest Remastered
+
+A new take on galactic conquest! 
+
+Throughout the development of this, I aimed to match the aesthetics of Battlefront 2017 rather than go for the old nostalgic feeling of Battlefront 2005. With that design goal has also come along some updated mechanics. Purchasable reinforcements, vehicles, heroes, and upgrades to your weapons, attachments, and star cards. More than 5 different planet capture bonuses for strategic gameplay, along with a fully 3D galaxy map and a map editor to boot. 
+
+This mod was also built to be fully configurable. I'm not a game designer, so there's definitely some balance issues here and there. So if you don't like how the shop is configured? Change it! And if you don't like the built in maps? You can change those too.
+
+
+## Ease of Use
+
+- **Full Singleplayer and Multiplayer Support** Fight the AI, or host a campaign. By default you host through Epic's relay, so there's no port to open. Find public lobbies through the lobby screen. Or use Direct mode: the app opens the port on routers with UPnP, otherwise you forward it yourself.
+- **No Kyber setup.** The app starts the servers and puts you and your friends in the match automatically. No having to hop back and forth between two apps.
+- **Mod browser in the app.** Browse and download mods from Nexus directly in the app.
+
+## The Shop
+
+- **Buy Reinforcements** Buy reinforcements, heroes and vehicles.
+  - **Shared Stock Mode** Buy a set number of reinforcements for you and your bots to use in a battle. Dying with these uses them up
+  - **Unlock Forever Mode** Buy a reinforcement once, and get infinite access to them in battle thereafter. Just like Battlefront 2005
+- **Upgrades.** Buy guns, attachments and star cards.
+
+## Configuration
+
+- **Economy Config.** Configure the price of literally everything
+- **Starting kit.** Choose what each side begins with.
+- **Planet bonuses.** They work while you hold the planet:
+  - **Battle income:** bigger battle payouts.
+  - **Shipyard:** cheaper ships, and a place to respawn your last one.
+  - **Trade hub:** credits every turn.
+  - **Recruitment center:** extra spawns per pack for one unit (shared stock mode only)
+  - **Shop discount:** one item or upgrade costs less.
+  - **Unlock:** you need the planet to buy the item.
+  - **Grant:** free copies of an item, on planets you capture.
+
+## Even Deeper Configuration
+
+- **Map editor.** Place planets, link them and pick their battles. Or [write a galaxy by hand](docs/galaxy-config.md).
+- **Gameplay config.** [Prices, rewards and packs](docs/gameplay-config.md). Share JSON files with your friends to inherit their gameplay configs.
+- **Factions.** [Build your own shop](docs/faction-config.md). Useful if you want to, say, make a battlefront+ fork :)
+- **Bots.** Three difficulties: Padawan, Knight and Master. + Cruel AI
+
+## EraLocks (experimental)
+
+Mods that keep a match inside its era. They ship for Rebels vs Empire, Republic vs CIS, Resistance vs First Order, and Empire vs CIS. Some matchups may not work yet.
+
+This allows clone wars battles on Tatooine, rebels vs empire on naboo, etc.
+
+## Installation
+
+TODO. Planned steps:
+
+1. Install Battlefront II and sign in with your EA account.
+2. Install IOI 7.02 or later.
+3. Install Galactic Conquest. Kyber comes with it.
+4. Sign in to Nexus Mods in the app.
+5. Host a campaign, or join one with a game ID.
+
+To run your own server, see [Run an external server](docs/external-server.md).
+
+### Building from source
+
+- The game art, sound and music aren't in the repo. Run `npm run assets:placeholders`. See [ASSETS.md](ASSETS.md) to add your own.
+- The installer build needs every asset and some `.ogg` music to be real files.
+- Epic hosting needs the Epic Online Services SDK and your own `EOS_*` values in `.env`. Without them, Direct mode still works.
+
+### Antivirus warnings
+
+Windows Defender and VirusTotal can flag the app. It isn't code-signed, and it installs a modified `Kyber.dll` that Battlefront II loads.
+
+The app is safe. If you want to check, the code is all public, here and in [our Kyber fork](https://github.com/harpcollins1999/Kyber). The only things added when we package it are the Epic Online Services SDK and keys, and the game art and sound.
+
+## Trailer
+
+TODO.
+
+## Before you play
+
+- **IOI is required.** The game may crash without it. Expanded maps need IOI 7.02.
+- **Battlefront+ works, but not with the shop or era locks.** Make sure the shop and 'expanded maps' are disabled
+- **The official Kyber launcher** can overwrite our Kyber module. Reinstall Galactic Conquest if it does.
+- **Expect bugs.** [Report them](https://github.com/harpcollins1999/galactic-conquest-remastered/issues) and say what you did.
+
+## Privacy
+
+- No analytics. The authors run no servers and collect nothing.
+- The host's PC keeps the campaign, chat, player names, and EA and Kyber IDs.
+- In Direct mode, the app opens a port on the host's router, and everyone with the join code sees the host's IP.
+- Epic, EA, Kyber, Nexus Mods, Google Fonts and jsDelivr see your IP when the app uses them.
+
+Details are in the [privacy notice](PRIVACY.md).
+
+## AI disclosure
+
+Built with help from Claude. 
+
+## Credits
+
+Menu sounds, shop pictures, star cards and planet art come from STAR WARS Battlefront II (2017). [SOURCES.md](SOURCES.md) lists everything, including the ship models and their authors.
+
+Built on [Kyber](https://github.com/harpcollins1999/Kyber) (our fork). This mod would not even be close to possible without Kyber!
+
+Eralock mods made with the Frosty toolsuite. 
+
+Fonts: Roboto, Roboto Condensed and `silvinor/font-aurebesh`. Everything else is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+Galactic Conquest is an unofficial, non-commercial fan project. It isn't affiliated with or endorsed by Lucasfilm, Disney, Electronic Arts, DICE, Epic Games, KYBER or Nexus Mods. STAR WARS and related names belong to their owners.
+
+## License
+
+Our code is [MIT](LICENSE). Third-party code, game assets and models are not, and keep their own terms. Don't redistribute the game assets.

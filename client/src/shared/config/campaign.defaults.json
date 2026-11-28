@@ -1,0 +1,7 @@
+{
+  "factions": {
+    "a": "rebel-alliance",
+    "b": "galactic-empire"
+  },
+  "winCondition": "all-planets"
+}

@@ -1,0 +1,114 @@
+/* Shared Galactic Conquest UI tokens and stage scaling. */
+:root {
+  /* Inset for full-screen washes/blurs inside the 1920x1080 stage: reaches past the stage into the letterbox
+     margins of a non-16:9 window (the letterbox clips it to the window). Symmetric, so centered content stays put. */
+  --stage-bleed: -100%;
+  --ground: #000;
+  --line: #d2dce2;
+  --title: #dde7ec;
+  --muted: #808a90;
+  --amber: #ffce16;
+  --amber-glow: rgba(255, 118, 12, 0.58);
+  --amber-fill: linear-gradient(180deg, #ffe338 0%, #ffc80c 55%, #f29d00 100%);
+  --amber-scan-halo: repeating-linear-gradient(
+    180deg,
+    rgba(255, 124, 14, 0.92) 0 2px,
+    rgba(182, 48, 0, 0.26) 2px 4px
+  );
+  --amber-scan-fill: repeating-linear-gradient(
+    180deg,
+    rgba(255, 108, 12, 0.24) 0 2px,
+    rgba(136, 34, 0, 0.08) 2px 4px
+  );
+  --amber-scan-row-fill: repeating-linear-gradient(
+    180deg,
+    rgba(255, 108, 12, 0.13) 0 2px,
+    rgba(136, 34, 0, 0.04) 2px 4px
+  );
+  --amber-scan-filter: url(#bf-amber-glow);
+  --panel-hi: #222026;
+  --chip: #239ccf;
+  --rule: #4a5357;
+  --panel: rgba(0, 0, 0, 0.45);
+  --light: #c62f1d; /* rebel side */
+  --dark: #2fa84f; /* empire side */
+  --bad: #e4543f;
+}
+
+@font-face {
+  font-family: Aurebesh;
+  src: url(https://cdn.jsdelivr.net/gh/silvinor/font-aurebesh@main/dist/AurebeshNL.ttf);
+}
+
+* {
+  margin: 0;
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--ground);
+}
+
+/* Readable fallback when the map cannot draw. */
+.gx-app-msg {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+  background: #000;
+  color: #dde7ec;
+  text-align: center;
+  font: 500 22px/1.4 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.04em;
+}
+
+/* Hidden but full-size so the map can compile during the lobby countdown. */
+.gx-warm-root {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stage-letterbox {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ground);
+  overflow: hidden;
+}
+
+.stage-scaler {
+  position: relative;
+  z-index: 1;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: center center;
+  flex-shrink: 0;
+}
+
+/* Menu backdrop layer: same 1920x1080 art, scaled to cover the window so the letterbox margins are not black. */
+.stage-cover {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 1920px;
+  height: 1080px;
+  margin: -540px 0 0 -960px;
+  transform-origin: center center;
+  pointer-events: none;
+  z-index: 0;
+}

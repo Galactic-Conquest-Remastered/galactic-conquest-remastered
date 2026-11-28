@@ -1,0 +1,367 @@
+/* BF II modal: dim overlay, dark hairline panel, amber field, clipped buttons. */
+.bf-dim {
+  position: absolute;
+  inset: var(--stage-bleed);
+  z-index: 20;
+  /* Design-system modal blur: the screen behind stays mounted, blurred under a light wash. */
+  background: rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: bf-dim-in 160ms ease-out both;
+}
+
+.bf-dim.is-closing {
+  animation: bf-dim-out 180ms ease-in both;
+  pointer-events: none;
+}
+
+.bf-dlg {
+  width: 800px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.82);
+  padding: 34px 40px 36px;
+  animation: bf-dlg-in 220ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.bf-dim.is-closing .bf-dlg {
+  animation: bf-dlg-out 180ms ease-in both;
+}
+
+.bf-dlg--narrow {
+  width: 560px;
+}
+
+.bf-dlg--narrow .bf-dlg-aur,
+.bf-dlg--narrow h1,
+.bf-dlg--narrow p {
+  text-align: center;
+}
+
+.bf-dlg--wide {
+  width: 1000px;
+}
+
+.bf-dlg-aur {
+  font: 400 15px/1 Aurebesh, "Roboto Condensed", sans-serif;
+  color: #6c767a;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  height: 16px;
+}
+
+.bf-dlg h1 {
+  margin-top: 10px;
+  font: 500 46px/1.05 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--title);
+}
+
+.bf-dlg p {
+  margin-top: 14px;
+  font: 400 17px/1.5 Roboto, sans-serif;
+  color: var(--muted);
+}
+
+.bf-dlg p.bf-dlg-detail {
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  /* Log paths have no spaces; wrap them instead of scrolling sideways. */
+  overflow-wrap: anywhere;
+  font: 400 14px/1.45 Consolas, monospace;
+}
+
+.bf-dlg-lbl {
+  display: block;
+  margin-top: 24px;
+  font: 500 14px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+}
+
+.bf-dlg-tx {
+  display: block;
+  width: 320px;
+  margin: 8px auto 0;
+  height: 44px;
+  border: 1px solid var(--line);
+  background: #07090a;
+  padding: 0 14px;
+  font: 400 17px Roboto, sans-serif;
+  color: var(--title);
+  outline: none;
+  caret-color: var(--title);
+}
+
+.bf-dlg-tx:focus {
+  border-color: var(--line);
+}
+
+.bf-dlg-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.bf-dlg-form--join .bf-dlg-tx {
+  margin-top: 12px;
+}
+
+.bf-dlg-form--join .bf-dlg-tx:first-child {
+  margin-top: 0;
+}
+
+/* Field stack sized for the I'm hosting tab, so switching tabs never moves the panel; fewer fields sit centered.
+   The side padding keeps the input borders inside the stack's repaint area. */
+.bf-dlg-fields {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 212px;
+  margin-top: 22px;
+  padding: 0 12px;
+}
+
+/* Dialog header tabs (lobby mods tab look): muted idle, white with an underline when selected, amber on hover. */
+.bf-dlg-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  margin-top: 20px;
+}
+
+.bf-dlg-tab {
+  position: relative;
+  padding: 0 0 8px;
+  border: 0;
+  background: transparent;
+  font: 500 19px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.bf-dlg-tab.is-on {
+  color: var(--title);
+  cursor: default;
+}
+
+.bf-dlg-tab.is-on::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--title);
+}
+
+.bf-dlg-tab:not(.is-on):hover,
+.bf-dlg-tab:not(.is-on):focus-visible {
+  color: var(--amber);
+  outline: none;
+}
+
+.bf-dlg-tx::placeholder {
+  color: #5d676b;
+}
+
+.bf-dlg-form--join .bf-dlg-acts {
+  margin-top: 40px;
+}
+
+.bf-dlg-acts {
+  margin-top: 30px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+/* Lone Cancel row under two primary choices. */
+.bf-dlg-acts--sub {
+  margin-top: 12px;
+}
+
+/* Panel action: BF2 EQUIP — hairline box, panel shows through, no extra fill or clipped corner. */
+.bf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--title);
+  background: transparent;
+  cursor: pointer;
+}
+
+.bf-btn--hot {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: var(--amber-scan-fill), #090401;
+  filter: var(--amber-scan-filter);
+}
+
+.bf-dlg-kv {
+  display: flex;
+  justify-content: space-between;
+  color: var(--title);
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bf-dlg-kv:first-of-type {
+  margin-top: 24px;
+}
+
+.bf-dlg-kv span {
+  color: var(--muted);
+}
+
+.bf-dlg-kv:last-of-type {
+  border-bottom: 1px solid var(--rule);
+}
+
+.bf-btn--bad {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.bf-btn:hover:not(:disabled),
+.bf-btn:focus-visible:not(:disabled) {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: var(--amber-scan-fill), #090401;
+  filter: var(--amber-scan-filter);
+  outline: none;
+}
+
+.bf-btn:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.bf-dlg-th,
+.bf-dlg-rw {
+  display: flex;
+  align-items: center;
+}
+
+.bf-dlg-th {
+  margin-top: 26px;
+  padding: 8px 0;
+  border-top: 1px solid var(--rule);
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.bf-dlg-rw {
+  height: 48px;
+  border-top: 1px solid var(--rule);
+  font: 500 18px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--title);
+}
+
+.bf-dlg-rw:last-of-type {
+  border-bottom: 1px solid var(--rule);
+}
+
+.bf-c1 {
+  flex: 1;
+}
+
+.bf-c2 {
+  width: 240px;
+  color: var(--amber);
+}
+
+.bf-c4 {
+  width: 90px;
+  text-align: right;
+}
+
+.bf-kick {
+  display: inline-block;
+  padding: 3px 12px;
+  border: 1px solid var(--rule);
+  background: none;
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.bf-kick:hover,
+.bf-kick:focus-visible {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: var(--amber-scan-fill), #090401;
+  filter: var(--amber-scan-filter);
+  outline: none;
+}
+
+@keyframes bf-dim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes bf-dim-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes bf-dlg-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bf-dlg-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bf-dim,
+  .bf-dlg {
+    animation: none;
+  }
+}

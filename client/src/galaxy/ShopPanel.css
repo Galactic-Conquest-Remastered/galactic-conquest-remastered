@@ -1,0 +1,764 @@
+/* Full-stage shop screen (portrait cards, center-zoom buy/vote modal). */
+
+.gx-shop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  font-family: "Roboto Condensed", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #dde7ec;
+}
+
+.gx-shop.has-modal {
+  z-index: 45;
+  pointer-events: auto;
+}
+
+.gx-shop-main {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gx-shop-main.is-dim {
+  pointer-events: none;
+}
+
+.gx-shop-main.is-dim * {
+  pointer-events: none !important;
+}
+
+.gx-shop-cats {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 128px;
+  display: flex;
+  justify-content: center;
+  height: 36px;
+  pointer-events: auto;
+}
+
+.gx-shop-cats button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 22px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #808a90;
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: inset 1px 0 0 #3a4448;
+  cursor: pointer;
+}
+
+.gx-shop-cats button.is-on {
+  color: #dde7ec;
+  border-bottom-color: #d2dce2;
+}
+
+.gx-shop-cats button:hover,
+.gx-shop-cats button:focus-visible {
+  color: #dde7ec;
+  outline: none;
+}
+
+.gx-shop-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 196px;
+  bottom: 24px;
+  pointer-events: none;
+  transition: left 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* While notices are up the row slides right of the HUD's left notice stack (24-364), then back. */
+.gx-shop.has-notice-col .gx-shop-rail {
+  left: 380px;
+}
+
+.gx-shop-row {
+  position: absolute;
+  inset: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  pointer-events: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 80px;
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+}
+
+.gx-shop-row::-webkit-scrollbar {
+  display: none;
+}
+
+/* Edge wash on the rail (not the scroller) so a peek reads as overflow, not a half button. */
+.gx-shop-rail.has-peek-start::before,
+.gx-shop-rail.has-peek-end::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 220px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.gx-shop-rail.has-peek-start::before {
+  left: 0;
+  background: linear-gradient(90deg, #000 0%, #000 16%, rgba(0, 0, 0, 0.7) 48%, transparent 100%);
+}
+
+.gx-shop-rail.has-peek-end::after {
+  right: 0;
+  background: linear-gradient(270deg, #000 0%, #000 16%, rgba(0, 0, 0, 0.7) 48%, transparent 100%);
+}
+
+.gx-shop-track {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 28px;
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 100%;
+  padding: 48px 80px 36px;
+}
+
+.gx-shop-track > * {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.gx-shop-empty {
+  margin: 48px auto;
+  color: #808a90;
+  letter-spacing: 0.12em;
+}
+
+.gx-shop-card {
+  position: relative;
+  flex-shrink: 0;
+  width: 400px;
+  height: 620px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+.gx-shop-card:disabled {
+  cursor: default;
+}
+
+.gx-shop-plate {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid #d2dce2;
+}
+
+.gx-shop-card:hover:not(:disabled):not(.is-lock):not(.is-unlocked) .gx-shop-plate,
+.gx-shop-card.is-voted:not(.is-lock):not(.is-unlocked) .gx-shop-plate {
+  border-color: var(--amber);
+}
+
+.gx-shop-card:hover:not(:disabled):not(.is-lock):not(.is-unlocked) .gx-shop-fade h3,
+.gx-shop-card.is-voted:not(.is-lock):not(.is-unlocked) .gx-shop-fade h3,
+.gx-shop-card:hover:not(:disabled):not(.is-lock):not(.is-unlocked) .gx-shop-rule b,
+.gx-shop-card.is-voted:not(.is-lock):not(.is-unlocked) .gx-shop-rule b {
+  color: var(--amber);
+}
+
+.gx-shop-card.is-modal-hidden,
+.gx-shop-slot.is-modal-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gx-shop-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 18%;
+}
+
+.gx-shop-art--empty {
+  background: linear-gradient(165deg, #1a2228 0%, #06080a 55%, #000 100%);
+}
+
+.gx-shop-art--upgrade {
+  object-position: center 28%;
+}
+
+.gx-shop-fade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 58%;
+  background: linear-gradient(#0000 0%, #000c 30%, #000 54% 100%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 24px 20px;
+}
+
+.gx-shop-aur {
+  font: 400 14px/1 Aurebesh, "Roboto Condensed", sans-serif;
+  color: #6c767a;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  height: 16px;
+}
+
+.gx-shop-fade h3 {
+  margin: 6px 0 0;
+  font: 500 36px/1.05 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.gx-shop-rule {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #4a5357;
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gx-shop-rule b {
+  font-weight: 700;
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+
+.gx-shop-price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.gx-shop-pack {
+  font: 700 18px/1 "Roboto Condensed", sans-serif;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  color: #9aa6ab;
+}
+
+.gx-shop-pack.is-scaled {
+  color: #dde7ec;
+}
+
+.gx-shop-card.is-lock .gx-shop-pack,
+.gx-shop-card.is-lock .gx-shop-pack.is-scaled {
+  color: #808a90;
+}
+
+.gx-shop-rule span {
+  color: #808a90;
+  font-size: 14px;
+  text-align: right;
+  max-width: 58%;
+}
+
+.gx-shop-rule .gx-shop-round {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.gx-shop-rule .gx-shop-status {
+  color: #9aa6ab;
+}
+
+.gx-shop-rule .gx-credits,
+.gx-shop-rule .gx-credits-n {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  max-width: none;
+  text-align: left;
+}
+
+.gx-shop-rule .gx-credits {
+  align-items: flex-end;
+}
+
+.gx-shop-rule .gx-credits-n {
+  transform: translateY(0.18em);
+}
+
+/* Top-left team vote count badge on every eligible card. */
+.gx-shop-votes {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid #4a5357;
+  background: rgba(0, 0, 0, 0.78);
+  color: #9aa6ab;
+  font: 700 17px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+
+.gx-shop-votes svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+
+.gx-shop-votes.has-votes {
+  border-color: #d2dce2;
+  color: #f3f7f9;
+}
+
+.gx-shop-votes.is-mine {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+/* Current owned copy count for non-unlock-forever units. */
+.gx-shop-chip {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 58px;
+  padding: 8px 10px 7px;
+  border: 1px solid #d2dce2;
+  background: rgba(0, 0, 0, 0.78);
+  pointer-events: none;
+}
+
+.gx-shop-chip em {
+  font: 700 28px/1 "Roboto Condensed", sans-serif;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+
+.gx-shop-chip small {
+  margin-top: 3px;
+  font: 500 10px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9aa6ab;
+}
+
+/* Owned chip split into the players' stock and the bots' quota (reinforcements and vehicles on a side with humans). */
+.gx-shop-chip--split {
+  flex-direction: row;
+  align-items: stretch;
+  padding: 0;
+}
+
+.gx-shop-chip--split > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 58px;
+  padding: 8px 10px 7px;
+}
+
+.gx-shop-chip--split > span + span {
+  border-left: 1px solid #3a4448;
+}
+
+.gx-shop-chip--split > span + span em {
+  color: #dde7ec;
+}
+
+/* The bots' half of a players | bots pair (pack size, bought this round): a hairline divider like the owned chip's,
+   then the dimmed bot value. */
+.gx-shop-bots {
+  margin-left: 7px;
+  padding-left: 7px;
+  border-left: 1px solid #3a4448;
+  color: #9aa6ab;
+}
+
+.gx-shop-round .gx-shop-bots {
+  color: inherit;
+  opacity: 0.75;
+}
+
+/* Top-right permanent unlock indicator for already-unlocked unlock-forever units. */
+.gx-shop-unlocked {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  padding: 8px 12px;
+  border: 1px solid #d2dce2;
+  background: rgba(0, 0, 0, 0.78);
+  font: 700 13px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #dde7ec;
+  pointer-events: none;
+}
+
+.gx-shop-card.is-unlocked .gx-shop-plate {
+  border-color: #6c767a;
+}
+
+.gx-shop-card.is-unlocked .gx-shop-art {
+  filter: brightness(0.75) contrast(1.04);
+}
+
+.gx-shop-card.is-unlocked .gx-shop-rule b {
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  color: #dde7ec;
+}
+
+/* Locked like Collection: grey ghost art, white padlock, no amber hover. */
+.gx-shop-card.is-lock .gx-shop-art {
+  filter: grayscale(1) brightness(0.42) contrast(1.05);
+}
+
+.gx-shop-card.is-lock .gx-shop-plate {
+  border-color: #4a5357;
+}
+
+.gx-shop-card.is-lock .gx-shop-fade h3,
+.gx-shop-card.is-lock .gx-shop-rule b {
+  color: #808a90;
+}
+
+.gx-shop-lock {
+  position: absolute;
+  inset: 0 0 42%;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  color: #f4f7f8;
+  pointer-events: none;
+}
+
+.gx-shop-lock svg {
+  width: 56px;
+  height: 70px;
+}
+
+/* Shop-wide error (rejected or timed-out action): BF2 warning line in the gap under the subtabs, fades out on its own. */
+.gx-shop-err {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 172px;
+  z-index: 20;
+  text-align: center;
+  color: var(--amber);
+  font: 700 15px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-shadow: 0 0 10px rgba(255, 145, 0, 0.45);
+  pointer-events: none;
+  animation: gx-shop-err-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.gx-shop-err.is-leaving {
+  animation: gx-notice-out 220ms ease-in both;
+}
+
+/* Why a card click did nothing: BF2 Collection warning (amber caps) on a black band across that card, under its padlock. */
+.gx-card-notice {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  top: 41%;
+  z-index: 6;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding: 10px 18px;
+  background: rgba(0, 0, 0, 0.82);
+  border-top: 1px solid rgba(255, 185, 10, 0.55);
+  border-bottom: 1px solid rgba(255, 185, 10, 0.55);
+  pointer-events: none;
+  animation: gx-card-notice-open 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.gx-card-notice.is-leaving {
+  animation: gx-notice-out 220ms ease-in both;
+}
+
+.gx-card-notice-text {
+  color: var(--amber);
+  font: 700 15px/1.25 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: center;
+  text-shadow: 0 0 10px rgba(255, 145, 0, 0.45);
+  animation: gx-card-notice-text 200ms 90ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Band opens from the card's center line outwards. */
+@keyframes gx-card-notice-open {
+  from {
+    clip-path: inset(0 50% 0 50%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Warning text rises in once the band is open. */
+@keyframes gx-card-notice-text {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gx-shop-err-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes gx-notice-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.gx-tier-rail {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0 4px;
+}
+
+/* One slot per tier. All rungs start gray; owned get a heavy hairline. */
+.gx-tier-step {
+  box-sizing: border-box;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  height: 26px;
+  border: 1px solid var(--tier);
+  color: #808a90;
+  font: 500 13px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+
+.gx-tier-step.is-owned {
+  border-width: 2px;
+  font-weight: 700;
+  color: #dde7ec;
+  opacity: 1;
+}
+
+/* Star card level: rarity name inside the chip, sized for Uncommon. */
+.gx-tier-rail.is-fill .gx-tier-step {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  padding: 0 2px;
+  white-space: nowrap;
+  opacity: 0.7;
+}
+
+.gx-tier-rail.is-fill .gx-tier-step.is-owned {
+  background: var(--tier);
+  border-width: 1px;
+  font-weight: 700;
+  color: #f3f7f9;
+  opacity: 1;
+}
+
+.gx-tier-rail.is-fill .gx-tier-step.is-owned.is-light {
+  color: #161a1e;
+}
+
+/* Card slot: holds the card button and its info button side by side (buttons cannot nest). */
+.gx-shop-slot {
+  position: relative;
+  flex: none;
+}
+
+.gx-shop-info {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #d2dce2;
+  border-radius: 0;
+  background: rgba(0, 0, 0, 0.72);
+  color: #f3f7f9;
+  font: 500 18px/28px "Roboto Condensed", sans-serif;
+  text-align: center;
+  letter-spacing: 0;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.gx-shop-info:hover,
+.gx-shop-info:focus-visible {
+  border-color: var(--amber);
+  color: var(--amber);
+  outline: none;
+}
+
+/* Center-zoom Buy / Vote modal with blurred backdrop. */
+.gx-shop-modal {
+  position: fixed;
+  inset: var(--stage-bleed);
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.58);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  pointer-events: auto;
+  animation: gx-shop-modal-in 200ms ease both;
+}
+
+.gx-shop-modal.is-closing {
+  pointer-events: none;
+  animation: gx-shop-modal-out 200ms ease both;
+}
+
+.gx-shop-focus {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  animation: gx-shop-focus-in 260ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+.gx-shop-modal.is-closing .gx-shop-focus {
+  animation: gx-shop-focus-out 200ms cubic-bezier(0.4, 0, 0.8, 0.4) both;
+}
+
+.gx-shop-focus-card {
+  transform: scale(1.04);
+  transform-origin: center;
+}
+
+.gx-shop-focus-warn {
+  margin-top: 8px;
+  font: 500 14px/1.2 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.gx-shop-focus-acts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.gx-shop-focus-acts .bf-btn {
+  min-width: 170px;
+}
+
+@keyframes gx-shop-modal-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes gx-shop-modal-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes gx-shop-focus-in {
+  from {
+    opacity: 0.72;
+    transform: translate(var(--from-x, 0px), var(--from-y, 0px)) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes gx-shop-focus-out {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--from-x, 0px), var(--from-y, 0px)) scale(0.96);
+  }
+}
+
+.gx-credits {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.gx-credits-n {
+  line-height: 1;
+}
+
+.gx-credit-ico {
+  flex: none;
+  display: block;
+  overflow: visible;
+  aspect-ratio: 300 / 510;
+}
+
+/* The credit amount inside the cost row keeps the row's big white type. */
+.gx-shop-rule .gx-credits {
+  color: inherit;
+  font-size: inherit;
+  max-width: none;
+  gap: 8px;
+}

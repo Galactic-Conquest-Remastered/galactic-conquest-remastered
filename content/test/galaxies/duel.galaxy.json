@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 1,
+  "id": "duel",
+  "name": "Duel",
+  "description": "Four-world test map with two capitals and a single ring of lanes.",
+  "planets": [
+    {
+      "id": "alpha-cap",
+      "name": "Alpha",
+      "owner": "a",
+      "capital": "a",
+      "layout": {
+        "x": -8,
+        "z": 0,
+        "radius": 0.6,
+        "look": "forest",
+        "blurb": "Side-a capital on the western rim."
+      },
+      "battle": {
+        "map": "Tatooine",
+        "gamemode": "Galactic Assault"
+      },
+      "winMultiplier": 0.4,
+      "lossMultiplier": 0.75
+    },
+    {
+      "id": "beta-cap",
+      "name": "Beta",
+      "owner": "b",
+      "capital": "b",
+      "layout": {
+        "x": 8,
+        "z": 0,
+        "radius": 0.6,
+        "look": "city",
+        "blurb": "Side-b capital on the eastern rim."
+      },
+      "battle": {
+        "map": "Hoth",
+        "gamemode": "Galactic Assault"
+      },
+      "bonuses": [
+        {
+          "type": "battle-income",
+          "percent": 15
+        }
+      ],
+      "winMultiplier": 0.4,
+      "lossMultiplier": 0.75
+    },
+    {
+      "id": "gamma",
+      "name": "Gamma",
+      "owner": "a",
+      "layout": {
+        "x": 0,
+        "z": 8,
+        "radius": 0.55,
+        "look": "desert",
+        "blurb": "Contested north anchor of the duel ring."
+      },
+      "battle": {
+        "map": "Bespin",
+        "gamemode": "Blast"
+      },
+      "bonuses": [
+        {
+          "type": "battle-income",
+          "percent": 25
+        }
+      ],
+      "winMultiplier": 0.3,
+      "lossMultiplier": 0.5
+    },
+    {
+      "id": "delta",
+      "name": "Delta",
+      "owner": "b",
+      "layout": {
+        "x": 0,
+        "z": -8,
+        "radius": 0.55,
+        "look": "rock",
+        "blurb": "Contested south anchor of the duel ring."
+      },
+      "battle": {
+        "map": "Bespin",
+        "gamemode": "Blast"
+      },
+      "winMultiplier": 0.3,
+      "lossMultiplier": 0.5
+    }
+  ],
+  "lanes": [
+    [
+      "alpha-cap",
+      "gamma"
+    ],
+    [
+      "gamma",
+      "delta"
+    ],
+    [
+      "delta",
+      "beta-cap"
+    ],
+    [
+      "beta-cap",
+      "alpha-cap"
+    ]
+  ],
+  "fleetStart": {
+    "a": "alpha-cap",
+    "b": "beta-cap"
+  },
+  "spaceBattle": {
+    "map": "Fondor",
+    "gamemode": "Starfighter Assault"
+  },
+  "fallbackBattle": {
+    "map": "Yavin 4",
+    "gamemode": "Galactic Assault"
+  }
+}

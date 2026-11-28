@@ -1,0 +1,73 @@
+/* Classic soft wipe: black enters from the left, holds, then exits to the right. */
+.sw-fade {
+  position: fixed;
+  z-index: 80;
+  top: 0;
+  bottom: 0;
+  left: -140px;
+  width: calc(100% + 280px);
+  pointer-events: auto;
+  background: linear-gradient(
+    90deg,
+    transparent 0,
+    #000 140px,
+    #000 calc(100% - 140px),
+    transparent 100%
+  );
+  transform: translateX(calc(-100% - 140px));
+  animation: sw-cover 1.05s cubic-bezier(0.45, 0, 0.2, 1) forwards;
+}
+
+.sw-fade.is-reveal {
+  animation: sw-reveal 1.05s cubic-bezier(0.45, 0, 0.2, 1) forwards;
+}
+
+@keyframes sw-cover {
+  from {
+    transform: translateX(calc(-100% - 140px));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes sw-reveal {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(100% + 140px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-fade {
+    left: 0;
+    width: 100%;
+    background: #000;
+    transform: none;
+    animation: sw-cover-soft 180ms linear forwards;
+  }
+
+  .sw-fade.is-reveal {
+    animation: sw-reveal-soft 180ms linear forwards;
+  }
+
+  @keyframes sw-cover-soft {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes sw-reveal-soft {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+}

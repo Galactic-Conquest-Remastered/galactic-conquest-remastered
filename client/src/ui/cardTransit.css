@@ -1,0 +1,211 @@
+/* Card click: amber holds, then a 1px white frame grows while chrome fades. */
+
+.card-transit-stage {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+}
+
+.card-transit-rect {
+  position: absolute;
+  z-index: 24;
+  pointer-events: none;
+  box-sizing: border-box;
+  border: 1px solid #fff;
+  background: transparent;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+    inset 0 0 10px 2px rgba(255, 255, 255, 0.45);
+}
+
+/* Keeps expanding for a long time so the fade, not a size cap, is what stops it. */
+.card-transit-rect--grow,
+.card-transit-rect--out {
+  border-color: #fff;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.4),
+    inset 0 0 14px 3px rgba(230, 238, 244, 0.5);
+  transition:
+    left 500ms linear,
+    top 500ms linear,
+    width 500ms linear,
+    height 500ms linear,
+    box-shadow 80ms ease-out;
+}
+
+/* Slow linger, then a snap to nothing — gone before the box can get huge. */
+.card-transit-rect--out {
+  animation: card-rect-vanish 70ms cubic-bezier(0.82, 0, 1, 0.06) forwards;
+}
+
+@keyframes card-rect-vanish {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.is-card-leave .menu-chrome {
+  animation: card-leave-ui 240ms ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes card-leave-ui {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Chrome fills the frame so scale pivots on the stage center. */
+.menu-chrome {
+  position: absolute;
+  inset: 0;
+}
+
+/* Back: old UI fades out fast; the previous menu starts big and faint, then settles. */
+.menu-chrome.is-back-leave {
+  animation: back-out 170ms ease-out forwards;
+  pointer-events: none;
+}
+
+.card-transit-stage.is-back-in .menu-chrome {
+  transform-origin: 50% 50%;
+  animation: back-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes back-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes back-in {
+  from {
+    opacity: 0.05;
+    transform: scale(1.24);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.is-card-fire {
+  border-color: #fff !important;
+  transition: border-color 90ms ease-out;
+}
+
+.hub-card.is-card-fire .hub-ttl,
+.hub-card.is-card-fire:hover:not(:disabled) .hub-ttl,
+.hub-card.is-card-fire:focus-visible:not(:disabled) .hub-ttl,
+.hc-card.is-card-fire h2,
+.hc-card.is-card-fire:hover:not(:disabled) h2,
+.hc-card.is-card-fire:focus-visible:not(:disabled) h2,
+.nx-tile.is-card-fire h3 {
+  color: #fff;
+  text-shadow: none;
+  transition:
+    color 90ms ease-out,
+    text-shadow 90ms ease-out;
+}
+
+.is-card-fire.is-card-swapped {
+  border-color: transparent !important;
+}
+
+.is-card-fire .card-hover,
+.hub-card.is-card-fire:hover:not(:disabled) .card-hover,
+.hub-card.is-card-fire:focus-visible:not(:disabled) .card-hover,
+.hc-card.is-card-fire:hover:not(:disabled) .card-hover,
+.hc-card.is-card-fire:focus-visible:not(:disabled) .card-hover {
+  opacity: 0;
+  transition: opacity 90ms ease-out;
+}
+
+.card-arrive {
+  opacity: 0;
+  animation: card-arrive-chrome 400ms cubic-bezier(0.5, 0, 0.18, 1) forwards;
+}
+
+.hs-acts.card-arrive {
+  animation-delay: 90ms;
+}
+
+@keyframes card-arrive-chrome {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.card-decode {
+  opacity: 0;
+  animation: card-decode-plate 420ms cubic-bezier(0.5, 0, 0.18, 1) forwards;
+}
+
+@keyframes card-decode-plate {
+  0% {
+    opacity: 0;
+  }
+  32% {
+    opacity: 0.1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.card-decode .hc-art-fill,
+.card-decode .hub-art,
+.card-decode .hc-sc,
+.card-decode .hub-sc {
+  opacity: 0;
+  animation: card-decode-art 540ms cubic-bezier(0.5, 0, 0.18, 1) forwards;
+  animation-delay: calc(var(--decode-delay, 0ms) + 50ms);
+}
+
+@keyframes card-decode-art {
+  0% {
+    opacity: 0;
+  }
+  32% {
+    opacity: 0.08;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-transit-rect--grow,
+  .card-transit-rect--out,
+  .is-card-leave .menu-chrome,
+  .card-arrive,
+  .card-decode,
+  .card-decode .hc-art-fill,
+  .card-decode .hub-art,
+  .card-decode .hc-sc,
+  .card-decode .hub-sc {
+    animation: none;
+    transition: none;
+  }
+
+  .card-decode,
+  .card-decode .hc-art-fill,
+  .card-decode .hub-art,
+  .card-decode .hc-sc,
+  .card-decode .hub-sc,
+  .card-arrive,
+  .is-card-leave .menu-chrome {
+    opacity: 1;
+  }
+}

@@ -1,0 +1,13 @@
+Model Information:
+* title:	Resurgent-class Star Destroyer First Order
+* source:	https://sketchfab.com/3d-models/resurgent-class-star-destroyer-first-order-b0b146acde014ea0bf51ed572a500982
+* author:	dmitrtihom (https://sketchfab.com/dmitrtihom)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Resurgent-class Star Destroyer First Order" (https://sketchfab.com/3d-models/resurgent-class-star-destroyer-first-order-b0b146acde014ea0bf51ed572a500982) by dmitrtihom (https://sketchfab.com/dmitrtihom) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+Modifications:
+* Removed the alpha channel from the base color textures and the BLEND alpha mode from the materials, so the hull renders opaque.

@@ -1,0 +1,395 @@
+[
+  {
+    "type": "rejected",
+    "id": 1,
+    "reason": {
+      "code": "not-commander"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 2,
+    "reason": {
+      "code": "commander-cannot"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 3,
+    "reason": {
+      "code": "commander-cannot"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 4,
+    "reason": {
+      "code": "not-allowed"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 5,
+    "reason": {
+      "code": "not-allowed"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 6,
+    "reason": {
+      "code": "wrong-phase"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 7,
+    "reason": {
+      "code": "ended"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 8,
+    "reason": {
+      "code": "unknown-player"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 9,
+    "reason": {
+      "code": "already-joined"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 10,
+    "reason": {
+      "code": "full"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 11,
+    "reason": {
+      "code": "side-full"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 12,
+    "reason": {
+      "code": "bad-name"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 13,
+    "reason": {
+      "code": "not-on-side"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 14,
+    "reason": {
+      "code": "not-commander"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 15,
+    "reason": {
+      "code": "commander-cannot"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 16,
+    "reason": {
+      "code": "turn-ended"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 17,
+    "reason": {
+      "code": "turn-open"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 18,
+    "reason": {
+      "code": "unknown-ship"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 19,
+    "reason": {
+      "code": "illegal-jump"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 20,
+    "reason": {
+      "code": "another-ship-moving"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 21,
+    "reason": {
+      "code": "no-ship"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 22,
+    "reason": {
+      "code": "ship-limit"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 23,
+    "reason": {
+      "code": "ship-cooldown"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 24,
+    "reason": {
+      "code": "bad-build-planet"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 25,
+    "reason": {
+      "code": "not-enough-credits"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 26,
+    "reason": {
+      "code": "shop-disabled"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 27,
+    "reason": {
+      "code": "unknown-item"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 28,
+    "reason": {
+      "code": "item-locked"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 29,
+    "reason": {
+      "code": "item-finished"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 30,
+    "reason": {
+      "code": "bad-vote-target"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 31,
+    "reason": {
+      "code": "election-blocked",
+      "detail": "active"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 32,
+    "reason": {
+      "code": "election-blocked",
+      "detail": "team-too-small"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 33,
+    "reason": {
+      "code": "election-blocked",
+      "detail": "immunity"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 34,
+    "reason": {
+      "code": "election-blocked",
+      "detail": "cooldown"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 35,
+    "reason": {
+      "code": "election-blocked",
+      "detail": "too-late"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 36,
+    "reason": {
+      "code": "no-petition"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 37,
+    "reason": {
+      "code": "no-ballot"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 38,
+    "reason": {
+      "code": "not-a-candidate"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 39,
+    "reason": {
+      "code": "bad-identity"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 40,
+    "reason": {
+      "code": "identity-taken"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 41,
+    "reason": {
+      "code": "bad-mod-sync"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 42,
+    "reason": {
+      "code": "bad-mods",
+      "detail": "Duplicate mod"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 43,
+    "reason": {
+      "code": "mods-locked"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 44,
+    "reason": {
+      "code": "bad-settings",
+      "detail": "Unknown galaxy"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 45,
+    "reason": {
+      "code": "setup-locked"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 46,
+    "reason": {
+      "code": "not-enough-players"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 47,
+    "reason": {
+      "code": "bad-commander-pick"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 48,
+    "reason": {
+      "code": "no-battle"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 49,
+    "reason": {
+      "code": "not-a-participant"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 50,
+    "reason": {
+      "code": "bad-report"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 51,
+    "reason": {
+      "code": "not-expired"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 52,
+    "reason": {
+      "code": "not-singleplayer"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 53,
+    "reason": {
+      "code": "unreadable",
+      "detail": "missing field `planet`"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 54,
+    "reason": {
+      "code": "rate-limited"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 55,
+    "reason": {
+      "code": "waiting-for-players"
+    }
+  }
+]

@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "categories": [
+    {
+      "id": "reinforcements",
+      "label": "Reinforcements"
+    },
+    {
+      "id": "vehicles",
+      "label": "Vehicles"
+    },
+    {
+      "id": "heroes",
+      "label": "Heroes"
+    },
+    {
+      "id": "upgrades",
+      "label": "Upgrades"
+    }
+  ],
+  "tiered": [
+    {
+      "id": "gun-tier",
+      "name": "Gun tier",
+      "category": "upgrades",
+      "tiers": [
+        {
+          "label": "0"
+        },
+        {
+          "label": "1"
+        },
+        {
+          "label": "2"
+        },
+        {
+          "label": "3"
+        },
+        {
+          "label": "4"
+        }
+      ]
+    },
+    {
+      "id": "gun-attachments",
+      "name": "Attachments",
+      "category": "upgrades",
+      "tiers": [
+        {
+          "label": "0"
+        },
+        {
+          "label": "1"
+        },
+        {
+          "label": "2"
+        },
+        {
+          "label": "3"
+        }
+      ]
+    },
+    {
+      "id": "star-level",
+      "name": "Star card level",
+      "category": "upgrades",
+      "tiers": [
+        {
+          "label": "Common",
+          "color": "#d2dce2"
+        },
+        {
+          "label": "Uncommon",
+          "color": "#3dba5e"
+        },
+        {
+          "label": "Rare",
+          "color": "#3a8fe8"
+        },
+        {
+          "label": "Epic",
+          "color": "#9b5de5"
+        }
+      ]
+    },
+    {
+      "id": "star-unlocks",
+      "name": "Star card unlocks",
+      "category": "upgrades",
+      "tiers": [
+        {
+          "label": "0",
+          "unlockRank": 0
+        },
+        {
+          "label": "1",
+          "unlockRank": 1
+        },
+        {
+          "label": "2",
+          "unlockRank": 5
+        },
+        {
+          "label": "3",
+          "unlockRank": 10
+        },
+        {
+          "label": "4",
+          "unlockRank": 20
+        }
+      ]
+    }
+  ]
+}

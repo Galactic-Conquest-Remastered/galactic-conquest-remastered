@@ -1,0 +1,35 @@
+// Detects the DEV ?mock query for offline galaxy development.
+import type { ConquestSessionPort } from "../../net/ConquestSessionPort.js";
+import { MockConquestSession } from "./MockConquestSession.js";
+
+/** True when Vite DEV and the URL includes ?mock. */
+export function isDevMockQuery(): boolean {
+  if (!import.meta.env.DEV) return false;
+  if (typeof window === "undefined") return false;
+  return new URLSearchParams(window.location.search).has("mock");
+}
+
+/** Creates a mock session when the dev mock flag is set (`?player=0..3` picks the seat, `?battle=1` or `failed` a battle, `?waiting=1` paused planning, `?ships=full` full fleets, `?order=1` a commander order after load, `?chat=1` another player's chat line after load, `?credits=1` a looping buy and turn-end income for the credits ledger). */
+export async function createDevMockSessionIfRequested(): Promise<ConquestSessionPort | null> {
+  if (!isDevMockQuery()) return null;
+  const params = new URLSearchParams(window.location.search);
+  const rawPlayer = params.get("player");
+  const playerID = rawPlayer === "1" || rawPlayer === "2" || rawPlayer === "3" ? rawPlayer : "0";
+  return MockConquestSession.create(playerID, {
+    connHealth: params.get("connHealth") ?? undefined,
+    cmdrHealth: params.get("cmdrHealth") ?? undefined,
+    cmdrLost: params.get("cmdrLost") === "1",
+    cmdrSuccession: params.get("cmdrSuccession") === "1",
+    battle: params.get("battle") === "1",
+    battleFailed: params.get("battle") === "failed",
+    victory: params.get("victory") ?? undefined,
+    defeat: params.get("defeat") ?? undefined,
+    election: params.get("election") ?? undefined,
+    waiting: params.get("waiting") === "1",
+    fullFleets: params.get("ships") === "full",
+    orderDemo: params.get("order") === "1",
+    inactionDemo: params.get("inaction") === "1",
+    chatDemo: params.get("chat") === "1",
+    creditsDemo: params.get("credits") === "1",
+  });
+}

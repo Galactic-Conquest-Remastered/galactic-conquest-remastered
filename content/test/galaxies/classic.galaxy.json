@@ -1,0 +1,520 @@
+{
+  "schemaVersion": 1,
+  "id": "classic",
+  "name": "Classic",
+  "description": "Classic galactic conquest with neutral hyperlane waypoints and unaligned worlds. Battles use plain-English map and gamemode selections. Yavin 4 rolls Galactic Assault, Supremacy, or Supremacy Ground.",
+  "fallbackBattle": {
+    "map": "Tatooine",
+    "gamemode": "Galactic Assault"
+  },
+  "planets": [
+    {
+      "id": "coruscant",
+      "name": "Coruscant",
+      "owner": "b",
+      "capital": "b",
+      "battle": {
+        "map": "Yavin 4",
+        "gamemode": "Galactic Assault"
+      },
+      "layout": {
+        "x": 2.4,
+        "z": -3.2,
+        "radius": 0.6,
+        "look": "city",
+        "blurb": "The Imperial capital, one planet-wide city."
+      },
+      "winMultiplier": 1.2,
+      "lossMultiplier": 2
+    },
+    {
+      "id": "kuat",
+      "name": "Kuat",
+      "owner": "b",
+      "battle": {
+        "map": "Fondor",
+        "gamemode": "Starfighter Assault"
+      },
+      "layout": {
+        "x": 6.4,
+        "z": -2.4,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Shipyards that build the Imperial fleet."
+      },
+      "winMultiplier": 0.7,
+      "lossMultiplier": 1.25
+    },
+    {
+      "id": "corellia",
+      "name": "Corellia",
+      "owner": "b",
+      "battle": {
+        "map": "Tatooine",
+        "gamemode": "Galactic Assault"
+      },
+      "layout": {
+        "x": 0,
+        "z": 5.6,
+        "radius": 0.65,
+        "look": "desert",
+        "blurb": "Shipbuilders and smugglers."
+      },
+      "bonuses": [
+        {
+          "type": "battle-income",
+          "percent": 25
+        }
+      ],
+      "winMultiplier": 0.7,
+      "lossMultiplier": 1.25
+    },
+    {
+      "id": "carida",
+      "name": "Carida",
+      "owner": "b",
+      "battle": {
+        "map": "Hoth",
+        "gamemode": "Galactic Assault"
+      },
+      "layout": {
+        "x": 4,
+        "z": -8,
+        "radius": 0.6,
+        "look": "rock",
+        "blurb": "Home of the Imperial Academy."
+      },
+      "winMultiplier": 0.7,
+      "lossMultiplier": 1.25
+    },
+    {
+      "id": "naboo",
+      "name": "Naboo",
+      "owner": "b",
+      "battle": {
+        "map": "Endor",
+        "gamemode": "Galactic Assault"
+      },
+      "layout": {
+        "x": 4.8,
+        "z": 16.8,
+        "radius": 0.6,
+        "look": "forest",
+        "blurb": "Green plains and the palace city of Theed."
+      },
+      "winMultiplier": 0.6,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "kashyyyk",
+      "name": "Kashyyyk",
+      "owner": "a",
+      "battle": {
+        "map": "Kashyyyk",
+        "gamemode": "Galactic Assault"
+      },
+      "layout": {
+        "x": -20,
+        "z": -4,
+        "radius": 0.55,
+        "look": "jungle",
+        "blurb": "Wookiee homeworld of wroshyr forests."
+      },
+      "winMultiplier": 0.6,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "moncala",
+      "name": "Mon Cala",
+      "owner": "a",
+      "battle": {
+        "map": "Fondor",
+        "gamemode": "Starfighter Assault"
+      },
+      "layout": {
+        "x": -23.1,
+        "z": 17.6,
+        "radius": 0.6,
+        "look": "ocean",
+        "blurb": "Ocean world that builds Rebel cruisers."
+      },
+      "winMultiplier": 0.6,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "sullust",
+      "name": "Sullust",
+      "owner": "a",
+      "battle": {
+        "map": "Tatooine",
+        "gamemode": "Galactic Assault"
+      },
+      "layout": {
+        "x": -3.2,
+        "z": 23.1,
+        "radius": 0.6,
+        "look": "lava",
+        "blurb": "Volcanic world of underground cities."
+      },
+      "bonuses": [
+        {
+          "type": "battle-income",
+          "percent": 15
+        }
+      ],
+      "winMultiplier": 0.6,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "tatooine",
+      "name": "Tatooine",
+      "owner": "b",
+      "hero": "Luke Skywalker",
+      "battle": {
+        "map": "Tatooine",
+        "gamemode": "Galactic Assault"
+      },
+      "layout": {
+        "x": -8.8,
+        "z": 28.7,
+        "radius": 1,
+        "look": "desert",
+        "blurb": "Twin-sun desert world and Luke Skywalker's homeworld. Held by an Imperial garrison."
+      },
+      "winMultiplier": 0.7,
+      "lossMultiplier": 1.25
+    },
+    {
+      "id": "bespin",
+      "name": "Bespin",
+      "owner": "b",
+      "battle": {
+        "map": "Bespin",
+        "gamemode": "Blast"
+      },
+      "layout": {
+        "x": 6.4,
+        "z": 26.3,
+        "radius": 0.7,
+        "look": "gas",
+        "blurb": "Gas giant with Cloud City floating in it."
+      },
+      "winMultiplier": 0.7,
+      "lossMultiplier": 1.25
+    },
+    {
+      "id": "hoth",
+      "name": "Hoth",
+      "owner": "a",
+      "battle": {
+        "map": "Hoth",
+        "gamemode": "Galactic Assault"
+      },
+      "layout": {
+        "x": 8.8,
+        "z": 29.5,
+        "radius": 0.55,
+        "look": "ice",
+        "blurb": "Frozen world hiding Echo Base."
+      },
+      "winMultiplier": 0.6,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "mustafar",
+      "name": "Mustafar",
+      "owner": "b",
+      "battle": {
+        "map": "Yavin 4",
+        "gamemode": "Supremacy"
+      },
+      "layout": {
+        "x": 23.1,
+        "z": 20,
+        "radius": 0.6,
+        "look": "lava",
+        "blurb": "Lava world and Vader's fortress."
+      },
+      "winMultiplier": 0.7,
+      "lossMultiplier": 1.25
+    },
+    {
+      "id": "endor",
+      "name": "Endor",
+      "owner": "b",
+      "battle": {
+        "map": "Endor",
+        "gamemode": "Galactic Assault"
+      },
+      "layout": {
+        "x": 31.9,
+        "z": 11.2,
+        "radius": 0.55,
+        "look": "forest",
+        "blurb": "Forest moon under the second Death Star."
+      },
+      "winMultiplier": 0.7,
+      "lossMultiplier": 1.25
+    },
+    {
+      "id": "yavin4",
+      "name": "Yavin 4",
+      "owner": "a",
+      "capital": "a",
+      "battle": {
+        "options": [
+          {
+            "map": "Yavin 4",
+            "gamemode": "Galactic Assault",
+            "weight": 50
+          },
+          {
+            "map": "Yavin 4",
+            "gamemode": "Supremacy",
+            "weight": 40
+          },
+          {
+            "map": "Yavin 4",
+            "gamemode": "Supremacy Ground",
+            "weight": 10
+          }
+        ]
+      },
+      "layout": {
+        "x": -28.7,
+        "z": 8.8,
+        "radius": 0.75,
+        "look": "jungle",
+        "blurb": "Jungle moon and the Rebel base."
+      },
+      "winMultiplier": 1,
+      "lossMultiplier": 1.75
+    },
+    {
+      "id": "dantooine",
+      "name": "Dantooine",
+      "owner": "a",
+      "battle": {
+        "map": "Hoth",
+        "gamemode": "Galactic Assault"
+      },
+      "layout": {
+        "x": -26.3,
+        "z": -14.4,
+        "radius": 0.7,
+        "look": "ocean",
+        "blurb": "Quiet grasslands, an old Rebel haven."
+      },
+      "winMultiplier": 0.6,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "alderaan-graveyard",
+      "name": "Alderaan Graveyard",
+      "capturable": false,
+      "layout": {
+        "x": -8.8,
+        "z": -3.6,
+        "radius": 0.65,
+        "look": "rock",
+        "blurb": "Debris of the destroyed world of Alderaan."
+      },
+      "winMultiplier": 0,
+      "lossMultiplier": 0
+    },
+    {
+      "id": "hoth-belt",
+      "name": "Hoth Asteroid Belt",
+      "capturable": false,
+      "layout": {
+        "x": -1.2,
+        "z": 28.2,
+        "radius": 0.75,
+        "look": "ice",
+        "blurb": "Asteroid field off the Hoth hyperlane."
+      },
+      "winMultiplier": 0,
+      "lossMultiplier": 0
+    },
+    {
+      "id": "the-wheel",
+      "name": "The Wheel",
+      "capturable": true,
+      "battle": {
+        "map": "Fondor",
+        "gamemode": "Starfighter Assault"
+      },
+      "layout": {
+        "x": 8.6,
+        "z": 7.2,
+        "radius": 0.45,
+        "look": "city",
+        "blurb": "Neutral trading station in the Mid Rim."
+      },
+      "winMultiplier": 0.4,
+      "lossMultiplier": 0.75
+    },
+    {
+      "id": "bothawui",
+      "name": "Bothawui",
+      "capturable": true,
+      "battle": {
+        "map": "Endor",
+        "gamemode": "Galactic Assault"
+      },
+      "layout": {
+        "x": -12.5,
+        "z": 17.9,
+        "radius": 0.55,
+        "look": "forest",
+        "blurb": "Bothan homeworld of spies and shadow feeds."
+      },
+      "winMultiplier": 0.35,
+      "lossMultiplier": 0.5
+    },
+    {
+      "id": "ryloth",
+      "name": "Ryloth",
+      "capturable": true,
+      "battle": {
+        "map": "Fondor",
+        "gamemode": "Starfighter Assault"
+      },
+      "layout": {
+        "x": 25.6,
+        "z": 26.4,
+        "radius": 0.55,
+        "look": "desert",
+        "blurb": "Twi'lek homeworld of mesas and canyons."
+      },
+      "winMultiplier": 0.35,
+      "lossMultiplier": 0.5
+    }
+  ],
+  "lanes": [
+    [
+      "dantooine",
+      "kashyyyk"
+    ],
+    [
+      "yavin4",
+      "kashyyyk"
+    ],
+    [
+      "moncala",
+      "kashyyyk"
+    ],
+    [
+      "kashyyyk",
+      "alderaan-graveyard"
+    ],
+    [
+      "alderaan-graveyard",
+      "coruscant"
+    ],
+    [
+      "alderaan-graveyard",
+      "corellia"
+    ],
+    [
+      "coruscant",
+      "carida"
+    ],
+    [
+      "coruscant",
+      "kuat"
+    ],
+    [
+      "kuat",
+      "corellia"
+    ],
+    [
+      "kuat",
+      "the-wheel"
+    ],
+    [
+      "the-wheel",
+      "corellia"
+    ],
+    [
+      "the-wheel",
+      "naboo"
+    ],
+    [
+      "corellia",
+      "naboo"
+    ],
+    [
+      "naboo",
+      "sullust"
+    ],
+    [
+      "sullust",
+      "corellia"
+    ],
+    [
+      "yavin4",
+      "bothawui"
+    ],
+    [
+      "moncala",
+      "bothawui"
+    ],
+    [
+      "bothawui",
+      "sullust"
+    ],
+    [
+      "sullust",
+      "tatooine"
+    ],
+    [
+      "tatooine",
+      "hoth-belt"
+    ],
+    [
+      "hoth-belt",
+      "bespin"
+    ],
+    [
+      "hoth-belt",
+      "hoth"
+    ],
+    [
+      "sullust",
+      "bespin"
+    ],
+    [
+      "bespin",
+      "hoth"
+    ],
+    [
+      "naboo",
+      "mustafar"
+    ],
+    [
+      "mustafar",
+      "endor"
+    ],
+    [
+      "hoth",
+      "ryloth"
+    ],
+    [
+      "ryloth",
+      "mustafar"
+    ],
+    [
+      "ryloth",
+      "endor"
+    ]
+  ],
+  "fleetStart": {
+    "a": "sullust",
+    "b": "kuat"
+  },
+  "spaceBattle": {
+    "map": "Fondor",
+    "gamemode": "Starfighter Assault"
+  }
+}

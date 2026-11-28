@@ -1,0 +1,131 @@
+-- Pushes the per-team AI rules to Kyber.dll: bot aim and spawn chance, IOI progression limits, reinforcement and hero
+-- allowance, fallbacks, kit quotas, and bot alive limits.
+
+local Lobby = require("gc/lobby")
+
+local AiPolicy = {}
+
+-- Seconds after a level loads during which roster sides count as humans who have not joined yet.
+AiPolicy.JOIN_GRACE_SECONDS = 20
+
+-- Bot spawn chance for reinforcements: in singleplayer always taken when the limits and battle points allow one, in
+-- multiplayer one roll in five.
+AiPolicy.SPECIAL_SPAWN_PROBABILITY = { singleplayer = 1, multiplayer = 0.2 }
+
+-- True when the IOI mod is loaded in this server process.
+function AiPolicy.isIoiLoaded()
+    if Console == nil or Console.IsIoiLoaded == nil then
+        return false
+    end
+    local ok, loaded = pcall(Console.IsIoiLoaded)
+    return ok and loaded == true
+end
+
+-- Sends one team's live kit quotas (kit name -> remaining count) to the AI hook, from the ledger its bots spend.
+function AiPolicy.pushKitQuotas(match, teamId)
+    if Console == nil or Console.SetTeamKitQuotas == nil then
+        return
+    end
+    local side = match.config:sideForTeam(teamId)
+    if side == nil or match.config:units() == nil then
+        return
+    end
+    local ledger = match:spendingLedger(side, true)
+    local quotas = {}
+    for _, unit in ipairs(match.config:sideUnits(side)) do
+        local left = ledger:left(side, unit.itemId)
+        if type(left) == "number" then
+            local clamped = math.max(0, math.floor(left))
+            for _, asset in ipairs(unit.assetNames) do
+                if type(asset) == "string" and asset ~= "" then
+                    quotas[asset] = clamped
+                end
+            end
+        end
+    end
+    pcall(function()
+        Console.SetTeamKitQuotas(teamId, quotas)
+    end)
+end
+
+-- Sends one team's bot alive limits, with the reinforcement and hero allowance the last policy push decided.
+function AiPolicy.pushBotLimits(match, teamId, force)
+    local allowed = match.botAllowed or {}
+    local heroes = match.botHeroesAllowed or {}
+    match.botLimits:push(match, teamId, allowed[teamId] ~= false, heroes[teamId] ~= false, force)
+end
+
+-- Sets the bot aim noise from the campaign difficulty (AutoPlayers.AimNoiseScale, 3 padawan/knight, 2 master) and
+-- the bot reinforcement spawn chance (100% in singleplayer, 20% in multiplayer).
+local function applyBotDifficulty(match, active)
+    if not active or Console == nil or Console.Execute == nil then
+        return
+    end
+    local scale = match.config:get("botAimNoiseScale")
+    if type(scale) == "number" and scale >= 0 then
+        pcall(Console.Execute, "AutoPlayers.AimNoiseScale " .. tostring(math.floor(scale)))
+    end
+    local mode = match.config:get("singleplayer") == true and "singleplayer" or "multiplayer"
+    local chance = tostring(AiPolicy.SPECIAL_SPAWN_PROBABILITY[mode])
+    pcall(Console.Execute, "AutoPlayers.SpecialSpawnProbability " .. chance)
+    pcall(Console.Execute, "AutoPlayers.SpecialSpawnProbability_Gameplay " .. chance)
+end
+
+-- Sends per-team gun tier, attachment tier, and star card rank limits for IOI bots.
+local function pushBotProgressionLimits(match, active)
+    if not active or Console == nil or Console.SetBotProgressionLimits == nil then
+        return
+    end
+    if type(match.config:get("progressionTiers")) ~= "table" then
+        return
+    end
+    local g1, a1, r1 = match.config:progressionTiersForTeam(1)
+    local g2, a2, r2 = match.config:progressionTiersForTeam(2)
+    pcall(function()
+        Console.SetBotProgressionLimits(g1, a1, r1, g2, a2, r2)
+    end)
+end
+
+-- Pushes the AI rules; teams without humans always allow bot reinforcements, mixed teams follow the setting, and in
+-- singleplayer bots on a team with humans never play heroes. reset also re-sends the fallback kits and both teams'
+-- kit quotas; every push refreshes the bot alive limits.
+function AiPolicy.push(match, active, reset)
+    applyBotDifficulty(match, active)
+    pushBotProgressionLimits(match, active)
+    if not active or Console == nil or Console.SetBotReinforcements == nil then
+        return
+    end
+    local config = match.config
+    local _, _, humans1, humans2 = Lobby.countRoster()
+    local grace = match.duration < AiPolicy.JOIN_GRACE_SECONDS
+    local team1HasHumans = humans1 > 0 or (grace and config:hasRosterOnSide(config:sideForTeam(1)))
+    local team2HasHumans = humans2 > 0 or (grace and config:hasRosterOnSide(config:sideForTeam(2)))
+    local settingAllow = config:get("allowAiReinforcements") == true
+    local singleplayer = config:get("singleplayer") == true
+    match.botAllowed = { (not team1HasHumans) or settingAllow, (not team2HasHumans) or settingAllow }
+    match.botHeroesAllowed = { not (singleplayer and team1HasHumans), not (singleplayer and team2HasHumans) }
+    pcall(function()
+        Console.SetBotReinforcements(match.botAllowed[1], match.botAllowed[2], reset == true)
+    end)
+    if Console.SetBotHeroesAllowed ~= nil then
+        pcall(function()
+            Console.SetBotHeroesAllowed(match.botHeroesAllowed[1], match.botHeroesAllowed[2])
+        end)
+    end
+    if reset == true then
+        if Console.SetTeamFallbackKits ~= nil then
+            local k1, k2 = config:fallbackKitsByTeam()
+            pcall(function()
+                Console.SetTeamFallbackKits(k1, k2)
+            end)
+        end
+        AiPolicy.pushKitQuotas(match, 1)
+        AiPolicy.pushKitQuotas(match, 2)
+    end
+    match.botLimits:refresh()
+    match.botLimits:reconcile()
+    AiPolicy.pushBotLimits(match, 1, reset == true)
+    AiPolicy.pushBotLimits(match, 2, reset == true)
+end
+
+return AiPolicy

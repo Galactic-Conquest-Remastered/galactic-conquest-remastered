@@ -1,0 +1,11 @@
+Model Information:
+* title:	Republic Venator class star destroyer
+* source:	https://sketchfab.com/3d-models/republic-venator-class-star-destroyer-71699de3b0114d9b92cb8e24ca66e579
+* author:	Commander Cody (https://sketchfab.com/CaptainMiguel)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Republic Venator class star destroyer" (https://sketchfab.com/3d-models/republic-venator-class-star-destroyer-71699de3b0114d9b92cb8e24ca66e579) by Commander Cody (https://sketchfab.com/CaptainMiguel) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

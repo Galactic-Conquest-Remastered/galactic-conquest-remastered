@@ -1,0 +1,31 @@
+{
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8000,
+    "publicAddress": "campaign.example.com:8000"
+  },
+  "dataDir": "./data",
+  "galaxies": {
+    "userDir": "./data/galaxies"
+  },
+  "factions": {
+    "userDir": "./data/factions"
+  },
+  "auth": {},
+  "hosting": {
+    "mode": "local"
+  },
+  "campaign": {
+    "name": "My Campaign",
+    "factions": {
+      "a": "rebel-alliance",
+      "b": "galactic-empire"
+    },
+    "gameplay": {
+      "turnSeconds": 90
+    }
+  },
+  "kyber": {
+    "enabled": false
+  }
+}

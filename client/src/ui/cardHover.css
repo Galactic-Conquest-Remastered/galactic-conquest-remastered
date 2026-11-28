@@ -1,0 +1,147 @@
+/* BF2 home-tile hover: thin amber around the card, thick L at top-left, dim glow. */
+.hub-card,
+.hc-card {
+  --hover-top: 148px;
+  --hover-top-from: 64px;
+  --hover-side: 108px;
+  --hover-side-from: 48px;
+  --hover-thick: 5px;
+}
+
+.hub-card-host {
+  --hover-top: 162px;
+  --hover-top-from: 70px;
+  --hover-side: 118px;
+  --hover-side-from: 52px;
+  --hover-thick: 5px;
+}
+
+.hub-card-join {
+  --hover-top: 204px;
+  --hover-top-from: 92px;
+  --hover-side: 82px;
+  --hover-side-from: 38px;
+  --hover-thick: 4px;
+}
+
+.hub-card-resume {
+  --hover-top: 128px;
+  --hover-top-from: 56px;
+  --hover-side: 96px;
+  --hover-side-from: 44px;
+  --hover-thick: 6px;
+}
+
+.hc-card:first-child {
+  --hover-top: 136px;
+  --hover-top-from: 60px;
+  --hover-side: 168px;
+  --hover-side-from: 72px;
+  --hover-thick: 5px;
+}
+
+.hc-card:last-child {
+  --hover-top: 178px;
+  --hover-top-from: 80px;
+  --hover-side: 142px;
+  --hover-side-from: 64px;
+  --hover-thick: 5px;
+}
+
+.card-hover {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+}
+
+.hub-card:hover:not(:disabled) .card-hover,
+.hub-card:focus-visible:not(:disabled) .card-hover,
+.hc-card:hover:not(:disabled) .card-hover,
+.hc-card:focus-visible:not(:disabled) .card-hover {
+  opacity: 1;
+}
+
+.card-hover-ring {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--amber);
+  filter: var(--amber-scan-filter);
+}
+
+.hub-card:hover:not(:disabled) .card-hover-ring,
+.hub-card:focus-visible:not(:disabled) .card-hover-ring,
+.hc-card:hover:not(:disabled) .card-hover-ring,
+.hc-card:focus-visible:not(:disabled) .card-hover-ring {
+  animation: card-hover-glow 140ms ease-out forwards;
+}
+
+.card-hover-top,
+.card-hover-side {
+  position: absolute;
+  background: var(--amber);
+  box-shadow: 0 0 5px rgba(255, 145, 0, 0.45);
+}
+
+.card-hover-top {
+  top: -2px;
+  left: -2px;
+  height: var(--hover-thick);
+  width: var(--hover-top-from);
+  transition: width 220ms ease-out;
+}
+
+.card-hover-side {
+  top: -2px;
+  left: -2px;
+  width: var(--hover-thick);
+  height: var(--hover-side-from);
+  transition: height 220ms ease-out;
+}
+
+.hub-card:hover:not(:disabled) .card-hover-top,
+.hub-card:focus-visible:not(:disabled) .card-hover-top,
+.hc-card:hover:not(:disabled) .card-hover-top,
+.hc-card:focus-visible:not(:disabled) .card-hover-top {
+  width: var(--hover-top);
+}
+
+.hub-card:hover:not(:disabled) .card-hover-side,
+.hub-card:focus-visible:not(:disabled) .card-hover-side,
+.hc-card:hover:not(:disabled) .card-hover-side,
+.hc-card:focus-visible:not(:disabled) .card-hover-side {
+  height: var(--hover-side);
+}
+
+@keyframes card-hover-glow {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-hover-ring {
+    animation: none;
+    opacity: 1;
+  }
+
+  .hub-card:hover:not(:disabled) .card-hover-top,
+  .hub-card:focus-visible:not(:disabled) .card-hover-top,
+  .hc-card:hover:not(:disabled) .card-hover-top,
+  .hc-card:focus-visible:not(:disabled) .card-hover-top {
+    transition: none;
+    width: var(--hover-top);
+  }
+
+  .hub-card:hover:not(:disabled) .card-hover-side,
+  .hub-card:focus-visible:not(:disabled) .card-hover-side,
+  .hc-card:hover:not(:disabled) .card-hover-side,
+  .hc-card:focus-visible:not(:disabled) .card-hover-side {
+    transition: none;
+    height: var(--hover-side);
+  }
+}

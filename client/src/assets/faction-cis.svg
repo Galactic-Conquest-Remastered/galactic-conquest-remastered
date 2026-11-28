@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Separatist (CIS) hex and cross; Wikimedia Commons Confederacy_of_Independent_Systems.svg (public domain), simplified and recolored white for dark UI. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 149 146" fill="#ffffff" aria-hidden="true">
+  <g transform="translate(-250.4818,-66.44813)">
+    <g transform="matrix(0.98155,0,0,1.105011,-253.555,-471.4838)" stroke="#ffffff" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path transform="translate(315.1531,172.1119)" d="M 342.00444,380.61075 L 308.13042,439.28226 L 240.38239,439.28226 L 206.50838,380.61075 L 240.38239,321.93923 L 308.13042,321.93923 L 342.00444,380.61075 z " stroke-width="15.36" stroke-linejoin="miter"/>
+      <path d="M 623.28611,611.39865 L 555.53291,494.04667" stroke-width="9.6"/>
+      <path d="M 521.67074,552.72266 L 657.14828,552.72266" stroke-width="9.6"/>
+      <path d="M 555.53291,611.39865 L 623.28611,494.04667" stroke-width="9.6"/>
+    </g>
+    <path transform="matrix(1.280421,0,0,1.281941,-15.17107,-327.6737)" d="M 275.32601,379.2878 L 257.0244,379.2878 L 247.87359,363.43814 L 257.0244,347.58848 L 275.32601,347.58848 L 284.47681,363.43814 L 275.32601,379.2878 z " stroke="#ffffff" stroke-width="1.7"/>
+  </g>
+</svg>

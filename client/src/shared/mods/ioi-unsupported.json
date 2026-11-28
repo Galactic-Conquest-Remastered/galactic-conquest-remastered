@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "base": "IOI V702 + CompatibilityPatch",
+  "unsupported": [
+    { "map": "Starkiller Base", "gamemode": "Supremacy", "reason": "vanilla Mode1 splash stall, no Mode1 bundle" },
+    { "map": "Crait", "gamemode": "Supremacy", "reason": "vanilla crash, no Crait Mode1 bundles" },
+    { "map": "Tatooine - Mos Eisley", "gamemode": "Supremacy", "reason": "vanilla Mode1 splash stall, no Mode1 bundle" },
+    { "map": "Crait", "gamemode": "Strike", "reason": "bots idle, 0 kills on IOI alone 2026-11-25" },
+    { "map": "Yavin 4", "gamemode": "CO-OP Attack", "reason": "preround never ends (stays in PREROUND: EQUIP AND UNLOCK CARDS), bots never fight; IOI alone 2026-11-25/26; cause (IOI or our bot fill) not confirmed" },
+    { "map": "Tatooine - Jabba's Palace", "gamemode": "CO-OP Attack", "reason": "preround never ends (stays in PREROUND: EQUIP AND UNLOCK CARDS), bots never fight; IOI alone 2026-11-25/26; cause (IOI or our bot fill) not confirmed" },
+    { "map": "Endor", "gamemode": "CO-OP Attack", "reason": "preround never ends (stays in PREROUND: EQUIP AND UNLOCK CARDS), bots never fight; IOI alone 2026-11-25/26; cause (IOI or our bot fill) not confirmed" },
+    { "map": "Death Star II", "gamemode": "CO-OP Attack", "reason": "preround never ends (stays in PREROUND: EQUIP AND UNLOCK CARDS), bots never fight; IOI alone 2026-11-25/26; cause (IOI or our bot fill) not confirmed" },
+    { "map": "First Order Star Destroyer", "gamemode": "CO-OP Attack", "reason": "preround never ends (stays in PREROUND: EQUIP AND UNLOCK CARDS), bots never fight; IOI alone 2026-11-25/26; cause (IOI or our bot fill) not confirmed" },
+    { "map": "Kamino", "gamemode": "CO-OP Attack", "reason": "same preround stall, intermittent on IOI alone 2026-11-26" },
+    { "map": "Naboo", "gamemode": "CO-OP Attack", "reason": "same preround stall, intermittent on IOI alone 2026-11-26" },
+    { "map": "Geonosis", "gamemode": "CO-OP Defend", "reason": "crash 0x14861BF86 in match on IOI alone 2026-11-26" },
+    { "map": "Naboo", "gamemode": "CO-OP Defend", "reason": "crash 0x14861BF86 in match on IOI alone 2026-11-26" },
+    { "map": "Kashyyyk", "gamemode": "CO-OP Defend", "reason": "crash 0x14861BF86 in match on IOI alone 2026-11-26" },
+    { "map": "Felucia", "gamemode": "CO-OP Defend", "reason": "crash 0x14861BF86 in match on IOI alone 2026-11-26" },
+    { "map": "Hoth", "gamemode": "CO-OP Defend", "reason": "crash 0x14861BF8A in match on IOI alone 2026-11-26 (2 of 3 runs)" },
+    { "map": "Yavin 4", "gamemode": "CO-OP Defend", "reason": "preround stall on IOI alone 2026-11-26" }
+  ]
+}

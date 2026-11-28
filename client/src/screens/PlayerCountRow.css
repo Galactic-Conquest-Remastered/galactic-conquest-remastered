@@ -1,0 +1,129 @@
+/* Count change on a side card: the number rolls, a signed mark shows, and the row hairlines flash. */
+.pc-row {
+  position: relative;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.pc-row--up {
+  --pc-tone: #fff;
+  --pc-enter: 100%;
+  --pc-exit: -100%;
+  --pc-rise: 8px;
+}
+
+.pc-row--down {
+  --pc-tone: var(--bad);
+  --pc-enter: -100%;
+  --pc-exit: 100%;
+  --pc-rise: -8px;
+}
+
+.pc-value {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-window {
+  position: relative;
+  display: inline-block;
+  min-width: 2ch;
+  overflow: hidden;
+  text-align: right;
+}
+
+.pc-window > span {
+  display: block;
+}
+
+.pc-new {
+  animation:
+    pc-roll-in 220ms ease-out,
+    pc-tint 1800ms ease-in;
+}
+
+.pc-old {
+  position: absolute;
+  inset: 0;
+  animation: pc-roll-out 220ms ease-out forwards;
+}
+
+.pc-delta {
+  font-style: normal;
+  color: var(--pc-tone);
+  animation: pc-delta 1800ms ease-out forwards;
+}
+
+.pc-flash {
+  position: absolute;
+  inset: -1px 0;
+  border-top: 1px solid var(--pc-tone);
+  border-bottom: 1px solid var(--pc-tone);
+  pointer-events: none;
+  animation: pc-flash 1800ms ease-in forwards;
+}
+
+@keyframes pc-roll-in {
+  from {
+    transform: translateY(var(--pc-enter));
+  }
+}
+
+@keyframes pc-roll-out {
+  to {
+    transform: translateY(var(--pc-exit));
+    opacity: 0;
+  }
+}
+
+@keyframes pc-tint {
+  0%,
+  60% {
+    color: var(--pc-tone);
+  }
+}
+
+@keyframes pc-delta {
+  0% {
+    opacity: 0;
+    transform: translateY(var(--pc-rise));
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes pc-flash {
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-new {
+    animation: pc-tint 1800ms ease-in;
+  }
+
+  .pc-old {
+    display: none;
+  }
+
+  .pc-delta {
+    animation-name: pc-flash;
+  }
+}

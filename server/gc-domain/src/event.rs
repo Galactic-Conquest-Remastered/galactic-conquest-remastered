@@ -1,0 +1,176 @@
+//! What changed, in order; clients animate and notify from these while the state stays the truth.
+
+use gc_content::{PlanetId, Side};
+use serde::Serialize;
+
+use crate::battle::Fight;
+use crate::economy::Purchase;
+use crate::ids::{Credits, PlayerId, ShipId};
+use crate::office::{BallotResult, SuccessionReason};
+
+/// Why a side's treasury grew.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum IncomeSource {
+    /// Took a neutral world.
+    Conquered,
+    /// Took an enemy world.
+    Captured,
+    /// Lost a ground attack (the loss reward).
+    AttackLost,
+    /// Held its own world against an attack.
+    Defended,
+    /// Trade hubs on owned worlds, paid at the end of the turn.
+    Trade,
+}
+
+/// One change worth showing.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum Event {
+    /// A seat joined.
+    PlayerJoined {
+        /// The seat.
+        player: PlayerId,
+    },
+    /// A seat left or was removed.
+    PlayerLeft {
+        /// The seat.
+        player: PlayerId,
+    },
+    /// The host started the campaign.
+    CampaignStarted,
+    /// A planning window opened.
+    TurnStarted {
+        /// The turn.
+        turn: u32,
+    },
+    /// A ship jumped one hyperlane.
+    ShipMoved {
+        /// Its side.
+        side: Side,
+        /// The ship.
+        ship: ShipId,
+        /// Origin.
+        from: PlanetId,
+        /// Destination.
+        to: PlanetId,
+    },
+    /// A ship was built.
+    ShipBuilt {
+        /// Its side.
+        side: Side,
+        /// The ship.
+        ship: ShipId,
+        /// Where.
+        planet: PlanetId,
+        /// What the treasury paid.
+        price: Credits,
+    },
+    /// A ship was destroyed.
+    ShipDestroyed {
+        /// Its side.
+        side: Side,
+        /// The ship.
+        ship: ShipId,
+        /// Where it died.
+        planet: PlanetId,
+    },
+    /// A side's last ship came back.
+    ShipRespawned {
+        /// Its side.
+        side: Side,
+        /// The ship.
+        ship: ShipId,
+        /// Where; `None` when no world was free.
+        planet: Option<PlanetId>,
+    },
+    /// A planet changed hands.
+    PlanetCaptured {
+        /// The planet.
+        planet: PlanetId,
+        /// Previous owner.
+        from: Option<Side>,
+        /// New owner.
+        to: Side,
+    },
+    /// A commander bought from the shop.
+    ItemBought {
+        /// The buying side.
+        side: Side,
+        /// What and for how much.
+        purchase: Purchase,
+    },
+    /// A side's treasury earned credits.
+    CreditsEarned {
+        /// The earning side.
+        side: Side,
+        /// How much, after any credit factor.
+        amount: Credits,
+        /// Why.
+        source: IncomeSource,
+        /// The world it came from; `None` for trade.
+        planet: Option<PlanetId>,
+    },
+    /// An arrival started a battle.
+    BattleDeclared {
+        /// The fight.
+        fight: Fight,
+    },
+    /// A battle ended.
+    BattleEnded {
+        /// The fight.
+        fight: Fight,
+        /// The winner.
+        winner: Side,
+    },
+    /// A ballot closed.
+    BallotClosed {
+        /// The side.
+        side: Side,
+        /// The result.
+        result: BallotResult,
+    },
+    /// A new commander took office.
+    CommanderSeated {
+        /// The side.
+        side: Side,
+        /// The new commander.
+        player: PlayerId,
+    },
+    /// The office changed hands without a ballot.
+    CommanderReplaced {
+        /// The side.
+        side: Side,
+        /// The departed commander.
+        previous: PlayerId,
+        /// The successor.
+        successor: PlayerId,
+        /// Why.
+        reason: SuccessionReason,
+    },
+    /// A side won the campaign.
+    CampaignWon {
+        /// The winner.
+        winner: Side,
+    },
+    /// The local host left and the campaign ended.
+    CampaignEnded,
+}
+
+impl Event {
+    /// True when a viewer on `side` (or a spectator when `None`) may receive the event.
+    ///
+    /// Purchases, income, and ballot results stay with the buying, earning, or voting side; a bought ship is revealed to
+    /// the other side by the board once resolution reaches it.
+    #[must_use]
+    pub fn visible_to(&self, side: Option<Side>) -> bool {
+        match self {
+            Event::ShipBuilt { side: owner, .. }
+            | Event::ItemBought { side: owner, .. }
+            | Event::CreditsEarned { side: owner, .. }
+            | Event::BallotClosed { side: owner, .. } => side == Some(*owner),
+            _ => true,
+        }
+    }
+}

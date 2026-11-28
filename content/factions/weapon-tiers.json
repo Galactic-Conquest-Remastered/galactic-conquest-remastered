@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "assault": [
+    { "name": "A280", "tier": 1, "bit": 514 },
+    { "name": "CR-2", "tier": 2, "bit": 513 },
+    { "name": "EL-16HFE", "tier": 3, "bit": 512 },
+    { "name": "E-11D", "tier": 4, "bit": 524 }
+  ],
+  "heavy": [
+    { "name": "DC-15LE", "tier": 1, "bit": 516 },
+    { "name": "FWMB-10", "tier": 2, "bit": 517 },
+    { "name": "TL-50", "tier": 3, "bit": 515 },
+    { "name": "T-21", "tier": 4, "bit": 526 }
+  ],
+  "officer": [
+    { "name": "S-5", "tier": 1, "bit": 519 },
+    { "name": "Blurrg", "tier": 2, "bit": 518 },
+    { "name": "SE-44C", "tier": 3, "bit": 520 },
+    { "name": "DL-18", "tier": 4, "bit": 525 }
+  ],
+  "specialist": [
+    { "name": "IQA-11", "tier": 1, "bit": 522 },
+    { "name": "A280-CFE", "tier": 2, "bit": 521 },
+    { "name": "NT-242", "tier": 3, "bit": 523 },
+    { "name": "Cycler", "tier": 4, "bit": 527 }
+  ]
+}

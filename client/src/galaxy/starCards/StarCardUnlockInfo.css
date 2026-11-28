@@ -1,0 +1,346 @@
+/* BF2 Collection / Select Cards page for shop star-card unlocks. */
+
+/* Opaque window fill so the map and HUD cannot show through. */
+.gx-sc {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: auto;
+  color: #dde7ec;
+  font-family: "Roboto Condensed", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: #010204;
+}
+
+/* 1920×1080 room, scaled to the window the same way the HUD stage is. */
+.gx-sc-stage {
+  position: relative;
+  flex: none;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  transform-origin: center center;
+  background: radial-gradient(ellipse 80% 60% at 78% 38%, #0d151a 0%, #03060a 62%, #010204 100%);
+}
+
+/* The room: light bars on the right, drifting dust. No floor wash. */
+.gx-sc-room {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.gx-sc-beam {
+  position: absolute;
+  top: -60px;
+  height: 1180px;
+  width: 78px;
+  background: linear-gradient(
+    180deg,
+    rgba(170, 205, 220, 0) 0%,
+    rgba(180, 212, 226, 0.55) 18%,
+    rgba(180, 212, 226, 0.5) 55%,
+    rgba(170, 205, 220, 0) 100%
+  );
+  filter: blur(14px);
+}
+
+.gx-sc-room .menu-dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.gx-sc-crumb b {
+  font-weight: 500;
+  color: #fff;
+}
+
+.gx-sc-crumb {
+  position: absolute;
+  left: 97px;
+  top: 112px;
+  padding: 7px 16px;
+  border-left: 1px solid #d2dce2;
+  border-right: 1px solid #d2dce2;
+  font: 500 19px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  color: #808a90;
+}
+
+/* Category tabs between the crumb and the grid. */
+.gx-sc-tabs {
+  position: absolute;
+  left: 97px;
+  top: 170px;
+  display: flex;
+}
+
+.gx-sc-tab {
+  padding: 0 22px;
+  height: 32px;
+  border: 0;
+  border-left: 1px solid #3a4448;
+  background: transparent;
+  color: #808a90;
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.gx-sc-tab:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+
+.gx-sc-tab:hover,
+.gx-sc-tab:focus-visible {
+  color: var(--amber);
+  outline: none;
+}
+
+.gx-sc-tab.is-on {
+  color: #fff;
+}
+
+/* Card panel: plain hairline box, section titles inside. */
+.gx-sc-panel {
+  position: absolute;
+  left: 97px;
+  top: 219px;
+  width: 600px;
+  padding: 18px 24px 24px;
+  border: 1px solid #d2dce2;
+  background: rgba(3, 6, 9, 0.78);
+}
+
+/* Tab swap: same fade-and-rise as menu enter, shorter because the chrome stays. */
+.gx-sc-page {
+  animation: gx-sc-page-in 220ms ease-out both;
+}
+
+@keyframes gx-sc-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.gx-sc-group + .gx-sc-group {
+  margin-top: 22px;
+}
+
+.gx-sc-group h2 {
+  margin: 0 0 12px;
+  font: 700 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  color: #fff;
+}
+
+.gx-sc-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 104px);
+  gap: 10px 8px;
+}
+
+/* Card tile: not interactive, cards are not individually selectable. */
+.gx-sc-card {
+  position: relative;
+  width: 104px;
+  height: 148px;
+  background: #000;
+  cursor: default;
+}
+
+.gx-sc-art {
+  position: absolute;
+  left: 4px;
+  top: 26px;
+  width: calc(100% - 8px);
+  height: calc(100% - 32px);
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.gx-sc-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+}
+
+.gx-sc-mark {
+  position: absolute;
+  left: 7px;
+  top: 30px;
+  z-index: 3;
+  font: 700 15px/1 "Roboto Condensed", sans-serif;
+  color: #dde7ec;
+  text-shadow: 0 0 6px #000;
+}
+
+/* Locked like BF2: art stays as a grey ghost under a dark frame, white padlock on top. */
+.gx-sc-card.is-locked .gx-sc-art {
+  filter: grayscale(1) brightness(0.42) contrast(1.05);
+}
+
+.gx-sc-card.is-locked .gx-sc-frame {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.gx-sc-lock {
+  position: absolute;
+  inset: 26px 0 6px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  color: #f4f7f8;
+  pointer-events: none;
+}
+
+.gx-sc-lock svg {
+  width: 36px;
+  height: 45px;
+}
+
+/* Unlock tier label on the bottom edge of every tile. */
+.gx-sc-tier {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 6px;
+  z-index: 5;
+  padding: 4px 0 3px;
+  text-align: center;
+  font: 700 11px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.14em;
+  color: #dde7ec;
+  background: rgba(0, 0, 0, 0.72);
+  border-top: 1px solid rgba(210, 220, 226, 0.3);
+}
+
+.gx-sc-card:not(.is-locked) .gx-sc-tier {
+  color: #9aa6ab;
+}
+
+/* Detail block like the BF2 card detail: hairline top and bottom with end ticks. */
+.gx-sc-copy {
+  position: absolute;
+  left: 770px;
+  top: 225px;
+  width: 560px;
+  padding: 18px 0 20px;
+  border-top: 1px solid rgba(210, 220, 226, 0.75);
+  border-bottom: 1px solid rgba(210, 220, 226, 0.75);
+}
+
+.gx-sc-copy::before,
+.gx-sc-copy::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 14px;
+  background: rgba(210, 220, 226, 0.75);
+}
+
+.gx-sc-copy::before { left: 0; }
+.gx-sc-copy::after { right: 0; }
+
+.gx-sc-copy h2 {
+  margin: 0 0 4px 20px;
+  font: 500 42px/1.1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+
+.gx-sc-copy p {
+  margin: 0 20px 14px;
+  font: 400 14px/1.4 Roboto, sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: #c3ccd1;
+}
+
+/* Tier row, styled like the BF2 stat table (label cell, then value boxes). */
+.gx-sc-tiers {
+  display: flex;
+  align-items: stretch;
+  height: 30px;
+  margin: 0 20px;
+  border-top: 1px solid rgba(210, 220, 226, 0.18);
+  border-bottom: 1px solid rgba(210, 220, 226, 0.18);
+}
+
+.gx-sc-tiers span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  font: 500 12px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  color: #c3ccd1;
+}
+
+.gx-sc-tiers b {
+  width: 42px;
+  display: grid;
+  place-items: center;
+  border-left: 1px solid rgba(210, 220, 226, 0.18);
+  font: 500 12px "Roboto Condensed", sans-serif;
+  color: #808a90;
+}
+
+/* Selected unlock tier uses the matching star-card rarity (1 white, 2 green, 3 blue, 4 purple). */
+.gx-sc-tiers b.is-on {
+  color: #fff;
+  border-bottom: 2px solid var(--rarity, #d2dce2);
+}
+
+.gx-sc-tiers b[data-level="1"] { --rarity: #d2dce2; }
+.gx-sc-tiers b[data-level="2"] { --rarity: #3dba5e; }
+.gx-sc-tiers b[data-level="3"] { --rarity: #3a8fe8; }
+.gx-sc-tiers b[data-level="4"] { --rarity: #9b5de5; }
+
+/* Back sits bottom-left between hairline pipes, like the BF2 footer. */
+.gx-sc-back {
+  position: absolute;
+  left: 97px;
+  bottom: 40px;
+  height: 36px;
+  padding: 0 22px;
+  border: 0;
+  border-left: 1px solid #d2dce2;
+  border-right: 1px solid #d2dce2;
+  background: transparent;
+  color: #dde7ec;
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.gx-sc-back:hover,
+.gx-sc-back:focus-visible {
+  color: var(--amber);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gx-sc-page {
+    animation: none;
+  }
+}

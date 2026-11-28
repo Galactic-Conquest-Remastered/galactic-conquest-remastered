@@ -1,0 +1,153 @@
+/* Boot loading layout — Frosty Endor movie, copy column. */
+.boot-frame {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: #000;
+}
+
+.boot-movie {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.boot-copy {
+  position: absolute;
+  left: 1120px;
+  top: 268px;
+  width: 640px;
+}
+
+.boot-aur {
+  font: 400 15px/1 Aurebesh, "Roboto Condensed", sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #6c767a;
+  height: 16px;
+}
+
+.boot-copy h1 {
+  margin-top: 12px;
+  font: 500 64px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #eef3f6;
+}
+
+.boot-sub {
+  margin-top: 10px;
+  font: 500 26px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e7eef2;
+}
+
+.boot-status {
+  margin-top: 22px;
+  max-width: 540px;
+  font: 500 18px/1.45 "Roboto Condensed", sans-serif;
+  color: var(--title);
+}
+
+.boot-body {
+  margin-top: 14px;
+  max-width: 540px;
+  font: 400 18px/1.45 Roboto, sans-serif;
+  color: #8b949c;
+}
+
+.boot-body--error {
+  margin-top: 22px;
+  color: var(--title);
+  white-space: pre-wrap;
+}
+
+.boot-tip {
+  position: relative;
+  margin-top: 36px;
+  width: 520px;
+  border: 1px solid var(--amber);
+  padding: 16px 18px 18px;
+  color: var(--amber);
+  font: 500 20px/1.35 "Roboto Condensed", sans-serif;
+}
+
+.boot-tip::before {
+  content: "";
+  position: absolute;
+  left: 26px;
+  top: -7px;
+  width: 12px;
+  height: 12px;
+  background: var(--ground);
+  border-top: 1px solid var(--amber);
+  border-left: 1px solid var(--amber);
+  transform: rotate(45deg);
+}
+
+.boot-mark {
+  position: absolute;
+  right: 72px;
+  bottom: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.boot-mark i {
+  display: block;
+  height: 3px;
+  background: #e8eef2;
+  opacity: 0;
+  transform: scaleX(0.35);
+  transform-origin: center;
+  animation: boot-mark-bar 2.4s ease-out infinite;
+}
+
+.boot-mark i:nth-child(1) {
+  animation-delay: 0ms;
+}
+.boot-mark i:nth-child(2) {
+  animation-delay: 140ms;
+}
+.boot-mark i:nth-child(3) {
+  animation-delay: 280ms;
+}
+.boot-mark i:nth-child(4) {
+  animation-delay: 420ms;
+}
+.boot-mark i:nth-child(5) {
+  animation-delay: 560ms;
+}
+.boot-mark i:nth-child(6) {
+  animation-delay: 700ms;
+}
+
+.boot-frame.is-error .boot-mark i {
+  animation: none;
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes boot-mark-bar {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.35);
+  }
+  10%,
+  62% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: scaleX(0.35);
+  }
+}

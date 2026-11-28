@@ -1,0 +1,57 @@
+{
+  "hosting": {
+    "mode": "dedicated"
+  },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8000,
+    "publicAddress": "203.0.113.10:8000"
+  },
+  "dataDir": "/var/lib/galactic-conquest",
+  "galaxies": {
+    "userDir": "/var/lib/galactic-conquest/galaxies"
+  },
+  "factions": {
+    "userDir": "/var/lib/galactic-conquest/factions"
+  },
+  "auth": {},
+  "campaign": {
+    "name": "Dedicated Campaign",
+    "galaxyId": "full-galaxy-large",
+    "factions": {
+      "a": "rebel-alliance",
+      "b": "galactic-empire"
+    },
+    "winCondition": "all-planets",
+    "maxPlayers": 40,
+    "botDifficulty": "knight",
+    "gameplay": {
+      "turnSeconds": 90,
+      "maxShips": 3,
+      "startingUnits": 1,
+      "winReward": 1,
+      "lossReward": 0.2,
+      "conquerPercent": 50,
+      "shipCost": 1.5,
+      "elections": {
+        "petitionMinimum": 3,
+        "petitionPercent": 25,
+        "ballotSeconds": 30,
+        "quorumPercent": 40,
+        "immunityTurns": 2,
+        "callCooldownTurns": 1
+      }
+    }
+  },
+  "kyber": {
+    "enabled": true,
+    "image": "ghcr.io/armchairdevelopers/kyber-server:latest",
+    "containerName": "gc-kyber",
+    "battlefrontDir": "/opt/battlefront2",
+    "modsDir": "/opt/gc/mods",
+    "pluginsPath": "/opt/gc/kyber-plugin/gc-conquest",
+    "pluginsDataPath": "/var/lib/galactic-conquest/plugins",
+    "maxPlayers": 40,
+    "pull": true
+  }
+}

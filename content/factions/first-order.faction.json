@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "id": "first-order",
+  "name": "First Order",
+  "description": "First Order reinforcements, ground vehicles, and dark-side heroes.",
+  "items": [
+    {
+      "id": "first-order-jet-trooper",
+      "name": "Jet Trooper",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/FirstOrderJumpTrooper/Kit_Special_FirstOrderJumpTrooper"
+        ]
+      }
+    },
+    {
+      "id": "first-order-flametrooper",
+      "name": "Flametrooper",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/Flametrooper/Kit_Special_Flametrooper",
+          "S7_2/Gameplay/Kits/AP/Specials/Flametrooper/Kit_Special_Flametrooper_AP",
+          "gameplay/kits/ap/specials/flametrooper/kit_special_flametrooper_ap"
+        ]
+      }
+    },
+    {
+      "id": "first-order-sith-trooper",
+      "name": "Sith Trooper",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/BermudaCop/Kit_Special_BermudaCop",
+          "S9/Gameplay/Kits/AP/Kit_Special_BermudaCop_AP"
+        ]
+      }
+    },
+    {
+      "id": "first-order-at-st",
+      "name": "First Order AT-ST",
+      "category": "vehicles",
+      "kyber": {
+        "kits": [
+          "S1/Gameplay/Vehicles/Ground/NT_FO_AT_ST/Kit_Vehicle_FO_ATST",
+          "S8/Gameplay/Kits/AP/Vehicles/Vehicle_FO_ATST-AP/Kit_Vehicle_FO_ATST-AP"
+        ]
+      }
+    },
+    {
+      "id": "kylo",
+      "name": "Kylo Ren",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/KyloRen/Kit_Hero_KyloRen",
+          "S7_2/Gameplay/Kits/AP/Heroes/KyloRen/Kits/Kit_Hero_KyloRen_AP",
+          "S7_2/Gameplay/Kits/AP/Heroes/KyloRen/Kits/Kit_Hero_KyloRen_EP9_AP"
+        ]
+      }
+    },
+    {
+      "id": "phasma",
+      "name": "Captain Phasma",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "S1/Gameplay/Kits/Hero/Phasma/Kit/Kit_Hero_Phasma",
+          "S7_2/Gameplay/Kits/Hero/Phasma/Kit_Hero_Phasma_AP"
+        ]
+      }
+    },
+    {
+      "id": "bb9e",
+      "name": "BB-9E",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/BB9E/Kit/Kit_Hero_BB9E",
+          "S7_2/Gameplay/Kits/Hero/BB9E/Kit/Kit_Hero_BB9E-AP"
+        ]
+      }
+    },
+    {
+      "id": "emperor",
+      "name": "Emperor Palpatine",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Emperor/Kit_Hero_Emperor",
+          "S7_2/Gameplay/Kits/Hero/Emperor/Kit_Hero_Emperor-AP",
+          "S7_2/Gameplay/Kits/Hero/Emperor/Kit_Hero_Emperor-AP-EP9"
+        ]
+      }
+    }
+  ]
+}

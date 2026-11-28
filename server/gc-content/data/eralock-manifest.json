@@ -1,0 +1,1540 @@
+{
+  "schemaVersion": 1,
+  "mods": [
+    {
+      "id": "eralock-ot",
+      "file": "EraLock_OT.fbmod",
+      "name": "EraLock_OT",
+      "version": "4.8-ioi",
+      "factions": [
+        "rebel-alliance",
+        "galactic-empire"
+      ],
+      "shipped": true,
+      "unsupported": [
+        {
+          "map": "Kamino",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 in validation sweep"
+        },
+        {
+          "map": "Ryloth",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "Unknown Regions",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "D'Qar",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load on Kamino_03 Mode9 (live 2026-11-23)"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load on Kamino_03 Mode9 (live 2026-11-23)"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x141a3759a loading COOP_NT_MC85 Mode9 spawn screen (live 2026-11-23)"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x141a3759a loading COOP_NT_MC85 Mode9 spawn screen (live 2026-11-23)"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of Scarif_02 Mode9 (also on 4.6-ioi; checked live 2026-11-25)"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of Scarif_02 Mode9 (also on 4.6-ioi; checked live 2026-11-25)"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x141a3759a in the Rebel spawn-card sweep on COOP_NT_FOSD Mode9 (also on 4.6-ioi; checked live 2026-11-25)"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x141a3759a in the Rebel spawn-card sweep on COOP_NT_FOSD Mode9 (also on 4.6-ioi; checked live 2026-11-25)"
+        },
+        {
+          "map": "Starkiller Base",
+          "gamemode": "Supremacy",
+          "reason": "vanilla Mode1 splash stall, no Mode1 bundle (checked on 4.7-ioi 2026-11-26)"
+        },
+        {
+          "map": "Crait",
+          "gamemode": "Supremacy",
+          "reason": "vanilla crash at load, no Crait Mode1 bundles (checked on 4.7-ioi 2026-11-26)"
+        },
+        {
+          "map": "Tatooine - Mos Eisley",
+          "gamemode": "Supremacy",
+          "reason": "vanilla Mode1 splash stall, no Mode1 bundle (checked on 4.7-ioi 2026-11-26)"
+        }
+      ]
+    },
+    {
+      "id": "eralock-prequel",
+      "file": "EraLock_Republic_CIS.fbmod",
+      "name": "EraLock_Republic_CIS",
+      "version": "4.9-ioi",
+      "factions": [
+        "galactic-republic",
+        "separatist-alliance"
+      ],
+      "shipped": true,
+      "unsupported": [
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load (MeshSet graft incompatible on S9 Ajan Kloss Mode1)"
+        },
+        {
+          "map": "Takodana",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load (MeshSet graft incompatible on S9 Takodana_02 Mode1)"
+        },
+        {
+          "map": "Starkiller Base",
+          "gamemode": "Supremacy",
+          "reason": "vanilla Mode1 splash stall, no Mode1 bundle"
+        },
+        {
+          "map": "Crait",
+          "gamemode": "Supremacy",
+          "reason": "vanilla crash, no Crait Mode1 bundles"
+        },
+        {
+          "map": "Tatooine - Mos Eisley",
+          "gamemode": "Supremacy",
+          "reason": "vanilla Mode1 splash stall, no Mode1 bundle"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load with a Republic team on Jakku_02 Mode1, with or without IOI"
+        },
+        {
+          "map": "Fondor",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "Endor",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "Unknown Regions",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "D'Qar",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "Tatooine",
+          "gamemode": "Jetpack Cargo",
+          "reason": "ModeC incompatible with Prequel swaps (0x14167FE84 / 0x141522B97); reverted"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "Jetpack Cargo",
+          "reason": "ModeC incompatible with Prequel swaps (0x14167FE84 / 0x141522B97); reverted"
+        },
+        {
+          "map": "Bespin",
+          "gamemode": "Jetpack Cargo",
+          "reason": "ModeC incompatible with Prequel swaps (0x14167FE84 / 0x141522B97); reverted"
+        },
+        {
+          "map": "Takodana",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load on S9 Takodana_02 Mode9"
+        },
+        {
+          "map": "Takodana",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load on S9 Takodana_02 Mode9"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of Jakku_02 Mode9 (also on 4.7-ioi; checked live 2026-11-25)"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of Jakku_02 Mode9 (also on 4.7-ioi; checked live 2026-11-25)"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of Paintball_01 Mode9 (also on 4.7-ioi; checked live 2026-11-25)"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of Paintball_01 Mode9 (also on 4.7-ioi; checked live 2026-11-25)"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 on Kamino_03 Mode9 (also on 4.7-ioi; checked live 2026-11-25)"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 on Kamino_03 Mode9 (also on 4.7-ioi; checked live 2026-11-25)"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415264e4 at load of Scarif_02 Mode9 (also on 4.7-ioi; checked live 2026-11-25)"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415264e4 at load of Scarif_02 Mode9 (also on 4.7-ioi; checked live 2026-11-25)"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x141a3759a in the Republic spawn-card sweep on COOP_NT_MC85 (also on 4.7-ioi; checked live 2026-11-25)"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x141a3759a in the Republic spawn-card sweep on COOP_NT_MC85 (also on 4.7-ioi; checked live 2026-11-25)"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 in the Republic spawn-card sweep on COOP_NT_FOSD (also on 4.7-ioi; checked live 2026-11-25)"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 in the Republic spawn-card sweep on COOP_NT_FOSD (also on 4.7-ioi; checked live 2026-11-25)"
+        }
+      ]
+    },
+    {
+      "id": "eralock-sequel",
+      "file": "EraLock_Resistance_FirstOrder.fbmod",
+      "name": "EraLock_Resistance_FirstOrder",
+      "version": "4.7-ioi",
+      "factions": [
+        "resistance",
+        "first-order"
+      ],
+      "shipped": true,
+      "unsupported": [
+        {
+          "map": "Geonosis",
+          "gamemode": "Galactic Assault",
+          "reason": "crash 0x1415264e4 at load"
+        },
+        {
+          "map": "Geonosis",
+          "gamemode": "Blast",
+          "reason": "crash 0x1415ac163 at load"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Strike",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb into compartment 2007"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Blast",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb into compartment 2007"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb into compartment 2007"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb into compartment 2007"
+        },
+        {
+          "map": "Starkiller Base",
+          "gamemode": "Supremacy",
+          "reason": "vanilla Mode1 splash stall, no Mode1 bundle"
+        },
+        {
+          "map": "Crait",
+          "gamemode": "Supremacy",
+          "reason": "vanilla crash, no Crait Mode1 bundles"
+        },
+        {
+          "map": "Tatooine - Mos Eisley",
+          "gamemode": "Supremacy",
+          "reason": "vanilla Mode1 splash stall, no Mode1 bundle"
+        },
+        {
+          "map": "Ryloth",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "Fondor",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "Endor",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "Tatooine",
+          "gamemode": "Jetpack Cargo",
+          "reason": "ModeC reverted on Sequel EraLock (2-slot spawn screen overflow)"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "Jetpack Cargo",
+          "reason": "ModeC reverted on Sequel EraLock (2-slot spawn screen overflow)"
+        },
+        {
+          "map": "Bespin",
+          "gamemode": "Jetpack Cargo",
+          "reason": "ModeC reverted on Sequel EraLock (2-slot spawn screen overflow)"
+        }
+      ]
+    },
+    {
+      "id": "eralock-rep-emp",
+      "file": "EraLock_Republic_Empire.fbmod",
+      "name": "EraLock_Republic_Empire",
+      "version": "2.3-ioi",
+      "factions": [
+        "galactic-republic",
+        "galactic-empire"
+      ],
+      "shipped": false,
+      "unsupported": [
+        {
+          "map": "Kamino",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 GameModes (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Jakku_02 Mode1 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Takodana",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Takodana_02 Mode1 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Paintball_01 Mode1 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 Mode9 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 Mode9 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Jakku_02 Mode9 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Jakku_02 Mode9 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Takodana",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Takodana_02 Mode9 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Takodana",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Takodana_02 Mode9 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Paintball_01 Mode9 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Paintball_01 Mode9 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (0x141a3759a at spawn screen) (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (0x141a3759a at spawn screen) (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        }
+      ]
+    },
+    {
+      "id": "eralock-emp-fo",
+      "file": "EraLock_Empire_FirstOrder.fbmod",
+      "name": "EraLock_Empire_FirstOrder",
+      "version": "2.3-ioi",
+      "factions": [
+        "galactic-empire",
+        "first-order"
+      ],
+      "shipped": false,
+      "unsupported": [
+        {
+          "map": "Geonosis",
+          "gamemode": "Galactic Assault",
+          "reason": "crash 0x1415264e4 in validation sweep"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x149212549 in validation sweep"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x140c62103 in validation sweep"
+        },
+        {
+          "map": "Geonosis",
+          "gamemode": "Blast",
+          "reason": "crash 0x1415ac163 in validation sweep"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Strike",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb with the First Order team on Kamino_01 (checked live 2026-11-24 on Kamino_01 Blast, Planetary Missions and Mode9; the old 2.2 build crashes too)"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Blast",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb with the First Order team on Kamino_01 (checked live 2026-11-24 on Kamino_01 Blast, Planetary Missions and Mode9; the old 2.2 build crashes too)"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb with the First Order team on Kamino_01 (checked live 2026-11-24 on Kamino_01 Blast, Planetary Missions and Mode9; the old 2.2 build crashes too)"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb with the First Order team on Kamino_01 (checked live 2026-11-24 on Kamino_01 Blast, Planetary Missions and Mode9; the old 2.2 build crashes too)"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        }
+      ]
+    },
+    {
+      "id": "eralock-reb-fo",
+      "file": "EraLock_Rebels_FirstOrder.fbmod",
+      "name": "EraLock_Rebels_FirstOrder",
+      "version": "2.3-ioi",
+      "factions": [
+        "rebel-alliance",
+        "first-order"
+      ],
+      "shipped": false,
+      "unsupported": [
+        {
+          "map": "Geonosis",
+          "gamemode": "Galactic Assault",
+          "reason": "crash 0x1415264e4 in validation sweep"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "Galactic Assault",
+          "reason": "crash 0x1415ac163 in validation sweep"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 in validation sweep"
+        },
+        {
+          "map": "Geonosis",
+          "gamemode": "Blast",
+          "reason": "crash 0x1415ac163 in validation sweep"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Strike",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb with the First Order team on Kamino_01 (checked live 2026-11-24 on Kamino_01 Blast, Planetary Missions and Mode9)"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Blast",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb with the First Order team on Kamino_01 (checked live 2026-11-24 on Kamino_01 Blast, Planetary Missions and Mode9)"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb with the First Order team on Kamino_01 (checked live 2026-11-24 on Kamino_01 Blast, Planetary Missions and Mode9)"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb with the First Order team on Kamino_01 (checked live 2026-11-24 on Kamino_01 Blast, Planetary Missions and Mode9)"
+        },
+        {
+          "map": "Separatist Dreadnought",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash at load of Geonosis_02 Mode9 (0x7ffd4c77569a, checked live 2026-11-24)"
+        },
+        {
+          "map": "Separatist Dreadnought",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash at load of Geonosis_02 Mode9 (0x7ffd4c77569a, checked live 2026-11-24)"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Yavin_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Yavin_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        }
+      ]
+    },
+    {
+      "id": "eralock-rep-fo",
+      "file": "EraLock_Republic_FirstOrder.fbmod",
+      "name": "EraLock_Republic_FirstOrder",
+      "version": "2.3-ioi",
+      "factions": [
+        "galactic-republic",
+        "first-order"
+      ],
+      "shipped": false,
+      "unsupported": [
+        {
+          "map": "Takodana",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Takodana_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Takodana",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Takodana_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Takodana",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Takodana_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Jakku_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Jakku_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Jakku_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Paintball_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Paintball_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Paintball_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb with the First Order team on Kamino_01 (checked live 2026-11-25, card sweep of the First Order team)"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb with the First Order team on Kamino_01 (checked live 2026-11-25, card sweep of the First Order team)"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Geonosis",
+          "gamemode": "Galactic Assault",
+          "reason": "crash 0x1415264e4 at load of Geonosis_01 (checked live 2026-11-25)"
+        },
+        {
+          "map": "Geonosis",
+          "gamemode": "Blast",
+          "reason": "crash 0x1415ac163 at load of Geonosis_01 (checked live 2026-11-25)"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Strike",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb with the First Order team on Kamino_01 (checked live 2026-11-25, card sweep of the First Order team)"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Blast",
+          "reason": "crash 0x1463e44d9 loading vur_jumpcop_01_bpb with the First Order team on Kamino_01 (checked live 2026-11-25, card sweep of the First Order team)"
+        },
+        {
+          "map": "Death Star II",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x140c62103 at load of DeathStar02_01 Mode9 (also on the untouched 2.2 build; checked live 2026-11-25)"
+        },
+        {
+          "map": "Death Star II",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x140c62103 at load of DeathStar02_01 Mode9 (also on the untouched 2.2 build; checked live 2026-11-25)"
+        }
+      ]
+    },
+    {
+      "id": "eralock-res-emp",
+      "file": "EraLock_Resistance_Empire.fbmod",
+      "name": "EraLock_Resistance_Empire",
+      "version": "2.4-ioi",
+      "factions": [
+        "resistance",
+        "galactic-empire"
+      ],
+      "shipped": false,
+      "unsupported": [
+        {
+          "map": "Kamino",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load on Kamino_03 GameModes"
+        },
+        {
+          "map": "Ryloth",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "Fondor",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "Endor",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "Unknown Regions",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "D'Qar",
+          "gamemode": "Starfighter Assault",
+          "reason": "cross-era space battles excluded (capital ships break immersion)"
+        },
+        {
+          "map": "Tatooine",
+          "gamemode": "Jetpack Cargo",
+          "reason": "ModeC reverted on cross-faction EraLock"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "Jetpack Cargo",
+          "reason": "ModeC reverted on cross-faction EraLock"
+        },
+        {
+          "map": "Bespin",
+          "gamemode": "Jetpack Cargo",
+          "reason": "ModeC reverted on cross-faction EraLock"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load on Kamino_03 GameModes"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load on Kamino_03 GameModes"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 with graft or FAIL_EMPTY_UI without graft on Scarif_02 Mode9"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 with graft or FAIL_EMPTY_UI without graft on Scarif_02 Mode9"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x141a3759a with graft or FAIL_NO_KITS without graft on COOP_NT_MC85 Mode9"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x141a3759a with graft or FAIL_NO_KITS without graft on COOP_NT_MC85 Mode9"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x141a3759a with graft or FAIL_NO_KITS without graft on COOP_NT_FOSD Mode9"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x141a3759a with graft or FAIL_NO_KITS without graft on COOP_NT_FOSD Mode9"
+        }
+      ]
+    },
+    {
+      "id": "eralock-reb-rep",
+      "file": "EraLock_Rebels_Republic.fbmod",
+      "name": "EraLock_Rebels_Republic",
+      "version": "2.3-ioi",
+      "factions": [
+        "rebel-alliance",
+        "galactic-republic"
+      ],
+      "shipped": false,
+      "unsupported": [
+        {
+          "map": "Takodana",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Takodana_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Takodana",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Takodana_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Takodana",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Takodana_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Jakku_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Jakku_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Jakku_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Paintball_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Paintball_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Paintball_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "Galactic Assault",
+          "reason": "crash 0x1415ac163 at load of the grafted Yavin_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Yavin_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Yavin_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Yavin_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        }
+      ]
+    },
+    {
+      "id": "eralock-reb-res",
+      "file": "EraLock_Rebels_Resistance.fbmod",
+      "name": "EraLock_Rebels_Resistance",
+      "version": "2.3-ioi",
+      "factions": [
+        "rebel-alliance",
+        "resistance"
+      ],
+      "shipped": false,
+      "unsupported": [
+        {
+          "map": "Kamino",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "Galactic Assault",
+          "reason": "crash 0x1415ac163 at load of the grafted Yavin_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Yavin_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Yavin_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Yavin_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        }
+      ]
+    },
+    {
+      "id": "eralock-rep-res",
+      "file": "EraLock_Republic_Resistance.fbmod",
+      "name": "EraLock_Republic_Resistance",
+      "version": "2.3-ioi",
+      "factions": [
+        "galactic-republic",
+        "resistance"
+      ],
+      "shipped": false,
+      "unsupported": [
+        {
+          "map": "Takodana",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Takodana_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Takodana",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Takodana_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Takodana",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Takodana_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Jakku_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Jakku_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Jakku_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Paintball_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Paintball_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Paintball_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        }
+      ]
+    },
+    {
+      "id": "eralock-emp-cis",
+      "file": "EraLock_Empire_CIS.fbmod",
+      "name": "EraLock_Empire_CIS",
+      "version": "2.4-ioi",
+      "factions": [
+        "galactic-empire",
+        "separatist-alliance"
+      ],
+      "shipped": true,
+      "unsupported": [
+        {
+          "map": "Takodana",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Takodana_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Takodana",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Takodana_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Takodana",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Takodana_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Jakku_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Jakku_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Jakku",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Jakku_02 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Paintball_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Paintball_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Ajan Kloss",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Paintball_01 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Republic Venator",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Kamino_03 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Scarif",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted Scarif_02 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "First Order Star Destroyer",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "MC85 Star Cruiser",
+          "gamemode": "CO-OP Defend",
+          "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_MC85 Mode9 (MeshSet family); graft stripped by the pack config, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Geonosis",
+          "gamemode": "CO-OP Attack",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "CO-OP Attack",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Naboo",
+          "gamemode": "CO-OP Attack",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Kashyyyk",
+          "gamemode": "CO-OP Attack",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Felucia",
+          "gamemode": "CO-OP Attack",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Separatist Dreadnought",
+          "gamemode": "CO-OP Attack",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Kessel",
+          "gamemode": "CO-OP Attack",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Tatooine - Mos Eisley",
+          "gamemode": "CO-OP Attack",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "CO-OP Attack",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Hoth",
+          "gamemode": "CO-OP Attack",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Tatooine - Jabba's Palace",
+          "gamemode": "CO-OP Attack",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Endor",
+          "gamemode": "CO-OP Attack",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Death Star II",
+          "gamemode": "CO-OP Attack",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Starkiller Base",
+          "gamemode": "CO-OP Attack",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Geonosis",
+          "gamemode": "CO-OP Defend",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Kamino",
+          "gamemode": "CO-OP Defend",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Naboo",
+          "gamemode": "CO-OP Defend",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Kashyyyk",
+          "gamemode": "CO-OP Defend",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Felucia",
+          "gamemode": "CO-OP Defend",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Separatist Dreadnought",
+          "gamemode": "CO-OP Defend",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Kessel",
+          "gamemode": "CO-OP Defend",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Tatooine - Mos Eisley",
+          "gamemode": "CO-OP Defend",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "CO-OP Defend",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Hoth",
+          "gamemode": "CO-OP Defend",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26); crash 0x14167fe84 mid-match on 3 of 4 runs"
+        },
+        {
+          "map": "Tatooine - Jabba's Palace",
+          "gamemode": "CO-OP Defend",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Endor",
+          "gamemode": "CO-OP Defend",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Death Star II",
+          "gamemode": "CO-OP Defend",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Starkiller Base",
+          "gamemode": "CO-OP Defend",
+          "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        }
+      ]
+    },
+    {
+      "id": "eralock-cis-fo",
+      "file": "EraLock_CIS_FirstOrder.fbmod",
+      "name": "EraLock_CIS_FirstOrder",
+      "version": "2.2",
+      "factions": [
+        "separatist-alliance",
+        "first-order"
+      ],
+      "shipped": false,
+      "unsupported": [
+        {
+          "map": "Geonosis",
+          "gamemode": "Galactic Assault",
+          "reason": "crash 0x1415264e4 in validation sweep"
+        },
+        {
+          "map": "Geonosis",
+          "gamemode": "Blast",
+          "reason": "crash 0x1415ac163 in validation sweep"
+        },
+        {
+          "map": "Tatooine - Jabba's Palace",
+          "gamemode": "Blast",
+          "reason": "crash 0x149ace9e0 in validation sweep"
+        },
+        {
+          "map": "Endor - Ewok Village",
+          "gamemode": "Blast",
+          "reason": "crash 0x149ace9e0 in validation sweep"
+        },
+        {
+          "map": "Jabba's Palace",
+          "gamemode": "Extraction",
+          "reason": "crash 0x149ace9e0 in validation sweep"
+        }
+      ]
+    },
+    {
+      "id": "eralock-reb-cis",
+      "file": "EraLock_Rebels_CIS.fbmod",
+      "name": "EraLock_Rebels_CIS",
+      "version": "2.2",
+      "factions": [
+        "rebel-alliance",
+        "separatist-alliance"
+      ],
+      "shipped": false,
+      "unsupported": [
+        {
+          "map": "Yavin 4",
+          "gamemode": "Galactic Assault",
+          "reason": "crash 0x1415ac163 in validation sweep"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "Supremacy",
+          "reason": "crash 0x1415ac163 in validation sweep"
+        },
+        {
+          "map": "Tatooine - Jabba's Palace",
+          "gamemode": "Blast",
+          "reason": "crash 0x149ace9e0 in validation sweep"
+        },
+        {
+          "map": "Jabba's Palace",
+          "gamemode": "Extraction",
+          "reason": "crash 0x149ace9e0 in validation sweep"
+        }
+      ]
+    },
+    {
+      "id": "eralock-res-cis",
+      "file": "EraLock_Resistance_CIS.fbmod",
+      "name": "EraLock_Resistance_CIS",
+      "version": "2.2",
+      "factions": [
+        "resistance",
+        "separatist-alliance"
+      ],
+      "shipped": false,
+      "unsupported": [
+        {
+          "map": "Tatooine - Jabba's Palace",
+          "gamemode": "Blast",
+          "reason": "crash 0x149ace9e0 in validation sweep"
+        },
+        {
+          "map": "Jabba's Palace",
+          "gamemode": "Extraction",
+          "reason": "crash 0x149ace9e0 in validation sweep"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+/* BF II menu enter: staggered fades (not full-screen wipes). */
+.menu-enter-fade {
+  opacity: 0;
+  animation: menu-enter-fade 320ms ease-out forwards;
+}
+
+@keyframes menu-enter-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Frosts the hub under a modal. Do not hide the chrome. */
+.hub-frame--blur {
+  filter: blur(24px);
+}
+
+/* Hides lobby/host chrome while a BF modal is open; background layers stay visible. */
+.lb-frame--bg-only .menu-chrome,
+.hs-frame--bg-only .menu-chrome {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.card-burst {
+  position: absolute;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.card-burst-ring {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(210, 220, 226, 0.85);
+  box-shadow: 0 0 10px rgba(210, 220, 226, 0.25);
+  animation: card-burst-ring 150ms ease-out forwards;
+}
+
+.card-burst-ring:first-child {
+  border-color: var(--amber);
+  box-shadow: 0 0 14px rgba(255, 145, 0, 0.45);
+}
+
+@keyframes card-burst-ring {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+.menu-enter-pop {
+  opacity: 0;
+  animation: menu-enter-pop 280ms ease-out forwards;
+}
+
+@keyframes menu-enter-pop {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) scale(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-4deg) scale(1);
+  }
+}
+
+.menu-exit-fade {
+  animation: menu-exit-fade 220ms ease-in forwards;
+}
+
+@keyframes menu-exit-fade {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Inner page swap (hub tab slide). Old pane is gone by 45% so it never leaves the box. */
+.menu-pane-stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.menu-pane {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-pane--out {
+  pointer-events: none;
+  z-index: 1;
+}
+
+.menu-pane--in {
+  z-index: 2;
+}
+
+.menu-pane--out.menu-pane--left {
+  animation: menu-slide-out-left 280ms ease-in forwards;
+}
+
+.menu-pane--out.menu-pane--right {
+  animation: menu-slide-out-right 280ms ease-in forwards;
+}
+
+.menu-pane--in.menu-pane--right {
+  animation: menu-slide-in-right 320ms ease-out both;
+}
+
+.menu-pane--in.menu-pane--left {
+  animation: menu-slide-in-left 320ms ease-out both;
+}
+
+@keyframes menu-slide-out-left {
+  0% { transform: translateX(0); opacity: 1; }
+  45% { opacity: 0; }
+  100% { transform: translateX(-300px); opacity: 0; }
+}
+
+@keyframes menu-slide-out-right {
+  0% { transform: translateX(0); opacity: 1; }
+  45% { opacity: 0; }
+  100% { transform: translateX(300px); opacity: 0; }
+}
+
+@keyframes menu-slide-in-right {
+  from { transform: translateX(240px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes menu-slide-in-left {
+  from { transform: translateX(-240px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.menu-pane--out.menu-pane--up {
+  animation: menu-slide-out-up 280ms ease-in forwards;
+}
+
+.menu-pane--out.menu-pane--down {
+  animation: menu-slide-out-down 280ms ease-in forwards;
+}
+
+.menu-pane--in.menu-pane--down {
+  animation: menu-slide-in-down 320ms ease-out both;
+}
+
+.menu-pane--in.menu-pane--up {
+  animation: menu-slide-in-up 320ms ease-out both;
+}
+
+@keyframes menu-slide-out-up {
+  0% { transform: translateY(0); opacity: 1; }
+  45% { opacity: 0; }
+  100% { transform: translateY(-180px); opacity: 0; }
+}
+
+@keyframes menu-slide-out-down {
+  0% { transform: translateY(0); opacity: 1; }
+  45% { opacity: 0; }
+  100% { transform: translateY(180px); opacity: 0; }
+}
+
+@keyframes menu-slide-in-down {
+  from { transform: translateY(140px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes menu-slide-in-up {
+  from { transform: translateY(-140px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Stack Back: old pane fades out fast; previous pane starts big and settles. */
+.menu-pane--back-out {
+  animation: menu-back-out 170ms ease-out forwards;
+  pointer-events: none;
+}
+
+.menu-pane--back-in {
+  transform-origin: 50% 50%;
+  animation: menu-back-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes menu-back-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes menu-back-in {
+  from {
+    opacity: 0.05;
+    transform: scale(1.24);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-enter-fade,
+  .menu-enter-pop,
+  .menu-exit-fade,
+  .menu-pane--out,
+  .menu-pane--in {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

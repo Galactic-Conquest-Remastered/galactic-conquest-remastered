@@ -1,0 +1,112 @@
+// Baked-cubemap planet body: lit surface plus the atmosphere halo shell, in planet units.
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useThree, type ThreeEvent } from "@react-three/fiber";
+import { SphereGeometry } from "three";
+import type { PlanetTuning } from "../model/types.js";
+import { noRaycast } from "../sceneShared";
+import { PlanetBaker, type PlanetBake } from "./PlanetBaker";
+import type { PlanetRecipe } from "./PlanetRecipe";
+import { createPlanetMaterials } from "./planetShaders";
+
+const SURFACE_GEOMETRY = new SphereGeometry(1, 160, 96);
+const HALO_GEOMETRIES = new Map<number, SphereGeometry>();
+
+// Shared halo sphere at the atmosphere's outer radius.
+function haloGeometry(top: number): SphereGeometry {
+  let geometry = HALO_GEOMETRIES.get(top);
+  if (!geometry) {
+    geometry = new SphereGeometry(top, 96, 64);
+    HALO_GEOMETRIES.set(top, geometry);
+  }
+  return geometry;
+}
+
+type BakedPlanetProps = {
+  recipe: PlanetRecipe;
+  seed: number;
+  tuning?: PlanetTuning;
+  /** Sideways axial tilt, radians. */
+  roll?: number;
+  /** Bake texture scale; the map uses less than the lab since planets are small on screen. */
+  bakeScale?: number;
+  /** Lab-only: 1 albedo, 2 clouds, 3 normals, 4 water mask. */
+  debugLayer?: number;
+  onPointerOver?: (e: ThreeEvent<PointerEvent>) => void;
+  onPointerOut?: (e: ThreeEvent<PointerEvent>) => void;
+  onClick?: (e: ThreeEvent<MouseEvent>) => void;
+  /** Extra meshes that share the planet's tilted frame, such as rings. */
+  children?: ReactNode;
+  /** Drawn while the recipe's bake shaders compile in the background. */
+  fallback?: ReactNode;
+};
+
+// Renders one baked planet; bakes on first mount and shares textures by seed.
+export function BakedPlanet({
+  recipe,
+  seed,
+  tuning,
+  roll = 0,
+  bakeScale = 1,
+  debugLayer = 0,
+  onPointerOver,
+  onPointerOut,
+  onClick,
+  children,
+  fallback = null,
+}: BakedPlanetProps) {
+  const gl = useThree((s) => s.gl);
+  // Bumps when the WebGL context is restored: the old cubemaps are blank, so compile and bake again.
+  const generation = useSyncExternalStore(PlanetBaker.instance.subscribe, () => PlanetBaker.instance.generation(gl));
+  const [compiled, setCompiled] = useState<{ recipe: PlanetRecipe; generation: number } | null>(null);
+  const [bake, setBake] = useState<PlanetBake | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    void PlanetBaker.instance.prepare(gl, recipe).then(() => {
+      if (alive) setCompiled({ recipe, generation });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [gl, recipe, generation]);
+
+  const ready = compiled?.recipe === recipe && compiled.generation === generation;
+  useLayoutEffect(() => {
+    if (!ready) return;
+    const next = PlanetBaker.instance.acquire(gl, recipe, seed, bakeScale, tuning?.relief);
+    setBake(next);
+    return () => {
+      PlanetBaker.instance.release(next);
+      setBake(null);
+    };
+  }, [gl, recipe, ready, generation, seed, bakeScale, tuning?.relief]);
+
+  const materials = useMemo(
+    () => (bake ? createPlanetMaterials(recipe, bake, debugLayer, tuning) : null),
+    [recipe, bake, debugLayer, tuning?.clouds, tuning?.lights],
+  );
+  useEffect(
+    () => () => {
+      materials?.surface.dispose();
+      materials?.halo.dispose();
+    },
+    [materials],
+  );
+
+  if (!materials) return <>{fallback}</>;
+  const tilt = tuning?.tilt ?? recipe.axisTilt;
+  return (
+    <group rotation={[-tilt, 0, roll]}>
+      <mesh
+        geometry={SURFACE_GEOMETRY}
+        material={materials.surface}
+        rotation-y={seed * Math.PI * 2}
+        onPointerOver={onPointerOver}
+        onPointerOut={onPointerOut}
+        onClick={onClick}
+      />
+      <mesh geometry={haloGeometry(recipe.atmosphere.top)} material={materials.halo} raycast={noRaycast} />
+      {children}
+    </group>
+  );
+}

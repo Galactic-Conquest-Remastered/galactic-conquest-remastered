@@ -1,0 +1,478 @@
+[
+  {
+    "bit": 528,
+    "class": "Assault",
+    "rank": 2,
+    "name": "Trooper_01_AssaultTraining",
+    "kind": "boost"
+  },
+  {
+    "bit": 529,
+    "class": "Assault",
+    "rank": 2,
+    "name": "Assault_Trooper_02_Bodyguard",
+    "kind": "boost"
+  },
+  {
+    "bit": 530,
+    "class": "Assault",
+    "rank": 20,
+    "name": "Assault_Trooper_03_BountyHunter",
+    "kind": "boost"
+  },
+  {
+    "bit": 531,
+    "class": "Assault",
+    "rank": 30,
+    "name": "Assault_Trooper_04_Brawler",
+    "kind": "boost"
+  },
+  {
+    "bit": 532,
+    "class": "Assault",
+    "rank": 20,
+    "name": "Trooper_05_CombatHeal",
+    "kind": "boost"
+  },
+  {
+    "bit": 533,
+    "class": "Assault",
+    "rank": 25,
+    "name": "Assault_Trooper_06_CooldownBonus",
+    "kind": "boost"
+  },
+  {
+    "bit": 534,
+    "class": "Assault",
+    "rank": 5,
+    "name": "Assault_Trooper_07_CoolingExpert",
+    "kind": "boost"
+  },
+  {
+    "bit": 535,
+    "class": "Assault",
+    "rank": 10,
+    "name": "Assault_Troopers_08_Marksman",
+    "kind": "boost"
+  },
+  {
+    "bit": 536,
+    "class": "Assault",
+    "rank": 15,
+    "name": "Assault_Troopers_09_Survivalist",
+    "kind": "boost"
+  },
+  {
+    "bit": 537,
+    "class": "Assault",
+    "rank": 25,
+    "name": "Trooper_10_AcidLauncher",
+    "kind": "ability"
+  },
+  {
+    "bit": 538,
+    "class": "Assault",
+    "rank": 5,
+    "name": "Trooper_11_SmartIonGrenade",
+    "kind": "ability"
+  },
+  {
+    "bit": 539,
+    "class": "Assault",
+    "rank": 2,
+    "name": "Trooper_12_ThermalDetonator",
+    "kind": "ability"
+  },
+  {
+    "bit": 540,
+    "class": "Assault",
+    "rank": 2,
+    "name": "Trooper_13_ScanDart",
+    "kind": "ability"
+  },
+  {
+    "bit": 541,
+    "class": "Assault",
+    "rank": 15,
+    "name": "Trooper_14_FlashPistol",
+    "kind": "ability"
+  },
+  {
+    "bit": 542,
+    "class": "Assault",
+    "rank": 30,
+    "name": "Trooper_15_VanguardChain",
+    "kind": "ability"
+  },
+  {
+    "bit": 543,
+    "class": "Assault",
+    "rank": 10,
+    "name": "Trooper_16_VanguardRefresh",
+    "kind": "ability"
+  },
+  {
+    "bit": 544,
+    "class": "Assault",
+    "rank": 30,
+    "name": "Trooper_17_VanguardSlug",
+    "kind": "ability"
+  },
+  {
+    "bit": 545,
+    "class": "Heavy",
+    "rank": 20,
+    "name": "Trooper_18_Barrage",
+    "kind": "ability"
+  },
+  {
+    "bit": 546,
+    "class": "Heavy",
+    "rank": 5,
+    "name": "Heavy_Trooper_19_Bodyguard",
+    "kind": "boost"
+  },
+  {
+    "bit": 547,
+    "class": "Heavy",
+    "rank": 20,
+    "name": "Heavy_Trooper_20_BountyHunter",
+    "kind": "boost"
+  },
+  {
+    "bit": 548,
+    "class": "Heavy",
+    "rank": 2,
+    "name": "Heavy_Trooper_21_Brawler",
+    "kind": "boost"
+  },
+  {
+    "bit": 549,
+    "class": "Heavy",
+    "rank": 2,
+    "name": "Trooper_22_CombatShield",
+    "kind": "boost"
+  },
+  {
+    "bit": 550,
+    "class": "Heavy",
+    "rank": 15,
+    "name": "Heavy_Trooper_23_CooldownBonus",
+    "kind": "boost"
+  },
+  {
+    "bit": 551,
+    "class": "Heavy",
+    "rank": 25,
+    "name": "Heavy_Trooper_24_CoolingExpert",
+    "kind": "boost"
+  },
+  {
+    "bit": 552,
+    "class": "Heavy",
+    "rank": 2,
+    "name": "Trooper_25_Defender",
+    "kind": "boost"
+  },
+  {
+    "bit": 553,
+    "class": "Heavy",
+    "rank": 10,
+    "name": "Trooper_26_DetoniteCharge",
+    "kind": "ability"
+  },
+  {
+    "bit": 554,
+    "class": "Heavy",
+    "rank": 2,
+    "name": "Trooper_27_ImpactGrenade",
+    "kind": "ability"
+  },
+  {
+    "bit": 555,
+    "class": "Heavy",
+    "rank": 5,
+    "name": "Trooper_28_IonTorpedo",
+    "kind": "ability"
+  },
+  {
+    "bit": 556,
+    "class": "Heavy",
+    "rank": 10,
+    "name": "Heavy_Trooper_29_Marksman",
+    "kind": "boost"
+  },
+  {
+    "bit": 557,
+    "class": "Heavy",
+    "rank": 25,
+    "name": "Trooper_30_RocketTurret",
+    "kind": "ability"
+  },
+  {
+    "bit": 558,
+    "class": "Heavy",
+    "rank": 30,
+    "name": "Trooper_31_HeavySentry",
+    "kind": "ability"
+  },
+  {
+    "bit": 559,
+    "class": "Heavy",
+    "rank": 15,
+    "name": "Trooper_32_LightSentry",
+    "kind": "ability"
+  },
+  {
+    "bit": 560,
+    "class": "Heavy",
+    "rank": 30,
+    "name": "Trooper_33_MediumSentry",
+    "kind": "ability"
+  },
+  {
+    "bit": 561,
+    "class": "Heavy",
+    "rank": 30,
+    "name": "Heavy_Trooper_34_Survivalist",
+    "kind": "boost"
+  },
+  {
+    "bit": 562,
+    "class": "Officer",
+    "rank": 30,
+    "name": "Trooper_35_BattleCommand_Hope",
+    "kind": "boost"
+  },
+  {
+    "bit": 563,
+    "class": "Officer",
+    "rank": 2,
+    "name": "Trooper_36_BattleCommand_Cooling",
+    "kind": "boost"
+  },
+  {
+    "bit": 564,
+    "class": "Officer",
+    "rank": 30,
+    "name": "Trooper_37_BattleCommand_Fortitude",
+    "kind": "boost"
+  },
+  {
+    "bit": 565,
+    "class": "Officer",
+    "rank": 5,
+    "name": "Trooper_38_BlasterTurret",
+    "kind": "ability"
+  },
+  {
+    "bit": 566,
+    "class": "Officer",
+    "rank": 15,
+    "name": "Officer_Trooper_39_Bodyguard",
+    "kind": "boost"
+  },
+  {
+    "bit": 567,
+    "class": "Officer",
+    "rank": 30,
+    "name": "Officer_Trooper_40_BountyHunter",
+    "kind": "boost"
+  },
+  {
+    "bit": 568,
+    "class": "Officer",
+    "rank": 10,
+    "name": "Officer_Trooper_41_Brawler",
+    "kind": "boost"
+  },
+  {
+    "bit": 569,
+    "class": "Officer",
+    "rank": 5,
+    "name": "Officer_Trooper_42_CooldownBonus",
+    "kind": "boost"
+  },
+  {
+    "bit": 570,
+    "class": "Officer",
+    "rank": 20,
+    "name": "Officer_Trooper_43_CoolingExpert",
+    "kind": "boost"
+  },
+  {
+    "bit": 571,
+    "class": "Officer",
+    "rank": 25,
+    "name": "Trooper_44_Defuser",
+    "kind": "boost"
+  },
+  {
+    "bit": 572,
+    "class": "Officer",
+    "rank": 20,
+    "name": "Trooper_45_Disruption",
+    "kind": "boost"
+  },
+  {
+    "bit": 573,
+    "class": "Officer",
+    "rank": 10,
+    "name": "Trooper_46_HomingShot",
+    "kind": "ability"
+  },
+  {
+    "bit": 574,
+    "class": "Officer",
+    "rank": 25,
+    "name": "Officer_Trooper_47_Marksman",
+    "kind": "boost"
+  },
+  {
+    "bit": 575,
+    "class": "Officer",
+    "rank": 2,
+    "name": "Trooper_48_OfficersPresence",
+    "kind": "boost"
+  },
+  {
+    "bit": 576,
+    "class": "Officer",
+    "rank": 2,
+    "name": "Trooper_49_SplitterGrenade",
+    "kind": "ability"
+  },
+  {
+    "bit": 577,
+    "class": "Officer",
+    "rank": 15,
+    "name": "Trooper_50_SquadShield",
+    "kind": "ability"
+  },
+  {
+    "bit": 578,
+    "class": "Officer",
+    "rank": 2,
+    "name": "Officer_Trooper_51_Survivalist",
+    "kind": "boost"
+  },
+  {
+    "bit": 579,
+    "class": "Specialist",
+    "rank": 2,
+    "name": "Trooper_52_ScoutBinoculars",
+    "kind": "ability"
+  },
+  {
+    "bit": 580,
+    "class": "Specialist",
+    "rank": 2,
+    "name": "Trooper_53_ShockGrenade",
+    "kind": "ability"
+  },
+  {
+    "bit": 581,
+    "class": "Specialist",
+    "rank": 5,
+    "name": "Trooper_54_InfiltrationScrambler",
+    "kind": "ability"
+  },
+  {
+    "bit": 582,
+    "class": "Specialist",
+    "rank": 30,
+    "name": "Trooper_55_InfiltrationSpotter",
+    "kind": "ability"
+  },
+  {
+    "bit": 583,
+    "class": "Specialist",
+    "rank": 30,
+    "name": "Trooper_56_InfiltrationBreacher",
+    "kind": "ability"
+  },
+  {
+    "bit": 584,
+    "class": "Specialist",
+    "rank": 20,
+    "name": "Specialist_Trooper_57_Bodyguard",
+    "kind": "boost"
+  },
+  {
+    "bit": 585,
+    "class": "Specialist",
+    "rank": 5,
+    "name": "Specialist_Trooper_58_BountyHunter",
+    "kind": "boost"
+  },
+  {
+    "bit": 586,
+    "class": "Specialist",
+    "rank": 25,
+    "name": "Specialist_Trooper_59_Brawler",
+    "kind": "boost"
+  },
+  {
+    "bit": 587,
+    "class": "Specialist",
+    "rank": 15,
+    "name": "Trooper_60_PersonalShield",
+    "kind": "boost"
+  },
+  {
+    "bit": 588,
+    "class": "Specialist",
+    "rank": 25,
+    "name": "Trooper_61_ConcussionBlast",
+    "kind": "ability"
+  },
+  {
+    "bit": 589,
+    "class": "Specialist",
+    "rank": 30,
+    "name": "Specialist_Trooper_62_CooldownBonus",
+    "kind": "boost"
+  },
+  {
+    "bit": 590,
+    "class": "Specialist",
+    "rank": 10,
+    "name": "Specialist_Trooper_63_CoolingExpert",
+    "kind": "boost"
+  },
+  {
+    "bit": 591,
+    "class": "Specialist",
+    "rank": 2,
+    "name": "Specialist_Trooper_64_Marksman",
+    "kind": "boost"
+  },
+  {
+    "bit": 592,
+    "class": "Specialist",
+    "rank": 2,
+    "name": "Trooper_65_Stealth",
+    "kind": "boost"
+  },
+  {
+    "bit": 593,
+    "class": "Specialist",
+    "rank": 20,
+    "name": "Trooper_66_StingerPistol",
+    "kind": "ability"
+  },
+  {
+    "bit": 594,
+    "class": "Specialist",
+    "rank": 15,
+    "name": "Specialist_Trooper_67_Survivalist",
+    "kind": "boost"
+  },
+  {
+    "bit": 595,
+    "class": "Specialist",
+    "rank": 10,
+    "name": "Trooper_68_TripMine",
+    "kind": "ability"
+  }
+]

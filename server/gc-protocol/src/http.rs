@@ -1,0 +1,300 @@
+//! HTTP request and response bodies.
+
+use gc_content::{PerSide, Slug};
+use gc_domain::{PhaseName, PlayerId};
+use serde::{Deserialize, Serialize};
+
+/// `POST /v1/campaigns/{id}/join` body.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct JoinRequest {
+    /// Display name (trimmed, 1 to 32 characters).
+    pub name: String,
+    /// The join password, when the server has one.
+    #[serde(default)]
+    pub password: Option<String>,
+}
+
+/// `POST /v1/campaigns/{id}/join` response: a fresh seat and its credentials.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JoinResponse {
+    /// Campaign id.
+    #[serde(rename = "matchID")]
+    pub match_id: String,
+    /// The new seat.
+    #[serde(rename = "playerID")]
+    pub player_id: PlayerId,
+    /// The seat's credentials; shown once, stored hashed.
+    pub credentials: String,
+}
+
+/// A seat proving itself on campaign routes (`battle/ticket`, `host/leave`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SeatProof {
+    /// The seat.
+    #[serde(rename = "playerID")]
+    pub player_id: PlayerId,
+    /// The seat's credentials.
+    pub credentials: String,
+}
+
+/// `POST /v1/campaigns/{id}/battle/ticket` response: how to join the live Kyber server.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BattleTicket {
+    /// Kyber server id.
+    pub server_id: String,
+    /// Server password.
+    pub password: String,
+    /// Per-match nonce.
+    pub nonce: String,
+}
+
+/// A faction on `/v1/info`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InfoFaction {
+    /// Faction id.
+    pub id: Slug,
+    /// Name.
+    pub name: String,
+}
+
+/// The galaxy on `/v1/info`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InfoGalaxy {
+    /// Name.
+    pub name: String,
+    /// Planets.
+    pub planet_count: u32,
+}
+
+/// Where battle servers run; serialized as `local` or `dedicated`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum HostingMode {
+    /// In the host's own game, through the desktop shell.
+    #[default]
+    Local,
+    /// On a dedicated machine.
+    Dedicated,
+}
+
+impl std::fmt::Display for HostingMode {
+    /// Renders `local` or `dedicated`.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            HostingMode::Local => "local",
+            HostingMode::Dedicated => "dedicated",
+        })
+    }
+}
+
+/// `GET /v1/campaigns/{id}/info`: public facts about the campaign.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Info {
+    /// Campaign name.
+    pub name: String,
+    /// Factions per side.
+    pub factions: PerSide<InfoFaction>,
+    /// Campaign id.
+    #[serde(rename = "matchID")]
+    pub match_id: String,
+    /// Joined seats.
+    pub players: u32,
+    /// Most players.
+    pub max: u32,
+    /// Phase.
+    pub phase: PhaseName,
+    /// True when joining needs a password.
+    pub join_password_required: bool,
+    /// Where battle servers run.
+    pub hosting_mode: HostingMode,
+    /// Singleplayer against the AI.
+    pub singleplayer: bool,
+    /// True when the host may edit mods.
+    pub mods_editable: bool,
+    /// The galaxy.
+    pub galaxy: InfoGalaxy,
+}
+
+/// The JSON error every failing route returns.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ErrorBody {
+    /// The error.
+    pub error: ErrorDetail,
+}
+
+/// A machine code and a readable message.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ErrorDetail {
+    /// Machine code, e.g. `unauthorized`.
+    pub code: String,
+    /// Readable message.
+    pub message: String,
+}
+
+impl ErrorBody {
+    /// Builds an error body.
+    #[must_use]
+    pub fn new(code: &str, message: &str) -> Self {
+        Self { error: ErrorDetail { code: code.to_owned(), message: message.to_owned() } }
+    }
+}
+
+/// A galaxy on `GET /v1/content/galaxies`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GalaxySummary {
+    /// Galaxy id.
+    pub id: Slug,
+    /// Name.
+    pub name: String,
+    /// Planets.
+    pub planet_count: u32,
+    /// True when the galaxy marks a capital for both sides.
+    pub supports_capitals: bool,
+    /// True for a galaxy shipped with the server.
+    pub builtin: bool,
+}
+
+/// A faction on `GET /v1/content/factions`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FactionSummary {
+    /// Faction id.
+    pub id: Slug,
+    /// Name.
+    pub name: String,
+    /// True for a faction shipped with the server.
+    pub builtin: bool,
+}
+
+/// A host content file the server skipped, and why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ContentProblem {
+    /// File name.
+    pub file: String,
+    /// What was wrong.
+    pub messages: Vec<String>,
+}
+
+/// `GET /v1/content/galaxies`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GalaxyList {
+    /// Loaded galaxies.
+    pub galaxies: Vec<GalaxySummary>,
+    /// Skipped host files.
+    pub errors: Vec<ContentProblem>,
+}
+
+/// `GET /v1/content/factions`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FactionList {
+    /// Loaded factions.
+    pub factions: Vec<FactionSummary>,
+    /// Skipped host files.
+    pub errors: Vec<ContentProblem>,
+}
+
+/// `GET /v1/campaigns`: every campaign this server runs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CampaignList {
+    /// Each campaign's public facts.
+    pub campaigns: Vec<Info>,
+}
+
+/// `GET /v1/auth/host/status`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HostStatus {
+    /// True once a host has registered.
+    pub registered: bool,
+}
+
+/// `POST /v1/auth/host/register/start` body.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RegisterStart {
+    /// OPAQUE user identifier (normally `host`).
+    pub user_identifier: String,
+    /// Base64url OPAQUE registration request.
+    pub registration_request: String,
+}
+
+/// `POST /v1/auth/host/register/start` response.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RegisterStarted {
+    /// Base64url OPAQUE registration response.
+    pub registration_response: String,
+}
+
+/// `POST /v1/auth/host/register/finish` body.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RegisterFinish {
+    /// Base64url OPAQUE registration upload.
+    pub registration_record: String,
+}
+
+/// `POST /v1/auth/host/login/start` body.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LoginStart {
+    /// OPAQUE user identifier.
+    pub user_identifier: String,
+    /// Base64url OPAQUE credential request.
+    pub start_login_request: String,
+}
+
+/// `POST /v1/auth/host/login/start` response.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LoginStarted {
+    /// Id to send with the finish.
+    pub login_id: String,
+    /// Base64url OPAQUE credential response.
+    pub login_response: String,
+}
+
+/// `POST /v1/auth/host/login/finish` body: the OPAQUE proof plus the seat to make host.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LoginFinish {
+    /// The id from the start.
+    pub login_id: String,
+    /// Base64url OPAQUE credential finalization.
+    pub finish_login_request: String,
+    /// Campaign id.
+    #[serde(rename = "matchID")]
+    pub match_id: String,
+    /// The host's seat.
+    #[serde(rename = "playerID")]
+    pub player_id: PlayerId,
+    /// The seat's credentials.
+    pub credentials: String,
+}
+
+/// `POST /v1/auth/host/login/finish` response.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LoginFinished {
+    /// The host session.
+    pub session: HostSession,
+}
+
+/// A logged-in host.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HostSession {
+    /// Base64url OPAQUE session key.
+    pub session_key: String,
+    /// Campaign id.
+    #[serde(rename = "matchID")]
+    pub match_id: String,
+    /// The host's seat.
+    #[serde(rename = "playerID")]
+    pub player_id: PlayerId,
+}

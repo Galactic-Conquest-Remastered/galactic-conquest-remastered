@@ -1,0 +1,188 @@
+/* Campaign settings — mod catalog picker rows and detail list with preview images. */
+@import "../modThumb.css";
+.cp-row {
+  width: 100%;
+  height: 54px;
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  border: 0;
+  border-top: 1px solid #2c3438;
+  background: transparent;
+  color: var(--title);
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.cs-sec + .cp-row,
+.cp-note + .cp-row {
+  border-top: 0;
+}
+
+.cp-row:disabled {
+  cursor: default;
+  color: var(--muted);
+}
+
+.cp-row.is-foc {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+  background: var(--amber-scan-row-fill), #0d0805;
+  filter: var(--amber-scan-filter);
+  position: relative;
+  z-index: 1;
+}
+
+/* Square check box, filled white when this is the campaign's catalog. */
+.cp-box {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--line);
+  background: transparent;
+}
+
+.cp-row.is-sel .cp-box {
+  background: #fff;
+  box-shadow: inset 0 0 0 3px #000;
+}
+
+.cp-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-sub {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.cp-note {
+  padding: 0 24px 12px;
+  font: 400 14px/1.45 Roboto, sans-serif;
+  color: var(--muted);
+}
+
+.cp-empty {
+  padding: 24px;
+  border-top: 1px solid #2c3438;
+  font: 400 15px/1.45 Roboto, sans-serif;
+  color: var(--muted);
+}
+
+.cp-det {
+  max-height: 630px;
+  display: flex;
+  flex-direction: column;
+}
+
+.cp-det h2 {
+  margin-top: 10px;
+  font: 500 44px/1.05 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.cp-list-scroll {
+  flex: 1;
+  min-height: 0;
+  margin-top: 18px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.cp-list-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.cp-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cp-mod {
+  display: grid;
+  grid-template-columns: 22px 58px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 7px 0;
+  border-top: 1px solid #2c3438;
+}
+
+.cp-mod:first-child {
+  border-top: 0;
+}
+
+.cp-idx {
+  text-align: right;
+  font: 500 13px "Roboto Condensed", sans-serif;
+  color: var(--muted);
+}
+
+.cp-thumb {
+  width: 58px;
+  height: 34px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  background: #000;
+}
+
+.cp-thumb--ph {
+  display: block;
+}
+
+.cp-mod-name {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 1px;
+  font: 500 15px/1.2 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.cp-mod-name b {
+  font-weight: 500;
+  color: var(--title);
+  overflow-wrap: anywhere;
+}
+
+.cp-mod-name small {
+  font: 500 12px "Roboto Condensed", sans-serif;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.cp-mod-size {
+  text-align: right;
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Rows that do not sync: client mods and server mods without a Nexus link. */
+.cp-mod.is-dim .cp-thumb,
+.cp-mod.is-dim .cp-mod-name b,
+.cp-mod.is-dim .cp-idx {
+  opacity: 0.45;
+}
+
+.cp-mod:has(.nld-btn) {
+  grid-template-columns: 22px 58px minmax(0, 1fr) auto auto;
+}
+
+.cp-mod-name small.cp-nolink {
+  flex-basis: 100%;
+  color: var(--amber);
+}

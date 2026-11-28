@@ -1,0 +1,10 @@
+/* Default mod thumbnail: dimmed Battlefront II Supremacy menu art behind any mod without a Nexus picture.
+   Two classes each so it wins over the thumbnails' own black fill. */
+.mcd-thumb.gc-thumb-ph,
+.mp-thumb.mp-thumb--ph,
+.cp-thumb.cp-thumb--ph,
+.msl-th.msl-th--ph {
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.42)),
+    url("../assets/menu/multiplayer-new.jpg") center / cover no-repeat;
+}

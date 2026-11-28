@@ -1,0 +1,233 @@
+/* Campaign overview card. */
+
+.gx-camp {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  font-family: "Roboto Condensed", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #dde7ec;
+}
+
+.gx-camp-box {
+  position: absolute;
+  left: 50%;
+  top: 505px;
+  transform: translate(-50%, -50%);
+  width: 1160px;
+  border: 1px solid #d2dce2;
+  background: rgba(0, 0, 0, 0.82);
+  pointer-events: auto;
+}
+
+.gx-camp-hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 28px 32px 22px;
+  border-bottom: 1px solid #2c3438;
+}
+
+.gx-camp-aur {
+  font: 400 15px/1 Aurebesh, "Roboto Condensed", sans-serif;
+  color: #6c767a;
+  letter-spacing: 0.14em;
+  height: 16px;
+}
+
+.gx-camp-hd h2 {
+  margin-top: 8px;
+  font: 500 44px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  color: #f3f7f9;
+}
+
+.gx-camp-meta {
+  display: flex;
+  align-items: flex-end;
+  gap: 40px;
+  text-align: right;
+}
+
+/* Copy join code: lobby action-button look, bottom-aligned with the header facts. */
+.gx-camp-copy {
+  height: 36px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  background: transparent;
+  font: 500 14px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--title);
+  cursor: pointer;
+}
+
+.gx-camp-copy:hover:not(:disabled),
+.gx-camp-copy:focus-visible:not(:disabled) {
+  border-color: var(--amber);
+  color: var(--amber);
+  background: var(--amber-scan-fill), #090401;
+  filter: var(--amber-scan-filter);
+  outline: none;
+}
+
+.gx-camp-copy:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.gx-camp-meta small {
+  display: block;
+  font: 500 12px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.12em;
+  color: #808a90;
+}
+
+.gx-camp-meta b {
+  display: block;
+  margin-top: 8px;
+  font: 500 26px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.04em;
+  color: #fff;
+}
+
+.gx-camp-body {
+  display: grid;
+  grid-template-columns: 460px 1fr;
+}
+
+.gx-camp-left,
+.gx-camp-right {
+  padding: 26px 32px 28px;
+}
+
+.gx-camp-left {
+  border-right: 1px solid #2c3438;
+}
+
+.gx-camp-k {
+  display: flex;
+  justify-content: space-between;
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.14em;
+  color: #808a90;
+}
+
+.gx-camp-k span {
+  color: #dde7ec;
+}
+
+/* Team rank: big number with the team size beside it. */
+.gx-camp-rank {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 14px 0 20px;
+}
+
+.gx-camp-rank b {
+  font: 700 56px/1 "Roboto Condensed", sans-serif;
+  color: #fff;
+}
+
+.gx-camp-rank small {
+  font: 500 14px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  color: #808a90;
+}
+
+.gx-camp-tiles {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.gx-camp-tiles--grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.gx-camp-tiles--grid.is-sp {
+  margin-top: 18px;
+}
+
+.gx-camp-tile {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 0 14px;
+  border: 1px solid #d2dce2;
+  background: transparent;
+}
+
+.gx-camp-tile b {
+  font: 700 30px/1 "Roboto Condensed", sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #dde7ec;
+}
+
+.gx-camp-tile small {
+  font: 500 12px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.12em;
+  color: #808a90;
+}
+
+/* Scrollable bonus list. */
+.gx-camp-bonuses {
+  margin-top: 12px;
+  max-height: 330px;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+/* Same 3px hairline scrollbar as the election list and chat. */
+.gx-camp-bonuses::-webkit-scrollbar {
+  width: 3px;
+}
+
+.gx-camp-bonuses::-webkit-scrollbar-button {
+  display: none;
+}
+
+.gx-camp-bonuses::-webkit-scrollbar-track {
+  background: #2c3438;
+}
+
+.gx-camp-bonuses::-webkit-scrollbar-thumb {
+  background: var(--line);
+}
+
+.gx-camp-ur {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 52px;
+  border-top: 1px solid #2c3438;
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  color: #dde7ec;
+}
+
+.gx-camp-ur small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: #808a90;
+}
+
+.gx-camp-ur b {
+  font: 700 20px "Roboto Condensed", sans-serif;
+  color: #fff;
+}
+
+.gx-camp-empty {
+  padding: 18px 0;
+  color: #808a90;
+  font: 500 15px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+}

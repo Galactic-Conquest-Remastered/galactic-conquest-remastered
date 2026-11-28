@@ -1,0 +1,47 @@
+# Cargo workspace for the Galactic Conquest Rust backend.
+[workspace]
+resolver = "3"
+members = ["server/*"]
+exclude = ["client/src-tauri", "third_party"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+gc-content = { path = "server/gc-content" }
+gc-domain = { path = "server/gc-domain" }
+gc-battle = { path = "server/gc-battle" }
+gc-ai = { path = "server/gc-ai" }
+gc-protocol = { path = "server/gc-protocol" }
+gc-server = { path = "server/gc-server" }
+rand = "0.9.5"
+rand_chacha = "0.9.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+
+[workspace.lints.rust]
+missing_debug_implementations = "warn"
+redundant_imports = "warn"
+redundant_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unsafe_op_in_unsafe_fn = "warn"
+unused_lifetimes = "warn"
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+correctness = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+allow_attributes_without_reason = "warn"
+clone_on_ref_ptr = "warn"
+if_then_some_else_none = "warn"
+map_err_ignore = "warn"
+redundant_type_annotations = "warn"
+unused_result_ok = "warn"

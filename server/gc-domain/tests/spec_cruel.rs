@@ -1,0 +1,173 @@
+//! Cruel AI: in singleplayer the AI side's battle credits are multiplied by difficulty; its starting treasury is not,
+//! and it waits two full turns between ship purchases.
+
+mod support;
+
+use gc_content::{PlanetId, Side};
+use gc_domain::{Actor, Command, Reject};
+use serde_json::{Value, json};
+use support::{Driver, Options, seat};
+
+/// A singleplayer campaign: the human on `a`, the AI on `b`, with the given settings.
+fn singleplayer(settings: Value) -> Driver {
+    Driver::started(&Options {
+        seats: vec![seat(0, Side::A)],
+        singleplayer: true,
+        settings,
+        ..Options::default()
+    })
+}
+
+/// The human steps its ship off the capital and the AI lands on it; the host reports `winner`.
+/// Returns the credits each side gained from the battle.
+fn ai_ground_battle(driver: &mut Driver, winner: Side) -> (u64, u64) {
+    let ship = driver.campaign.board().fleet(Side::B).ships()[0].id;
+    driver
+        .send(
+            Actor::Ai(Side::B),
+            Command::SetOrder {
+                ship,
+                to: PlanetId::new("acap"),
+            },
+        )
+        .unwrap();
+    driver
+        .send(Actor::Ai(Side::B), Command::ConfirmTurn)
+        .unwrap();
+    driver.order(Side::A, "a2").unwrap();
+    let before = (driver.credits(Side::A), driver.credits(Side::B));
+    driver.confirm(Side::A).unwrap();
+    driver.report(winner).unwrap();
+    (
+        driver.credits(Side::A) - before.0,
+        driver.credits(Side::B) - before.1,
+    )
+}
+
+#[test]
+fn the_cruel_ai_starts_with_the_usual_treasury_at_every_difficulty() {
+    for level in ["padawan", "knight", "master"] {
+        let normal = singleplayer(json!({ "botDifficulty": level }));
+        let cruel = singleplayer(json!({ "botDifficulty": level, "cruelAi": true }));
+        assert_eq!(
+            cruel.credits(Side::B),
+            normal.credits(Side::B),
+            "{level}: no head start"
+        );
+        assert_eq!(
+            cruel.credits(Side::A),
+            normal.credits(Side::A),
+            "{level}: the human starts as usual"
+        );
+    }
+}
+
+#[test]
+fn the_cruel_ai_earns_its_factor_on_battle_credits_and_the_human_does_not() {
+    let (human, ai) = ai_ground_battle(
+        &mut singleplayer(json!({ "botDifficulty": "master" })),
+        Side::B,
+    );
+    let (cruel_human, cruel_ai) = ai_ground_battle(
+        &mut singleplayer(json!({ "botDifficulty": "master", "cruelAi": true })),
+        Side::B,
+    );
+    assert!(ai > 0, "the AI is paid for taking the capital");
+    assert_eq!(human, 0, "losing a planet pays nothing");
+    assert_eq!(cruel_ai, 4 * ai);
+    assert_eq!(cruel_human, human);
+}
+
+/// The AI buys a ship on the b2 shipyard.
+fn ai_buys_ship(driver: &mut Driver) -> Result<Vec<gc_domain::Event>, Reject> {
+    driver.send(
+        Actor::Ai(Side::B),
+        Command::BuyShip {
+            planet: PlanetId::new("b2"),
+        },
+    )
+}
+
+/// Both sides end the turn with no moves.
+fn quiet_turn(driver: &mut Driver) {
+    driver
+        .send(Actor::Ai(Side::B), Command::ConfirmTurn)
+        .unwrap();
+    driver.confirm(Side::A).unwrap();
+}
+
+#[test]
+fn the_cruel_ai_waits_two_full_turns_after_buying_a_ship() {
+    let mut d = singleplayer(json!({ "cruelAi": true, "gameplay": { "startingUnits": 20 } }));
+    ai_buys_ship(&mut d).unwrap();
+    assert_eq!(
+        d.campaign.next_ship_turn(Side::B),
+        Some(4),
+        "bought on turn 1, free again on turn 4"
+    );
+    assert_eq!(ai_buys_ship(&mut d), Err(Reject::ShipCooldown), "turn 1");
+    for turn in [2, 3] {
+        quiet_turn(&mut d);
+        assert_eq!(d.campaign.turn().number, turn);
+        assert_eq!(
+            ai_buys_ship(&mut d),
+            Err(Reject::ShipCooldown),
+            "turn {turn}"
+        );
+    }
+    quiet_turn(&mut d);
+    assert_eq!(d.campaign.next_ship_turn(Side::B), None);
+    assert_ne!(ai_buys_ship(&mut d), Err(Reject::ShipCooldown), "turn 4");
+    assert_eq!(
+        d.campaign.next_ship_turn(Side::A),
+        None,
+        "the human has no cooldown"
+    );
+}
+
+#[test]
+fn a_normal_ai_has_no_ship_cooldown() {
+    let mut d = singleplayer(json!({ "gameplay": { "startingUnits": 20 } }));
+    ai_buys_ship(&mut d).unwrap();
+    assert_eq!(d.campaign.next_ship_turn(Side::B), None);
+    assert_ne!(ai_buys_ship(&mut d), Err(Reject::ShipCooldown));
+}
+
+#[test]
+fn a_respawned_last_ship_starts_no_ship_cooldown() {
+    let mut d = singleplayer(json!({ "cruelAi": true, "gameplay": { "startingUnits": 20 } }));
+    ai_ground_battle(&mut d, Side::A);
+    let ships = d.campaign.board().fleet(Side::B).ships();
+    assert!(
+        ships.len() == 1 && ships[0].regenerated_turn.is_some(),
+        "the lost last ship respawned: {ships:?}"
+    );
+    assert_eq!(d.campaign.next_ship_turn(Side::B), None);
+    assert_ne!(ai_buys_ship(&mut d), Err(Reject::ShipCooldown));
+}
+
+#[test]
+fn the_cruel_ai_sees_its_ship_cooldown_in_its_view_and_the_human_does_not() {
+    let mut d = singleplayer(json!({ "cruelAi": true, "gameplay": { "startingUnits": 20 } }));
+    ai_buys_ship(&mut d).unwrap();
+    let now = d.now();
+    let own = d.campaign.view(gc_domain::Viewer::Commander(Side::B), now);
+    assert_eq!(own.fleets[Side::B].next_ship_turn, Some(4));
+    let human = d.campaign.view(gc_domain::Viewer::Commander(Side::A), now);
+    assert_eq!(
+        human.fleets[Side::B].next_ship_turn,
+        None,
+        "the enemy's cooldown stays hidden"
+    );
+}
+
+#[test]
+fn multiplayer_refuses_the_cruel_ai() {
+    let mut lobby = Driver::lobby(&Options::default());
+    let patch = json!({ "cruelAi": true }).as_object().cloned().unwrap();
+    let refused = lobby.player(0, Command::EditSettings { patch });
+    assert!(
+        matches!(refused, Err(Reject::BadSettings(_))),
+        "{refused:?}"
+    );
+}

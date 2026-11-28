@@ -1,0 +1,156 @@
+/* Pack sizes modal: plain-language rules above a four-tier table. */
+.bf-dim:has(.pk-grid) {
+  background: rgba(0, 0, 0, 0.65);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.bf-dim:has(.pk-grid) .bf-dlg {
+  background: rgba(0, 0, 0, 0.92);
+}
+
+.pk-how {
+  margin-top: 22px;
+  padding: 14px 18px;
+  border: 1px solid #2c3438;
+  background: rgba(0, 0, 0, 0.55);
+  font: 400 15px/1.5 Roboto, sans-serif;
+  color: var(--muted);
+}
+
+.pk-how p {
+  margin: 0;
+}
+
+.pk-how p + p {
+  margin-top: 6px;
+}
+
+.pk-how b {
+  font: 500 15px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--title);
+}
+
+.pk-formula {
+  margin-top: 16px;
+  padding: 16px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 14px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.82);
+  font: 500 24px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--title);
+}
+
+.pk-formula i {
+  font-style: normal;
+  color: var(--muted);
+}
+
+.pk-round {
+  margin-top: 8px;
+  font: 400 14px Roboto, sans-serif;
+  color: var(--muted);
+}
+
+.pk-grid {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.82);
+}
+
+.pk-row {
+  display: grid;
+  grid-template-columns: 1fr 200px 200px;
+  align-items: center;
+  column-gap: 20px;
+  min-height: 56px;
+  padding: 0 24px;
+  border-top: 1px solid #2c3438;
+  color: var(--title);
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pk-row .cs-tx {
+  width: 100%;
+}
+
+.pk-head {
+  min-height: 44px;
+  border-top: 0;
+  background: var(--panel-hi);
+  border-bottom: 1px solid var(--line);
+  color: #d6e0e4;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+}
+
+.pk-try {
+  margin-top: 14px;
+  border: 1px solid #2c3438;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.pk-try-in,
+.pk-try-out {
+  display: grid;
+  grid-template-columns: 1fr 200px 1fr;
+  align-items: center;
+  column-gap: 20px;
+  min-height: 48px;
+  padding: 0 24px;
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--title);
+}
+
+.pk-try-in .cs-tx {
+  width: 100%;
+}
+
+.pk-try-in small {
+  font: 400 14px Roboto, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.pk-try-out {
+  border-top: 1px solid #2c3438;
+}
+
+.pk-try-out em {
+  font-style: normal;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pk-try-out b {
+  font: 700 18px "Roboto Condensed", sans-serif;
+  color: var(--title);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bots tab: one slider per category. */
+.pk-grid--bots {
+  margin-top: 22px;
+}
+
+.pk-grid--bots .pk-row {
+  grid-template-columns: 1fr 520px;
+  min-height: 72px;
+}
+
+.pk-grid--bots .pk-row:first-child {
+  border-top: 0;
+}

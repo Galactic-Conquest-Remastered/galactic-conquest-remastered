@@ -1,0 +1,20 @@
+# Galaxy, faction, shop, balance, and battle catalog content: parsing and validation.
+[package]
+name = "gc-content"
+description = "Galactic Conquest content definitions: parse and validate galaxy, faction, shop, balance, and battle catalogs."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rand.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+rand_chacha.workspace = true
+
+[lints]
+workspace = true

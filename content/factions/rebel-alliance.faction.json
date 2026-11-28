@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "id": "rebel-alliance",
+  "name": "Rebel Alliance",
+  "description": "Alliance reinforcements, ground vehicles, heroes, and tactical bonuses.",
+  "items": [
+    {
+      "id": "rebel-rocket-trooper",
+      "name": "Rocket Trooper",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/RebelJumpTrooper/Kit_Special_RebelJumpTrooper",
+          "S9_1/Gameplay/Kits/Specials/RebelJumpTrooper/Kit_Special_RebelJumpTrooper-AP",
+          "Addons/ModeC/Gameplay/Kits/Specials/RebelJumpTrooper/Kit_Special_ModeC_RebelJumpTrooper"
+        ]
+      }
+    },
+    {
+      "id": "rebel-wookiee-warrior",
+      "name": "Wookiee Warrior",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/WookieWarrior/Kit_Special_WookieWarrior",
+          "S7_2/Gameplay/Kits/AP/Specials/WookieWarrior/Kit_Special_WookieWarrior_AP"
+        ]
+      }
+    },
+    {
+      "id": "rebel-ewok-hunter",
+      "name": "Ewok Hunter",
+      "category": "reinforcements",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Specials/EwokRebel/Kit_Special_EwokRebel",
+          "Gameplay/Kits/Specials/EwokRebel/Kit_Special_EwokRebel-AP"
+        ]
+      }
+    },
+    {
+      "id": "rebel-at-rt",
+      "name": "AT-RT",
+      "category": "vehicles",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Vehicle/ATRT/Kit_Vehicle_ATRT_Rebel"
+        ]
+      }
+    },
+    {
+      "id": "luke",
+      "name": "Luke Skywalker",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Luke/Kit_Hero_Luke",
+          "S7_2/Gameplay/Kits/Hero/Luke/Kit_Hero_Luke_AP",
+          "S7_2/Gameplay/Kits/Hero/Luke/Kit_Hero_Luke_AP-HOTH",
+          "S7_2/Gameplay/Kits/Hero/Luke/Kit_Hero_Luke_AP-YAV"
+        ]
+      }
+    },
+    {
+      "id": "leia",
+      "name": "Leia Organa",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Leia/Kit_Hero_Leia",
+          "S7_2/Gameplay/Kits/AP/Heroes/Leia/Kit_Hero_Leia-AP",
+          "S7_2/Gameplay/Kits/AP/Heroes/Leia/Kit_Hero_Leia-AP-ENDOR",
+          "S7_2/Gameplay/Kits/AP/Heroes/Leia/Kit_Hero_Leia-AP-HOTH",
+          "S7_2/Gameplay/Kits/AP/Heroes/Leia/Kit_Hero_Leia-AP-JABBAS",
+          "S7_2/Gameplay/Kits/AP/Heroes/Leia/Kit_Hero_Leia-AP-YAV"
+        ]
+      }
+    },
+    {
+      "id": "han",
+      "name": "Han Solo",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/HanSolo/Kit_Hero_HanSolo",
+          "S7_2/Gameplay/Kits/Hero/HanSolo/Kit_Hero_HanSolo-AP",
+          "S7_2/Gameplay/Kits/Hero/HanSolo/Kit_Hero_HanSolo-AP-ENDOR",
+          "S7_2/Gameplay/Kits/Hero/HanSolo/Kit_Hero_HanSolo-AP-HOTH",
+          "S7_2/Gameplay/Kits/Hero/HanSolo/Kit_Hero_HanSolo-AP-KES",
+          "S7_2/Gameplay/Kits/Hero/HanSolo/Kit_Hero_HanSolo-AP-YAV"
+        ]
+      }
+    },
+    {
+      "id": "chewbacca",
+      "name": "Chewbacca",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca",
+          "S7_2/Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca_AP",
+          "S7_2/Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca_AP-KES",
+          "S7_2/Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca_NT-AP"
+        ]
+      }
+    },
+    {
+      "id": "lando",
+      "name": "Lando Calrissian",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Lando/Kit_Hero_Lando",
+          "S7_2/Gameplay/Kits/Hero/Lando/Kit_Hero_Lando-AP",
+          "S7_2/Gameplay/Kits/Hero/Lando/Kit_Hero_Lando-AP-JABBAS",
+          "S7_2/Gameplay/Kits/Hero/Lando/Kit_Hero_Lando-AP-KES"
+        ]
+      }
+    },
+    {
+      "id": "yoda",
+      "name": "Yoda",
+      "category": "heroes",
+      "kyber": {
+        "kits": [
+          "Gameplay/Kits/Hero/Yoda/Kit_Hero_Yoda",
+          "S7_2/Gameplay/Kits/Hero/Yoda/Kit_Hero_Yoda_AP"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "tiny",
+  "name": "Tiny",
+  "description": "Three worlds and a hyperlane waypoint.",
+  "planets": [
+    {
+      "id": "hoth",
+      "name": "Hoth",
+      "owner": "a",
+      "capital": "a",
+      "layout": { "x": -6, "z": 0, "radius": 0.5, "look": "ice", "blurb": "Frozen rebel base." },
+      "battle": { "map": "Hoth", "gamemode": "Galactic Assault" }
+    },
+    {
+      "id": "endor",
+      "name": "Endor",
+      "layout": { "x": 0, "z": 4, "radius": 0.45, "look": "forest", "blurb": "Forest moon with a shield generator." },
+      "bonuses": [{ "type": "trade-hub", "units": 0.25 }],
+      "battle": {
+        "options": [
+          { "map": "Endor", "gamemode": "Galactic Assault", "weight": 70 },
+          { "map": "Endor", "gamemode": "Strike", "weight": 30 }
+        ]
+      }
+    },
+    {
+      "id": "waypoint",
+      "name": "Dead Reach",
+      "capturable": false,
+      "layout": { "x": 0, "z": -3, "radius": 0.2, "look": "rock", "blurb": "An empty fuel stop." }
+    },
+    {
+      "id": "death-star",
+      "name": "Death Star II",
+      "owner": "b",
+      "capital": "b",
+      "layout": { "x": 6, "z": 0, "radius": 0.5, "look": "rock", "blurb": "The Emperor's battle station." },
+      "battle": { "map": "Death Star II", "gamemode": "Galactic Assault" }
+    }
+  ],
+  "lanes": [
+    ["hoth", "endor"],
+    ["hoth", "waypoint"],
+    ["waypoint", "death-star"],
+    ["endor", "death-star"]
+  ],
+  "fleetStart": { "a": "hoth", "b": "death-star" },
+  "spaceBattle": { "map": "Fondor", "gamemode": "Starfighter Assault" },
+  "fallbackBattle": { "map": "Tatooine", "gamemode": "Galactic Assault" }
+}

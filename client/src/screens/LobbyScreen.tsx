@@ -1,0 +1,719 @@
+// Host and joiner lobby wired to the live view, side pick, and campaign start.
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import rebelLogo from "../assets/faction-rebel.svg";
+import empireLogo from "../assets/faction-empire.svg";
+import { useIsHost, useIsSingleplayer, useJoinCode } from "../app/AppSession.js";
+import { LocalLobbyDraft, useLobbyDraft } from "../app/LocalLobbyDraft.js";
+import { ShippedCatalog } from "../app/ShippedCatalog.js";
+import { getPlayerDisplayName } from "../campaigns.js";
+import { CampaignChat } from "../chat/CampaignChat.js";
+import { emblemUrl } from "../galaxy/FactionEmblem.js";
+import { UserRoundIcon, UsersIcon } from "../ui/icons";
+import { isTextField } from "../ui/inputGuards.js";
+import { useCardTransit } from "../ui/CardBurst";
+import { Result } from "true-myth/result";
+import { ConfirmDialog, NoticeDialog, StartWithoutDialog } from "../ui/BfDialog";
+import { CopyJoinCodeButton } from "../ui/CopyJoinCodeButton";
+import { MatchStartBar } from "../ui/MatchStartBar";
+import { playClickSound, playHoverSound } from "../ui/sounds";
+import type { Side } from "../net/wire/primitives.js";
+import { CommandErrorText } from "../net/CommandErrorText.js";
+import type { CommandTask } from "../net/PendingCommands.js";
+import { useConquestSession } from "../net/hooks/ConquestProvider.js";
+import { useCampaignView } from "../net/hooks/useCampaignView.js";
+import { useConquestStatus } from "../net/hooks/useConquestStatus.js";
+import { devJoinLobbyModSyncFixture } from "../mods/lobby/devModSyncFixture.js";
+import type { ServerModEntry, SyncState } from "../mods/types.js";
+import { LobbyViewMapper } from "./model/LobbyViewMapper.js";
+import { SettingsViewMapper } from "./model/SettingsViewMapper.js";
+import { SidePresentation } from "./model/SidePresentation.js";
+import { PlayerCountRow } from "./PlayerCountRow";
+import { RosterOverlay } from "./RosterOverlay";
+import { devRosterFixture } from "./model/devRosterFixture.js";
+import "../ui/menuMotion.css";
+import "./LobbyScreen.css";
+
+export type LobbyRole = "host" | "joiner";
+
+export type LobbyModSyncConfig = {
+  serverMods: readonly ServerModEntry[];
+  syncStates: readonly SyncState[];
+  speedBytesPerSec?: number;
+  /** Joiners: opens the Sync mods dialog; the host's panel has no buttons. */
+  onSyncMods?: () => void;
+  /** Joiners: opens the dialog that picks which collection adds client mods. */
+  onPickCollection?: () => void;
+  /** Joiners: opens the read-only list of the server's mods. */
+  onViewMods?: () => void;
+};
+
+type LobbyScreenProps = {
+  role: LobbyRole;
+  campaignName: string;
+  gameId: string;
+  singleplayer?: boolean;
+  crumbs?: readonly string[];
+  onLeave: () => void;
+  onEditSettings?: () => void;
+  onLaunch: (skipGame: boolean) => Promise<Result<void, string>>;
+  /** True while the host countdown is running so the map can compile offscreen. */
+  onWarmScene?: (warm: boolean) => void;
+  startWithRoster?: boolean;
+  modSync?: LobbyModSyncConfig;
+  /** Joiner left in the lobby after the start: enters the running campaign once mods are synced. */
+  onJoinMatch?: () => void;
+  /** A dialog from the container (Sync mods, collection) covers the lobby, so only the backdrop shows. */
+  covered?: boolean;
+  /** True while the app wipes from the lobby to the map; the lobby can no longer be left. */
+  entering?: boolean;
+};
+
+const SIDES: Side[] = ["a", "b"];
+const SIDE_LOGO = { a: rebelLogo, b: empireLogo } as const;
+const MATCH_START_SECONDS = 1;
+
+// Shared lobby for a new host session or a joiner who pasted a game ID.
+export function LobbyScreen({
+  role,
+  campaignName,
+  gameId,
+  singleplayer: singleplayerProp,
+  crumbs: crumbsProp,
+  onLeave,
+  onEditSettings,
+  onLaunch,
+  onWarmScene,
+  startWithRoster = false,
+  modSync,
+  onJoinMatch,
+  covered = false,
+  entering = false,
+}: LobbyScreenProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const { backThen } = useCardTransit();
+  const view = useCampaignView();
+  const { playerID, isHost: seatIsHost, localPlayer } = useConquestStatus();
+  const session = useConquestSession();
+  const isHostRole = useIsHost() || role === "host";
+  const sessionSingleplayer = useIsSingleplayer();
+  const devSpLobby =
+    import.meta.env.DEV &&
+    new URLSearchParams(window.location.search).get("screen") === "sp-lobby";
+  const isSingleplayer = singleplayerProp ?? (sessionSingleplayer || devSpLobby);
+  const draft = useLobbyDraft();
+  const joinCodeFromApp = useJoinCode();
+
+  const devModFixture = useMemo(() => {
+    if (modSync || !import.meta.env.DEV) return null;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("screen") !== "join-lobby" || !params.has("mock")) return null;
+    return devJoinLobbyModSyncFixture();
+  }, [modSync]);
+
+  const modSyncResolved: LobbyModSyncConfig | undefined = modSync ?? devModFixture ?? undefined;
+
+  const [roster, setRoster] = useState(startWithRoster);
+  const [holdRoster, setHoldRoster] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const [startWithoutOpen, setStartWithoutOpen] = useState(false);
+  const [launchSec, setLaunchSec] = useState<number | null>(null);
+  const [launching, setLaunching] = useState(false);
+  const [launchError, setLaunchError] = useState<string | null>(null);
+  // From the countdown until the map takes over, the lobby cannot be left (the countdown bar has Cancel).
+  const starting = launchSec !== null || launching || entering;
+  // A leave prompt opened just before the start must not linger over it.
+  useEffect(() => {
+    if (starting) setLeaveOpen(false);
+  }, [starting]);
+  const hideLobbyChrome = leaveOpen || roster || launchError !== null || startWithoutOpen || covered;
+  // A dialog that handles Escape itself is up.
+  const promptOpen = leaveOpen || launchError !== null || startWithoutOpen || covered;
+
+  const inLobbyPhase = !view || view.phase === "lobby";
+  const debugSkipBattles = view ? view.settings.debugSkipBattles : draft.debugSkipBattles;
+  const mapper = LobbyViewMapper.instance;
+
+  const modSyncView = useMemo(() => {
+    if (!modSyncResolved) return null;
+    return mapper.modSyncView(
+      modSyncResolved.serverMods,
+      modSyncResolved.syncStates,
+      modSyncResolved.speedBytesPerSec,
+    );
+  }, [modSyncResolved, mapper]);
+  const galaxies = LocalLobbyDraft.instance.galaxyOptions();
+  // A joiner still here after the start waits for mods, then joins the running campaign.
+  const campaignRunning = view !== undefined && !inLobbyPhase && !isHostRole;
+  const modsReady = !modSyncView || modSyncView.installed === modSyncView.total;
+  // Only joiners sync mods; the host picked them, so the host sees no sync widgets.
+  const showModSync = !isSingleplayer && !isHostRole && !seatIsHost && modSyncView !== null && modSyncResolved !== undefined;
+  const unsynced = useMemo(
+    () => (view && !isSingleplayer ? mapper.unsyncedPlayers(view, playerID) : []),
+    [view, isSingleplayer, mapper, playerID],
+  );
+
+  const players = useMemo(() => {
+    if (!view) return import.meta.env.DEV && new URLSearchParams(window.location.search).get("screen") === "roster" ? devRosterFixture() : [];
+    return mapper.roster(view, playerID);
+  }, [view, playerID, mapper]);
+
+  const facts = useMemo(() => {
+    if (view) {
+      return mapper.campaignFacts(view, galaxies, playerID);
+    }
+    const galaxy = galaxies.find((g) => g.id === draft.galaxyId);
+    return {
+      campaignName: draft.name || campaignName,
+      matchupLabel: ShippedCatalog.instance.formatMatchupLabel(
+        draft.factions.a,
+        draft.factions.b,
+      ),
+      galaxyLabel: galaxy
+        ? SettingsViewMapper.instance.galaxyPickerLabel(galaxy.name, galaxy.planetCount)
+        : "—",
+      hostName: isHostRole ? "You" : "—",
+      maxPlayers: draft.maxPlayers,
+      playerCount: 0,
+    };
+  }, [view, galaxies, playerID, draft, campaignName, isHostRole, mapper]);
+
+  const joinCode = joinCodeFromApp.trim() || gameId.trim() || "—";
+  const mySide = localPlayer?.side ?? null;
+  // Before the start any player switches; after it only a late joiner who still has no side picks. An observer the
+  // host moved off the sides never picks.
+  const observing = localPlayer?.role === "observer";
+  const canPickSide = !observing && (inLobbyPhase || (campaignRunning && mySide === null));
+  const displayName = localPlayer?.name ?? getPlayerDisplayName();
+  const crumbs = crumbsProp ?? (
+    isSingleplayer
+      ? ["Play", "Singleplayer", "New"]
+      : isHostRole
+        ? ["Play", "Multiplayer", "New"]
+        : ["Join"]
+  );
+  const factionIds = view ? { a: view.factions.a.id, b: view.factions.b.id } : draft.factions;
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Tab" && !isTextField(event.target)) {
+        event.preventDefault();
+        setHoldRoster(true);
+        setRoster(true);
+      }
+      if (event.key === "Escape" && roster) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setRoster(false);
+        setHoldRoster(false);
+      }
+      // Starting: Escape must not reach the app's back handler, which would leave the lobby.
+      if (event.key === "Escape" && starting) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      // Nothing else open: Escape asks before leaving instead of reaching the app's back handler. Escape in a
+      // text field (the chat box) belongs to that field.
+      if (event.key === "Escape" && !starting && !roster && !promptOpen && !isTextField(event.target)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        setLeaveOpen(true);
+      }
+    }
+    function onKeyUp(event: KeyboardEvent) {
+      if (event.key === "Tab") {
+        event.preventDefault();
+        setHoldRoster(false);
+        if (!startWithRoster) setRoster(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("keyup", onKeyUp, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("keyup", onKeyUp, true);
+    };
+  }, [roster, startWithRoster, starting, promptOpen]);
+
+  useEffect(() => {
+    if (launchSec === null) return;
+    const id = window.setInterval(() => {
+      setLaunchSec((sec) => (sec === null ? null : Math.max(0, sec - 1)));
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [launchSec !== null]);
+
+  useEffect(() => {
+    if (launchSec !== 0) return;
+    setLaunchSec(null);
+    setLaunching(true);
+    void finishLaunch().then((result) => {
+      setLaunching(false);
+      if (result.isErr) setLaunchError(result.error);
+    });
+  }, [launchSec]);
+
+  // Host pressed Start: ask first when players are still syncing mods.
+  function requestStart() {
+    if (unsynced.length > 0) {
+      setStartWithoutOpen(true);
+      return;
+    }
+    beginLaunchCountdown();
+  }
+
+  // Host confirmed start — show the top countdown and start compiling the map.
+  function beginLaunchCountdown() {
+    onWarmScene?.(true);
+    setLaunchSec(MATCH_START_SECONDS);
+  }
+
+  // Host backed out of the countdown.
+  function cancelLaunchCountdown() {
+    onWarmScene?.(false);
+    setLaunchSec(null);
+  }
+
+  // Boots server if needed, starts campaign, then launches Battlefront when requested.
+  async function finishLaunch(): Promise<Result<void, string>> {
+    try {
+      const phase = session?.getSnapshot().view?.phase;
+      if (session && phase === "lobby") {
+        if (!seatIsHost) {
+          onWarmScene?.(false);
+          return Result.err("Only the host can start the campaign.");
+        }
+        const started = await session.commands.start();
+        if (started.isErr) {
+          onWarmScene?.(false);
+          return Result.err(CommandErrorText.instance.of(started.error));
+        }
+      }
+      return await onLaunch(true);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Launch failed";
+      return Result.err(message);
+    }
+  }
+
+  // True when the side already holds half of max players.
+  function sideFull(side: Side): boolean {
+    return view ? mapper.sideFull(view, side) : false;
+  }
+
+  // Corner tag of a side card; null when the player cannot pick sides.
+  function sideTag(side: Side): string | null {
+    if (mySide === side) return "Your team";
+    if (!canPickSide) return null;
+    if (sideFull(side)) return "Full";
+    return mySide === null ? "Pick team" : "Switch team";
+  }
+
+  // Switches sides before the start; after it, a late joiner without a side picks one once.
+  function pickSide(side: Side) {
+    if (!session || !canPickSide || mySide === side || sideFull(side)) return;
+    void session.commands.switchSide(side);
+  }
+
+  // Admin removes a player from the roster.
+  function kick(id: string) {
+    return refusalOf(session?.commands.kick(id));
+  }
+
+  // Admin removes a player and bars their Kyber account from this campaign.
+  function ban(id: string) {
+    return refusalOf(session?.commands.ban(id));
+  }
+
+  // Admin assigns a player to a side, or makes them an observer.
+  function setSide(playerId: string, side: Side | null) {
+    return refusalOf(session?.commands.assignSide(playerId, side));
+  }
+
+  // Host toggles debug battle skip (no Battlefront/Kyber boot, host side auto-wins).
+  function toggleDebugSkipBattles() {
+    if (!isHostRole) return;
+    const next = !debugSkipBattles;
+    LocalLobbyDraft.instance.patch({ debugSkipBattles: next });
+    if (session && inLobbyPhase && seatIsHost) {
+      void session.commands.editSettings({ debugSkipBattles: next });
+    }
+  }
+
+  const factionNames = view
+    ? { a: mapper.factionName(view, "a"), b: mapper.factionName(view, "b") }
+    : {
+        a: ShippedCatalog.instance.factionName(draft.factions.a),
+        b: ShippedCatalog.instance.factionName(draft.factions.b),
+      };
+
+  return (
+    <div className={`lb-frame${hideLobbyChrome ? " lb-frame--bg-only" : ""}`} ref={rootRef} data-card-root="">
+      {launchSec !== null && (
+        <MatchStartBar
+          secondsLeft={launchSec}
+          message={isHostRole ? "Starting campaign…" : "Campaign starting…"}
+          showCancel={isHostRole}
+          onCancel={cancelLaunchCountdown}
+        />
+      )}
+      {launching && (
+        <MatchStartBar secondsLeft={null} message="Opening the map…" />
+      )}
+
+      <div className="menu-chrome">
+        <div className="lb-prof menu-enter-fade" style={{ animationDelay: "0ms" }}>
+          <span className="lb-av" aria-hidden="true">
+            <UserRoundIcon size={20} />
+          </span>
+          <span className="lb-nm">{displayName}</span>
+          <div className="lb-state">
+            {isSingleplayer
+              ? `Singleplayer · ${facts.campaignName}`
+              : isHostRole
+                ? `Hosting ${facts.campaignName} · you are the host`
+                : campaignRunning
+                  ? mySide === null
+                    ? "Campaign started · pick a team"
+                    : modsReady
+                      ? "Campaign started"
+                      : "Campaign started · syncing mods"
+                  : `Waiting for the host to start`}
+          </div>
+        </div>
+
+        <div className="lb-crumb menu-enter-fade" style={{ animationDelay: "40ms" }}>
+          Galactic Conquest
+          {crumbs.map((part) => (
+            <Fragment key={part}>
+              <i>/</i>
+              {part}
+            </Fragment>
+          ))}
+          <i>/</i>
+          <b>Lobby</b>
+        </div>
+
+        {isSingleplayer ? null : (
+          <div className="lb-stat menu-enter-fade" style={{ animationDelay: "40ms" }}>
+            <span>
+              <UsersIcon />
+              Players <b>{view ? players.length : facts.playerCount}</b>{" "}
+              <em>/ {facts.maxPlayers}</em>
+            </span>
+            {showModSync && modSyncView ? (
+              <span>
+                Mods synced <b>{modSyncView.installed}</b> <em>/ {modSyncView.total}</em>
+              </span>
+            ) : null}
+          </div>
+        )}
+
+        {SIDES.map((side, index) => (
+          <TeamCard
+            key={side}
+            side={side}
+            factionId={factionIds[side]}
+            factionName={factionNames[side]}
+            selected={mySide === side}
+            tag={sideTag(side)}
+            locked={mySide !== side && (!canPickSide || sideFull(side))}
+            count={view ? mapper.sideCount(view, side) : null}
+            showPlayerCount={!isSingleplayer}
+            fadeDelayMs={index * 100}
+            onPick={() => pickSide(side)}
+          />
+        ))}
+
+        {!isSingleplayer ? (
+          <div className="lb-pn lb-pn--code menu-enter-fade" style={{ animationDelay: "180ms" }} aria-label="Session code">
+            <div className="lb-pn-lbl">Session code</div>
+            <CopyJoinCodeButton joinCode={joinCode === "—" ? null : joinCode} className="lb-act-btn lb-copy-code" />
+          </div>
+        ) : null}
+
+        {showModSync && modSyncView && modSyncResolved ? (
+          <div
+            className="lb-pn lb-pn--mods menu-enter-fade"
+            style={{ animationDelay: "300ms" }}
+            aria-label="Mods sync"
+          >
+            <div className="lb-pn-lbl lb-pn-lbl--bright">Server mods</div>
+            <div className="lb-pn-meta">
+              <span>
+                <b>{modSyncView.installed}</b> <em className="is-muted">/</em> <b>{modSyncView.total}</b> synced
+              </span>
+              {modSyncResolved.onSyncMods ? (
+                <span className="lb-pn-acts">
+                  {modSyncResolved.onViewMods ? (
+                    <LobbyActButton label="View mods" onPick={modSyncResolved.onViewMods} />
+                  ) : null}
+                  <LobbyActButton label="Collection" onPick={modSyncResolved.onPickCollection} />
+                  <LobbyActButton label="Sync mods" onPick={modSyncResolved.onSyncMods} />
+                </span>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+
+        <div
+          className={`lb-pn lb-pn--campaign${isSingleplayer ? " is-sp" : ""} menu-enter-fade`}
+          style={{ animationDelay: "240ms" }}
+          aria-label="Campaign details"
+        >
+          <div className="lb-pn-row lb-pn-row--head">
+            <div className="lb-pn-h">{facts.campaignName}</div>
+            {isHostRole && (
+              <button
+                type="button"
+                className="lb-act-btn"
+                onMouseEnter={playHoverSound}
+                onClick={() => {
+                  playClickSound("soft");
+                  onEditSettings?.();
+                }}
+              >
+                Settings
+              </button>
+            )}
+          </div>
+          <div className="lb-pn-kv">
+            <span>Matchup</span>
+            <b>{facts.matchupLabel}</b>
+          </div>
+          <div className="lb-pn-kv">
+            <span>Galaxy</span>
+            <b>{facts.galaxyLabel}</b>
+          </div>
+          <div className="lb-pn-kv">
+            <span>{isSingleplayer ? "Mode" : "Host"}</span>
+            <b>{isSingleplayer ? "Singleplayer" : facts.hostName}</b>
+          </div>
+        </div>
+
+        {/* Dev builds only: the panel is compiled out of production builds. */}
+        {import.meta.env.DEV && (isHostRole || debugSkipBattles) ? (
+          <div
+            className={`lb-pn lb-pn--debug${isSingleplayer ? " is-sp" : showModSync ? " has-mods" : ""} menu-enter-fade`}
+            style={{ animationDelay: isSingleplayer ? "280ms" : "340ms" }}
+            aria-label="Debug options"
+          >
+            <div className="lb-pn-lbl">Debug</div>
+            <div className="lb-pn-row lb-pn-row--dbg">
+              <span className="lb-pn-dbg-name">Skip battles (auto-win)</span>
+              {isHostRole ? (
+                <button
+                  type="button"
+                  className={`lb-act-btn${debugSkipBattles ? " is-on" : ""}`}
+                  aria-pressed={debugSkipBattles}
+                  disabled={!inLobbyPhase}
+                  onMouseEnter={playHoverSound}
+                  onClick={() => {
+                    playClickSound("soft");
+                    toggleDebugSkipBattles();
+                  }}
+                >
+                  {debugSkipBattles ? "On" : "Off"}
+                </button>
+              ) : (
+                <b className="lb-pn-dbg-stat">Active</b>
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        {isSingleplayer ? null : <CampaignChat placement="lobby" />}
+
+        <div className="lb-go menu-enter-fade" style={{ animationDelay: "120ms" }}>
+          <button
+            type="button"
+            className="lb-btn"
+            disabled={starting}
+            onMouseEnter={starting ? undefined : playHoverSound}
+            onClick={() => {
+              if (starting) return;
+              if (isHostRole) {
+                playClickSound("soft");
+                setLeaveOpen(true);
+              } else {
+                backThen(onLeave);
+              }
+            }}
+          >
+            Back
+          </button>
+          {isHostRole && (
+            <button
+              type="button"
+              className="lb-btn"
+              disabled={launchSec !== null || launching}
+              onMouseEnter={playHoverSound}
+              onClick={() => {
+                playClickSound("soft");
+                requestStart();
+              }}
+            >
+              Start campaign
+            </button>
+          )}
+          {campaignRunning && onJoinMatch ? (
+            <button
+              type="button"
+              className="lb-btn"
+              disabled={!modsReady || mySide === null}
+              onMouseEnter={playHoverSound}
+              onClick={() => {
+                playClickSound("hard");
+                onJoinMatch();
+              }}
+            >
+              Join
+            </button>
+          ) : null}
+        </div>
+
+        <div className="lb-hint menu-enter-fade" style={{ animationDelay: "160ms" }}>
+          Hold <span className="lb-key">Tab</span> for {isSingleplayer ? "scoreboard" : "roster"}
+          {isHostRole && seatIsHost && !isSingleplayer ? " · click a player to move, kick, or ban" : ""}
+        </div>
+      </div>
+
+      {leaveOpen && !starting && (
+        <ConfirmDialog
+          aur={isSingleplayer ? "Close match" : isHostRole ? "Close lobby" : "Leave lobby"}
+          title="Are you sure?"
+          detail={isSingleplayer ? "This will close the match." : isHostRole ? "This will close the lobby." : undefined}
+          confirm={isSingleplayer ? "Close match" : isHostRole ? "Close lobby" : "Leave lobby"}
+          kind="bad"
+          onCancel={() => setLeaveOpen(false)}
+          onConfirm={() => {
+            setLeaveOpen(false);
+            backThen(onLeave);
+          }}
+        />
+      )}
+
+      {startWithoutOpen && (
+        <StartWithoutDialog
+          players={unsynced}
+          total={players.filter((p) => p.role === "player").length}
+          onKick={kick}
+          onStart={() => {
+            setStartWithoutOpen(false);
+            beginLaunchCountdown();
+          }}
+          onWait={() => setStartWithoutOpen(false)}
+        />
+      )}
+
+      {launchError !== null && (
+        <NoticeDialog
+          aur="Start failed"
+          title="Could not start the campaign"
+          detail={launchError}
+          onClose={() => setLaunchError(null)}
+        />
+      )}
+
+      {roster && (
+        <RosterOverlay
+          campaignName={facts.campaignName}
+          matchupLabel={facts.matchupLabel}
+          factionNames={factionNames}
+          factionIds={factionIds}
+          isHost={isHostRole && seatIsHost}
+          players={players}
+          onKick={kick}
+          onBan={ban}
+          onSetSide={isHostRole && seatIsHost ? setSide : undefined}
+          fullSides={{ a: sideFull("a"), b: sideFull("b") }}
+          onClose={() => {
+            if (!holdRoster && !startWithRoster) setRoster(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+// The server's refusal text for a host command, or null once it went through.
+async function refusalOf(task: CommandTask | undefined): Promise<string | null> {
+  if (!task) return "Not connected to the campaign.";
+  const result = await task;
+  return result.isErr ? CommandErrorText.instance.of(result.error) : null;
+}
+
+type TeamCardProps = {
+  side: Side;
+  factionId: string;
+  factionName: string;
+  selected: boolean;
+  /** Corner tag; null shows none. */
+  tag: string | null;
+  /** The card cannot be picked: the side is full, or the player's side is fixed. */
+  locked: boolean;
+  count: number | null;
+  showPlayerCount?: boolean;
+  fadeDelayMs: number;
+  onPick: () => void;
+};
+
+// Side card: emblem mark, Aurebesh slot label, faction name.
+function TeamCard({
+  side,
+  factionId,
+  factionName,
+  selected,
+  tag,
+  locked,
+  count,
+  showPlayerCount = true,
+  fadeDelayMs,
+  onPick,
+}: TeamCardProps) {
+  const css = SidePresentation.instance.cssSuffix(side);
+  const logo = emblemUrl(factionId) ?? SIDE_LOGO[side];
+
+  return (
+    <button
+      type="button"
+      className={`lb-cd menu-enter-fade ${selected ? "is-on" : "is-off"} lb-cd--${css}`}
+      style={{ animationDelay: `${fadeDelayMs}ms` }}
+      disabled={locked}
+      onMouseEnter={locked ? undefined : playHoverSound}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") event.preventDefault();
+      }}
+      onClick={() => {
+        playClickSound("soft");
+        onPick();
+      }}
+    >
+      <img className="lb-cd-logo" src={logo} alt="" aria-hidden="true" />
+      {tag ? <span className="lb-tag">{tag}</span> : null}
+      <div className="lb-cd-ct">
+        <div className="lb-aur">{factionName}</div>
+        <h3>{factionName}</h3>
+        {showPlayerCount ? <PlayerCountRow count={count} /> : null}
+      </div>
+    </button>
+  );
+}
+
+type LobbyActButtonProps = { label: string; onPick?: () => void };
+
+// One lobby panel action button (View mods, Collection, Sync mods).
+function LobbyActButton({ label, onPick }: LobbyActButtonProps) {
+  return (
+    <button
+      type="button"
+      className="lb-act-btn"
+      onMouseEnter={playHoverSound}
+      onClick={() => {
+        playClickSound("soft");
+        onPick?.();
+      }}
+    >
+      {label}
+    </button>
+  );
+}

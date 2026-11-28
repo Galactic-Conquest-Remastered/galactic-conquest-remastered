@@ -1,0 +1,85 @@
+.env
+.env.*
+*.pem
+*.key
+tmp/
+node_modules/
+dist/
+target/
+third_party/kyber-cli/
+client/src/assets/sfx/_tmp_fsb/
+client/public/shop/portraits-224/
+client/src-tauri/resources/mods/*.fbmod
+client/src-tauri/resources/mods/*.json
+client/src-tauri/resources/server/galaxies/*
+!client/src-tauri/resources/server/galaxies/.gitkeep
+client/src-tauri/resources/server/factions/*
+!client/src-tauri/resources/server/factions/.gitkeep
+client/src-tauri/resources/server/bin/gc-master*
+
+# Epic Online Services SDK: Epic's license allows shipping it only inside our built app, never in the repo.
+third_party/eos-sdk/
+EOS-SDK-*.zip
+EOSSDK-*.dll
+EOSSDK-*.lib
+EOSSDK-*.pdb
+eos_*.h
+eos_*.inl
+client/src-tauri/resources/eos/*
+!client/src-tauri/resources/eos/.gitkeep
+
+# Per-match plugin config the server writes; it holds the match secret.
+kyber-plugin/gc-conquest/server/gc-config.lua
+kyber-plugin/gc-conquest/gc-conquest.json
+client/src-tauri/resources/kyber-cli/*
+!client/src-tauri/resources/kyber-cli/.gitkeep
+client/src-tauri/resources/kyber-module/*
+!client/src-tauri/resources/kyber-module/.gitkeep
+client/src-tauri/resources/kyber-plugin/*
+!client/src-tauri/resources/kyber-plugin/.gitkeep
+
+# Game-derived music. Not in git; the installer build needs the tracks in place (scripts/build/prebuild.mjs --require-music).
+client/src/assets/music/
+
+# Kept on disk, not in git.
+/designs/
+/tools/shop-art/
+/client/data/
+/third_party/kyber-cli.bak/
+/client/src-tauri/icon-source/
+
+# Local-only working material: debug scripts, and Frosty authoring files under scratch/frosty.
+/scratch/
+/scripts/scratch/
+
+# mods/frosty holds only the shipped EraLocks.
+/mods/frosty/*
+!/mods/frosty/EraLock_OT.fbmod
+!/mods/frosty/EraLock_Republic_CIS.fbmod
+!/mods/frosty/EraLock_Resistance_FirstOrder.fbmod
+!/mods/frosty/EraLock_Empire_CIS.fbmod
+
+# AI agent files. Kept on disk, not in git.
+/.cursor/
+/.claude/
+/.agents/
+/CLAUDE.md
+/.mcp.json
+/docs/review-2026-11-25.md
+/docs/eralock-prequel-status.md
+
+# Developer notes, kept on disk only.
+/client/src/**/README.md
+/client/src-tauri/README.md
+/client/public/ships/README.md
+/content/**/README.md
+/kyber-plugin/**/README.md
+
+# Game art and sound, kept on disk only (scripts/build/assets.json lists them). The EraLock mods stay in git.
+/client/src/assets/menu/*
+/client/src/assets/planet-cards/*
+/client/src/assets/sfx/*
+/client/src/assets/gc-sky.jpg
+/client/public/favicon.png
+/client/public/shop/**/*.png
+*.tsbuildinfo

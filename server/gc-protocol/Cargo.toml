@@ -1,0 +1,21 @@
+# Wire messages between the conquest server and its clients.
+[package]
+name = "gc-protocol"
+description = "Galactic Conquest wire protocol: WebSocket messages, HTTP bodies, and playback timing."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+gc-content.workspace = true
+gc-domain.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+rand.workspace = true
+rand_chacha.workspace = true
+
+[lints]
+workspace = true

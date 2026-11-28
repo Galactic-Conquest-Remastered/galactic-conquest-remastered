@@ -1,0 +1,354 @@
+{
+  "battleTicket": {
+    "nonce": "n1",
+    "password": "pw",
+    "serverId": "kyber-1"
+  },
+  "campaignList": {
+    "campaigns": [
+      {
+        "factions": {
+          "a": {
+            "id": "rebel-alliance",
+            "name": "Rebel Alliance"
+          },
+          "b": {
+            "id": "galactic-empire",
+            "name": "Galactic Empire"
+          }
+        },
+        "galaxy": {
+          "name": "Classic",
+          "planetCount": 24
+        },
+        "hostingMode": "local",
+        "joinPasswordRequired": false,
+        "matchID": "mock-campaign",
+        "max": 64,
+        "modsEditable": true,
+        "name": "Dev galaxy",
+        "phase": "lobby",
+        "players": 4,
+        "singleplayer": false
+      }
+    ]
+  },
+  "error": {
+    "error": {
+      "code": "join_denied",
+      "message": "Invalid join password"
+    }
+  },
+  "factionList": {
+    "errors": [],
+    "factions": [
+      {
+        "builtin": true,
+        "id": "first-order",
+        "name": "First Order"
+      },
+      {
+        "builtin": true,
+        "id": "galactic-empire",
+        "name": "Galactic Empire"
+      },
+      {
+        "builtin": true,
+        "id": "galactic-republic",
+        "name": "Galactic Republic"
+      },
+      {
+        "builtin": true,
+        "id": "rebel-alliance",
+        "name": "Rebel Alliance"
+      },
+      {
+        "builtin": true,
+        "id": "resistance",
+        "name": "Resistance"
+      },
+      {
+        "builtin": true,
+        "id": "separatist-alliance",
+        "name": "Separatist Alliance"
+      }
+    ]
+  },
+  "galaxy": {
+    "description": "Four-world test map with two capitals and a single ring of lanes.",
+    "fallbackBattle": {
+      "map": "Levels/MP/Yavin_01/Yavin_01",
+      "mapName": "Yavin 4",
+      "mode": "PlanetaryBattles",
+      "modeName": "Galactic Assault"
+    },
+    "fleetStart": {
+      "a": "alpha-cap",
+      "b": "beta-cap"
+    },
+    "id": "duel",
+    "lanes": [
+      [
+        "alpha-cap",
+        "gamma"
+      ],
+      [
+        "gamma",
+        "delta"
+      ],
+      [
+        "delta",
+        "beta-cap"
+      ],
+      [
+        "beta-cap",
+        "alpha-cap"
+      ]
+    ],
+    "name": "Duel",
+    "planets": [
+      {
+        "battle": {
+          "kind": "fixed",
+          "map": "Levels/MP/Tatooine_01/Tatooine_01",
+          "mapName": "Tatooine",
+          "mode": "PlanetaryBattles",
+          "modeName": "Galactic Assault"
+        },
+        "bonuses": [],
+        "capital": "a",
+        "capturable": true,
+        "id": "alpha-cap",
+        "layout": {
+          "blurb": "Side-a capital on the western rim.",
+          "look": "forest",
+          "radius": 0.6,
+          "x": -8.0,
+          "z": 0.0
+        },
+        "lossMultiplier": 0.75,
+        "name": "Alpha",
+        "owner": "a",
+        "winMultiplier": 0.4
+      },
+      {
+        "battle": {
+          "kind": "fixed",
+          "map": "Levels/MP/Hoth_01/Hoth_01",
+          "mapName": "Hoth",
+          "mode": "PlanetaryBattles",
+          "modeName": "Galactic Assault"
+        },
+        "bonuses": [
+          {
+            "percent": 15,
+            "type": "battle-income"
+          }
+        ],
+        "capital": "b",
+        "capturable": true,
+        "id": "beta-cap",
+        "layout": {
+          "blurb": "Side-b capital on the eastern rim.",
+          "look": "city",
+          "radius": 0.6,
+          "x": 8.0,
+          "z": 0.0
+        },
+        "lossMultiplier": 0.75,
+        "name": "Beta",
+        "owner": "b",
+        "winMultiplier": 0.4
+      },
+      {
+        "battle": {
+          "kind": "fixed",
+          "map": "S2/Levels/CloudCity_01/CloudCity_01",
+          "mapName": "Bespin",
+          "mode": "Blast",
+          "modeName": "Blast"
+        },
+        "bonuses": [
+          {
+            "percent": 25,
+            "type": "battle-income"
+          }
+        ],
+        "capturable": true,
+        "id": "gamma",
+        "layout": {
+          "blurb": "Contested north anchor of the duel ring.",
+          "look": "desert",
+          "radius": 0.55,
+          "x": 0.0,
+          "z": 8.0
+        },
+        "lossMultiplier": 0.5,
+        "name": "Gamma",
+        "owner": "a",
+        "winMultiplier": 0.3
+      },
+      {
+        "battle": {
+          "kind": "fixed",
+          "map": "S2/Levels/CloudCity_01/CloudCity_01",
+          "mapName": "Bespin",
+          "mode": "Blast",
+          "modeName": "Blast"
+        },
+        "bonuses": [],
+        "capturable": true,
+        "id": "delta",
+        "layout": {
+          "blurb": "Contested south anchor of the duel ring.",
+          "look": "rock",
+          "radius": 0.55,
+          "x": 0.0,
+          "z": -8.0
+        },
+        "lossMultiplier": 0.5,
+        "name": "Delta",
+        "owner": "b",
+        "winMultiplier": 0.3
+      }
+    ],
+    "spaceBattle": {
+      "kind": "fixed",
+      "map": "Levels/Space/SB_Fondor_01/SB_Fondor_01",
+      "mapName": "Fondor",
+      "mode": "SpaceBattle",
+      "modeName": "Starfighter Assault"
+    }
+  },
+  "galaxyList": {
+    "errors": [
+      {
+        "file": "broken.galaxy.json",
+        "messages": [
+          "planets: Required"
+        ]
+      }
+    ],
+    "galaxies": [
+      {
+        "builtin": true,
+        "id": "classic",
+        "name": "Classic",
+        "planetCount": 20,
+        "supportsCapitals": true
+      },
+      {
+        "builtin": true,
+        "id": "duel",
+        "name": "Duel",
+        "planetCount": 4,
+        "supportsCapitals": true
+      },
+      {
+        "builtin": true,
+        "id": "full-galaxy-large",
+        "name": "Large",
+        "planetCount": 57,
+        "supportsCapitals": true
+      },
+      {
+        "builtin": true,
+        "id": "full-galaxy-medium",
+        "name": "Medium",
+        "planetCount": 43,
+        "supportsCapitals": true
+      },
+      {
+        "builtin": true,
+        "id": "full-galaxy-small",
+        "name": "Small",
+        "planetCount": 32,
+        "supportsCapitals": true
+      },
+      {
+        "builtin": true,
+        "id": "mock-classic",
+        "name": "Classic",
+        "planetCount": 24,
+        "supportsCapitals": true
+      }
+    ]
+  },
+  "health": {
+    "builtAt": 1700000000000,
+    "ok": true
+  },
+  "hostStatus": {
+    "registered": true
+  },
+  "info": {
+    "factions": {
+      "a": {
+        "id": "rebel-alliance",
+        "name": "Rebel Alliance"
+      },
+      "b": {
+        "id": "galactic-empire",
+        "name": "Galactic Empire"
+      }
+    },
+    "galaxy": {
+      "name": "Classic",
+      "planetCount": 24
+    },
+    "hostingMode": "local",
+    "joinPasswordRequired": false,
+    "matchID": "mock-campaign",
+    "max": 64,
+    "modsEditable": true,
+    "name": "Dev galaxy",
+    "phase": "lobby",
+    "players": 4,
+    "singleplayer": false
+  },
+  "joinRequest": {
+    "name": "Dev_Rebel",
+    "password": "pw"
+  },
+  "joinResponse": {
+    "credentials": "secret",
+    "matchID": "mock-campaign",
+    "playerID": "0"
+  },
+  "loginFinish": {
+    "credentials": "secret",
+    "finishLoginRequest": "fin",
+    "loginId": "l1",
+    "matchID": "mock-campaign",
+    "playerID": "0"
+  },
+  "loginFinished": {
+    "session": {
+      "matchID": "mock-campaign",
+      "playerID": "0",
+      "sessionKey": "key"
+    }
+  },
+  "loginStart": {
+    "startLoginRequest": "req",
+    "userIdentifier": "host"
+  },
+  "loginStarted": {
+    "loginId": "l1",
+    "loginResponse": "res"
+  },
+  "registerFinish": {
+    "registrationRecord": "rec"
+  },
+  "registerStart": {
+    "registrationRequest": "req",
+    "userIdentifier": "host"
+  },
+  "registerStarted": {
+    "registrationResponse": "res"
+  },
+  "seatProof": {
+    "credentials": "secret",
+    "playerID": "0"
+  }
+}
