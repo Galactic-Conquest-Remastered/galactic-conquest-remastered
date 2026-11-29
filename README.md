@@ -52,13 +52,9 @@ This allows clone wars battles on Tatooine, rebels vs empire on naboo, etc.
 
 ## Installation
 
-1. Install Battlefront II and sign in with your EA account.
-2. Install IOI 7.02 or later.
-3. Download the setup `.exe` from the [latest release](https://github.com/harpcollins1999/galactic-conquest-remastered/releases/latest) and run it. Kyber comes with it. The installer isn't code-signed, so Windows may warn first. See [Antivirus warnings](#antivirus-warnings).
-4. Sign in to Nexus Mods in the app.
-5. Host a campaign, or join one with a game ID.
+Download the setup `.exe` from the [latest release](https://github.com/harpcollins1999/galactic-conquest-remastered/releases/latest) and run it. Kyber comes with it. The installer isn't code-signed, so Windows may warn first. See [Antivirus warnings](#antivirus-warnings).
 
-To run your own server, see [Run an external server](docs/external-server.md).
+To run your own dedicated server, see [Run an external server](docs/external-server.md). This is untested, so it might not work.
 
 ### Building from source
 
