@@ -6,7 +6,7 @@ A new take on galactic conquest!
 
 Throughout the development of this, I aimed to match the aesthetics of Battlefront 2017 rather than go for the old nostalgic feeling of Battlefront 2005. With that design goal has also come along some updated mechanics. Purchasable reinforcements, vehicles, heroes, and upgrades to your weapons, attachments, and star cards. More than 5 different planet capture bonuses for strategic gameplay, along with a fully 3D galaxy map and a map editor to boot. 
 
-This mod was also built to be fully configurable. I'm not a game designer, so there's definitely some balance issues here and there. So if you don't like how the shop is configured? Change it! And if you don't like the built in maps? You can change those too.
+This mod was also built to be fully configurable. I'm not a game designer, so there's definitely some balance issues here and there. Don't like how the shop is configured? Change it! And if you don't like the built in maps? You can change those too.
 
 
 ## Ease of Use
