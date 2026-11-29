@@ -64,9 +64,8 @@ To run your own dedicated server, see [Run an external server](docs/external-ser
 
 ### Antivirus warnings
 
-Windows Defender and VirusTotal can flag the app. It isn't code-signed, and it installs a modified `Kyber.dll` that Battlefront II loads.
+Windows Defender and VirusTotal flag the app. This is likely because of the modified Kyber DLL that we install alongside the app. To check that code, look at our [fork](](https://github.com/harpcollins1999/Kyber))
 
-The app is safe. If you want to check, the code is all public, here and in [our Kyber fork](https://github.com/harpcollins1999/Kyber). The only things added when we package it are the Epic Online Services SDK and keys, and the game art and sound.
 
 ## Trailer
 
@@ -81,9 +80,9 @@ The app is safe. If you want to check, the code is all public, here and in [our 
 
 ## Privacy
 
-- No analytics. The authors run no servers and collect nothing.
-- The host's PC keeps the campaign, chat, player names, and EA and Kyber IDs.
-- In Direct mode, the app opens a port on the host's router, and everyone with the join code sees the host's IP.
+- No analytics. We run no servers and collect nothing.
+- The host's PC keeps the campaign, chat, player names, and EA and Kyber IDs. Kyber IDs are stored to keep track of players you ban from GC matches.
+- In Direct mode, the app opens a port on the host's router, and everyone with the join code sees the host's IP (the join code IS the host's IP).
 - Epic, EA, Kyber, Nexus Mods, Google Fonts and jsDelivr see your IP when the app uses them.
 
 Details are in the [privacy notice](PRIVACY.md).
