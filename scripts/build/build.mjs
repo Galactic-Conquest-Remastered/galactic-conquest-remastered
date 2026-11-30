@@ -4,12 +4,16 @@
 //   node scripts/build/build.mjs --installer      build the Windows setup .exe (NSIS) with Kyber and the licenses inside
 //   node scripts/build/build.mjs --installer --check   only run the installer preflight checks
 //   node scripts/build/build.mjs --installer --reuse-server   skip rebuilding gc-master (a check build, never a release)
+//   node scripts/build/build.mjs --installer --skip-kyber     ship the Kyber.dll and Kyber CLI already built
+// The installer build fails if any program it ships holds the Windows user name.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { portableRustflags } from "./portable-rustflags.mjs";
+import { buildKyberDll, KYBER_DLL } from "./build-kyber-dll.mjs";
+import { assertNoUserName } from "./user-name-check.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TAURI = join(ROOT, "client", "src-tauri");
@@ -78,6 +82,12 @@ function builtInstallers() {
     .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
 }
 
+if (installer && !args.has("--check") && !args.has("--skip-kyber")) {
+  buildKyberDll();
+  run("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/build/build-kyber-cli.ps1"], "Build the Kyber CLI");
+  // Staging takes the DLL just built, not whatever KYBER_DLL in .env names.
+  process.env.KYBER_DLL = KYBER_DLL;
+}
 if (installer) installerPreflight();
 if (installer && args.has("--check")) {
   console.log("\nInstaller preflight passed.");
@@ -98,8 +108,10 @@ if (args.has("--reuse-server")) {
 run("node", ["scripts/build/prebuild.mjs", "--post-server"], "Copy gc-master -> Tauri resources");
 
 if (installer) {
+  assertNoUserName([join(TAURI, "resources")], "the staged installer resources");
   // Tauri builds the frontend itself (beforeBuildCommand), then bundles the setup program.
   run("npm", ["--prefix", "client", "run", "tauri", "build", "--", "--bundles", "nsis"], "Bundle the installer (Tauri, NSIS)", RELEASE_ENV);
+  assertNoUserName([join(TAURI, "target", "release", "client.exe")], "client.exe");
   const [latest] = builtInstallers();
   if (!latest) throw new Error("Tauri finished but no setup .exe was found under client/src-tauri/target/release/bundle/nsis");
   const megabytes = (statSync(latest).size / (1024 * 1024)).toFixed(1);
