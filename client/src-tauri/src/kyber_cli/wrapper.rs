@@ -37,6 +37,7 @@ static SHUTTING_DOWN: AtomicBool = AtomicBool::new(false);
 // Marks shutdown so any in-progress or queued Battlefront boot aborts immediately.
 pub fn request_shutdown() {
     SHUTTING_DOWN.store(true, Ordering::SeqCst);
+    super::auth::cancel_sign_in();
     stop();
 }
 

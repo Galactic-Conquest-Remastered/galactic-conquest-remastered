@@ -1,4 +1,7 @@
 // Galactic Conquest boot loading screen while Kyber initializes.
+import { useEffect, useState } from "react";
+import { BfButton } from "../ui/BfDialog";
+import { playClickSound, playHoverSound } from "../ui/sounds";
 import endorMovie from "../assets/menu/boot-background.webm";
 import endorPoster from "../assets/menu/boot-background.jpg";
 import "../ui/menuMotion.css";
@@ -16,14 +19,23 @@ const FLAVOR = "Conquer worlds. Win the galaxy.";
 
 const MARK_WIDTHS = [16, 26, 36, 46, 56, 66];
 
+// How long sign-in runs before Restart sign-in shows, so a normal sign-in never offers it.
+const RESTART_DELAY_MS = 10_000;
+
 type BootScreenProps = {
   status: BootScreenStatus;
   errorMessage?: string;
+  /** Changes with every sign-in attempt, so the Restart sign-in delay starts over. */
+  signInRun?: number;
+  onRestartSignIn?: () => void;
+  /** Shown as Try again under the error; absent when retrying cannot help. */
+  onRetry?: () => void;
 };
 
 // Renders the BF II–style loader with live Kyber status copy.
-export function BootScreen({ status, errorMessage }: BootScreenProps) {
+export function BootScreen({ status, errorMessage, signInRun, onRestartSignIn, onRetry }: BootScreenProps) {
   const isError = status === "error";
+  const canRestart = useRestartDelay(status === "signing-in" && !!onRestartSignIn, signInRun);
 
   return (
     <div className={`boot-frame${isError ? " is-error" : ""}`}>
@@ -42,11 +54,33 @@ export function BootScreen({ status, errorMessage }: BootScreenProps) {
         <h1>Galactic Conquest</h1>
         {!isError && <div className="boot-sub">Remastered</div>}
         {isError ? (
-          <p className="boot-body boot-body--error">{errorMessage}</p>
+          <>
+            <p className="boot-body boot-body--error">{errorMessage}</p>
+            {onRetry && (
+              <div className="boot-acts">
+                <BfButton kind="hot" onClick={onRetry}>
+                  Try again
+                </BfButton>
+              </div>
+            )}
+          </>
         ) : (
           <>
             <p className="boot-status">{STATUS_COPY[status]}</p>
             <p className="boot-body">{FLAVOR}</p>
+            {canRestart && (
+              <button
+                type="button"
+                className="boot-restart menu-enter-fade"
+                onMouseEnter={playHoverSound}
+                onClick={() => {
+                  playClickSound("soft");
+                  onRestartSignIn?.();
+                }}
+              >
+                Restart sign-in
+              </button>
+            )}
           </>
         )}
       </div>
@@ -57,4 +91,16 @@ export function BootScreen({ status, errorMessage }: BootScreenProps) {
       </div>
     </div>
   );
+}
+
+// True once `active` has held for RESTART_DELAY_MS within the same sign-in run.
+function useRestartDelay(active: boolean, run: number | undefined): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(false);
+    if (!active) return;
+    const timer = window.setTimeout(() => setReady(true), RESTART_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [active, run]);
+  return ready;
 }

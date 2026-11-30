@@ -1,5 +1,5 @@
 // Nexus Mods account: the app's Nexus website session (sign-in), plus an optional pasted API key kept in DPAPI storage.
-use std::sync::{Mutex, OnceLock};
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
@@ -32,9 +32,6 @@ pub struct NexusAccount {
     pub is_premium: bool,
 }
 
-// Last validated account, so downloads can check Premium without another round trip.
-static ACCOUNT: Mutex<Option<NexusAccount>> = Mutex::new(None);
-
 // Shared HTTP client; installs the ring TLS provider the app already uses.
 pub fn http() -> &'static reqwest::Client {
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
@@ -61,18 +58,6 @@ pub fn webview_data_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
         .map_err(|error| format!("Could not resolve Nexus webview directory: {error}"))?;
     std::fs::create_dir_all(&dir).map_err(|error| format!("Could not create {}: {error}", dir.display()))?;
     Ok(dir)
-}
-
-// Cached account from the last validation.
-pub fn cached_account() -> Option<NexusAccount> {
-    ACCOUNT.lock().ok().and_then(|guard| guard.clone())
-}
-
-// Replaces the cached account.
-fn set_cached(account: Option<NexusAccount>) {
-    if let Ok(mut guard) = ACCOUNT.lock() {
-        *guard = account;
-    }
 }
 
 // Reads name and premium flag from a validate.json body.
@@ -102,13 +87,12 @@ pub async fn validate_key(key: &str) -> Result<NexusAccount, String> {
     parse_validate(&body).ok_or_else(|| "Nexus Mods validation reply had no user name.".to_string())
 }
 
-// Validates, stores, and caches a key.
+// Validates and stores a key.
 async fn accept_key(app: &AppHandle, key: &str) -> Result<NexusAccount, String> {
     let account = validate_key(key).await.map_err(|error| {
         if error == "INVALID_KEY" { "That Nexus API key was rejected.".to_string() } else { error }
     })?;
     host_secrets::store_host_secret(app, SECRET_KEY.to_string(), key.to_string())?;
-    set_cached(Some(account.clone()));
     Ok(account)
 }
 
@@ -122,15 +106,11 @@ pub async fn nexus_status(app: AppHandle) -> Result<Option<NexusAccount>, String
 async fn current_account(app: &AppHandle) -> Result<Option<NexusAccount>, String> {
     if let Some(key) = stored_key(app)? {
         match validate_key(&key).await {
-            Ok(account) => {
-                set_cached(Some(account.clone()));
-                return Ok(Some(account));
-            }
+            Ok(account) => return Ok(Some(account)),
             Err(error) if error == "INVALID_KEY" => host_secrets::delete_host_secret(app, SECRET_KEY.to_string())?,
             Err(error) => return Err(error),
         }
     }
-    set_cached(None);
     Ok(nexus_session::is_signed_in(app).then_some(NexusAccount { name: None, is_premium: false }))
 }
 
@@ -148,7 +128,6 @@ pub async fn nexus_set_api_key(app: AppHandle, key: String) -> Result<NexusAccou
 #[tauri::command]
 pub async fn nexus_sign_out(app: AppHandle) -> Result<(), String> {
     host_secrets::delete_host_secret(&app, SECRET_KEY.to_string())?;
-    set_cached(None);
     nexus_session::set_signed_in(&app, false);
     if let Some(window) = app.get_window(nexus_browser::WINDOW_LABEL) {
         let _ = window.destroy();
@@ -164,18 +143,21 @@ pub async fn nexus_sign_out(app: AppHandle) -> Result<(), String> {
 }
 
 /// Opens the Nexus window on the sign-in page, waits until the app's Nexus session is signed in, then shows the
-/// Battlefront II mods page in it, or closes the window with `close_after`. A session already signed in closes a
-/// window this call opened just to check.
+/// Battlefront II mods page in it, or closes the window with `close_after`. The sign-in page shows while the first
+/// session check runs (it takes about 10 s behind Cloudflare). A session already signed in closes a window this call
+/// opened just to check, and sends an open one back to the mods page.
 #[tauri::command]
 pub async fn nexus_sign_in(app: AppHandle, close_after: Option<bool>) -> Result<NexusAccount, String> {
     let was_open = nexus_browser::is_open(&app);
-    let page = nexus_browser::open(&app, None)?;
+    let sign_in = Url::parse(SIGN_IN_URL).map_err(|error| error.to_string())?;
+    let page = nexus_browser::open(&app, Some(sign_in))?;
     if nexus_session::refresh(&app, &page).await {
-        if !was_open {
+        if was_open {
+            page.navigate(nexus_browser::home_url()).map_err(|error| error.to_string())?;
+        } else {
             nexus_browser::close(&app);
         }
     } else {
-        page.navigate(Url::parse(SIGN_IN_URL).map_err(|error| error.to_string())?).map_err(|error| error.to_string())?;
         wait_for_sign_in(&app, &page).await?;
         if close_after == Some(true) {
             nexus_browser::close(&app);

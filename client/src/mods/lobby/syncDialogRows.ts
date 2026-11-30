@@ -1,5 +1,4 @@
 // Rows for the Sync mods dialog: missing mods first, each with its download state.
-import { isLoginRequiredError } from "../browser/nexusBanner.js";
 import type { ServerModEntry, SyncState, SyncStatus } from "../types.js";
 import { formatBytes, modKey } from "./ModSyncLobbyViewMapper.js";
 
@@ -39,10 +38,6 @@ export function syncDialogRows(mods: readonly ServerModEntry[], states: readonly
 function rowLabel(status: SyncStatus, state: SyncState | undefined, fileSize: number | undefined): string {
   if (status === "synced") return "Installed";
   if (status === "downloading") return `${Math.floor((state?.progress ?? 0) * 100)}%`;
-  if (status === "failed") {
-    const error = state?.error?.trim();
-    if (error && isLoginRequiredError(error)) return "Sign in to Nexus Mods";
-    return error || "Failed";
-  }
+  if (status === "failed") return state?.error?.trim() || "Failed";
   return fileSize ? formatBytes(fileSize) : "";
 }

@@ -97,8 +97,34 @@ body,
 
 .ntb-dl.is-failed .ntb-dl-state {
   overflow: hidden;
-  max-width: 360px;
+  max-width: 480px;
   color: var(--bad);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.ntb-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  font: 500 13px/1 "Roboto Condensed", sans-serif;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ntb-check ~ .ntb-dl {
+  margin-left: 0;
+}
+
+.ntb-check .ms-ring {
+  width: 20px;
+  height: 20px;
+}
+
+.ntb-check .ms-dot {
+  width: 2px;
+  height: 2px;
+  margin: -1px 0 0 -1px;
+  transform: rotate(calc(var(--i) * 15deg)) translateY(-9px);
 }

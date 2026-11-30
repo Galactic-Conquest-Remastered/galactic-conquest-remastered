@@ -67,6 +67,28 @@
   white-space: pre-wrap;
 }
 
+.boot-acts {
+  margin-top: 28px;
+}
+
+.boot-restart {
+  margin-top: 26px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 15px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.boot-restart:hover,
+.boot-restart:focus-visible {
+  color: var(--amber);
+  outline: none;
+}
+
 .boot-tip {
   position: relative;
   margin-top: 36px;

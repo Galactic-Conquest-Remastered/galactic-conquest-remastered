@@ -1,16 +1,9 @@
-// Banner mapping for coded Nexus errors and the picture URL guard.
+// Banner mapping for Nexus errors and the picture URL guard.
 import { describe, expect, it } from "vitest";
 import { bannerFor, isSafePicture } from "./nexusBanner.js";
 
 describe("bannerFor", () => {
-  it("turns a login-required error into a sign-in prompt", () => {
-    expect(bannerFor("NEXUS_LOGIN_REQUIRED: Nexus did not give a link")).toEqual({
-      kind: "login",
-      message: "Sign in to enable downloads",
-    });
-  });
-
-  it("keeps other errors, including unknown-command ones, as plain banners", () => {
+  it("keeps errors, including unknown-command ones, as plain banners", () => {
     expect(bannerFor("Command nexus_search not found")).toEqual({
       kind: "error",
       message: "Command nexus_search not found",

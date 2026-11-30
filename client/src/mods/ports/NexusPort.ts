@@ -3,7 +3,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Result } from "true-myth";
 import type {
-  LibraryMod,
   NexusAccount,
   NexusCategory,
   NexusDownloadProgress,
@@ -17,7 +16,7 @@ export type NexusResolved = { modId: number; fileId: number };
 
 export type NexusProgressListener = (progress: NexusDownloadProgress) => void;
 
-/** Browse, sign in, and download from Nexus Mods. */
+/** Browse and sign in to Nexus Mods; downloads happen in the Nexus window (Manual Download). */
 export abstract class NexusPort {
   /** Signed-in account, or null. */
   abstract status(): Promise<Result<NexusAccount | null, Error>>;
@@ -43,6 +42,12 @@ export abstract class NexusPort {
   /** Subscribes to sign-in changes made in the Nexus window; returns the unsubscribe. */
   abstract onAccountChanged(listener: () => void): () => void;
 
+  /** True while the app is asking Nexus whether its session is signed in. */
+  abstract sessionChecking(): Promise<boolean>;
+
+  /** Subscribes to sign-in checks starting (true) and ending (false); returns the unsubscribe. */
+  abstract onSessionCheck(listener: (checking: boolean) => void): () => void;
+
   /** Browse categories. */
   abstract categories(): Promise<Result<NexusCategory[], Error>>;
 
@@ -51,9 +56,6 @@ export abstract class NexusPort {
 
   /** Full detail with the file list. */
   abstract mod(modId: number): Promise<Result<NexusModDetail, Error>>;
-
-  /** Downloads and extracts one file; optional version is checked against the Nexus file list. */
-  abstract download(modId: number, fileId: number, version?: string): Promise<Result<LibraryMod[], Error>>;
 
   /** Maps a Nexus page link and version to a downloadable file, or null. */
   abstract resolveLink(link: string, version: string): Promise<Result<NexusResolved | null, Error>>;
@@ -65,7 +67,6 @@ export abstract class NexusPort {
 /** Tauri nexus_* commands and the nexus-download-progress event. */
 export class TauriNexus extends NexusPort {
   private static _instance: TauriNexus | undefined;
-  private readonly pendingListens = new Set<Promise<unknown>>();
 
   private constructor() {
     super();
@@ -133,6 +134,26 @@ export class TauriNexus extends NexusPort {
     };
   }
 
+  /** nexus_session_checking; false when the shell cannot answer. */
+  async sessionChecking(): Promise<boolean> {
+    const checking = await call<boolean>("nexus_session_checking", {}, "Could not read the Nexus sign-in check");
+    return checking.isOk && checking.value;
+  }
+
+  /** Listens for nexus-session-checking. */
+  onSessionCheck(listener: (checking: boolean) => void): () => void {
+    let cancelled = false;
+    let unlisten: (() => void) | null = null;
+    void listen<boolean>("nexus-session-checking", (event) => listener(event.payload)).then((off) => {
+      if (cancelled) off();
+      else unlisten = off;
+    });
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }
+
   /** nexus_categories. */
   categories(): Promise<Result<NexusCategory[], Error>> {
     return call<NexusCategory[]>("nexus_categories", {}, "Could not load the Nexus categories");
@@ -148,16 +169,6 @@ export class TauriNexus extends NexusPort {
     return call<NexusModDetail>("nexus_mod", { modId }, "Could not load that mod");
   }
 
-  /** nexus_download, started only once every progress listener is attached so no event is missed. */
-  async download(modId: number, fileId: number, version?: string): Promise<Result<LibraryMod[], Error>> {
-    await Promise.allSettled([...this.pendingListens]);
-    return call<LibraryMod[]>(
-      "nexus_download",
-      { modId, fileId, ...(version ? { version } : {}) },
-      "Download failed",
-    );
-  }
-
   /** nexus_resolve_link. */
   resolveLink(link: string, version: string): Promise<Result<NexusResolved | null, Error>> {
     return call<NexusResolved | null>(
@@ -171,14 +182,12 @@ export class TauriNexus extends NexusPort {
   onProgress(listener: NexusProgressListener): () => void {
     let cancelled = false;
     let unlisten: (() => void) | null = null;
-    const attached = listen<NexusDownloadProgress>("nexus-download-progress", (event) => {
+    void listen<NexusDownloadProgress>("nexus-download-progress", (event) => {
       listener(event.payload);
     }).then((off) => {
       if (cancelled) off();
       else unlisten = off;
     });
-    this.pendingListens.add(attached);
-    void attached.finally(() => this.pendingListens.delete(attached));
     return () => {
       cancelled = true;
       unlisten?.();
@@ -204,19 +213,15 @@ async function call<T>(
   }
 }
 
-/** Scriptable Nexus for ?mock=1 and tests; downloads run through `downloadHandler`. */
+/** Scriptable Nexus for ?mock=1 and tests. */
 export class FakeNexus extends NexusPort {
   account: NexusAccount | null = null;
   categoryList: NexusCategory[] = [];
   page: NexusSearchPage = { total: 0, mods: [] };
   details = new Map<number, NexusModDetail>();
   resolutions = new Map<string, NexusResolved | null>();
-  readonly downloadCalls: NexusResolved[] = [];
   readonly resolveCalls: { link: string; version: string }[] = [];
   readonly searches: NexusSearchQuery[] = [];
-  /** Runs per download; default resolves with no installed mods. */
-  downloadHandler: (modId: number, fileId: number, version?: string) => Promise<Result<LibraryMod[], Error>> =
-    async () => Result.ok([]);
   readonly browserOpens: (string | undefined)[] = [];
   readonly fileOpens: NexusResolved[] = [];
   private readonly listeners = new Set<NexusProgressListener>();
@@ -274,6 +279,16 @@ export class FakeNexus extends NexusPort {
     for (const listener of this.accountListeners) listener();
   }
 
+  /** No sign-in check runs in the fake. */
+  async sessionChecking(): Promise<boolean> {
+    return false;
+  }
+
+  /** The fake never checks, so the listener is never called. */
+  onSessionCheck(_listener: (checking: boolean) => void): () => void {
+    return () => {};
+  }
+
   /** Returns the scripted categories. */
   async categories(): Promise<Result<NexusCategory[], Error>> {
     return Result.ok(this.categoryList);
@@ -289,12 +304,6 @@ export class FakeNexus extends NexusPort {
   async mod(modId: number): Promise<Result<NexusModDetail, Error>> {
     const detail = this.details.get(modId);
     return detail ? Result.ok(detail) : Result.err(new Error(`No mod ${modId}`));
-  }
-
-  /** Records the call and runs the handler. */
-  async download(modId: number, fileId: number, version?: string): Promise<Result<LibraryMod[], Error>> {
-    this.downloadCalls.push({ modId, fileId });
-    return this.downloadHandler(modId, fileId, version);
   }
 
   /** Records the call and returns the scripted resolution (null when unknown). */

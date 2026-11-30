@@ -117,7 +117,7 @@ type ResumeTarget = { id: string; back: "hub" | "host-select" | "sp-resume" };
 type AppPhase =
   | { kind: "checking" }
   | { kind: "signing-in" }
-  | { kind: "error"; message: string }
+  | { kind: "error"; message: string; retry?: boolean }
   | { kind: "hub" }
   | { kind: "lobbies" }
   | { kind: "mods" }
@@ -183,6 +183,7 @@ const HOST_LOBBY_LOADER_MS = 2000;
 // Opens a named screen from ?screen= in Vite previews.
 function previewPhase(): AppPhase | null {
   if (PREVIEW === "boot") return { kind: "signing-in" };
+  if (PREVIEW === "boot-error") return { kind: "error", message: "Kyber authentication failed. Complete EA sign-in in the browser and try again.", retry: true };
   if (PREVIEW === "hub" || PREVIEW === "home" || PREVIEW === "join-dialog") return { kind: "hub" };
   if (PREVIEW === "lobbies") return { kind: "lobbies" };
   if (PREVIEW === "mods") return { kind: "mods" };
@@ -273,6 +274,9 @@ function App() {
   /** True while a Resume is opening its seat, so a second click does not open a second socket. */
   const resuming = useRef(false);
   const bootGen = useRef(0);
+  /** Bumped by every sign-in attempt (boot, Try again, Restart sign-in) so an abandoned one's result is dropped. */
+  const signInAttempt = useRef(0);
+  const [signInRun, setSignInRun] = useState(0);
   const booting = useRef(false);
   // Set when a host lobby closes: the draft and closed name survive until a campaign is hosted.
   const closedLobby = useRef<{ name?: string; singleplayer: boolean } | null>(null);
@@ -331,6 +335,42 @@ function App() {
     }
   }, [phase.kind]);
 
+  // Signs in to EA and Kyber, then opens the hub. A failure stays on the loader with Try again.
+  const signIn = useCallback(async () => {
+    const attempt = ++signInAttempt.current;
+    setSignInRun(attempt);
+    setPhase({ kind: "signing-in" });
+    const signedIn = await tryOrElse(
+      (reason) => commandError(reason, "Kyber sign-in failed."),
+      () => invoke<{ personaName?: string | null }>("kyber_get_token"),
+    );
+    if (attempt !== signInAttempt.current) return;
+    if (signedIn.isErr) {
+      appLog("error", "boot", `sign-in failed: ${signedIn.error}`);
+      setPhase({ kind: "error", message: signedIn.error, retry: true });
+      return;
+    }
+    const persona = signedIn.value?.personaName?.trim();
+    if (persona) {
+      setPlayerDisplayName(await AppProfile.instance.labelName(persona));
+    }
+
+    // A lobby left by a quit or crash never started, so it is not a save.
+    await LocalSaves.instance.sweepUnstarted();
+    if (attempt !== signInAttempt.current) return;
+    setPhase({ kind: "hub" });
+  }, []);
+
+  // Kills the running get_token and starts sign-in over; the old attempt's failure is dropped.
+  const restartSignIn = useCallback(async () => {
+    signInAttempt.current += 1;
+    await tryOrElse(
+      (reason) => commandError(reason, "Could not stop EA sign-in."),
+      () => invoke("kyber_cancel_sign_in"),
+    );
+    await signIn();
+  }, [signIn]);
+
   useEffect(() => {
     let cancelled = false;
 
@@ -354,33 +394,15 @@ function App() {
         fail(report.value.message ?? "Kyber CLI setup failed.");
         return;
       }
-
-      setPhase({ kind: "signing-in" });
-      const signedIn = await tryOrElse(
-        (reason) => commandError(reason, "Kyber sign-in failed."),
-        () => invoke<{ personaName?: string | null }>("kyber_get_token"),
-      );
-      if (cancelled) return;
-      if (signedIn.isErr) {
-        fail(signedIn.error);
-        return;
-      }
-      const persona = signedIn.value?.personaName?.trim();
-      if (persona) {
-        setPlayerDisplayName(await AppProfile.instance.labelName(persona));
-      }
-
-      // A lobby left by a quit or crash never started, so it is not a save.
-      await LocalSaves.instance.sweepUnstarted();
-      if (cancelled) return;
-      setPhase({ kind: "hub" });
+      await signIn();
     }
 
     if (!previewPhase()) void boot();
     return () => {
       cancelled = true;
+      signInAttempt.current += 1;
     };
-  }, []);
+  }, [signIn]);
 
   useEffect(() => {
     const unsub = MasterServerHost.instance.onExited(() => {
@@ -1207,6 +1229,9 @@ function App() {
           <BootScreen
             status={bootStatusFromPhase(phase)}
             errorMessage={phase.kind === "error" ? phase.message : undefined}
+            signInRun={signInRun}
+            onRestartSignIn={() => void restartSignIn()}
+            onRetry={phase.kind === "error" && phase.retry ? () => void signIn() : undefined}
           />
         )}
         {joinOpen && (phase.kind === "hub" || phase.kind === "lobbies") && (

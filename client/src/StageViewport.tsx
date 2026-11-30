@@ -10,32 +10,32 @@ type StageViewportProps = {
   backdrop?: ReactNode;
 };
 
+// Fit scale (stage inside the window) and cover scale (backdrop filling it) for the current viewport.
+function stageScales(): { fit: number; cover: number } {
+  const sx = window.innerWidth / STAGE_W;
+  const sy = window.innerHeight / STAGE_H;
+  return { fit: Math.min(sx, sy), cover: Math.max(sx, sy) };
+}
+
 // Letterboxes and transform-scales child content to the viewport.
 export function StageViewport({ children, backdrop }: StageViewportProps) {
-  const [scale, setScale] = useState(1);
-  const [coverScale, setCoverScale] = useState(1);
+  const [scales, setScales] = useState(stageScales);
 
   useEffect(() => {
-    // Fits the 1920×1080 stage inside the window; the backdrop layer covers it instead.
-    function updateScale() {
-      const sx = window.innerWidth / STAGE_W;
-      const sy = window.innerHeight / STAGE_H;
-      setScale(Math.min(sx, sy));
-      setCoverScale(Math.max(sx, sy));
-    }
-    updateScale();
-    window.addEventListener("resize", updateScale);
-    return () => window.removeEventListener("resize", updateScale);
+    const updateScales = () => setScales(stageScales());
+    updateScales();
+    window.addEventListener("resize", updateScales);
+    return () => window.removeEventListener("resize", updateScales);
   }, []);
 
   return (
     <div className="stage-letterbox">
       {backdrop ? (
-        <div className="stage-cover" style={{ transform: `scale(${coverScale})` }}>
+        <div className="stage-cover" style={{ transform: `scale(${scales.cover})` }}>
           {backdrop}
         </div>
       ) : null}
-      <div className="stage-scaler" style={{ transform: `scale(${scale})` }}>
+      <div className="stage-scaler" style={{ transform: `scale(${scales.fit})` }}>
         {children}
       </div>
     </div>

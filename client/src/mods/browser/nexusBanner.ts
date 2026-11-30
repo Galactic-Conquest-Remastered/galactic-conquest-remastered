@@ -1,19 +1,11 @@
 // Turns Nexus action errors into the inline banner the browser shows (never a blocking dialog).
 
-/** What the banner offers: info, plain error, or sign in. */
-export type NexusBanner = { kind: "info" | "error" | "login"; message: string };
+/** What the banner offers: info or a plain error. */
+export type NexusBanner = { kind: "info" | "error"; message: string };
 
-const LOGIN_PREFIX = "NEXUS_LOGIN_REQUIRED:";
-
-/** True when Nexus refused a download because the player is not signed in on the site. */
-export function isLoginRequiredError(message: string): boolean {
-  return message.trim().startsWith(LOGIN_PREFIX);
-}
-
-/** Maps a shell error message to a banner; coded messages become guided actions. */
+/** Maps a shell error message to a banner. */
 export function bannerFor(message: string): NexusBanner {
   const text = message.trim();
-  if (isLoginRequiredError(text)) return { kind: "login", message: "Sign in to enable downloads" };
   return { kind: "error", message: text.length > 0 ? text : "Something went wrong talking to Nexus Mods." };
 }
 

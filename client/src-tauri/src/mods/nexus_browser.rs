@@ -1,5 +1,5 @@
-// In-app Nexus Mods window: an app toolbar over the Nexus page, sharing the app's Nexus session, installing mod
-// downloads, and blocking ad and tracker hosts.
+// In-app Nexus Mods window: an app toolbar over the Nexus page, sharing the app's Nexus session, installing Manual
+// Download files, and blocking ad and tracker hosts.
 use std::sync::{Mutex, OnceLock};
 
 use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, WebviewBuilder};
@@ -53,15 +53,15 @@ s.id='gc-hide-ads';s.textContent=css;(document.head||document.documentElement).a
 if(document.documentElement)add();document.addEventListener('DOMContentLoaded',add);})();";
 
 // Text shown when a manual download comes from a page without a file id.
-const NO_FILE_ID: &str = "Could not tell which Nexus file this is. Use Mod Manager Download on the mod's Files tab.";
+const NO_FILE_ID: &str = "Could not tell which Nexus file this is. Start Manual Download from the mod's Files tab.";
 
 /// What the Nexus window does with a page it is asked to open.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NavAction {
     /// A Nexus page or file host: open it here.
     Allow,
-    /// A Mod Manager Download link: install it.
-    Install(NxmLink),
+    /// A Mod Manager Download (nxm) link, with its Battlefront II file when it names one: not supported.
+    ModManagerLink(Option<NxmLink>),
     /// Any other web page: open it in the player's browser.
     External,
     /// Anything else: ignore it.
@@ -70,8 +70,8 @@ pub enum NavAction {
 
 /// Decides what a navigation or new-window request in the Nexus window does.
 pub fn nav_action(url: &Url) -> NavAction {
-    if let Some(link) = parse_nxm_link(url) {
-        return NavAction::Install(link);
+    if url.scheme().eq_ignore_ascii_case("nxm") {
+        return NavAction::ModManagerLink(parse_nxm_link(url));
     }
     match url.scheme() {
         "https" if is_download_url(url) => NavAction::Allow,
@@ -272,8 +272,8 @@ pub fn download_started(app: &AppHandle, mod_id: u64, file_id: u64) {
 fn follow(app: &AppHandle, url: &Url) -> bool {
     match nav_action(url) {
         NavAction::Allow => true,
-        NavAction::Install(link) => {
-            nxm::start(app, link);
+        NavAction::ModManagerLink(link) => {
+            nxm::refuse(app, link);
             false
         }
         NavAction::External => {
@@ -342,10 +342,10 @@ mod tests {
     }
 
     #[test]
-    fn mod_manager_links_install() {
+    fn mod_manager_links_are_refused_not_followed() {
         let action = nav_action(&url("nxm://starwarsbattlefront22017/mods/3658/files/34662?key=k&expires=1"));
-        assert!(matches!(action, NavAction::Install(NxmLink { mod_id: 3658, file_id: 34662, .. })));
-        assert_eq!(nav_action(&url("nxm://skyrim/mods/1/files/2")), NavAction::Block);
+        assert_eq!(action, NavAction::ModManagerLink(Some(NxmLink { mod_id: 3658, file_id: 34662 })));
+        assert_eq!(nav_action(&url("nxm://skyrim/mods/1/files/2")), NavAction::ModManagerLink(None));
     }
 
     #[test]

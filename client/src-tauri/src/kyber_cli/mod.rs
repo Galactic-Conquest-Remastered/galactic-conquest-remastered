@@ -10,7 +10,7 @@ mod module_log;
 mod shell_host;
 mod wrapper;
 
-pub use auth::{ensure_auth, identity, KyberIdentity};
+pub use auth::{cancel_sign_in, ensure_auth, identity, KyberIdentity};
 pub use shell_host::ShellHost;
 pub use join::join_match;
 pub use wrapper::{boot_epoch, cancel_boots, ensure_local_plugin, is_shutting_down, request_shutdown, start, stop};

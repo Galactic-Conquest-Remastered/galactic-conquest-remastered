@@ -106,7 +106,7 @@ impl Profile {
         }
     }
 
-    /// True when this process should own the system-wide nxm:// handler.
+    /// True when this process may remove the system nxm:// handler an earlier version registered.
     pub fn owns_nxm_scheme(&self) -> bool {
         matches!(self, Self::Main)
     }

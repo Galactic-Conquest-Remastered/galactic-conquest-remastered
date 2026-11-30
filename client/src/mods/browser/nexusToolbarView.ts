@@ -1,5 +1,4 @@
 // Maps a Nexus download progress event to the toolbar's name, bar, and status text.
-import { isLoginRequiredError } from "./nexusBanner.js";
 import type { NexusDownloadProgress } from "../types.js";
 
 export type ToolbarDownloadView = {
@@ -30,8 +29,7 @@ export function toolbarDownloadView(event: NexusDownloadProgress, modName?: stri
   }
 }
 
-// Short failure text; a missing sign-in reads as an instruction.
+// Short failure text.
 function failureLabel(error?: string): string {
-  if (error && isLoginRequiredError(error)) return "Sign in to Nexus Mods";
   return error?.trim() || "Failed";
 }

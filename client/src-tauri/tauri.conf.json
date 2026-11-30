@@ -27,15 +27,6 @@
       "devCsp": "default-src 'self' ipc: http://ipc.localhost; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' asset: https://asset.localhost blob: data: https://nexusmods.com https://*.nexusmods.com; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net"
     }
   },
-  "plugins": {
-    "deep-link": {
-      "desktop": {
-        "schemes": [
-          "nxm"
-        ]
-      }
-    }
-  },
   "bundle": {
     "active": true,
     "targets": [

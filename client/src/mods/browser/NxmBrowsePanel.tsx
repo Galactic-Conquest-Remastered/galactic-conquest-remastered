@@ -1,5 +1,4 @@
-// Browse tab: opens the in-app Nexus window, whose Mod Manager and manual downloads (and nxm:// links from the
-// player's own browser) install here, one row per download.
+// Browse tab: opens the in-app Nexus window, whose Manual Download files install here, one row per download.
 import { isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
@@ -8,7 +7,7 @@ import { ModLibraryMetaStore } from "../catalog/LibraryMetaStore.js";
 import { useStoreValue } from "../container/hooks.js";
 import { ModServices } from "../ModServices.js";
 import type { NexusDownloadProgress, NexusModDetail } from "../types.js";
-import { isLoginRequiredError, isNexusImage } from "./nexusBanner.js";
+import { isNexusImage } from "./nexusBanner.js";
 import { downloadPercent, megabytesLabel } from "./nxmProgress.js";
 import "./NxmBrowsePanel.css";
 
@@ -42,13 +41,6 @@ export function NxmBrowsePanel() {
     setSigningIn(true);
     await services.signIn();
     setSigningIn(false);
-  };
-
-  // Signs in to Nexus in this app, then downloads the refused file again.
-  const signInAndRetry = async (row: DownloadRow) => {
-    const signed = await services.signIn();
-    if (signed.isErr || !signed.value) return;
-    void services.nexus.download(row.modId, row.fileId);
   };
 
   useEffect(() => {
@@ -118,8 +110,7 @@ export function NxmBrowsePanel() {
       } else if (progress.phase === "failed") {
         const error = progress.error ?? "Download failed.";
         upsert(key, ids, { phase: "failed", error });
-        // A sign-in refusal stays until the player signs in and retries.
-        if (!isLoginRequiredError(error)) removeLater(key, FAILED_LINGER_MS);
+        removeLater(key, FAILED_LINGER_MS);
       } else {
         upsert(key, ids, { phase: progress.phase, received: progress.receivedBytes, total: progress.totalBytes });
       }
@@ -139,8 +130,8 @@ export function NxmBrowsePanel() {
     <div className="nxm-panel">
       <h2 className="nxm-title">Get mods from Nexus</h2>
       <p className="nxm-body">
-        Browse Nexus in the app's Nexus window. <b>Mod Manager Download</b> and <b>Manual Download</b> there install
-        here automatically.
+        Browse Nexus in the app's Nexus window and use <b>Manual Download</b> there; it installs here automatically.
+        <b>Mod Manager Download</b> doesn't work.
       </p>
       {/* Signed out: only Sign in. Signed in: only Open Nexus Mods. */}
       <button
@@ -159,7 +150,7 @@ export function NxmBrowsePanel() {
       {rows.length > 0 ? (
         <ul className="nxm-queue">
           {rows.map((row) => (
-            <DownloadRowView key={row.key} row={row} onSignIn={() => void signInAndRetry(row)} />
+            <DownloadRowView key={row.key} row={row} />
           ))}
         </ul>
       ) : null}
@@ -167,9 +158,8 @@ export function NxmBrowsePanel() {
   );
 }
 
-// One queue row: thumbnail, title, progress bar, and status; a sign-in refusal offers Sign in.
-function DownloadRowView({ row, onSignIn }: { row: DownloadRow; onSignIn: () => void }) {
-  const needsSignIn = row.phase === "failed" && isLoginRequiredError(row.error ?? "");
+// One queue row: thumbnail, title, progress bar, and status.
+function DownloadRowView({ row }: { row: DownloadRow }) {
   const percent = downloadPercent(row.received, row.total);
   const showBar = row.phase === "downloading" && row.total > 0;
   const barWidth = row.phase === "extracting" || row.phase === "done" ? 100 : (percent ?? 0);
@@ -186,20 +176,7 @@ function DownloadRowView({ row, onSignIn }: { row: DownloadRow; onSignIn: () => 
           </div>
         ) : null}
         <div className="nxm-row-status">
-          <span className={`nxm-pill is-${tone}`}>{needsSignIn ? "Sign in to download" : label}</span>
-          {needsSignIn ? (
-            <button
-              type="button"
-              className="nxm-open nxm-row-act"
-              onMouseEnter={playHoverSound}
-              onClick={() => {
-                playClickSound("soft");
-                onSignIn();
-              }}
-            >
-              Sign in
-            </button>
-          ) : null}
+          <span className={`nxm-pill is-${tone}`}>{label}</span>
           {showBar ? (
             <span className="nxm-size">
               {megabytesLabel(row.received)} / {megabytesLabel(row.total)}

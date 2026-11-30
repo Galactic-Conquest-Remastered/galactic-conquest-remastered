@@ -63,6 +63,13 @@ async fn kyber_get_token(profile: tauri::State<'_, instance::Profile>) -> Result
     result
 }
 
+// Stops the running get_token so the boot screen can start EA sign-in over. Its kyber_get_token call then fails.
+#[tauri::command]
+fn kyber_cancel_sign_in() {
+    app_log::info("kyber", "sign-in restarted by the player");
+    kyber_cli::cancel_sign_in();
+}
+
 // Writes one line from the web page into the app log (`level` is info, warn, or error).
 #[tauri::command]
 fn app_log(level: String, area: String, message: String) {
@@ -381,13 +388,12 @@ pub fn run() {
     let mut context = tauri::generate_context!();
     profile.apply(context.config_mut());
     let app = tauri::Builder::default()
-        // Single-instance first: a second nxm:// launch is forwarded to the running instance.
+        // Single-instance first: starting the app again focuses the running one.
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_focus();
             }
         }))
-        .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
         .manage(profile)
         .manage(direct_reach::Reach::default())
@@ -453,19 +459,17 @@ pub fn run() {
                 app_log::error("kyber", &format!("setup failed: {:?} {}", setup.code, setup.message.as_deref().unwrap_or("")));
             }
             app.manage(setup);
-            // Registers the nxm:// scheme for this executable on Windows, then routes links to downloads.
-            // A test instance leaves the scheme with the normal app.
-            use tauri_plugin_deep_link::DeepLinkExt;
+            // Mod Manager Download is not supported: hand back the nxm:// handler an earlier version took.
+            // A test instance leaves it to the normal app.
             if owns_nxm_scheme {
-                app.deep_link().register_all()?;
+                mods::nxm::release_scheme();
             }
-            let handle = app.handle().clone();
-            app.deep_link().on_open_url(move |event| mods::nxm::handle_urls(&handle, &event.urls()));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             kyber_setup,
             kyber_get_token,
+            kyber_cancel_sign_in,
             kyber_identity,
             app_profile,
             battlefront_in_front,
@@ -512,6 +516,7 @@ pub fn run() {
             mods::nexus_auth::nexus_status,
             mods::nexus_auth::nexus_set_api_key,
             mods::nexus_auth::nexus_sign_in,
+            mods::nexus_session::nexus_session_checking,
             mods::nexus_auth::nexus_sign_out,
             mods::nexus_browser::nexus_browser_open,
             mods::nexus_browser::nexus_browser_history,
@@ -519,7 +524,6 @@ pub fn run() {
             mods::nexus_api::nexus_mod,
             mods::nexus_api::nexus_resolve_link,
             mods::nexus_api::nexus_categories,
-            mods::nexus_download::nexus_download,
         ])
         .on_window_event(|window, event| match (window.label(), event) {
             // Cancel any pending boot right when closing begins, then tear down on destroy.

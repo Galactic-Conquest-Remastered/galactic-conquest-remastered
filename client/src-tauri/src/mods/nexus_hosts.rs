@@ -29,22 +29,14 @@ pub fn is_download_url(url: &Url) -> bool {
     is_plain_https(url) && DOWNLOAD_DOMAINS.iter().any(|domain| host == *domain || host.ends_with(&format!(".{domain}")))
 }
 
-// One-time authorization in an nxm link: the key and expiry Nexus adds so non-premium downloads work.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct NxmAuth {
-    pub key: String,
-    pub expires: String,
-}
-
-// A parsed nxm link: the file to fetch and, when the link carries one, the key that authorizes it.
+// The Battlefront II file a Mod Manager Download (nxm) link names.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NxmLink {
     pub mod_id: u64,
     pub file_id: u64,
-    pub auth: Option<NxmAuth>,
 }
 
-// Parses nxm://starwarsbattlefront22017/mods/<id>/files/<fid>?key=...&expires=...; None for anything else.
+// Parses nxm://starwarsbattlefront22017/mods/<id>/files/<fid>; None for anything else.
 pub fn parse_nxm_link(url: &Url) -> Option<NxmLink> {
     if !url.scheme().eq_ignore_ascii_case("nxm") {
         return None;
@@ -65,20 +57,7 @@ pub fn parse_nxm_link(url: &Url) -> Option<NxmLink> {
     if mod_id == 0 || file_id == 0 {
         return None;
     }
-    let mut key = None;
-    let mut expires = None;
-    for (name, value) in url.query_pairs() {
-        match name.as_ref() {
-            "key" => key = Some(value.into_owned()),
-            "expires" => expires = Some(value.into_owned()),
-            _ => {}
-        }
-    }
-    let auth = match (key, expires) {
-        (Some(key), Some(expires)) if !key.is_empty() && !expires.is_empty() => Some(NxmAuth { key, expires }),
-        _ => None,
-    };
-    Some(NxmLink { mod_id, file_id, auth })
+    Some(NxmLink { mod_id, file_id })
 }
 
 #[cfg(test)]
@@ -86,17 +65,9 @@ mod nxm_link_tests {
     use super::*;
 
     #[test]
-    fn keeps_key_and_expires_from_the_link() {
+    fn reads_the_mod_and_file_ids() {
         let url = Url::parse("nxm://starwarsbattlefront22017/mods/12/files/34?key=abc&expires=999&user_id=1").unwrap();
-        let link = parse_nxm_link(&url).expect("valid link");
-        assert_eq!((link.mod_id, link.file_id), (12, 34));
-        assert_eq!(link.auth, Some(NxmAuth { key: "abc".into(), expires: "999".into() }));
-    }
-
-    #[test]
-    fn link_without_key_has_no_auth() {
-        let url = Url::parse("nxm://starwarsbattlefront22017/mods/12/files/34").unwrap();
-        assert_eq!(parse_nxm_link(&url).unwrap().auth, None);
+        assert_eq!(parse_nxm_link(&url), Some(NxmLink { mod_id: 12, file_id: 34 }));
     }
 
     #[test]

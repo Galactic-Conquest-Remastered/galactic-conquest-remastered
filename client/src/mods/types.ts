@@ -162,11 +162,11 @@ export interface NexusDownloadProgress {
  * Nexus:   nexus_status() -> NexusAccount | null; nexus_set_api_key(key) (optional, Premium); nexus_sign_in() (opens the
  *          Nexus window on its sign-in page, resolves with NexusAccount once signed in); nexus_sign_out();
  *          nexus_browser_open(url?, closeOnDownload?) shows the in-app Nexus window (app toolbar over the Nexus page),
- *          whose Mod Manager and manual downloads install here; with closeOnDownload a files-tab url's file closes it
+ *          whose Manual Download files install here (Mod Manager Download is not supported); with closeOnDownload a
+ *          files-tab url's file closes it
  *          once that file's download starts; nexus_browser_history(forward) moves its page back or forward;
  *          event "nexus-account-changed" when its sign-in state flips; nexus_search(query) -> NexusSearchPage;
  *          nexus_categories() -> NexusCategory[]; nexus_mod(modId) -> NexusModDetail;
- *          nexus_download(modId, fileId, version?) -> LibraryMod[] (verifies the file belongs to that Battlefront II mod);
  *          nexus_resolve_link(link, version) -> { modId, fileId } | null (header-page helper, not lobby sync).
  * Launch:  launch_match / kyber_join_server take the server mod list and write a raw-mods file themselves.
  */
@@ -189,6 +189,5 @@ export const MOD_COMMANDS = [
   "nexus_categories",
   "nexus_search",
   "nexus_mod",
-  "nexus_download",
   "nexus_resolve_link",
 ] as const;

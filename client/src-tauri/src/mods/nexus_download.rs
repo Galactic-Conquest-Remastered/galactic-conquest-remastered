@@ -1,4 +1,5 @@
-// Nexus file download: link resolution (Premium API or free-account session), streaming, extraction, rescan.
+// Nexus file download from a link the Nexus window was handed (Manual Download): streaming, extraction, rescan. Also the
+// hidden Nexus page the sign-in check asks.
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::collections::HashSet;
@@ -15,11 +16,11 @@ use tokio::io::AsyncWriteExt;
 
 use super::library::{self, LibraryMod};
 use super::nexus_api;
-use super::nexus_auth::{self, BROWSER_USER_AGENT, GAME_DOMAIN, GAME_ID};
+use super::nexus_auth::{GAME_DOMAIN, GAME_ID};
 use super::nexus_hosts;
-use super::{nexus_browser, nexus_session};
+use super::nexus_browser;
 
-// Label of the hidden webview that holds the signed-in Nexus session.
+// Label of the hidden Nexus page the sign-in check uses.
 pub const FETCH_LABEL: &str = "nexus-fetch";
 const PROGRESS_EVENT: &str = "nexus-download-progress";
 const GENERATE_URL: &str = "https://www.nexusmods.com/Core/Libs/Common/Managers/Downloads?GenerateDownloadUrl";
@@ -79,20 +80,9 @@ fn emit(app: &AppHandle, base: &Progress, phase: &'static str, received: u64, to
     let _ = app.emit(PROGRESS_EVENT, event);
 }
 
-// Downloads a Nexus file into the mods folder and returns the mods it installed.
-#[tauri::command]
-pub async fn nexus_download(app: AppHandle, mod_id: u64, file_id: u64, version: Option<String>) -> Result<Vec<LibraryMod>, String> {
-    start_download(app, mod_id, file_id, version, LinkSource::Resolve(None)).await
-}
-
-// Installs the file from an nxm link, authorized by the key Nexus put in that link.
-pub async fn nexus_download_nxm(app: AppHandle, link: super::nexus_hosts::NxmLink) -> Result<Vec<LibraryMod>, String> {
-    start_download(app, link.mod_id, link.file_id, None, LinkSource::Resolve(link.auth)).await
-}
-
 /// Installs a file from a download link Nexus already gave the Nexus window.
 pub async fn nexus_download_direct(app: AppHandle, mod_id: u64, file_id: u64, url: String) -> Result<Vec<LibraryMod>, String> {
-    start_download(app, mod_id, file_id, None, LinkSource::Direct(url)).await
+    start_download(app, mod_id, file_id, url).await
 }
 
 /// Reports a download that failed before it could start.
@@ -101,29 +91,15 @@ pub fn report_failure(app: &AppHandle, mod_id: u64, file_id: u64, error: &str) {
     let _ = app.emit(PROGRESS_EVENT, base);
 }
 
-// Where the file's download link comes from.
-enum LinkSource {
-    // Ask Nexus: API key (with the nxm link's key, if any) or the app's Nexus session.
-    Resolve(Option<super::nexus_hosts::NxmAuth>),
-    // A link Nexus already handed out.
-    Direct(String),
-}
-
 // Shared flow: holds the file's download lock, emits progress events, and returns the installed mods or the failure.
-async fn start_download(
-    app: AppHandle,
-    mod_id: u64,
-    file_id: u64,
-    version: Option<String>,
-    source: LinkSource,
-) -> Result<Vec<LibraryMod>, String> {
+async fn start_download(app: AppHandle, mod_id: u64, file_id: u64, url: String) -> Result<Vec<LibraryMod>, String> {
     // A file already downloading reports through that download; a failure event here would wipe its progress.
     let lock = DownloadLock::acquire(mod_id, file_id);
     nexus_browser::download_started(&app, mod_id, file_id);
     let _lock = lock?;
     let base = Progress { mod_id, file_id, received_bytes: 0, total_bytes: 0, phase: "resolving", error: None, installed: None };
     emit(&app, &base, "resolving", 0, 0);
-    match run_download(&app, &base, version.as_deref(), source).await {
+    match run_download(&app, &base, url).await {
         Ok(installed) => {
             let _ = app.emit(PROGRESS_EVENT, Progress { phase: "done", installed: Some(installed.clone()), ..base.clone() });
             Ok(installed)
@@ -136,13 +112,8 @@ async fn start_download(
 }
 
 // Full pipeline: verify the file belongs to this Battlefront II mod, stream, install, rescan.
-async fn run_download(
-    app: &AppHandle,
-    base: &Progress,
-    version: Option<&str>,
-    source: LinkSource,
-) -> Result<Vec<LibraryMod>, String> {
-    let verified = nexus_api::verify_download(app, base.mod_id, base.file_id, version).await?;
+async fn run_download(app: &AppHandle, base: &Progress, url: String) -> Result<Vec<LibraryMod>, String> {
+    let verified = nexus_api::verify_download(app, base.mod_id, base.file_id, None).await?;
     let mods_dir = library::resolve_mods_dir()?;
     if let Some(files) = recorded_install(&mods_dir, base.mod_id, base.file_id) {
         emit(app, base, "extracting", 0, 0);
@@ -150,10 +121,6 @@ async fn run_download(
             .await
             .map_err(|error| error.to_string());
     }
-    let url = match source {
-        LinkSource::Direct(url) => url,
-        LinkSource::Resolve(auth) => resolve_link(app, base, auth.as_ref()).await?,
-    };
     check_download_url(&url)?;
     let dir = mods_dir;
     let temp = dir.join(format!(".nexus-{}-{}-{}.part", base.mod_id, base.file_id, uuid::Uuid::new_v4()));
@@ -180,28 +147,6 @@ async fn run_download(
     tokio::task::spawn_blocking(move || installed_infos(&scan_dir, &installed_paths))
         .await
         .map_err(|error| error.to_string())
-}
-
-// Asks Nexus for the file's link: API key when one is stored (Premium, or with an nxm key), else the app's Nexus session.
-async fn resolve_link(app: &AppHandle, base: &Progress, auth: Option<&super::nexus_hosts::NxmAuth>) -> Result<String, String> {
-    let key = nexus_auth::stored_key(app)?;
-    let account = match (nexus_auth::cached_account(), key.as_deref()) {
-        (Some(account), _) => Some(account),
-        (None, Some(key)) => nexus_auth::validate_key(key).await.ok(),
-        _ => None,
-    };
-    let premium = account.as_ref().is_some_and(|account| account.is_premium);
-    match (premium, key.as_deref(), auth) {
-        (true, Some(key), _) => premium_link(key, base.mod_id, base.file_id, None).await,
-        (_, Some(key), Some(auth)) => premium_link(key, base.mod_id, base.file_id, Some(auth)).await,
-        _ => {
-            let link = free_link(app, base.file_id).await;
-            if link.as_ref().is_err_and(|error| error == LOGIN_REQUIRED) {
-                nexus_session::set_signed_in(app, false);
-            }
-            link
-        }
-    }
 }
 
 // Name of the index that remembers which Nexus files are already in the mods folder.
@@ -311,29 +256,6 @@ pub fn check_download_url(url: &str) -> Result<(), String> {
     }
 }
 
-// Nexus API download_link.json, first mirror. An nxm link's key/expires authorize non-premium downloads.
-async fn premium_link(key: &str, mod_id: u64, file_id: u64, auth: Option<&super::nexus_hosts::NxmAuth>) -> Result<String, String> {
-    let url = format!("https://api.nexusmods.com/v1/games/{GAME_DOMAIN}/mods/{mod_id}/files/{file_id}/download_link.json");
-    let mut request = nexus_auth::http().get(url).header("apikey", key).timeout(Duration::from_secs(30));
-    if let Some(auth) = auth {
-        request = request.query(&[("key", auth.key.as_str()), ("expires", auth.expires.as_str())]);
-    }
-    let response = request
-        .send()
-        .await
-        .map_err(|error| format!("Could not reach Nexus Mods: {}", error.without_url()))?;
-    if !response.status().is_success() {
-        return Err(format!("Nexus Mods refused the download link (HTTP {}).", response.status()));
-    }
-    let body: Value = response.json().await.map_err(|_| "Nexus Mods sent an unreadable download reply.".to_string())?;
-    parse_premium_link(&body).ok_or_else(|| "Nexus Mods returned no download link.".to_string())
-}
-
-// First `URI` of a download_link.json array.
-pub fn parse_premium_link(body: &Value) -> Option<String> {
-    body.as_array()?.first()?.get("URI")?.as_str().map(str::to_string).filter(|uri| !uri.is_empty())
-}
-
 // Reads the `url` from a GenerateDownloadUrl response; None when signed out (`[]`) or not JSON.
 pub fn parse_generate_url(body: &str) -> Option<String> {
     let value: Value = serde_json::from_str(body.trim()).ok()?;
@@ -364,29 +286,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     )
 }
 
-// Serializes free downloads: each one replaces the single hidden fetch window, so they cannot overlap.
-fn free_link_lock() -> &'static tokio::sync::Mutex<()> {
+// One sign-in check at a time: each one replaces the single hidden fetch page.
+fn fetch_page_lock() -> &'static tokio::sync::Mutex<()> {
     static LOCK: std::sync::OnceLock<tokio::sync::Mutex<()>> = std::sync::OnceLock::new();
     LOCK.get_or_init(|| tokio::sync::Mutex::new(()))
-}
-
-// Free account: needs the signed-in webview session. Tries cookies + reqwest, then the page itself.
-async fn free_link(app: &AppHandle, file_id: u64) -> Result<String, String> {
-    let _free_guard = free_link_lock().lock().await;
-    let game_page = game_page()?;
-    let window = open_fetch_page(app, &game_page, file_id)?;
-    // No Nexus cookies at all means this app was never signed in; say so now instead of after the page timeout.
-    let signed_out = window.cookies_for_url(game_page.clone()).is_ok_and(|cookies| cookies.is_empty());
-    let outcome = if signed_out {
-        Err(LOGIN_REQUIRED.to_string())
-    } else {
-        match link_with_cookies(&window, &game_page, file_id).await {
-            Some(url) => Ok(url),
-            None => link_via_page(&window).await,
-        }
-    };
-    let _ = window.destroy();
-    outcome
 }
 
 // Battlefront II game page on Nexus, where the hidden fetch page loads.
@@ -394,7 +297,7 @@ fn game_page() -> Result<Url, String> {
     Url::parse(&format!("https://www.nexusmods.com/{GAME_DOMAIN}")).map_err(|error| error.to_string())
 }
 
-// Replaces the hidden fetch page with one that asks for `file_id`'s link. Hold `free_link_lock` while it is open.
+// Replaces the hidden fetch page with one that asks for `file_id`'s link. Hold `fetch_page_lock` while it is open.
 fn open_fetch_page(app: &AppHandle, page: &Url, file_id: u64) -> Result<WebviewWindow, String> {
     if let Some(old) = app.get_webview_window(FETCH_LABEL) {
         let _ = old.destroy();
@@ -409,7 +312,7 @@ fn open_fetch_page(app: &AppHandle, page: &Url, file_id: u64) -> Result<WebviewW
 /// Asks the hidden Nexus page for `file_id`'s link, so the request passes Cloudflare as the real browser.
 /// Some(true) when Nexus gives a link, Some(false) for its signed-out reply, None when no reply came in time.
 pub(super) async fn page_gives_link(app: &AppHandle, file_id: u64) -> Option<bool> {
-    let _free_guard = free_link_lock().lock().await;
+    let _fetch_guard = fetch_page_lock().lock().await;
     let window = open_fetch_page(app, &game_page().ok()?, file_id).ok()?;
     let answer = first_page_reply(&window).await;
     let _ = window.destroy();
@@ -434,58 +337,6 @@ async fn first_page_reply(window: &WebviewWindow) -> Option<bool> {
     }
     None
 }
-
-/// Route A: reqwest with the webview's Nexus cookies. None when it did not yield a link (signed out included).
-async fn link_with_cookies(window: &WebviewWindow, page: &Url, file_id: u64) -> Option<String> {
-    let cookies = window.cookies_for_url(page.clone()).ok()?;
-    if cookies.is_empty() {
-        return None;
-    }
-    let header = cookies.iter().map(|cookie| format!("{}={}", cookie.name(), cookie.value())).collect::<Vec<_>>().join("; ");
-    let response = nexus_auth::http()
-        .post(GENERATE_URL)
-        .header("user-agent", BROWSER_USER_AGENT)
-        .header("cookie", header)
-        .header("x-requested-with", "XMLHttpRequest")
-        .header("referer", page.as_str())
-        .header("origin", "https://www.nexusmods.com")
-        .timeout(Duration::from_secs(20))
-        .form(&[("fid", file_id.to_string()), ("game_id", GAME_ID.to_string()), ("collection_id", "0".to_string())])
-        .send()
-        .await
-        .ok()?;
-    if !response.status().is_success() {
-        return None;
-    }
-    parse_generate_url(&response.text().await.ok()?)
-}
-
-// Route B: the hidden page does the POST itself and returns the body through its URL fragment.
-async fn link_via_page(window: &WebviewWindow) -> Result<String, String> {
-    let deadline = Instant::now() + LINK_TIMEOUT;
-    let mut last_retry = Instant::now();
-    loop {
-        if Instant::now() > deadline {
-            return Err(LOGIN_REQUIRED.to_string());
-        }
-        let url = window.url().map_err(|error| format!("Nexus session window closed: {error}"))?;
-        if let Some(body) = url.fragment().and_then(parse_hash_payload) {
-            if let Some(link) = parse_generate_url(&body) {
-                return Ok(link);
-            }
-            // Signed out or a Cloudflare page: clear and let the page try again shortly.
-            if last_retry.elapsed() > Duration::from_secs(3) {
-                last_retry = Instant::now();
-                let _ = window.eval(RETRY_JS);
-            }
-        }
-        tokio::time::sleep(Duration::from_millis(300)).await;
-    }
-}
-
-// Download refused for lack of a Nexus sign-in in this app; a browser's own Nexus sign-in does not carry over.
-const LOGIN_REQUIRED: &str =
-    "NEXUS_LOGIN_REQUIRED: Sign in to Nexus Mods in this app to download. Your browser's Nexus sign-in is separate.";
 
 // JS run on retry: clears the fragment and re-invokes the page's stored fetch.
 const RETRY_JS: &str = "history.replaceState(null,'',location.pathname+location.search);if(window.__gcRun)window.__gcRun();";
@@ -828,10 +679,7 @@ mod tests {
     }
 
     #[test]
-    fn parses_premium_and_free_replies() {
-        let body = serde_json::json!([{ "name": "Nexus CDN", "short_name": "Nexus CDN", "URI": "https://cdn/x.zip" }]);
-        assert_eq!(parse_premium_link(&body).as_deref(), Some("https://cdn/x.zip"));
-        assert_eq!(parse_premium_link(&serde_json::json!([])), None);
+    fn parses_link_replies() {
         assert_eq!(parse_generate_url(r#"{"url":"https://cdn/a.zip?x=1"}"#).as_deref(), Some("https://cdn/a.zip?x=1"));
         assert_eq!(parse_generate_url("[]"), None);
         assert_eq!(parse_generate_url("<html>cf</html>"), None);

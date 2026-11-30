@@ -54,6 +54,11 @@ body,
   background: var(--ground);
 }
 
+/* Launch: the page stays invisible until the webview reports the window's real size (showMainWindow.ts). */
+html.is-window-sizing #root {
+  visibility: hidden;
+}
+
 /* Readable fallback when the map cannot draw. */
 .gx-app-msg {
   position: fixed;

@@ -1,5 +1,5 @@
 // Sorts and counts lobby mod rows from server list + per-mod sync state.
-import { isLoginRequiredError, isNexusImage } from "../browser/nexusBanner.js";
+import { isNexusImage } from "../browser/nexusBanner.js";
 import { nexusModPage } from "../catalog/catalogEntries.js";
 import type { ServerModEntry, SyncState, SyncStatus } from "../types.js";
 
@@ -155,10 +155,7 @@ function statusLabel(
     return `${pct}% · ${left} left`;
   }
   if (status === "missing") return "Missing";
-  if (status === "failed") {
-    if (error && isLoginRequiredError(error)) return "Sign in to Nexus Mods";
-    return error?.trim() || "Failed";
-  }
+  if (status === "failed") return error?.trim() || "Failed";
   return "Synced";
 }
 

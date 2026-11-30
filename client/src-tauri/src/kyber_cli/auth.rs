@@ -1,7 +1,12 @@
 // Runs kyber_cli get_token and checks for a Kyber auth token.
+use std::io::Read;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, ExitStatus, Stdio};
+use std::sync::mpsc::{self, Receiver};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use super::join::redact_text;
 use super::bundle::cli_path;
@@ -9,7 +14,19 @@ use super::{KyberError, KyberErrorCode};
 
 const TOKEN_MARKER: &str = "Kyber auth token:";
 const PERSONA_MARKER: &str = "Logged in as ";
+// Longest the EA sign-in may stay open in the browser (a password reset included) before get_token is stopped.
+const SIGN_IN_DEADLINE: Duration = Duration::from_secs(10 * 60);
+const POLL_INTERVAL: Duration = Duration::from_millis(200);
+// How long to wait for the CLI's output once it exited.
+const PIPE_GRACE: Duration = Duration::from_secs(2);
+const CLOSING: &str = "Application is closing.";
+const RESTARTED: &str = "EA sign-in was restarted.";
 
+// The running get_token. Maxima's sign-in listener holds 127.0.0.1:31033 until it gets a code, so a get_token left
+// behind by a closed app steals the next sign-in's redirect and leaves that browser tab blank.
+static RUNNING: Mutex<Option<Running>> = Mutex::new(None);
+// Numbers each get_token run, so a cancelled run's waiter never claims the run that replaced it.
+static NEXT_RUN: AtomicU64 = AtomicU64::new(0);
 static TOKEN: Mutex<Option<String>> = Mutex::new(None);
 static IDENTITY: Mutex<KyberIdentity> = Mutex::new(KyberIdentity {
     persona_name: None,
@@ -21,6 +38,12 @@ static IDENTITY: Mutex<KyberIdentity> = Mutex::new(KyberIdentity {
 pub struct KyberIdentity {
     pub persona_name: Option<String>,
     pub kyber_user_id: Option<String>,
+}
+
+// One get_token run and its number.
+struct Running {
+    run: u64,
+    child: Child,
 }
 
 // Ensures EA and Kyber auth via get_token (browser login when needed).
@@ -37,34 +60,127 @@ pub fn ensure_auth() -> Result<KyberIdentity, KyberError> {
     hide_window(&mut command);
 
     crate::app_log::info("kyber", &format!("get_token: running {}", cli.display()));
-    let started = std::time::Instant::now();
-    let output = command.output().map_err(|error| {
-        crate::app_log::error("kyber", &format!("get_token: could not start: {error}"));
-        KyberError { code: KyberErrorCode::AuthFailed, message: format!("Could not run kyber_cli get_token: {error}") }
-    })?;
+    let started = Instant::now();
+    let (run, stdout, stderr) = {
+        let mut running = lock_running();
+        if running.is_some() {
+            return Err(KyberError { code: KyberErrorCode::AuthFailed, message: "EA sign-in is already running.".to_string() });
+        }
+        let mut child = command.spawn().map_err(|error| {
+            crate::app_log::error("kyber", &format!("get_token: could not start: {error}"));
+            KyberError { code: KyberErrorCode::AuthFailed, message: format!("Could not run kyber_cli get_token: {error}") }
+        })?;
+        let stdout = drain(child.stdout.take());
+        let stderr = drain(child.stderr.take());
+        let run = NEXT_RUN.fetch_add(1, Ordering::SeqCst);
+        *running = Some(Running { run, child });
+        (run, stdout, stderr)
+    };
 
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    let log = format!("{stdout}{stderr}");
+    let finish = wait_for_exit(run, started);
+    let log = format!("{}{}", collected(&stdout), collected(&stderr));
+    let status = match finish {
+        Finish::Exited(status) => status,
+        Finish::Stopped(reason) => {
+            crate::app_log::info("kyber", &format!("get_token: stopped after {} ms: {reason}", started.elapsed().as_millis()));
+            return Err(KyberError { code: KyberErrorCode::AuthFailed, message: reason.to_string() });
+        }
+    };
     let token = parse_kyber_token(&log).unwrap_or_default();
-    let tail = if output.status.success() {
+    let tail = if status.success() {
         String::new()
     } else {
         format!("; last line: {}", redact_text(log.trim().lines().last().unwrap_or_default(), &token))
     };
     crate::app_log::info(
         "kyber",
-        &format!("get_token: exit {:?} after {} ms{tail}", output.status.code(), started.elapsed().as_millis()),
+        &format!("get_token: exit {:?} after {} ms{tail}", status.code(), started.elapsed().as_millis()),
     );
 
-    if output.status.success() && log.contains(TOKEN_MARKER) {
+    if status.success() && log.contains(TOKEN_MARKER) {
         return Ok(remember_login(&log));
     }
 
     Err(KyberError {
         code: KyberErrorCode::AuthFailed,
-        message: auth_error_message(&log, output.status.success()),
+        message: auth_error_message(&log, status.success()),
     })
+}
+
+// Kills a running get_token (app closing, or the player restarting sign-in) so it does not keep Maxima's sign-in port.
+pub fn cancel_sign_in() {
+    if let Some(running) = lock_running().take() {
+        kill(running.child);
+    }
+}
+
+// How a get_token run ended: the CLI exited, or we stopped it (app closing, a restart, or the sign-in deadline).
+enum Finish {
+    Exited(ExitStatus),
+    Stopped(&'static str),
+}
+
+// Polls get_token run `run` until it exits, is cancelled, the app closes, or the sign-in deadline passes.
+fn wait_for_exit(run: u64, started: Instant) -> Finish {
+    loop {
+        {
+            let mut running = lock_running();
+            let Some(current) = running.as_mut().filter(|current| current.run == run) else {
+                return Finish::Stopped(if super::is_shutting_down() { CLOSING } else { RESTARTED });
+            };
+            if let Ok(Some(status)) = current.child.try_wait() {
+                running.take();
+                return Finish::Exited(status);
+            }
+            if let Some(reason) = stop_reason(super::is_shutting_down(), started.elapsed()) {
+                if let Some(stopped) = running.take() {
+                    kill(stopped.child);
+                }
+                return Finish::Stopped(reason);
+            }
+        }
+        thread::sleep(POLL_INTERVAL);
+    }
+}
+
+// Why a get_token that is still running should be stopped, if it should.
+fn stop_reason(closing: bool, waited: Duration) -> Option<&'static str> {
+    if closing {
+        Some(CLOSING)
+    } else if waited > SIGN_IN_DEADLINE {
+        Some("EA sign-in did not finish within 10 minutes. Restart the app to try again.")
+    } else {
+        None
+    }
+}
+
+// Kills only kyber_cli, not its process tree: the browser it opened for sign-in can be its child.
+fn kill(mut child: Child) {
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+// Reads a child pipe to the end on its own thread so the CLI never blocks on a full pipe.
+fn drain(pipe: Option<impl Read + Send + 'static>) -> Receiver<String> {
+    let (sender, receiver) = mpsc::channel();
+    if let Some(mut pipe) = pipe {
+        thread::spawn(move || {
+            let mut bytes = Vec::new();
+            let _ = pipe.read_to_end(&mut bytes);
+            let _ = sender.send(String::from_utf8_lossy(&bytes).into_owned());
+        });
+    }
+    receiver
+}
+
+// Output a drained pipe collected. Empty if a process the CLI started still holds the pipe open.
+fn collected(receiver: &Receiver<String>) -> String {
+    receiver.recv_timeout(PIPE_GRACE).unwrap_or_default()
+}
+
+// Locks the running get_token.
+fn lock_running() -> std::sync::MutexGuard<'static, Option<Running>> {
+    RUNNING.lock().unwrap_or_else(|poison| poison.into_inner())
 }
 
 // Last identity captured from get_token. The Kyber user id is not in that output.
@@ -170,5 +286,14 @@ mod tests {
         assert!(identity.kyber_user_id.is_none());
         let rendered = format!("{:?}", identity.persona_name);
         assert!(!rendered.contains("tok-secret"));
+    }
+
+    // get_token stops when the app closes or the sign-in runs past the deadline, and not before.
+    #[test]
+    fn get_token_stops_on_close_or_deadline() {
+        let soon = Duration::from_secs(1);
+        assert_eq!(stop_reason(false, soon), None);
+        assert!(stop_reason(true, soon).is_some(), "closing the app left get_token running");
+        assert!(stop_reason(false, SIGN_IN_DEADLINE + soon).is_some(), "an abandoned sign-in waits forever");
     }
 }

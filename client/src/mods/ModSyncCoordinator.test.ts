@@ -41,7 +41,6 @@ describe("ModSyncCoordinator", () => {
     const h = harness([lib("Mod1")]);
     await h.coordinator.setServerMods([src(1), src(2)]);
     expect(h.status()).toEqual(["synced", "missing"]);
-    expect(h.nexus.downloadCalls).toEqual([]);
     expect(h.nexus.fileOpens).toEqual([]);
     expect(h.reports.at(-1)).toEqual({ synced: 1, total: 2, status: "missing" });
   });
