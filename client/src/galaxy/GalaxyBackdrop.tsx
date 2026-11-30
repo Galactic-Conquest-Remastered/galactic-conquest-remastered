@@ -40,14 +40,13 @@ const PARALLAX = 0.12;
 type Region = { name: string; x: number; z: number; width: number };
 
 // Region names in layout units relative to the galactic center; scaled by MAP_SPREAD when placed.
+// Distance from the center follows the canon galaxy map's rings; the angles are spread out; Unknown Regions lie west.
 const REGIONS: Region[] = [
-  { name: "DEEP CORE", x: -1, z: 1, width: 4 },
-  { name: "CORE WORLDS", x: 7, z: -8, width: 6 },
-  { name: "COLONIES", x: -13, z: -10, width: 6 },
-  { name: "INNER RIM", x: 14, z: 12, width: 7 },
-  { name: "EXPANSION REGION", x: -17, z: 18, width: 11 },
-  { name: "MID RIM", x: 22, z: -17, width: 9 },
-  { name: "OUTER RIM", x: -26, z: -24, width: 12 },
+  { name: "DEEP CORE", x: -3, z: 4.5, width: 5.5 },
+  { name: "INNER RIM", x: -9, z: 10, width: 7 },
+  { name: "MID RIM", x: 14, z: 15, width: 8 },
+  { name: "OUTER RIM", x: 22, z: -25, width: 11 },
+  { name: "UNKNOWN REGIONS", x: -28, z: -2, width: 13 },
 ];
 
 // Paints an upright, tracked region name in the menu face.
@@ -67,6 +66,10 @@ function regionTexture(name: string): { texture: CanvasTexture; aspect: number }
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "rgba(186, 206, 214, 0.95)";
+  // Black contrast shadow keeps the inner names readable over the bright bulge.
+  ctx.shadowColor = "#000";
+  ctx.shadowBlur = fontPx * 0.2;
+  ctx.fillText(name, w / 2, h / 2);
   ctx.fillText(name, w / 2, h / 2);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
@@ -83,7 +86,7 @@ function RegionLabel({ region, cx, cz, k }: { region: Region; cx: number; cz: nu
       material: new MeshBasicMaterial({
         map: texture,
         transparent: true,
-        opacity: 0.3,
+        opacity: 0.55,
         depthWrite: false,
         toneMapped: false,
       }),
@@ -165,19 +168,22 @@ export function GalaxyBackdrop({
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
 
+  // Only the disk drifts with parallax; region names stay fixed to the planets they describe.
   return (
-    <group ref={groupRef}>
-      <mesh
-        geometry={geometry}
-        material={material}
-        position={[cx, GALAXY_Y, cz]}
-        renderOrder={BACKDROP_ORDER.galaxy}
-        frustumCulled={false}
-        raycast={noRaycast}
-      />
+    <>
+      <group ref={groupRef}>
+        <mesh
+          geometry={geometry}
+          material={material}
+          position={[cx, GALAXY_Y, cz]}
+          renderOrder={BACKDROP_ORDER.galaxy}
+          frustumCulled={false}
+          raycast={noRaycast}
+        />
+      </group>
       {REGIONS.map((r) => (
         <RegionLabel key={r.name} region={r} cx={cx} cz={cz} k={k} />
       ))}
-    </group>
+    </>
   );
 }

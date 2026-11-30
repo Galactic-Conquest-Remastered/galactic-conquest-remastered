@@ -22,7 +22,7 @@ const usage = `Usage: npm run dev:instance -- [name] [--no-mods] [--no-nexus] [-
   --no-game   Never start Battlefront from this instance (one PC can run only one game).
   --fresh     Wipe this instance's profile first (localStorage, saved sessions, logs, everything).
   --display-name NAME
-              Show NAME instead of the EA persona as your name (A-Z, a-z, 0-9, _ . -, at most 24).
+              Show exactly NAME instead of the EA persona as your name (A-Z, a-z, 0-9, _ . -, at most 24).
               Use it to stay anonymous in recordings.
   --as USER   Run the instance as another local Windows user: its own EOS identity and EA sign-in.
               Windows asks for that user's password. The user needs read access to this repo, and

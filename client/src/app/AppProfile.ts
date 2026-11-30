@@ -16,11 +16,11 @@ export class AppProfile {
     return (await this.load()).instance;
   }
 
-  /** Swaps in the instance's display name override (if any), then appends ` [name]` in a test instance. */
+  /** The display name override exactly as given; else `name`, tagged ` [instance]` in a test instance. */
   async labelName(name: string): Promise<string> {
     const view = await this.load();
-    const shown = view.displayName ?? name;
-    return view.instance ? `${shown} [${view.instance}]` : shown;
+    if (view.displayName) return view.displayName;
+    return view.instance ? `${name} [${view.instance}]` : name;
   }
 
   // Calls the shell once; the normal app is assumed when the call fails.

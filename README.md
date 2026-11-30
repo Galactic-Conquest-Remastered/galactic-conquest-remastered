@@ -1,3 +1,5 @@
+![Galactic Conquest Remastered](docs/images/logo.webp)
+
 # Battlefront II Galactic Conquest Remastered
 
 A new take on galactic conquest! 
