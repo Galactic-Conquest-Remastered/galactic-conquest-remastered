@@ -1,4 +1,4 @@
-// ModServices: sign-in (account check flag, account store) and relisting the library after downloads.
+// ModServices: sign-in (check flag, signed-in store) and relisting the library after downloads.
 import { Result } from "true-myth";
 import { describe, expect, it } from "vitest";
 import { ModServices } from "./ModServices.js";
@@ -11,20 +11,20 @@ describe("ModServices sign-in", () => {
     expect(services.accountChecked.get()).toBe(false);
     await services.loadAccount();
     expect(services.accountChecked.get()).toBe(true);
-    expect(services.account.get()).toBeNull();
+    expect(services.signedIn.get()).toBe(false);
   });
 
   it("follows a sign-in made in the Nexus window", async () => {
     const nexus = new FakeNexus();
     const services = ModServices.withPorts(new FakeModLibrary([]), nexus);
-    nexus.account = { name: null, isPremium: false };
+    nexus.signedIn = true;
     nexus.emitAccountChanged();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(services.account.get()).toEqual({ name: null, isPremium: false });
-    nexus.account = null;
+    expect(services.signedIn.get()).toBe(true);
+    nexus.signedIn = false;
     nexus.emitAccountChanged();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(services.account.get()).toBeNull();
+    expect(services.signedIn.get()).toBe(false);
   });
 
   it("opens the Nexus window", async () => {
@@ -33,21 +33,21 @@ describe("ModServices sign-in", () => {
     expect(nexus.browserOpens).toEqual([undefined]);
   });
 
-  it("saves the account after signing in", async () => {
+  it("marks the session signed in after signing in", async () => {
     const services = ModServices.withPorts(new FakeModLibrary([]), new FakeNexus());
     const result = await services.signIn();
     expect(result.isOk).toBe(true);
-    expect(services.account.get()).not.toBeNull();
+    expect(services.signedIn.get()).toBe(true);
   });
 
-  it("shows a rejected key and keeps the account", async () => {
+  it("shows a failed sign-in and stays signed out", async () => {
     const nexus = new FakeNexus();
-    nexus.setApiKey = async () => Result.err(new Error("INVALID_KEY"));
+    nexus.signIn = async () => Result.err(new Error("The Nexus window was closed before you signed in."));
     const services = ModServices.withPorts(new FakeModLibrary([]), nexus);
-    const result = await services.setApiKey("bad");
+    const result = await services.signIn();
     expect(result.isErr).toBe(true);
-    expect(services.notice.get()).toBe("INVALID_KEY");
-    expect(services.account.get()).toBeNull();
+    expect(services.notice.get()).toBe("The Nexus window was closed before you signed in.");
+    expect(services.signedIn.get()).toBe(false);
   });
 });
 

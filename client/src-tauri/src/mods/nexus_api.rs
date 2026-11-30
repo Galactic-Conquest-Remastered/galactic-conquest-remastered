@@ -1,12 +1,9 @@
-// Nexus Mods GraphQL browse/search, HTML stripping, and the mod-page file-id scrape.
+// Nexus Mods GraphQL browse/search and mod details (public API, no key), and HTML stripping.
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use tauri::AppHandle;
-
-use super::nexus_auth::{self, BROWSER_USER_AGENT, GAME_DOMAIN, GAME_ID};
-use super::nexus_hosts;
+use super::nexus_auth::{self, GAME_ID};
 
 const GRAPHQL_URL: &str = "https://api.nexusmods.com/v2/graphql";
 const MAX_PER_PAGE: u32 = 50;
@@ -105,14 +102,6 @@ pub struct NexusModDetail {
 pub struct NexusSearchPage {
     pub total: u64,
     pub mods: Vec<NexusModSummary>,
-}
-
-// Mod and file ids found for a link; matches the nexus_resolve_link return type.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ResolvedLink {
-    pub mod_id: u64,
-    pub file_id: u64,
 }
 
 // Kyber treats Gameplay and Maps as server-side.
@@ -255,15 +244,12 @@ pub fn map_detail(data: &Value) -> Option<NexusModDetail> {
     Some(NexusModDetail { summary: map_summary(node), description: strip_html(&text(node, "description")), files })
 }
 
-// Posts a GraphQL request; the key is optional because browsing works signed out.
-async fn graphql(key: Option<&str>, query: &str, variables: Value) -> Result<Value, String> {
-    let mut request = nexus_auth::http()
+// Posts a GraphQL request to the public Nexus API.
+async fn graphql(query: &str, variables: Value) -> Result<Value, String> {
+    let request = nexus_auth::http()
         .post(GRAPHQL_URL)
         .timeout(Duration::from_secs(30))
         .json(&json!({ "query": query, "variables": variables }));
-    if let Some(key) = key {
-        request = request.header("apikey", key);
-    }
     let response = request.send().await.map_err(|error| format!("Could not reach Nexus Mods: {}", error.without_url()))?;
     let status = response.status();
     let body: Value = response.json().await.map_err(|_| format!("Nexus Mods returned an unreadable reply (HTTP {status})."))?;
@@ -284,18 +270,16 @@ pub fn nexus_categories() -> Vec<NexusCategory> {
 
 // Browses or searches mods; works signed out.
 #[tauri::command]
-pub async fn nexus_search(app: AppHandle, query: NexusSearchQuery) -> Result<NexusSearchPage, String> {
-    let key = nexus_auth::stored_key(&app)?;
-    let data = graphql(key.as_deref(), BROWSE_QUERY, browse_variables(&query)).await?;
+pub async fn nexus_search(query: NexusSearchQuery) -> Result<NexusSearchPage, String> {
+    let data = graphql(BROWSE_QUERY, browse_variables(&query)).await?;
     Ok(map_search_page(&data))
 }
 
 // Loads one mod page with its files; works signed out. GraphQL is scoped to Battlefront II (gameId 2229).
 #[tauri::command]
-pub async fn nexus_mod(app: AppHandle, mod_id: u64) -> Result<NexusModDetail, String> {
-    let key = nexus_auth::stored_key(&app)?;
+pub async fn nexus_mod(mod_id: u64) -> Result<NexusModDetail, String> {
     let variables = json!({ "ids": [{ "gameId": GAME_ID, "modId": mod_id }], "modId": mod_id.to_string() });
-    let data = graphql(key.as_deref(), DETAIL_QUERY, variables).await?;
+    let data = graphql(DETAIL_QUERY, variables).await?;
     map_detail(&data).ok_or_else(|| format!("Nexus mod {mod_id} was not found."))
 }
 
@@ -315,8 +299,8 @@ pub fn file_belongs(detail: &NexusModDetail, file_id: u64, version: Option<&str>
 }
 
 // Fetches the Battlefront II mod, checks that file_id (and optional version) belong to it, and returns its metadata.
-pub async fn verify_download(app: &AppHandle, mod_id: u64, file_id: u64, version: Option<&str>) -> Result<NexusFile, String> {
-    file_belongs(&nexus_mod(app.clone(), mod_id).await?, file_id, version)
+pub async fn verify_download(mod_id: u64, file_id: u64, version: Option<&str>) -> Result<NexusFile, String> {
+    file_belongs(&nexus_mod(mod_id).await?, file_id, version)
 }
 
 // Converts HTML (and Nexus markdown-ish text) to plain text with readable line breaks.
@@ -408,66 +392,6 @@ fn entity_char(entity: &str) -> Option<char> {
     }
 }
 
-// Reads `name="value"` from a tag body (single or double quotes).
-fn attribute(tag: &str, name: &str) -> Option<String> {
-    let needle = format!("{name}=");
-    let mut search_from = 0;
-    while let Some(found) = tag[search_from..].find(&needle) {
-        let at = search_from + found;
-        let boundary = at == 0 || tag.as_bytes()[at - 1].is_ascii_whitespace();
-        let after = &tag[at + needle.len()..];
-        let quote = after.chars().next().filter(|c| *c == '"' || *c == '\'');
-        if let (true, Some(quote)) = (boundary, quote) {
-            let inner = &after[1..];
-            return inner.find(quote).map(|end| decode_entities(&inner[..end]));
-        }
-        search_from = at + needle.len();
-    }
-    None
-}
-
-// Finds the file id whose `.file-expander-header` data-version equals the version, trimmed (Kyber's searchMod).
-pub fn find_file_id(html: &str, version: &str) -> Option<u64> {
-    let wanted = version.trim();
-    if wanted.is_empty() {
-        return None;
-    }
-    let mut rest = html;
-    while let Some(start) = rest.find('<') {
-        let tail = &rest[start + 1..];
-        let end = tail.find('>')?;
-        let tag = &tail[..end];
-        rest = &tail[end..];
-        let is_header = attribute(tag, "class").is_some_and(|classes| classes.split_whitespace().any(|class| class == "file-expander-header"));
-        if !is_header {
-            continue;
-        }
-        let (Some(found), Some(id)) = (attribute(tag, "data-version"), attribute(tag, "data-id")) else { continue };
-        if found.trim() == wanted {
-            return id.trim().parse().ok();
-        }
-    }
-    None
-}
-
-// Resolves a mod link + version to Nexus ids via the files tab.
-#[tauri::command]
-pub async fn nexus_resolve_link(link: String, version: String) -> Result<Option<ResolvedLink>, String> {
-    let Some(mod_id) = nexus_hosts::parse_mod_link(&link) else { return Ok(None) };
-    let page = nexus_hosts::page_client()
-        .get(format!("https://www.nexusmods.com/{GAME_DOMAIN}/mods/{mod_id}?tab=files"))
-        .header("user-agent", BROWSER_USER_AGENT)
-        .timeout(Duration::from_secs(30))
-        .send()
-        .await
-        .map_err(|error| format!("Could not reach Nexus Mods: {}", error.without_url()))?;
-    if !page.status().is_success() {
-        return Err(format!("Nexus Mods returned HTTP {} for the mod page.", page.status()));
-    }
-    let html = page.text().await.map_err(|error| error.without_url().to_string())?;
-    Ok(find_file_id(&html, &version).map(|file_id| ResolvedLink { mod_id, file_id }))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -552,19 +476,5 @@ mod tests {
         let list = categories();
         assert_eq!(list.len(), 13);
         assert!(list.iter().filter(|c| c.likely_server_side).map(|c| c.id).eq([7, 4]));
-    }
-
-    #[test]
-    fn scrape_finds_matching_version() {
-        let html = r#"<dt class="file-expander-header clearfix" data-id="111" data-name="Old" data-version="1.0"></dt>
-            <dt class='file-expander-header' data-id='222' data-name='New' data-version=' 1.2 '></dt>
-            <dt class="file-expander-header" data-id="444" data-version="12"></dt>
-            <dt class="other" data-id="333" data-version="1.2"></dt>"#;
-        assert_eq!(find_file_id(html, "1.2"), Some(222));
-        assert_eq!(find_file_id(html, "1.0"), Some(111));
-        assert_eq!(find_file_id(html, "12"), Some(444));
-        assert_eq!(find_file_id(html, "(1.2)"), None);
-        assert_eq!(find_file_id(html, "9.9"), None);
-        assert_eq!(find_file_id(html, ""), None);
     }
 }

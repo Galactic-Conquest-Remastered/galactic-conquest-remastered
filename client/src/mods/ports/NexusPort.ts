@@ -3,7 +3,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Result } from "true-myth";
 import type {
-  NexusAccount,
   NexusCategory,
   NexusDownloadProgress,
   NexusModDetail,
@@ -18,16 +17,13 @@ export type NexusProgressListener = (progress: NexusDownloadProgress) => void;
 
 /** Browse and sign in to Nexus Mods; downloads happen in the Nexus window (Manual Download). */
 export abstract class NexusPort {
-  /** Signed-in account, or null. */
-  abstract status(): Promise<Result<NexusAccount | null, Error>>;
+  /** True while the Nexus window's session is signed in. */
+  abstract status(): Promise<Result<boolean, Error>>;
 
-  /** Saves a pasted API key and returns the account it belongs to. */
-  abstract setApiKey(key: string): Promise<Result<NexusAccount | null, Error>>;
+  /** Opens the sign-in page and resolves once signed in; `closeAfter` closes the window then. */
+  abstract signIn(closeAfter?: boolean): Promise<Result<void, Error>>;
 
-  /** Opens the login window and resolves with the account; `closeAfter` closes the window once signed in. */
-  abstract signIn(closeAfter?: boolean): Promise<Result<NexusAccount | null, Error>>;
-
-  /** Forgets the stored key. */
+  /** Forgets the Nexus window's session. */
   abstract signOut(): Promise<Result<void, Error>>;
 
   /** Shows the in-app Nexus window, at `url` when it is a Nexus page. */
@@ -57,9 +53,6 @@ export abstract class NexusPort {
   /** Full detail with the file list. */
   abstract mod(modId: number): Promise<Result<NexusModDetail, Error>>;
 
-  /** Maps a Nexus page link and version to a downloadable file, or null. */
-  abstract resolveLink(link: string, version: string): Promise<Result<NexusResolved | null, Error>>;
-
   /** Subscribes to download progress; returns the unsubscribe. */
   abstract onProgress(listener: NexusProgressListener): () => void;
 }
@@ -79,20 +72,14 @@ export class TauriNexus extends NexusPort {
   }
 
   /** nexus_status. */
-  status(): Promise<Result<NexusAccount | null, Error>> {
-    return call<NexusAccount | null>("nexus_status", {}, "Could not read the Nexus account");
-  }
-
-  /** nexus_set_api_key, then nexus_status for the account. */
-  async setApiKey(key: string): Promise<Result<NexusAccount | null, Error>> {
-    const saved = await call<unknown>("nexus_set_api_key", { key }, "Nexus rejected that API key");
-    if (saved.isErr) return Result.err(saved.error);
-    return this.status();
+  status(): Promise<Result<boolean, Error>> {
+    return call<boolean>("nexus_status", {}, "Could not read the Nexus sign-in");
   }
 
   /** nexus_sign_in. */
-  signIn(closeAfter = false): Promise<Result<NexusAccount | null, Error>> {
-    return call<NexusAccount | null>("nexus_sign_in", { closeAfter }, "Nexus sign-in failed");
+  async signIn(closeAfter = false): Promise<Result<void, Error>> {
+    const done = await call<unknown>("nexus_sign_in", { closeAfter }, "Nexus sign-in failed");
+    return done.map(() => undefined);
   }
 
   /** nexus_sign_out. */
@@ -169,15 +156,6 @@ export class TauriNexus extends NexusPort {
     return call<NexusModDetail>("nexus_mod", { modId }, "Could not load that mod");
   }
 
-  /** nexus_resolve_link. */
-  resolveLink(link: string, version: string): Promise<Result<NexusResolved | null, Error>> {
-    return call<NexusResolved | null>(
-      "nexus_resolve_link",
-      { link, version },
-      "Could not resolve the Nexus link",
-    );
-  }
-
   /** Listens for nexus-download-progress; the event listener attaches asynchronously. */
   onProgress(listener: NexusProgressListener): () => void {
     let cancelled = false;
@@ -215,39 +193,30 @@ async function call<T>(
 
 /** Scriptable Nexus for ?mock=1 and tests. */
 export class FakeNexus extends NexusPort {
-  account: NexusAccount | null = null;
+  signedIn = false;
   categoryList: NexusCategory[] = [];
   page: NexusSearchPage = { total: 0, mods: [] };
   details = new Map<number, NexusModDetail>();
-  resolutions = new Map<string, NexusResolved | null>();
-  readonly resolveCalls: { link: string; version: string }[] = [];
   readonly searches: NexusSearchQuery[] = [];
   readonly browserOpens: (string | undefined)[] = [];
   readonly fileOpens: NexusResolved[] = [];
   private readonly listeners = new Set<NexusProgressListener>();
   private readonly accountListeners = new Set<() => void>();
 
-  /** Fake account lookup. */
-  async status(): Promise<Result<NexusAccount | null, Error>> {
-    return Result.ok(this.account);
+  /** Fake sign-in lookup. */
+  async status(): Promise<Result<boolean, Error>> {
+    return Result.ok(this.signedIn);
   }
 
-  /** Signs in as the key's account. */
-  async setApiKey(key: string): Promise<Result<NexusAccount | null, Error>> {
-    if (!key) return Result.err(new Error("Empty API key"));
-    this.account = { name: "API user", isPremium: false };
-    return Result.ok(this.account);
+  /** Signs in at once. */
+  async signIn(): Promise<Result<void, Error>> {
+    this.signedIn = true;
+    return Result.ok(undefined);
   }
 
-  /** Signs in as a fixed account. */
-  async signIn(): Promise<Result<NexusAccount | null, Error>> {
-    this.account = { name: "GC_Player", isPremium: true };
-    return Result.ok(this.account);
-  }
-
-  /** Clears the fake account. */
+  /** Signs out. */
   async signOut(): Promise<Result<void, Error>> {
-    this.account = null;
+    this.signedIn = false;
     return Result.ok(undefined);
   }
 
@@ -304,12 +273,6 @@ export class FakeNexus extends NexusPort {
   async mod(modId: number): Promise<Result<NexusModDetail, Error>> {
     const detail = this.details.get(modId);
     return detail ? Result.ok(detail) : Result.err(new Error(`No mod ${modId}`));
-  }
-
-  /** Records the call and returns the scripted resolution (null when unknown). */
-  async resolveLink(link: string, version: string): Promise<Result<NexusResolved | null, Error>> {
-    this.resolveCalls.push({ link, version });
-    return Result.ok(this.resolutions.get(`${link}@${version}`) ?? null);
   }
 
   /** Registers a progress listener. */

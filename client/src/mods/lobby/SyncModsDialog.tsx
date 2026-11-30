@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { Result } from "true-myth";
 import { isNexusImage } from "../browser/nexusBanner.js";
-import type { NexusAccount, ServerModEntry, SyncState } from "../types.js";
+import type { ServerModEntry, SyncState } from "../types.js";
 import { BfButton, BfDialog } from "../../ui/BfDialog";
 import { playClickSound, playHoverSound } from "../../ui/sounds";
 import { syncDialogRows, type SyncDialogRow } from "./syncDialogRows.js";
@@ -11,11 +11,11 @@ import "./SyncModsDialog.css";
 type SyncModsDialogProps = {
   mods: readonly ServerModEntry[];
   states: readonly SyncState[];
-  /** False until the saved Nexus account was read. */
+  /** False until the saved Nexus sign-in was read. */
   accountChecked: boolean;
   signedIn: boolean;
   /** Opens the Nexus window on its sign-in page; resolves once signed in or the window closed. */
-  onSignIn: () => Promise<Result<NexusAccount | null, Error>>;
+  onSignIn: () => Promise<Result<void, Error>>;
   /** Opens the mod's file in the Nexus window; resolves with an error message, or null. */
   onDownload: (mod: ServerModEntry) => Promise<string | null>;
   onClose: () => void;

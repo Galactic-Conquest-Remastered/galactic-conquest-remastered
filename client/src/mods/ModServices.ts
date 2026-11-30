@@ -15,7 +15,7 @@ import { ModSyncCoordinator } from "./ModSyncCoordinator.js";
 import { FakeModLibrary, TauriModLibrary, type ModLibraryPort } from "./ports/ModLibraryPort.js";
 import { FakeNexus, TauriNexus, type NexusPort } from "./ports/NexusPort.js";
 import type { Result } from "true-myth";
-import type { ImportProgress, LibraryMod, NexusAccount, NexusCategory, NexusDownloadProgress } from "./types.js";
+import type { ImportProgress, LibraryMod, NexusCategory, NexusDownloadProgress } from "./types.js";
 
 export type HostingInfo = { hostingMode: "local" | "dedicated"; modsEditable: boolean };
 
@@ -52,8 +52,9 @@ export class ModServices {
   readonly nexus: NexusPort;
   readonly coordinator: ModSyncCoordinator;
   readonly categories = new Store<NexusCategory[]>([]);
-  readonly account = new Store<NexusAccount | null>(null);
-  /** False until the first saved-account lookup answers (signed in or not). */
+  /** True while the Nexus window's session is signed in. */
+  readonly signedIn = new Store<boolean>(false);
+  /** False until the first saved sign-in lookup answers (signed in or not). */
   readonly accountChecked = new Store<boolean>(false);
   readonly hosting = new Store<HostingInfo>(DEFAULT_HOSTING);
   /** Last Nexus action error for the container to show. */
@@ -144,17 +145,17 @@ export class ModServices {
     this.hosting.set(DEFAULT_HOSTING);
   }
 
-  /** Loads the saved Nexus account into the store. */
+  /** Loads the saved Nexus sign-in into the store. */
   async loadAccount(): Promise<void> {
     const status = await this.nexus.status();
-    if (status.isOk) this.account.set(status.value);
+    if (status.isOk) this.signedIn.set(status.value);
     this.accountChecked.set(true);
   }
 
-  /** Rereads the account after the Nexus window signed in or out. */
+  /** Rereads the sign-in after the Nexus window signed in or out. */
   private async refreshAccount(): Promise<void> {
     const status = await this.nexus.status();
-    if (status.isOk) this.account.set(status.value);
+    if (status.isOk) this.signedIn.set(status.value);
   }
 
   /** Shows the in-app Nexus window, at `url` when given. */
@@ -163,24 +164,12 @@ export class ModServices {
     if (opened.isErr) this.notice.set(opened.error.message);
   }
 
-  /** Opens the Nexus window on its sign-in page and saves the account it signs in to; `closeAfter` closes the window
-   * once signed in (the lobby), where the mod browser keeps it open on the Battlefront II mods. */
-  async signIn(closeAfter = false): Promise<Result<NexusAccount | null, Error>> {
-    return this.applySignIn(await this.nexus.signIn(closeAfter));
-  }
-
-  /** Saves a pasted API key and the account it belongs to. */
-  async setApiKey(key: string): Promise<Result<NexusAccount | null, Error>> {
-    return this.applySignIn(await this.nexus.setApiKey(key));
-  }
-
-  /** Publishes a sign-in outcome. */
-  private applySignIn(result: Result<NexusAccount | null, Error>): Result<NexusAccount | null, Error> {
-    if (result.isErr) {
-      this.notice.set(result.error.message);
-      return result;
-    }
-    this.account.set(result.value);
+  /** Opens the Nexus window on its sign-in page and marks the session signed in once it is; `closeAfter` closes the
+   * window then (the lobby), where the mod browser keeps it open on the Battlefront II mods. */
+  async signIn(closeAfter = false): Promise<Result<void, Error>> {
+    const result = await this.nexus.signIn(closeAfter);
+    if (result.isErr) this.notice.set(result.error.message);
+    else this.signedIn.set(true);
     return result;
   }
 }

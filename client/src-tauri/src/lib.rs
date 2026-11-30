@@ -464,6 +464,7 @@ pub fn run() {
             if owns_nxm_scheme {
                 mods::nxm::release_scheme();
             }
+            mods::nexus_auth::forget_old_api_key(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -514,7 +515,6 @@ pub fn run() {
             mods::library_meta::library_meta_load,
             mods::library_meta::library_meta_save,
             mods::nexus_auth::nexus_status,
-            mods::nexus_auth::nexus_set_api_key,
             mods::nexus_auth::nexus_sign_in,
             mods::nexus_session::nexus_session_checking,
             mods::nexus_auth::nexus_sign_out,
@@ -522,7 +522,6 @@ pub fn run() {
             mods::nexus_browser::nexus_browser_history,
             mods::nexus_api::nexus_search,
             mods::nexus_api::nexus_mod,
-            mods::nexus_api::nexus_resolve_link,
             mods::nexus_api::nexus_categories,
         ])
         .on_window_event(|window, event| match (window.label(), event) {

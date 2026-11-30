@@ -1,4 +1,4 @@
-// Allowlists and restricted HTTP clients for the Nexus hosts we fetch from (SSRF guard).
+// Nexus download allowlist, the restricted download client (SSRF guard), and Mod Manager Download links.
 use std::sync::OnceLock;
 use std::time::Duration;
 
@@ -8,19 +8,12 @@ use reqwest::redirect::Policy;
 use super::nexus_auth::{BROWSER_USER_AGENT, GAME_DOMAIN};
 
 const MAX_REDIRECTS: usize = 5;
-// Hosts that may serve a Nexus mod page.
-const PAGE_HOSTS: [&str; 2] = ["www.nexusmods.com", "nexusmods.com"];
 // Domains (and their subdomains) that may serve file downloads.
 const DOWNLOAD_DOMAINS: [&str; 2] = ["nexusmods.com", "nexus-cdn.com"];
 
 // True when the URL is plain https with no credentials and the default port.
 fn is_plain_https(url: &Url) -> bool {
     url.scheme() == "https" && url.username().is_empty() && url.password().is_none() && url.port().is_none()
-}
-
-// True for an https URL on a Nexus mod page host.
-pub fn is_page_host(url: &Url) -> bool {
-    is_plain_https(url) && url.host_str().is_some_and(|host| PAGE_HOSTS.contains(&host.to_ascii_lowercase().as_str()))
 }
 
 // True for an https URL on a Nexus download domain or one of its subdomains.
@@ -77,23 +70,6 @@ mod nxm_link_tests {
     }
 }
 
-// Extracts the mod id from https://[www.]nexusmods.com/<game>/mods/<digits>; None for anything else.
-pub fn parse_mod_link(link: &str) -> Option<u64> {
-    let url = Url::parse(link.trim()).ok()?;
-    if !is_page_host(&url) {
-        return None;
-    }
-    let mut segments: Vec<&str> = url.path_segments()?.collect();
-    if segments.last() == Some(&"") {
-        segments.pop();
-    }
-    let [game, mods, id] = segments.as_slice() else { return None };
-    if !game.eq_ignore_ascii_case(GAME_DOMAIN) || *mods != "mods" || !id.chars().all(|ch| ch.is_ascii_digit()) {
-        return None;
-    }
-    id.parse().ok()
-}
-
 // Redirect policy that only follows hops the predicate allows.
 fn allowlisted(allow: fn(&Url) -> bool) -> Policy {
     Policy::custom(move |attempt| {
@@ -108,61 +84,26 @@ fn allowlisted(allow: fn(&Url) -> bool) -> Policy {
 }
 
 // Builds a client whose redirects stay on the allowlist.
-fn build_client(allow: fn(&Url) -> bool, read_timeout: Option<Duration>) -> reqwest::Client {
+fn build_client(allow: fn(&Url) -> bool, read_timeout: Duration) -> reqwest::Client {
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let mut builder = reqwest::Client::builder()
+    reqwest::Client::builder()
         .user_agent(BROWSER_USER_AGENT)
         .connect_timeout(Duration::from_secs(15))
-        .redirect(allowlisted(allow));
-    if let Some(timeout) = read_timeout {
-        builder = builder.read_timeout(timeout);
-    }
-    builder.build().unwrap_or_default()
-}
-
-// Client for mod page scrapes; redirects stay on Nexus page hosts.
-pub fn page_client() -> &'static reqwest::Client {
-    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
-    CLIENT.get_or_init(|| build_client(is_page_host, None))
+        .read_timeout(read_timeout)
+        .redirect(allowlisted(allow))
+        .build()
+        .unwrap_or_default()
 }
 
 // Client for file downloads; redirects stay on Nexus download domains and stalls time out.
 pub fn download_client() -> &'static reqwest::Client {
     static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
-    CLIENT.get_or_init(|| build_client(is_download_url, Some(Duration::from_secs(30))))
+    CLIENT.get_or_init(|| build_client(is_download_url, Duration::from_secs(30)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    // Only the canonical https mod page shape yields an id.
-    #[test]
-    fn parses_mod_links() {
-        let ok = "https://www.nexusmods.com/starwarsbattlefront22017/mods/9291";
-        assert_eq!(parse_mod_link(ok), Some(9291));
-        assert_eq!(parse_mod_link(&format!("{ok}/?tab=files")), Some(9291));
-        assert_eq!(parse_mod_link("https://nexusmods.com/starwarsbattlefront22017/mods/5"), Some(5));
-        assert_eq!(parse_mod_link("https://www.nexusmods.com/starwarsbattlefront22017"), None);
-        assert_eq!(parse_mod_link(""), None);
-    }
-
-    // Other schemes, hosts, credentials, ports, and query tricks are rejected.
-    #[test]
-    fn rejects_unsafe_links() {
-        for link in [
-            "http://127.0.0.1/starwarsbattlefront22017/mods/1",
-            "https://evil.example/foo/mods/1?q=starwarsbattlefront22017",
-            "http://www.nexusmods.com/starwarsbattlefront22017/mods/1",
-            "https://user@www.nexusmods.com/starwarsbattlefront22017/mods/1",
-            "https://www.nexusmods.com.evil.example/starwarsbattlefront22017/mods/1",
-            "https://www.nexusmods.com:8443/starwarsbattlefront22017/mods/1",
-            "https://www.nexusmods.com/otherGame/mods/1",
-            "https://www.nexusmods.com/starwarsbattlefront22017/mods/1x",
-        ] {
-            assert_eq!(parse_mod_link(link), None, "{link}");
-        }
-    }
 
     // Downloads must be https on a Nexus domain.
     #[test]

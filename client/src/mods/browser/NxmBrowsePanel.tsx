@@ -33,7 +33,7 @@ type DownloadRow = {
 export function NxmBrowsePanel() {
   const [rows, setRows] = useState<DownloadRow[]>([]);
   const services = ModServices.instance;
-  const account = useStoreValue(services.account);
+  const signedIn = useStoreValue(services.signedIn);
   const [signingIn, setSigningIn] = useState(false);
 
   // Opens the Nexus window on its sign-in page; the button flips to Open Nexus Mods once signed in.
@@ -141,11 +141,11 @@ export function NxmBrowsePanel() {
         onMouseEnter={playHoverSound}
         onClick={() => {
           playClickSound("soft");
-          if (account) void services.openNexus();
+          if (signedIn) void services.openNexus();
           else void signIn();
         }}
       >
-        {account ? "Open Nexus Mods" : signingIn ? "Signing in" : "Sign in to Nexus"}
+        {signedIn ? "Open Nexus Mods" : signingIn ? "Signing in" : "Sign in to Nexus"}
       </button>
       {rows.length > 0 ? (
         <ul className="nxm-queue">

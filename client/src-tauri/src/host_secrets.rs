@@ -1,11 +1,11 @@
-// DPAPI-protected secrets under app-local data (Windows): host passwords and the Nexus API key. Only Rust reads them.
+// DPAPI-protected secrets under app-local data (Windows): host passwords and seat credentials. Only Rust reads them.
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Manager};
 use tauri::path::BaseDirectory;
 
-/// Storage key of the Nexus API key.
+/// Storage key of the Nexus API key an earlier version kept; deleted at startup.
 pub const NEXUS_KEY_NAME: &str = "nexus-api-key";
 
 /// Saves a seat's credentials for the next run. The webview names a seat, never a storage key, so it cannot reach

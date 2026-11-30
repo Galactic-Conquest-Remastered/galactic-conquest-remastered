@@ -29,7 +29,7 @@ export function LobbyWithMods(props: LobbyWithModsProps) {
   // The server's host flag: a host who came in through the join dialog's I'm hosting tab has the joiner app role.
   const { isHost: seatIsHost } = useConquestStatus();
   const states = useSyncStates();
-  const account = useStoreValue(services.account);
+  const signedIn = useStoreValue(services.signedIn);
   const accountChecked = useStoreValue(services.accountChecked);
   const [dialog, setDialog] = useState<OpenDialog>(devDialog);
   // The list (per session) the Sync mods dialog already opened for by itself.
@@ -91,7 +91,7 @@ export function LobbyWithMods(props: LobbyWithModsProps) {
           mods={syncMods}
           states={syncStates}
           accountChecked={accountChecked || isDevMockQuery()}
-          signedIn={account !== null || devSignedIn()}
+          signedIn={signedIn || devSignedIn()}
           onSignIn={() => services.signIn(true)}
           onDownload={(mod) => services.coordinator.download(mod)}
           onClose={() => setDialog(null)}

@@ -113,7 +113,7 @@ async fn start_download(app: AppHandle, mod_id: u64, file_id: u64, url: String) 
 
 // Full pipeline: verify the file belongs to this Battlefront II mod, stream, install, rescan.
 async fn run_download(app: &AppHandle, base: &Progress, url: String) -> Result<Vec<LibraryMod>, String> {
-    let verified = nexus_api::verify_download(app, base.mod_id, base.file_id, None).await?;
+    let verified = nexus_api::verify_download(base.mod_id, base.file_id, None).await?;
     let mods_dir = library::resolve_mods_dir()?;
     if let Some(files) = recorded_install(&mods_dir, base.mod_id, base.file_id) {
         emit(app, base, "extracting", 0, 0);
