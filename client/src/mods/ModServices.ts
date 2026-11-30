@@ -1,23 +1,17 @@
-// App-wide mod services: ports (Tauri or fake), the sync coordinator, account and hosting stores.
+// App-wide mod services: the library port (Tauri or fake), the sync coordinator, imports, and the hosting store.
 import { isTauri } from "@tauri-apps/api/core";
 import { isDevMockQuery } from "../galaxy/model/devMock.js";
-import {
-  MOCK_NEXUS_CATEGORIES,
-  MOCK_NEXUS_DETAIL,
-  MOCK_NEXUS_PAGE,
-} from "./browser/nexusBrowserMock.js";
 import { mockLibrary } from "./catalog/mockCatalogs.js";
 import { ModCatalogStore } from "./catalog/ModCatalogStore.js";
 import { TauriCatalogPort } from "./catalog/CatalogPort.js";
-import { TauriLibraryMetaPort } from "./catalog/LibraryMetaPort.js";
-import { ModLibraryMetaStore } from "./catalog/LibraryMetaStore.js";
 import { ModSyncCoordinator } from "./ModSyncCoordinator.js";
 import { FakeModLibrary, TauriModLibrary, type ModLibraryPort } from "./ports/ModLibraryPort.js";
-import { FakeNexus, TauriNexus, type NexusPort } from "./ports/NexusPort.js";
-import type { Result } from "true-myth";
-import type { ImportProgress, LibraryMod, NexusCategory, NexusDownloadProgress } from "./types.js";
+import type { ImportProgress, LibraryMod } from "./types.js";
 
 export type HostingInfo = { hostingMode: "local" | "dedicated"; modsEditable: boolean };
+
+/** What importing one picked file did: the mods it added, or why it failed. */
+export type ImportOutcome = { file: string; mods: readonly LibraryMod[]; error?: undefined } | { file: string; mods?: undefined; error: string };
 
 // Mods stay locked until /gc/info says otherwise.
 const DEFAULT_HOSTING: HostingInfo = { hostingMode: "local", modsEditable: false };
@@ -44,45 +38,21 @@ class Store<T> {
   };
 }
 
-/** Holds the ports and long-lived mod state shared by every screen. */
+/** Holds the library port and long-lived mod state shared by every screen. */
 export class ModServices {
   private static _instance: ModServices | undefined;
 
   readonly library: ModLibraryPort;
-  readonly nexus: NexusPort;
   readonly coordinator: ModSyncCoordinator;
-  readonly categories = new Store<NexusCategory[]>([]);
-  /** True while the Nexus window's session is signed in. */
-  readonly signedIn = new Store<boolean>(false);
-  /** False until the first saved sign-in lookup answers (signed in or not). */
-  readonly accountChecked = new Store<boolean>(false);
   readonly hosting = new Store<HostingInfo>(DEFAULT_HOSTING);
-  /** Last Nexus action error for the container to show. */
-  readonly notice = new Store<string | null>(null);
   /** Installed mods on disk; null until the first list() finishes. */
   readonly installed = new Store<readonly LibraryMod[] | null>(null);
   /** The file an import from this PC is copying in and its progress; null when none runs. Outlives the page. */
   readonly importing = new Store<ImportProgress | null>(null);
 
-  private constructor(library: ModLibraryPort, nexus: NexusPort) {
+  private constructor(library: ModLibraryPort) {
     this.library = library;
-    this.nexus = nexus;
-    this.coordinator = new ModSyncCoordinator(library, nexus);
-    // Signing in or out inside the Nexus window updates the account everywhere; lives as long as the services.
-    nexus.onAccountChanged(() => void this.refreshAccount());
-    // A finished download lands on disk whatever screen is open, so the library relists here, not in a screen.
-    nexus.onProgress((event) => {
-      if (event.phase === "done" && event.installed?.length) void this.onDownloadInstalled(event, event.installed);
-    });
-  }
-
-  /** Keeps a finished download's Nexus ids on the mods it installed, then relists the library and sync states. */
-  private async onDownloadInstalled(event: NexusDownloadProgress, installed: readonly LibraryMod[]): Promise<void> {
-    ModLibraryMetaStore.instance.record(
-      installed.map((mod) => ({ name: mod.name, version: mod.version, nexusModId: event.modId, nexusFileId: event.fileId })),
-    );
-    await this.refreshLibrary();
-    await this.coordinator.refresh();
+    this.coordinator = new ModSyncCoordinator(library);
   }
 
   /** Shared services: Tauri ports on desktop, fakes for ?mock=1 and plain browsers. */
@@ -91,28 +61,21 @@ export class ModServices {
     return ModServices._instance;
   }
 
-  /** Builds services over the given ports (tests and the singleton). */
-  static withPorts(library: ModLibraryPort, nexus: NexusPort): ModServices {
-    return new ModServices(library, nexus);
+  /** Builds services over the given port (tests and the singleton). */
+  static withPorts(library: ModLibraryPort): ModServices {
+    return new ModServices(library);
   }
 
-  /** Picks real or fake ports. */
+  /** Picks the real or fake library. */
   private static create(): ModServices {
     if (!isDevMockQuery() && isTauri()) {
-      const services = new ModServices(TauriModLibrary.instance, TauriNexus.instance);
+      const services = new ModServices(TauriModLibrary.instance);
       void services.refreshLibrary();
-      void ModCatalogStore.instance.attachDisk(TauriCatalogPort.instance).then(() =>
-        ModCatalogStore.instance.sanitize(TauriNexus.instance),
-      );
-      void ModLibraryMetaStore.instance.attachDisk(TauriLibraryMetaPort.instance);
+      void ModCatalogStore.instance.attachDisk(TauriCatalogPort.instance);
       return services;
     }
-    const nexus = new FakeNexus();
-    nexus.page = MOCK_NEXUS_PAGE;
-    nexus.categoryList = MOCK_NEXUS_CATEGORIES;
-    nexus.details.set(MOCK_NEXUS_DETAIL.modId, MOCK_NEXUS_DETAIL);
     const seeded = mockLibrary();
-    const services = new ModServices(new FakeModLibrary(seeded), nexus);
+    const services = new ModServices(new FakeModLibrary(seeded));
     services.installed.set(seeded);
     services.hosting.set({ hostingMode: "local", modsEditable: true });
     return services;
@@ -134,42 +97,37 @@ export class ModServices {
     await this.refreshLibrary();
   }
 
-  /** Loads the Nexus browse categories into the store; a failure keeps the list empty. */
-  async loadCategories(): Promise<void> {
-    const result = await this.nexus.categories();
-    if (result.isOk) this.categories.set(result.value);
-  }
-
   /** Puts hosting back to the locked default (a new session has not reported yet). */
   resetHosting(): void {
     this.hosting.set(DEFAULT_HOSTING);
   }
 
-  /** Loads the saved Nexus sign-in into the store. */
-  async loadAccount(): Promise<void> {
-    const status = await this.nexus.status();
-    if (status.isOk) this.signedIn.set(status.value);
-    this.accountChecked.set(true);
+  /**
+   * Opens the file picker and imports every picked mod file or archive, one at a time with progress, then relists
+   * the library and the lobby's sync states. Null when the player cancelled the picker.
+   */
+  async pickAndImport(): Promise<ImportOutcome[] | null> {
+    const picked = await this.library.pickImport();
+    if (picked.isErr) return [{ file: "", error: picked.error.message }];
+    if (!picked.value || picked.value.length === 0) return null;
+    const outcomes: ImportOutcome[] = [];
+    try {
+      for (const source of picked.value) {
+        const file = fileName(source);
+        this.importing.set({ file, writtenBytes: 0, totalBytes: 0 });
+        const imported = await this.library.importFrom(source, (progress) => this.importing.set(progress));
+        outcomes.push(imported.isOk ? { file, mods: imported.value } : { file, error: imported.error.message });
+      }
+    } finally {
+      this.importing.set(null);
+    }
+    await this.refreshLibrary();
+    await this.coordinator.refresh();
+    return outcomes;
   }
+}
 
-  /** Rereads the sign-in after the Nexus window signed in or out. */
-  private async refreshAccount(): Promise<void> {
-    const status = await this.nexus.status();
-    if (status.isOk) this.signedIn.set(status.value);
-  }
-
-  /** Shows the in-app Nexus window, at `url` when given. */
-  async openNexus(url?: string): Promise<void> {
-    const opened = await this.nexus.openBrowser(url);
-    if (opened.isErr) this.notice.set(opened.error.message);
-  }
-
-  /** Opens the Nexus window on its sign-in page and marks the session signed in once it is; `closeAfter` closes the
-   * window then (the lobby), where the mod browser keeps it open on the Battlefront II mods. */
-  async signIn(closeAfter = false): Promise<Result<void, Error>> {
-    const result = await this.nexus.signIn(closeAfter);
-    if (result.isErr) this.notice.set(result.error.message);
-    else this.signedIn.set(true);
-    return result;
-  }
+// Last path segment of a picked file.
+function fileName(path: string): string {
+  return path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 }

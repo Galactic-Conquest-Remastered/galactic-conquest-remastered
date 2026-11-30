@@ -1,5 +1,4 @@
-// Mounts the React root. `?view=overlay` is a galaxy-only preview, `?view=nexus-toolbar` the Nexus window toolbar;
-// the live map is a phase of App.
+// Mounts the React root. `?view=overlay` is a galaxy-only preview; the live map is a phase of App.
 import React, { Suspense, lazy } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
@@ -21,26 +20,16 @@ const PlanetLab = lazy(() =>
   import("./galaxy/planets/PlanetLab").then((module) => ({ default: module.PlanetLab })),
 );
 
-// Toolbar strip of the in-app Nexus window; its own small bundle.
-const NexusToolbar = lazy(() =>
-  import("./mods/browser/NexusToolbar").then((module) => ({ default: module.NexusToolbar })),
-);
-
 const view = new URLSearchParams(window.location.search).get("view");
 const isOverlay = view === "overlay";
 const isPlanetLab = import.meta.env.DEV && view === "planet-lab";
-const isNexusToolbar = view === "nexus-toolbar";
 
 // The menu waits for fonts (bounded) so the loading screen never shows fallback text; other views draw at once.
-if (!isOverlay && !isPlanetLab && !isNexusToolbar) await waitForFonts();
+if (!isOverlay && !isPlanetLab) await waitForFonts();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    {isNexusToolbar ? (
-      <Suspense fallback={null}>
-        <NexusToolbar />
-      </Suspense>
-    ) : isPlanetLab ? (
+    {isPlanetLab ? (
       <Suspense fallback={null}>
         <PlanetLab />
       </Suspense>
@@ -54,10 +43,10 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   </React.StrictMode>,
 );
 
-if (!isOverlay && !isPlanetLab && !isNexusToolbar) showWindowAfterFirstPaint();
+if (!isOverlay && !isPlanetLab) showWindowAfterFirstPaint();
 
 // After the menu is idle, compile planet shaders in the background so opening the map does not wait on them.
-if (!isOverlay && !isPlanetLab && !isNexusToolbar) {
+if (!isOverlay && !isPlanetLab) {
   window.requestIdleCallback(
     () => void import("./galaxy/planets/warmPlanetShaders").then((module) => module.warmPlanetShaders()),
     { timeout: 3000 },

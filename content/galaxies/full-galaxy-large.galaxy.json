@@ -2115,13 +2115,6 @@
         },
         {
           "type": "unlock",
-          "itemId": "empire-death-trooper",
-          "factions": [
-            "galactic-empire"
-          ]
-        },
-        {
-          "type": "unlock",
           "itemId": "yoda",
           "factions": [
             "galactic-republic",

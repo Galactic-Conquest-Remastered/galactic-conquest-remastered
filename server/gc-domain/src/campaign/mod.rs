@@ -24,7 +24,7 @@ use crate::phase::{Phase, Turn};
 use crate::policy::{is_planning_move, permit};
 use crate::reject::Reject;
 use crate::roster::{Role, Roster};
-use crate::settings::{ModEntry, Settings, SettingsError};
+use crate::settings::{Settings, SettingsError};
 use crate::snapshot::Snapshot;
 use crate::stats::Stats;
 
@@ -434,15 +434,11 @@ fn starting_credits(snapshot: &Snapshot, settings: &Settings, side: Side) -> u64
         .starting_credits()
 }
 
-/// Why a multiplayer campaign refuses a mod without a Nexus link: other players could not download it.
-const UNLINKED_IN_MULTIPLAYER: &str = "Multiplayer mods need a Nexus link so other players can download them";
-
-/// Refuses settings the hosting cannot use: the cruel AI and mods without a Nexus link exist only in singleplayer,
-/// and a multiplayer galaxy needs a non-CO-OP battle (or fallback) everywhere its EraLock runs.
+/// Refuses settings the hosting cannot use: the cruel AI exists only in singleplayer, and a multiplayer galaxy needs
+/// a non-CO-OP battle (or fallback) everywhere its EraLock runs.
 ///
 /// # Errors
-/// Returns [`SettingsError`] for the cruel AI or a mod without a Nexus link in multiplayer, or a galaxy the campaign
-/// cannot play.
+/// Returns [`SettingsError`] for the cruel AI in multiplayer, or a galaxy the campaign cannot play.
 fn check_hosting(
     settings: &Settings,
     hosting: Hosting,
@@ -450,9 +446,6 @@ fn check_hosting(
 ) -> Result<(), SettingsError> {
     if settings.cruel_ai && !hosting.singleplayer {
         return Err(SettingsError("Cruel AI is singleplayer only".to_owned()));
-    }
-    if !hosting.singleplayer && !settings.mods.iter().all(ModEntry::is_linked) {
-        return Err(SettingsError(UNLINKED_IN_MULTIPLAYER.to_owned()));
     }
     settings.check_coverage(content, hosting.singleplayer)
 }

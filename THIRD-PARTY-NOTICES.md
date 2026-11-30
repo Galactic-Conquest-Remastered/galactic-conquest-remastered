@@ -49,4 +49,4 @@ Content from STAR WARS Battlefront II, including the game mods, is not ours. You
 
 ## Nexus Mods
 
-The app can download mods you pick from Nexus Mods with your account. They belong to their authors and have their own terms.
+Mods you download from Nexus Mods and import into the app belong to their authors and have their own terms.

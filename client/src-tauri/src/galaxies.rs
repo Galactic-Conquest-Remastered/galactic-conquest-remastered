@@ -58,7 +58,7 @@ pub fn user_galaxies_save(app: AppHandle, id: String, json: String) -> Result<()
     fs::create_dir_all(&dir)
         .map_err(|error| format!("Could not create galaxies folder: {error}"))?;
     let target = dir.join(format!("{id}.galaxy.json"));
-    crate::mods::nexus_download::write_replacing(&target, json.as_ref())
+    crate::fs_atomic::write_replacing(&target, json.as_ref())
         .map_err(|error| format!("Could not save galaxy file: {error}"))
 }
 

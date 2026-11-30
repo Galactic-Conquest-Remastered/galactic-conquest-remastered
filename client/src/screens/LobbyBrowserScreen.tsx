@@ -1,11 +1,10 @@
 // Lobby browser tab: public campaigns listed over EOS, searchable and paged, with the selected one's details.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CampaignListing, filterListings, runningFor, type ListedCampaign } from "../app/CampaignListing.js";
-import { NexusPager } from "../mods/browser/NexusPager.js";
 import { LockIcon } from "../ui/icons";
+import { Pager } from "../ui/Pager";
 import { ScrambleText } from "../ui/ScrambleText";
 import { playClickSound, playHoverSound } from "../ui/sounds";
-import "../mods/browser/NexusBrowser.css";
 import "./LobbyBrowserScreen.css";
 
 /** Rows on one page. */
@@ -106,9 +105,9 @@ export function LobbyBrowserScreen({ onJoin, joining, decode: decodeProp = false
     <div className={`lbx-root${decode ? " card-decode" : " menu-enter-fade"}`}>
       <section className="lbx-board" aria-label="Public campaigns">
         <div className="lbx-bar">
-          <label className="nx-search">
+          <label className="lbs-search">
             <input
-              className="nx-search-input"
+              className="lbs-search-input"
               type="search"
               placeholder="Search"
               aria-label="Search campaigns"
@@ -186,7 +185,7 @@ export function LobbyBrowserScreen({ onJoin, joining, decode: decodeProp = false
         </div>
 
         <div className="lbx-foot">
-          <NexusPager page={shownPage} pageCount={pageCount} onPage={setPage} />
+          <Pager page={shownPage} pageCount={pageCount} onPage={setPage} />
         </div>
       </section>
 

@@ -31,7 +31,7 @@ export function SettingsWithMods(props: SettingsWithModsProps) {
       modSyncSummary={summary}
       modsEditable={hostMods.editable}
       modsLockedReason={hostMods.lockedReason}
-      onApplyCatalog={(catalog) => hostMods.controller?.applyCatalog(catalog, props.singleplayer ?? false)}
+      onApplyCatalog={(catalog) => hostMods.controller?.applyCatalog(catalog)}
     />
   );
 }

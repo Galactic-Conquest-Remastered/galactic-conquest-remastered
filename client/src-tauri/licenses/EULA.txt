@@ -113,7 +113,7 @@ campaign's host may remove or ban you.
 
 The authors collect nothing. A campaign's host stores your name, chat
 messages, EA name and Kyber ID. The services the Software connects to (Epic,
-EA, Kyber, Nexus Mods, Google Fonts, jsDelivr) see your IP address, and so do
+EA, Kyber, Google Fonts, jsDelivr) see your IP address, and so do
 other players in Direct mode. These services may process data outside your
 country, including in the United States. PRIVACY.md has the details.
 

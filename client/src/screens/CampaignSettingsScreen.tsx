@@ -464,7 +464,7 @@ export function CampaignSettingsScreen({
   const applyCatalog = (catalog: ModCatalog | null) => {
     PickedCollection.instance.set(catalog?.id ?? null);
     if (onApplyCatalog) onApplyCatalog(catalog);
-    else setLocalMods(campaignMods(catalog?.mods ?? [], isCosmetic, isSingleplayer));
+    else setLocalMods(campaignMods(catalog?.mods ?? [], isCosmetic));
   };
   const modsEditable = modsEditableProp ?? (modsLockedReason === undefined);
 
@@ -480,14 +480,14 @@ export function CampaignSettingsScreen({
     reduced
       ? reducedFocus
       : initialGroup === "mods"
-        ? catalogFocusForMods(mods, catalogs, pickedId, isCosmetic, isSingleplayer)
+        ? catalogFocusForMods(mods, catalogs, pickedId, isCosmetic)
         : GROUP_FOCUS[initialGroup],
   );
   // Switches to the Mods section each time the parent bumps the request.
   useEffect(() => {
     if (openModsRequest === 0) return;
     setGroup("mods");
-    setFocus(catalogFocusForMods(mods, catalogs, pickedId, isCosmetic, isSingleplayer));
+    setFocus(catalogFocusForMods(mods, catalogs, pickedId, isCosmetic));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new request switches sections
   }, [openModsRequest]);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -1255,7 +1255,6 @@ export function CampaignSettingsScreen({
         mods={mods}
         pickedId={pickedId}
         isCosmetic={isCosmetic}
-        singleplayer={isSingleplayer}
         editable={modsEditable}
         lockedReason={modsLockedReason}
         focusKey={focus}
@@ -1305,7 +1304,7 @@ export function CampaignSettingsScreen({
                     reduced
                       ? reducedFocus
                       : g.id === "mods"
-                        ? catalogFocusForMods(mods, catalogs, pickedId, isCosmetic, isSingleplayer)
+                        ? catalogFocusForMods(mods, catalogs, pickedId, isCosmetic)
                         : GROUP_FOCUS[g.id],
                   );
                 }}
@@ -1406,7 +1405,6 @@ export function CampaignSettingsScreen({
               focusKey={focus}
               syncSummary={modSyncSummary}
               isCosmetic={isCosmetic}
-              singleplayer={isSingleplayer}
             />
           ) : (
             <>

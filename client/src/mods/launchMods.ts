@@ -13,19 +13,18 @@ export const MISSING_MODS_PREFIX = "Missing mods:";
 /**
  * This player's load list before EraLock: the synced server mods plus the client-side mods of their picked
  * collection that are installed on this PC. When the pick is the collection the synced list came from (the host),
- * the collection's own order is kept. A singleplayer campaign's list also holds mods without a Nexus link.
+ * the collection's own order is kept.
  */
 export function playerLaunchMods(
   shared: readonly ServerModEntry[],
   picked: ModCatalog | undefined,
   isCosmetic: IsCosmeticMod,
-  singleplayer = false,
 ): CatalogMod[] {
   if (!picked) return [...shared];
   const sharedKeys = new Set(shared.map(catalogModKey));
   // A client row loads only when this PC has it installed as a cosmetic mod; a missing one is skipped, not an error.
   const client = (mod: CatalogMod) => isCosmetic(mod);
-  if (sameModList(campaignMods(picked.mods, isCosmetic, singleplayer), shared)) {
+  if (sameModList(campaignMods(picked.mods, isCosmetic), shared)) {
     return picked.mods.filter((mod) => sharedKeys.has(catalogModKey(mod)) || client(mod));
   }
   return [...shared, ...picked.mods.filter((mod) => client(mod) && !sharedKeys.has(catalogModKey(mod)))];

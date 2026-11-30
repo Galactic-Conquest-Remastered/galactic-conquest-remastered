@@ -118,13 +118,9 @@ export class LobbyViewMapper {
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
-  /** Joiner mod sync overlay rows and aggregate download stats. */
-  modSyncView(
-    serverMods: readonly ServerModEntry[],
-    syncStates: readonly SyncState[],
-    speedBytesPerSec?: number,
-  ): ModSyncLobbyView {
-    const inputs: ModSyncLobbyInputs = { serverMods, syncStates, speedBytesPerSec };
+  /** How many of the server's mods this PC has installed. */
+  modSyncView(serverMods: readonly ServerModEntry[], syncStates: readonly SyncState[]): ModSyncLobbyView {
+    const inputs: ModSyncLobbyInputs = { serverMods, syncStates };
     return ModSyncLobbyViewMapper.instance.build(inputs);
   }
 }

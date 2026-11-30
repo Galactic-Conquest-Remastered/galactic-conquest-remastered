@@ -5,11 +5,8 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 use tauri::path::BaseDirectory;
 
-/// Storage key of the Nexus API key an earlier version kept; deleted at startup.
-pub const NEXUS_KEY_NAME: &str = "nexus-api-key";
-
 /// Saves a seat's credentials for the next run. The webview names a seat, never a storage key, so it cannot reach
-/// the host passwords or the Nexus key kept beside them.
+/// the host passwords kept beside them.
 #[tauri::command]
 pub fn seat_credentials_store(app: AppHandle, match_id: String, player_id: String, credentials: String) -> Result<(), String> {
     store_host_secret(&app, seat_key(&match_id, &player_id), credentials)
@@ -72,7 +69,7 @@ pub fn store_host_secret(app: &AppHandle, key: String, secret: String) -> Result
     let dir = host_secrets_dir(app)?;
     let path = secret_blob_path(&dir, &key);
     let protected = protect_secret(secret.as_bytes())?;
-    crate::mods::nexus_download::write_replacing(&path, &protected).map_err(|error| format!("Could not write host secret: {error}"))
+    crate::fs_atomic::write_replacing(&path, &protected).map_err(|error| format!("Could not write host secret: {error}"))
 }
 
 /// Loads a host secret when present.
@@ -85,17 +82,6 @@ pub fn load_host_secret(app: &AppHandle, key: String) -> Result<Option<String>, 
     let blob = fs::read(&path).map_err(|error| format!("Could not read host secret: {error}"))?;
     let plain = unprotect_secret(&blob)?;
     String::from_utf8(plain).map(Some).map_err(|_| "Host secret is not valid UTF-8.".to_string())
-}
-
-/// Deletes a stored host secret if it exists.
-pub fn delete_host_secret(app: &AppHandle, key: String) -> Result<(), String> {
-    let dir = host_secrets_dir(app)?;
-    let path = secret_blob_path(&dir, &key);
-    if path.is_file() {
-        fs::remove_file(&path)
-            .map_err(|error| format!("Could not delete host secret: {error}"))?;
-    }
-    Ok(())
 }
 
 #[cfg(windows)]
@@ -214,12 +200,11 @@ mod tests {
     }
 
     #[test]
-    /// A seat key can never land on the Nexus key's file or a host password's file, whatever ids the webview sends.
+    /// A seat key can never land on a host password's file, whatever ids the webview sends.
     fn seat_keys_stay_apart_from_other_secrets() {
         let base = PathBuf::from(r"C:\app\host-secrets");
         for (m, p) in [("nexus-api-key", ""), ("", "nexus-api-key"), ("x", "../nexus-api-key"), ("host-opaque", "m")] {
             let path = secret_blob_path(&base, &seat_key(m, p));
-            assert_ne!(path, secret_blob_path(&base, NEXUS_KEY_NAME));
             assert_ne!(path, secret_blob_path(&base, &format!("host-opaque:{m}")));
             assert!(path.file_name().unwrap().to_string_lossy().starts_with("seat_"), "{}", path.display());
         }

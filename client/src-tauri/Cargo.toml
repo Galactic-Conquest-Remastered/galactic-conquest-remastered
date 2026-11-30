@@ -38,8 +38,6 @@ tokio = { version = "1", features = ["rt", "macros", "fs", "io-util", "net", "sy
 uuid = { version = "1", features = ["v4"] }
 tokio-rustls = "0.26"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
-futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
-percent-encoding = "2"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 rfd = { version = "0.15", default-features = false, features = ["tokio"] }
 sha2 = "0.10"
@@ -56,7 +54,6 @@ igd-next = { version = "=0.18.0", default-features = false, features = ["aio_tok
 
 [target.'cfg(windows)'.dependencies]
 libloading = "0.8"
-windows-registry = "0.6"
 windows-sys = { version = "0.59", features = [
   "Win32_Foundation",
   "Win32_Graphics_Gdi",

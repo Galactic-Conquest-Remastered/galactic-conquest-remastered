@@ -1,6 +1,6 @@
 // Tests for the pager window: first, current three, last.
 import { describe, expect, it } from "vitest";
-import { pageWindow } from "./NexusPager.js";
+import { pageWindow } from "./Pager.js";
 
 describe("pageWindow", () => {
   it("keeps page 1 on the first pages", () => {

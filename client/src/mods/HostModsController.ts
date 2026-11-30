@@ -19,10 +19,10 @@ export type HostModsDeps = {
 export class HostModsController {
   constructor(private readonly deps: HostModsDeps) {}
 
-  /** Replaces the campaign list with a copy of a collection's mods (null clears it); singleplayer keeps unlinked mods. Returns false when locked. */
-  applyCatalog(catalog: ModCatalog | null, singleplayer = false): boolean {
+  /** Replaces the campaign list with a copy of a collection's server mods (null clears it). Returns false when locked. */
+  applyCatalog(catalog: ModCatalog | null): boolean {
     if (!this.deps.canEdit()) return false;
-    this.deps.setMods(campaignMods(catalog?.mods ?? [], this.deps.isCosmetic, singleplayer).map(campaignRow));
+    this.deps.setMods(campaignMods(catalog?.mods ?? [], this.deps.isCosmetic));
     return true;
   }
 
@@ -47,14 +47,7 @@ export class HostModsController {
   }
 }
 
-// Campaign row: Nexus ids when the mod has them, no page URL, no UI scope.
+// Campaign row: name, version and size only, no UI scope.
 function campaignRow(entry: ServerModEntry): ServerModEntry {
-  return {
-    name: entry.name,
-    version: entry.version,
-    ...(entry.nexusModId !== undefined ? { nexusModId: entry.nexusModId } : {}),
-    ...(entry.nexusFileId !== undefined ? { nexusFileId: entry.nexusFileId } : {}),
-    ...(entry.fileSize !== undefined ? { fileSize: entry.fileSize } : {}),
-    ...(entry.pictureUrl ? { pictureUrl: entry.pictureUrl } : {}),
-  };
+  return { name: entry.name, version: entry.version, ...(entry.fileSize !== undefined ? { fileSize: entry.fileSize } : {}) };
 }

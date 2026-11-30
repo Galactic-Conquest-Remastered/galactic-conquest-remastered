@@ -16,7 +16,7 @@ describe("GameplayConfigSchema", () => {
       conquerPercent: 50,
       startingUnits: 0,
       shipCost: 3,
-      turnSeconds: 60,
+      turnSeconds: 180,
       maxShips: 3,
     });
     expect(DEFAULT_GAMEPLAY.elections.petitionMinimum).toBe(3);

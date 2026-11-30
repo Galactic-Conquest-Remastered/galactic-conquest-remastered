@@ -120,8 +120,6 @@
         {
           "name": "Mock Mod",
           "version": "1.0",
-          "nexusModId": 1,
-          "nexusFileId": 2,
           "fileSize": 1024
         }
       ]
@@ -403,8 +401,6 @@
         {
           "name": "Mock Mod",
           "version": "1.0",
-          "nexusModId": 1,
-          "nexusFileId": 2,
           "fileSize": 1024
         }
       ]

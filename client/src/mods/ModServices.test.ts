@@ -1,65 +1,33 @@
-// ModServices: sign-in (check flag, signed-in store) and relisting the library after downloads.
-import { Result } from "true-myth";
+// ModServices: importing picked files relists the library and the lobby's sync states.
 import { describe, expect, it } from "vitest";
 import { ModServices } from "./ModServices.js";
 import { FakeModLibrary } from "./ports/ModLibraryPort.js";
-import { FakeNexus } from "./ports/NexusPort.js";
 
-describe("ModServices sign-in", () => {
-  it("marks the account checked even when signed out", async () => {
-    const services = ModServices.withPorts(new FakeModLibrary([]), new FakeNexus());
-    expect(services.accountChecked.get()).toBe(false);
-    await services.loadAccount();
-    expect(services.accountChecked.get()).toBe(true);
-    expect(services.signedIn.get()).toBe(false);
-  });
-
-  it("follows a sign-in made in the Nexus window", async () => {
-    const nexus = new FakeNexus();
-    const services = ModServices.withPorts(new FakeModLibrary([]), nexus);
-    nexus.signedIn = true;
-    nexus.emitAccountChanged();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(services.signedIn.get()).toBe(true);
-    nexus.signedIn = false;
-    nexus.emitAccountChanged();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(services.signedIn.get()).toBe(false);
-  });
-
-  it("opens the Nexus window", async () => {
-    const nexus = new FakeNexus();
-    await ModServices.withPorts(new FakeModLibrary([]), nexus).openNexus();
-    expect(nexus.browserOpens).toEqual([undefined]);
-  });
-
-  it("marks the session signed in after signing in", async () => {
-    const services = ModServices.withPorts(new FakeModLibrary([]), new FakeNexus());
-    const result = await services.signIn();
-    expect(result.isOk).toBe(true);
-    expect(services.signedIn.get()).toBe(true);
-  });
-
-  it("shows a failed sign-in and stays signed out", async () => {
-    const nexus = new FakeNexus();
-    nexus.signIn = async () => Result.err(new Error("The Nexus window was closed before you signed in."));
-    const services = ModServices.withPorts(new FakeModLibrary([]), nexus);
-    const result = await services.signIn();
-    expect(result.isErr).toBe(true);
-    expect(services.notice.get()).toBe("The Nexus window was closed before you signed in.");
-    expect(services.signedIn.get()).toBe(false);
-  });
-});
-
-describe("ModServices downloads", () => {
-  it("relists the library when a Nexus download finishes, whatever screen is open", async () => {
-    const pack = { name: "Pack", version: "1", category: "Gameplay", scope: "server" as const, fileSize: 1, path: "C:/fake/mods/Pack.fbcollection" };
+describe("ModServices imports", () => {
+  it("does nothing when the player cancels the picker", async () => {
     const library = new FakeModLibrary([]);
-    const nexus = new FakeNexus();
-    const services = ModServices.withPorts(library, nexus);
-    library.install(pack);
-    nexus.emitProgress({ modId: 7, fileId: 70, receivedBytes: 1, totalBytes: 1, phase: "done", installed: [pack] });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(services.installed.get()).toEqual([pack]);
+    const services = ModServices.withPorts(library);
+    expect(await services.pickAndImport()).toBeNull();
+    expect(library.mods).toEqual([]);
+  });
+
+  it("imports every picked file, relists the library, and turns the lobby row synced", async () => {
+    const library = new FakeModLibrary([]);
+    library.pickedImport = ["C:/Downloads/Mod1", "C:/Downloads/Other"];
+    const services = ModServices.withPorts(library);
+    await services.coordinator.setServerMods([{ name: "Mod1", version: "1.0" }]);
+    const outcomes = await services.pickAndImport();
+    expect(outcomes?.map((outcome) => outcome.file)).toEqual(["Mod1", "Other"]);
+    expect(services.installed.get()?.map((mod) => mod.name)).toEqual(["Mod1", "Other"]);
+    expect(services.coordinator.getStates().map((state) => state.status)).toEqual(["synced"]);
+    expect(services.importing.get()).toBeNull();
+  });
+
+  it("keeps a failed file's error and goes on with the rest", async () => {
+    const library = new FakeModLibrary([]);
+    library.pickedImport = ["   ", "C:/Downloads/Mod1"];
+    const outcomes = await ModServices.withPorts(library).pickAndImport();
+    expect(outcomes?.[0]?.error).toBeTruthy();
+    expect(outcomes?.[1]?.mods?.map((mod) => mod.name)).toEqual(["Mod1"]);
   });
 });

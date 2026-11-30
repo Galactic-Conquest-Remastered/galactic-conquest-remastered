@@ -1,8 +1,7 @@
 // User-made mod collections: named, ordered lists of server and client-side mods; a campaign syncs the server ones.
 import { useSyncExternalStore } from "react";
-import { hasNexusIds, sanitizeCatalogMods, type IsCosmeticMod } from "./catalogEntries.js";
+import type { IsCosmeticMod } from "./catalogEntries.js";
 import type { CatalogPort } from "./CatalogPort.js";
-import type { NexusPort } from "../ports/NexusPort.js";
 import type { CatalogMod, ServerModEntry } from "../types.js";
 
 /** A saved, named mod list: server mods (synced to joiners) and client-side mods (loaded only on this PC). */
@@ -33,32 +32,16 @@ export function isClientMod(mod: CatalogMod, isCosmetic: IsCosmeticMod = () => f
   return mod.scope === "local" || isCosmetic(mod);
 }
 
-/** True for a server row that has no Nexus file yet, so it cannot sync. */
-export function isUnlinkedMod(mod: CatalogMod, isCosmetic: IsCosmeticMod = () => false): boolean {
-  return !isClientMod(mod, isCosmetic) && !hasNexusIds(mod);
-}
-
 /** True when two lists hold the same mods in the same order. */
 export function sameModList(a: readonly CatalogMod[], b: readonly CatalogMod[]): boolean {
   return a.length === b.length && a.every((mod, i) => catalogModKey(mod) === catalogModKey(b[i]!));
 }
 
-/**
- * The mods a collection gives a campaign: its server rows, which must have both Nexus ids so other players can
- * download them, except in singleplayer. Client-side mods are left out.
- */
-export function campaignMods(
-  mods: readonly CatalogMod[],
-  isCosmetic: IsCosmeticMod = () => false,
-  singleplayer = false,
-): ServerModEntry[] {
-  const out: ServerModEntry[] = [];
-  for (const mod of mods) {
-    if (isClientMod(mod, isCosmetic) || (!singleplayer && !hasNexusIds(mod))) continue;
-    const { scope: _scope, ...entry } = mod;
-    out.push(entry);
-  }
-  return out;
+/** The mods a collection gives a campaign: its server rows as name, version and size. Client-side mods are left out. */
+export function campaignMods(mods: readonly CatalogMod[], isCosmetic: IsCosmeticMod = () => false): ServerModEntry[] {
+  return mods
+    .filter((mod) => !isClientMod(mod, isCosmetic))
+    .map((mod) => ({ name: mod.name, version: mod.version, ...(mod.fileSize !== undefined ? { fileSize: mod.fileSize } : {}) }));
 }
 
 /** Total known file size of a list, in bytes. */
@@ -127,26 +110,6 @@ export class ModCatalogStore {
     this.storage = null;
   }
 
-  /** Strips stored page URLs, resolving them to Nexus ids where Nexus has a file of that version. Edits made while
-   * Nexus answers win: only a catalog whose mods are still the ones cleaned is replaced, and new catalogs stay. */
-  async sanitize(nexus: NexusPort): Promise<void> {
-    const cleaned = new Map<string, { before: string; mods: CatalogMod[] }>();
-    for (const catalog of [...this.catalogs]) {
-      const mods = await sanitizeCatalogMods(catalog.mods, nexus);
-      const before = JSON.stringify(catalog.mods);
-      if (JSON.stringify(mods) !== before) cleaned.set(catalog.id, { before, mods });
-    }
-    if (cleaned.size === 0) return;
-    let changed = false;
-    const next = this.catalogs.map((catalog) => {
-      const done = cleaned.get(catalog.id);
-      if (!done || JSON.stringify(catalog.mods) !== done.before) return catalog;
-      changed = true;
-      return { ...catalog, mods: done.mods };
-    });
-    if (changed) this.commit(next);
-  }
-
   /** One catalog by id. */
   find(id: string): ModCatalog | undefined {
     return this.catalogs.find((catalog) => catalog.id === id);
@@ -192,28 +155,6 @@ export class ModCatalogStore {
     if (fresh.length === 0) return 0;
     this.edit(id, (current) => ({ ...current, mods: [...current.mods, ...fresh] }));
     return fresh.length;
-  }
-
-  /** Gives every collection row of this mod (server rows without a Nexus file) the Nexus ids and thumbnail. */
-  linkMod(link: { name: string; version: string; nexusModId: number; nexusFileId: number; pictureUrl?: string }): void {
-    const key = catalogModKey(link);
-    let changed = false;
-    const next = this.catalogs.map((catalog) => {
-      if (!catalog.mods.some((mod) => catalogModKey(mod) === key && mod.scope !== "local" && !hasNexusIds(mod))) return catalog;
-      changed = true;
-      const mods = catalog.mods.map((mod) =>
-        catalogModKey(mod) === key && mod.scope !== "local" && !hasNexusIds(mod)
-          ? {
-              ...mod,
-              nexusModId: link.nexusModId,
-              nexusFileId: link.nexusFileId,
-              ...(link.pictureUrl ? { pictureUrl: link.pictureUrl } : {}),
-            }
-          : mod,
-      );
-      return { ...catalog, mods, updatedAt: Date.now() };
-    });
-    if (changed) this.commit(next);
   }
 
   /** Copies installed sizes onto matching collection rows, so a row saved with an old or partial size corrects itself. */

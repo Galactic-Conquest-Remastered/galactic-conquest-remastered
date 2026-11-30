@@ -1,12 +1,10 @@
 // ModCatalogStore edits, persistence, and list matching.
 import { describe, expect, it } from "vitest";
-import { FakeNexus } from "../ports/NexusPort.js";
 import { FakeCatalogPort } from "./CatalogPort.js";
 import {
   ModCatalogStore,
   hasBattlefrontPlus,
   hasRecommendedGameplayMod,
-  isUnlinkedMod,
   campaignMods,
   type CatalogStorage,
 } from "./ModCatalogStore.js";
@@ -16,12 +14,7 @@ function fakeStorage(): CatalogStorage & { data: Map<string, string> } {
   return { data, getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) };
 }
 
-const mod = (name: string, version = "1"): { name: string; version: string; nexusModId: number; nexusFileId: number } => ({
-  name,
-  version,
-  nexusModId: 1,
-  nexusFileId: 1,
-});
+const mod = (name: string, version = "1"): { name: string; version: string } => ({ name, version });
 
 describe("ModCatalogStore", () => {
   it("creates, renames, and deletes", () => {
@@ -87,54 +80,16 @@ describe("ModCatalogStore", () => {
     expect(port.catalogs.map((c) => c.name)).toEqual(["Disk", "New"]);
   });
 
-  it("sanitizes stored catalogs: keeps ids, looks up a page URL, drops the rest", async () => {
+  it("stores client-side mods but leaves them out of the campaign list, which carries name, version and size only", () => {
     const store = new ModCatalogStore(null);
-    store.create("P", [{ name: "A", version: "1", nexusModId: 1, nexusFileId: 2 }]);
-    const nexus = new FakeNexus();
-    nexus.details.set(9, {
-      modId: 9,
-      name: "C",
-      author: "",
-      summary: "",
-      endorsements: 0,
-      downloads: 0,
-      category: "Gameplay",
-      likelyServerSide: true,
-      version: "1.0",
-      updatedAt: "",
-      description: "",
-      files: [{ fileId: 90, name: "main", version: "1.0", kind: "main", sizeBytes: 1, description: "" }],
-    });
-    (store.get()[0] as { mods: unknown[] }).mods.push({
-      name: "C",
-      version: "1.0",
-      link: "https://www.nexusmods.com/starwarsbattlefront22017/mods/9",
-    });
-    await store.sanitize(nexus);
-    expect(store.find(store.get()[0]!.id)?.mods).toEqual([
-      { name: "A", version: "1", nexusModId: 1, nexusFileId: 2 },
-      { name: "C", version: "1.0", nexusModId: 9, nexusFileId: 90 },
+    const catalog = store.create("Mixed", [mod("A"), { name: "Skin", version: "1", scope: "local" }, { name: "B", version: "1", fileSize: 5 }]);
+    expect(store.find(catalog.id)?.mods.map((m) => m.name)).toEqual(["A", "Skin", "B"]);
+    const saved = { name: "Old", version: "1", nexusModId: 3, pictureUrl: "https://x" } as never;
+    expect(campaignMods([...store.find(catalog.id)!.mods, saved])).toEqual([
+      { name: "A", version: "1" },
+      { name: "B", version: "1", fileSize: 5 },
+      { name: "Old", version: "1" },
     ]);
-  });
-
-  it("stores client-side and unlinked server mods; multiplayer leaves both out, singleplayer keeps the unlinked one", () => {
-    const store = new ModCatalogStore(null);
-    const catalog = store.create("Mixed", [mod("A"), { name: "Skin", version: "1", scope: "local" }, { name: "NoIds", version: "1" }]);
-    expect(store.find(catalog.id)?.mods.map((m) => m.name)).toEqual(["A", "Skin", "NoIds"]);
-    expect(campaignMods(store.find(catalog.id)!.mods).map((m) => m.name)).toEqual(["A"]);
-    expect(campaignMods(store.find(catalog.id)!.mods, undefined, true).map((m) => m.name)).toEqual(["A", "NoIds"]);
-    expect(isUnlinkedMod({ name: "NoIds", version: "1" })).toBe(true);
-    expect(isUnlinkedMod({ name: "Skin", version: "1", scope: "local" })).toBe(false);
-  });
-
-  it("links every unlinked row of a mod and leaves linked and client rows alone", () => {
-    const store = new ModCatalogStore(null);
-    const one = store.create("One", [{ name: "NoIds", version: "1", scope: "server" }, mod("A")]);
-    const two = store.create("Two", [{ name: "NoIds", version: "1", scope: "local" }]);
-    store.linkMod({ name: "NoIds", version: "1", nexusModId: 5, nexusFileId: 50 });
-    expect(store.find(one.id)?.mods[0]).toEqual({ name: "NoIds", version: "1", scope: "server", nexusModId: 5, nexusFileId: 50 });
-    expect(store.find(two.id)?.mods[0]).toEqual({ name: "NoIds", version: "1", scope: "local" });
-    expect(campaignMods(store.find(one.id)!.mods).map((m) => m.name)).toEqual(["NoIds", "A"]);
   });
 
   it("detects Battlefront+ under its usual spellings", () => {

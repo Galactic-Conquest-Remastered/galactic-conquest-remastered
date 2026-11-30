@@ -42,8 +42,6 @@
         {
           "name": "Mock Mod",
           "version": "1.0",
-          "nexusModId": 1,
-          "nexusFileId": 2,
           "fileSize": 1024
         }
       ],
@@ -243,7 +241,7 @@
             "starUnlocks": 0
           }
         },
-        "turnSeconds": 60,
+        "turnSeconds": 180,
         "maxShips": 3,
         "elections": {
           "petitionMinimum": 2,

@@ -171,18 +171,10 @@
   white-space: nowrap;
 }
 
-/* Rows that do not sync: client mods and server mods without a Nexus link. */
+/* Rows that do not sync: client mods. */
 .cp-mod.is-dim .cp-thumb,
 .cp-mod.is-dim .cp-mod-name b,
 .cp-mod.is-dim .cp-idx {
   opacity: 0.45;
 }
 
-.cp-mod:has(.nld-btn) {
-  grid-template-columns: 22px 58px minmax(0, 1fr) auto auto;
-}
-
-.cp-mod-name small.cp-nolink {
-  flex-basis: 100%;
-  color: var(--amber);
-}

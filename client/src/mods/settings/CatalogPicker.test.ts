@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ModCatalog } from "../catalog/ModCatalogStore.js";
 import { activeCatalog, CATALOG_CUSTOM, CATALOG_NONE, catalogFocusForMods, catalogFocusKey } from "./CatalogPicker.js";
 
-const mod = (name: string) => ({ name, version: "1", nexusModId: 1, nexusFileId: 1 });
+const mod = (name: string) => ({ name, version: "1" });
 const skin = (m: { name: string }) => m.name === "Skin";
 const pack: ModCatalog = { id: "pack", name: "Pack", updatedAt: 0, mods: [mod("Skin"), mod("X"), mod("Y")] };
 const twin: ModCatalog = { id: "twin", name: "Twin", updatedAt: 0, mods: [mod("X"), mod("Y")] };

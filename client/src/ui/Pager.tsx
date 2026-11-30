@@ -1,7 +1,8 @@
-// Page controls for the browse grid: previous, first, current three, last, next.
-import { playClickSound, playHoverSound } from "../../ui/sounds.js";
+// Page controls for a paged grid: previous, first, current three, last, next.
+import { playClickSound, playHoverSound } from "./sounds.js";
+import "./Pager.css";
 
-type NexusPagerProps = {
+type PagerProps = {
   page: number;
   pageCount: number;
   onPage: (page: number) => void;
@@ -42,7 +43,7 @@ export function pageWindow(page: number, pageCount: number): (number | "gap")[] 
 }
 
 // Renders nothing when there is only one page.
-export function NexusPager({ page, pageCount, onPage }: NexusPagerProps) {
+export function Pager({ page, pageCount, onPage }: PagerProps) {
   if (pageCount <= 1) return null;
 
   // Jumps to a page and plays the click.
@@ -53,20 +54,20 @@ export function NexusPager({ page, pageCount, onPage }: NexusPagerProps) {
   }
 
   return (
-    <nav className="nx-pager" aria-label="Pages">
-      <button type="button" className="nx-pg" disabled={page <= 1} onMouseEnter={playHoverSound} onClick={() => go(page - 1)}>
+    <nav className="pager" aria-label="Pages">
+      <button type="button" className="pager-btn" disabled={page <= 1} onMouseEnter={playHoverSound} onClick={() => go(page - 1)}>
         ‹ Prev
       </button>
       {pageWindow(page, pageCount).map((entry, i) =>
         entry === "gap" ? (
-          <span key={`gap-${i}`} className="nx-pg-gap">
+          <span key={`gap-${i}`} className="pager-gap">
             …
           </span>
         ) : (
           <button
             key={entry}
             type="button"
-            className={`nx-pg${entry === page ? " is-on" : ""}`}
+            className={`pager-btn${entry === page ? " is-on" : ""}`}
             aria-current={entry === page ? "page" : undefined}
             onMouseEnter={playHoverSound}
             onClick={() => go(entry)}
@@ -75,7 +76,7 @@ export function NexusPager({ page, pageCount, onPage }: NexusPagerProps) {
           </button>
         ),
       )}
-      <button type="button" className="nx-pg" disabled={page >= pageCount} onMouseEnter={playHoverSound} onClick={() => go(page + 1)}>
+      <button type="button" className="pager-btn" disabled={page >= pageCount} onMouseEnter={playHoverSound} onClick={() => go(page + 1)}>
         Next ›
       </button>
     </nav>

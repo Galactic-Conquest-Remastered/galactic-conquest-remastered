@@ -6,7 +6,7 @@ import { launchModList, playerLaunchMods } from "./launchMods.js";
 describe("launchModList", () => {
   it("keeps Nexus mods clean and appends the active EraLock mod when expanded maps are enabled", () => {
     const nexusMods = [
-      { name: "BetterUI", version: "1.0.0", nexusModId: 100, nexusFileId: 200 },
+      { name: "BetterUI", version: "1.0.0" },
     ];
     const withOt = launchModList(
       nexusMods,
@@ -21,7 +21,7 @@ describe("launchModList", () => {
 
   it("appends the active cross-era EraLock mod for cross-era matchups when expanded maps are enabled", () => {
     const nexusMods = [
-      { name: "BetterUI", version: "1.0.0", nexusModId: 100, nexusFileId: 200 },
+      { name: "BetterUI", version: "1.0.0" },
     ];
     const mixed = launchModList(
       nexusMods,
@@ -36,7 +36,7 @@ describe("launchModList", () => {
 
   it("omits EraLock mods by default when expanded maps are off", () => {
     const nexusMods = [
-      { name: "BetterUI", version: "1.0.0", nexusModId: 100, nexusFileId: 200 },
+      { name: "BetterUI", version: "1.0.0" },
     ];
     const withoutExpanded = launchModList(nexusMods, {
       a: "galactic-empire",
@@ -47,7 +47,7 @@ describe("launchModList", () => {
 
   it("does not append any EraLock mod when faction has no bundled mod", () => {
     const nexusMods = [
-      { name: "BetterUI", version: "1.0.0", nexusModId: 100, nexusFileId: 200 },
+      { name: "BetterUI", version: "1.0.0" },
     ];
     const unbundled = launchModList(nexusMods, {
       a: "custom-syndicate",
@@ -58,7 +58,7 @@ describe("launchModList", () => {
 });
 
 describe("playerLaunchMods", () => {
-  const mod = (name: string) => ({ name, version: "1", nexusModId: 1, nexusFileId: 1 });
+  const mod = (name: string) => ({ name, version: "1" });
   const skin = (m: { name: string }) => m.name.startsWith("Skin");
   const names = (list: readonly { name: string }[]) => list.map((m) => m.name);
 
@@ -71,10 +71,10 @@ describe("playerLaunchMods", () => {
     expect(names(playerLaunchMods([mod("IOI"), mod("Patch")], picked, skin))).toEqual(["SkinA", "IOI", "Patch"]);
   });
 
-  it("keeps the host collection's order with a singleplayer list that holds unlinked mods", () => {
+  it("keeps the host collection's order when the synced list came from it", () => {
     const pack = { name: "BF+", version: "1" };
     const picked = { id: "p", name: "P", updatedAt: 0, mods: [mod("SkinA"), pack, mod("IOI")] };
-    expect(names(playerLaunchMods([pack, mod("IOI")], picked, skin, true))).toEqual(["SkinA", "BF+", "IOI"]);
+    expect(names(playerLaunchMods([pack, mod("IOI")], picked, skin))).toEqual(["SkinA", "BF+", "IOI"]);
   });
 
   it("adds only a joiner's cosmetic mods after the synced list", () => {

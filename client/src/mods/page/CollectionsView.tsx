@@ -3,9 +3,7 @@ import { Fragment, useEffect, useRef, useState, type PointerEvent as ReactPointe
 import { BfButton } from "../../ui/BfDialog.js";
 import { CloseIcon, CopyIcon, PencilIcon, PlusIcon, StarIcon, TrashIcon } from "../../ui/icons.js";
 import { playClickSound, playHoverSound } from "../../ui/sounds.js";
-import { isNexusImage } from "../browser/nexusBanner.js";
-import { catalogBytes, catalogModKey, isUnlinkedMod, type ModCatalog } from "../catalog/ModCatalogStore.js";
-import { NexusLinkButton } from "../link/NexusLinkDialog.js";
+import { catalogBytes, catalogModKey, type ModCatalog } from "../catalog/ModCatalogStore.js";
 import { ModSettingsViewMapper } from "../settings/ModSettingsViewMapper.js";
 import { dropIndexAt } from "./collectionOrder.js";
 
@@ -307,14 +305,13 @@ function CollectionMods({ collection, open, installed, onRemoveMod, onMoveMod }:
   function renderRow(index: number, position: number) {
     const mod = collection.mods[index]!;
     const key = catalogModKey(mod);
-    const unlinked = isUnlinkedMod(mod);
     return (
       <div
         key={key}
         data-mod-index={index}
         role="listitem"
         aria-label={`${position + 1}. ${mod.name}`}
-        className={`mp-mod${unlinked ? " is-unlinked" : ""}${open ? " menu-enter-fade" : ""}${dragFrom === index ? " is-drag" : ""}${dragOver === index && dragFrom !== index ? " is-over" : ""}`}
+        className={`mp-mod${open ? " menu-enter-fade" : ""}${dragFrom === index ? " is-drag" : ""}${dragOver === index && dragFrom !== index ? " is-over" : ""}`}
         style={open ? { animationDelay: `${60 + Math.min(index, 8) * 35}ms` } : undefined}
         onPointerDown={(event) => onPointerDown(event, index)}
         onPointerMove={onPointerMove}
@@ -324,17 +321,11 @@ function CollectionMods({ collection, open, installed, onRemoveMod, onMoveMod }:
       >
         <span className="mp-grip" aria-hidden="true" />
         <span className="mp-idx">{position + 1}</span>
-        {isNexusImage(mod.pictureUrl) ? (
-          <img className="mp-thumb" src={mod.pictureUrl} alt="" draggable={false} loading="lazy" />
-        ) : (
-          <span className="mp-thumb mp-thumb--ph" aria-hidden="true" />
-        )}
+        <span className="mp-thumb mp-thumb--ph" aria-hidden="true" />
         <span className="mp-mod-name">
           <b>{mod.name}</b>
           <small>{mod.version}</small>
-          {unlinked ? <small className="mp-nolink">No Nexus link</small> : null}
         </span>
-        {unlinked ? <NexusLinkButton mod={mod} /> : null}
         {installed.has(key) ? (
           <span className="mp-mod-size">{sizeOf(mod.fileSize)}</span>
         ) : (

@@ -8,9 +8,9 @@ import {
 const mapper = ModSettingsViewMapper.instance;
 
 const SAMPLE: ModSettingsEntry[] = [
-  { name: "Alpha", version: "1.0", fileSize: 18 * 1024 * 1024, nexusModId: 1, nexusFileId: 10 },
-  { name: "Beta", version: "2.0", fileSize: 420 * 1024 * 1024, nexusModId: 2, nexusFileId: 20 },
-  { name: "Gamma", version: "0.9", nexusModId: 3, nexusFileId: 30 },
+  { name: "Alpha", version: "1.0", fileSize: 18 * 1024 * 1024 },
+  { name: "Beta", version: "2.0", fileSize: 420 * 1024 * 1024 },
+  { name: "Gamma", version: "0.9" },
 ];
 
 describe("ModSettingsViewMapper", () => {

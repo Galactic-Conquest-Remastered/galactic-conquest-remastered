@@ -57,7 +57,7 @@ pub fn save_to(path: &Path, catalogs: &[ModCatalog]) -> Result<(), String> {
         fs::create_dir_all(parent).map_err(|error| format!("Could not create {}: {error}", parent.display()))?;
     }
     let body = serde_json::to_string_pretty(catalogs).map_err(|error| format!("Could not encode catalogs: {error}"))?;
-    super::nexus_download::write_replacing(path, body.as_ref()).map_err(|error| format!("Could not write {}: {error}", path.display()))
+    crate::fs_atomic::write_replacing(path, body.as_ref()).map_err(|error| format!("Could not write {}: {error}", path.display()))
 }
 
 // True when a catalog has an id and a name.

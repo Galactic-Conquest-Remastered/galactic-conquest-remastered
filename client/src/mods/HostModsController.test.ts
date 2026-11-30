@@ -23,14 +23,14 @@ const catalog: ModCatalog = {
   name: "Pack",
   updatedAt: 0,
   mods: [
-    { name: "A", version: "1", nexusModId: 1, nexusFileId: 10 },
-    { name: "B", version: "2", nexusModId: 2, nexusFileId: 20 },
+    { name: "A", version: "1" },
+    { name: "B", version: "2" },
   ],
 };
 
 describe("HostModsController", () => {
   it("applies a catalog as a copy and clears with null", () => {
-    const { controller, mods } = harness([{ name: "Old", version: "1", nexusModId: 9, nexusFileId: 90 }]);
+    const { controller, mods } = harness([{ name: "Old", version: "1" }]);
     expect(controller.applyCatalog(catalog)).toBe(true);
     expect(mods()).toEqual(catalog.mods);
     expect(mods()[0]).not.toBe(catalog.mods[0]);
@@ -52,12 +52,10 @@ describe("HostModsController", () => {
     expect(mods.map((m) => m.name)).toEqual(["A"]);
   });
 
-  it("keeps a catalog's unlinked server mods only in singleplayer, and keeps them through a reorder", () => {
+  it("applies every server mod of a catalog and keeps them through a reorder", () => {
     const withPack: ModCatalog = { ...catalog, mods: [{ name: "BF+", version: "1" }, ...catalog.mods] };
     const { controller, mods } = harness();
     controller.applyCatalog(withPack);
-    expect(mods().map((m) => m.name)).toEqual(["A", "B"]);
-    controller.applyCatalog(withPack, true);
     expect(mods()).toEqual([{ name: "BF+", version: "1" }, ...catalog.mods]);
     controller.reorder(0, 2);
     expect(mods().map((m) => m.name)).toEqual(["A", "B", "BF+"]);
@@ -65,9 +63,9 @@ describe("HostModsController", () => {
 
   it("removes and reorders", () => {
     const { controller, mods } = harness([
-      { name: "A", version: "1", nexusModId: 1, nexusFileId: 10 },
-      { name: "B", version: "1", nexusModId: 2, nexusFileId: 20 },
-      { name: "C", version: "1", nexusModId: 3, nexusFileId: 30 },
+      { name: "A", version: "1" },
+      { name: "B", version: "1" },
+      { name: "C", version: "1" },
     ]);
     expect(controller.reorder(0, 2)).toBe(true);
     expect(mods().map((m) => m.name)).toEqual(["B", "C", "A"]);
@@ -78,14 +76,14 @@ describe("HostModsController", () => {
   it("drops local-scope rows and the scope field on replace", () => {
     const { controller, mods } = harness();
     controller.replace([
-      { name: "A", version: "1", nexusModId: 1, nexusFileId: 10, scope: "server" },
-      { name: "Skin", version: "1", nexusModId: 2, nexusFileId: 20, scope: "local" },
+      { name: "A", version: "1", scope: "server" },
+      { name: "Skin", version: "1", scope: "local" },
     ]);
-    expect(mods()).toEqual([{ name: "A", version: "1", nexusModId: 1, nexusFileId: 10 }]);
+    expect(mods()).toEqual([{ name: "A", version: "1" }]);
   });
 
   it("refuses every edit when locked", () => {
-    const { controller, state, mods } = harness([{ name: "A", version: "1", nexusModId: 1, nexusFileId: 10 }], false);
+    const { controller, state, mods } = harness([{ name: "A", version: "1" }], false);
     expect(controller.applyCatalog(catalog)).toBe(false);
     expect(controller.remove("A\u00001")).toBe(false);
     expect(controller.reorder(0, 0)).toBe(false);

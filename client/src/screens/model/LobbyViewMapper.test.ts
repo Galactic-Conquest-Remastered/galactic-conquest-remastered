@@ -71,18 +71,17 @@ describe("LobbyViewMapper", () => {
     expect(mapper.unsyncedPlayers(await fixtureView(), "0")).toEqual([]);
   });
 
-  it("builds mod sync counts and sort order", () => {
+  it("counts the server mods this PC has installed", () => {
     const view = mapper.modSyncView(
       [
-        { name: "Alpha", version: "1.0", fileSize: 100, nexusModId: 1, nexusFileId: 10 },
-        { name: "Beta", version: "2.0", fileSize: 50, nexusModId: 2, nexusFileId: 20 },
+        { name: "Alpha", version: "1.0", fileSize: 100 },
+        { name: "Beta", version: "2.0", fileSize: 50 },
       ],
       [
         { name: "Alpha", version: "1.0", status: "synced" },
         { name: "Beta", version: "2.0", status: "missing" },
       ],
     );
-    expect(view.installed).toBe(1);
-    expect(view.rows[0]?.name).toBe("Beta");
+    expect(view).toEqual({ installed: 1, total: 2 });
   });
 });

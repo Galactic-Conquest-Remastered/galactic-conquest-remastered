@@ -1,5 +1,4 @@
 // Load-order edits and labels for host campaign mod settings.
-import { nexusModPage } from "../catalog/catalogEntries.js";
 import type { ModScope, ServerModEntry } from "../types.js";
 
 export type ModSettingsEntry = ServerModEntry & { scope?: ModScope };
@@ -14,7 +13,6 @@ export type ModSettingsRowView = {
   sizeLabel: string;
   scopeLabel: "Server" | "Local";
   syncLabel: string | null;
-  pictureUrl?: string;
 };
 
 export type ModSettingsDetailView = {
@@ -25,8 +23,6 @@ export type ModSettingsDetailView = {
   loadOrderLabel: string;
   syncLabel: string | null;
   downloadingNow: number | null;
-  link?: string;
-  pictureUrl?: string;
 };
 
 /** Keys, reorder, remove, and display strings for settings mod rows. */
@@ -83,7 +79,6 @@ export class ModSettingsViewMapper {
         sizeLabel: this.sizeLabel(mod.fileSize),
         scopeLabel: this.scopeLabel(mod.scope),
         syncLabel: sync,
-        pictureUrl: mod.pictureUrl,
       };
     });
   }
@@ -108,8 +103,6 @@ export class ModSettingsViewMapper {
       loadOrderLabel: `${index + 1} of ${mods.length}`,
       syncLabel: showSync ? this.syncCountLabel(syncCounts?.[key]) : null,
       downloadingNow: showSync ? downloadingNow : null,
-      ...(mod.nexusModId ? { link: nexusModPage(mod.nexusModId) } : {}),
-      pictureUrl: mod.pictureUrl,
     };
   }
 

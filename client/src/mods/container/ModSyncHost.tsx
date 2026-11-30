@@ -56,10 +56,5 @@ export function ModSyncHost() {
     };
   }, [session, services]);
 
-  useEffect(() => {
-    void services.loadAccount();
-    void services.loadCategories();
-  }, [services]);
-
   return null;
 }

@@ -39,13 +39,10 @@ export type LobbyRole = "host" | "joiner";
 export type LobbyModSyncConfig = {
   serverMods: readonly ServerModEntry[];
   syncStates: readonly SyncState[];
-  speedBytesPerSec?: number;
   /** Joiners: opens the Sync mods dialog; the host's panel has no buttons. */
   onSyncMods?: () => void;
   /** Joiners: opens the dialog that picks which collection adds client mods. */
   onPickCollection?: () => void;
-  /** Joiners: opens the read-only list of the server's mods. */
-  onViewMods?: () => void;
 };
 
 type LobbyScreenProps = {
@@ -136,11 +133,7 @@ export function LobbyScreen({
 
   const modSyncView = useMemo(() => {
     if (!modSyncResolved) return null;
-    return mapper.modSyncView(
-      modSyncResolved.serverMods,
-      modSyncResolved.syncStates,
-      modSyncResolved.speedBytesPerSec,
-    );
+    return mapper.modSyncView(modSyncResolved.serverMods, modSyncResolved.syncStates);
   }, [modSyncResolved, mapper]);
   const galaxies = LocalLobbyDraft.instance.galaxyOptions();
   // A campaign loaded from its save opens here; the host resumes it instead of starting it.
@@ -152,8 +145,8 @@ export function LobbyScreen({
   // A server without mods shows no mods panel or count at all.
   const hasServerMods = (modSyncView?.total ?? 0) > 0;
   const showModSync = !isSingleplayer && !isHostRole && !seatIsHost && hasServerMods && modSyncResolved !== undefined;
-  // The host sees the same Server mods panel with View mods only (the mods are fixed once the server runs).
-  const hostModsPanel = !isSingleplayer && !showModSync && hasServerMods && modSyncResolved?.onViewMods !== undefined;
+  // The host sees the same Server mods panel with the mod count only (the mods are fixed once the server runs).
+  const hostModsPanel = !isSingleplayer && !showModSync && hasServerMods && modSyncResolved !== undefined;
   const showModsPanel = showModSync || hostModsPanel;
   const unsynced = useMemo(
     () => (view && !isSingleplayer ? mapper.unsyncedPlayers(view, playerID) : []),
@@ -456,9 +449,6 @@ export function LobbyScreen({
                 </span>
               )}
               <span className="lb-pn-acts">
-                {modSyncResolved.onViewMods ? (
-                  <LobbyActButton label="View mods" onPick={modSyncResolved.onViewMods} />
-                ) : null}
                 {modSyncResolved.onPickCollection ? (
                   <LobbyActButton label="Collection" onPick={modSyncResolved.onPickCollection} />
                 ) : null}

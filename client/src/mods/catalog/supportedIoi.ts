@@ -1,12 +1,11 @@
 // The IOI release this project is built and tested against, and a check of a mod list against it.
 import type { ModIdentity } from "../types";
 
-/** IOI as installed in the dev mods folder (fbmod header and the app's Nexus download index, 2026-11-22). */
+/** IOI as its fbmod header names it, and its mod number on Nexus Mods (the unsupported-version warning names it). */
 export const SUPPORTED_IOI = {
   name: "IOI - Instant Online Improvements V7.02",
   version: "7.02",
   nexusModId: 3658,
-  nexusFileId: 34662,
 } as const;
 
 /** How a mod list's IOI compares to the supported release. */

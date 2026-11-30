@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
 use super::fbmod;
-use super::nexus_download::{copy_counted, install_download, Staging};
+use super::install::{copy_counted, install_file, Staging};
 
 // Largest .fbmod prefix read; headers are far smaller.
 const HEADER_READ_LIMIT: u64 = 64 * 1024;
@@ -39,15 +39,12 @@ pub struct LibraryMod {
     /// Bytes on disk; a collection counts its installed member files too.
     pub file_size: u64,
     pub path: String,
-    /// Nexus mod id from the mods folder's download index, when the app downloaded this file.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub nexus_mod_id: Option<u32>,
-    /// Nexus file id from the same index.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub nexus_file_id: Option<u32>,
     /// A collection's installed member files (absolute paths, manifest order); empty for a single mod.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<String>,
+    /// A collection's manifest members that are missing or unreadable in the mods folder; empty when complete.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub missing_parts: Vec<String>,
 }
 
 // A library entry plus the files kyber_cli must load for it (relative to the mods dir).
@@ -59,16 +56,8 @@ pub struct Entry {
 
 static BUNDLED_RESOURCE_DIR: OnceLock<PathBuf> = OnceLock::new();
 
-/// The app's own mods folder (`<app local data>/mods`), set once at startup.
-static MODS_DIR: OnceLock<PathBuf> = OnceLock::new();
-
-/// Sets the app's own mods folder once at startup.
-pub fn set_mods_dir(dir: PathBuf) {
-    let _ = MODS_DIR.set(dir);
-}
-
-/// Kyber's shared mods folder (`%APPDATA%\ArmchairDevelopers\Kyber\Mods`); the app no longer stores mods there.
-pub fn kyber_mods_dir() -> Option<PathBuf> {
+/// Kyber's shared mods folder (`%APPDATA%\ArmchairDevelopers\Kyber\Mods`), where the Kyber launcher's downloads land too.
+fn kyber_mods_dir() -> Option<PathBuf> {
     let base = std::env::var_os("APPDATA").filter(|value| !value.is_empty())?;
     Some(PathBuf::from(base).join("ArmchairDevelopers").join("Kyber").join("Mods"))
 }
@@ -100,11 +89,11 @@ pub fn resolve_bundled_mods_dir() -> Option<PathBuf> {
     [staged, source].into_iter().find(|dir| dir.is_dir())
 }
 
-// Mods folder: GC_MODS_DIR, else the app's own `<app local data>/mods`. Created when missing.
+// Mods folder: GC_MODS_DIR, else Kyber's shared mods folder. Created when missing.
 pub fn resolve_mods_dir() -> Result<PathBuf, String> {
     let dir = match std::env::var_os("GC_MODS_DIR").filter(|value| !value.is_empty()) {
         Some(value) => PathBuf::from(value),
-        None => MODS_DIR.get().cloned().ok_or_else(|| "The mods folder is not set up yet.".to_string())?,
+        None => kyber_mods_dir().ok_or_else(|| "Could not find Kyber's mods folder (APPDATA is not set).".to_string())?,
     };
     fs::create_dir_all(&dir).map_err(|error| format!("Could not create mods folder {}: {error}", dir.display()))?;
     Ok(dir)
@@ -136,14 +125,6 @@ pub fn scan(dir: &Path) -> Vec<Entry> {
             _ => {}
         }
     }
-    let ids = super::nexus_download::nexus_ids_by_file(dir);
-    for entry in &mut entries {
-        let name = Path::new(&entry.info.path).file_name().map(|name| name.to_string_lossy().into_owned());
-        if let Some((mod_id, file_id)) = name.and_then(|name| ids.get(&name).copied()) {
-            entry.info.nexus_mod_id = Some(mod_id);
-            entry.info.nexus_file_id = Some(file_id);
-        }
-    }
     entries
 }
 
@@ -154,9 +135,13 @@ fn scan_collection(dir: &Path, path: &Path, seen: &mut HashSet<PathBuf>, entries
     let mut parts = Vec::new();
     let mut parts_size = 0;
     let mut nested = Vec::new();
+    let mut missing_parts = Vec::new();
     for name in &manifest.mods {
-        let Some(nested_path) = member_path(dir, name) else { continue };
-        let Some(entry) = read_mod_entry(dir, &nested_path) else { continue };
+        let Some(entry) = member_path(dir, name).and_then(|path| read_mod_entry(dir, &path).map(|entry| (path, entry))) else {
+            missing_parts.push(name.clone());
+            continue;
+        };
+        let (nested_path, entry) = entry;
         load.extend(entry.load.clone());
         parts_size += entry.info.file_size;
         parts.push(entry.info.path.clone());
@@ -175,9 +160,8 @@ fn scan_collection(dir: &Path, path: &Path, seen: &mut HashSet<PathBuf>, entries
             link: Some(manifest.link).filter(|text| !text.is_empty()),
             file_size: file_size(path) + parts_size,
             path: path.to_string_lossy().into_owned(),
-            nexus_mod_id: None,
-            nexus_file_id: None,
             parts,
+            missing_parts,
         },
         load,
     });
@@ -217,9 +201,8 @@ fn read_mod_entry(dir: &Path, path: &Path) -> Option<Entry> {
             link: header.link,
             file_size: file_size(path),
             path: path.to_string_lossy().into_owned(),
-            nexus_mod_id: None,
-            nexus_file_id: None,
             parts: Vec::new(),
+            missing_parts: Vec::new(),
         },
         load: vec![relative],
     })
@@ -275,7 +258,7 @@ fn remove_within(dir: &Path, paths: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-// Tauri command: deletes downloaded mod files (used when a download is not the mod that was asked for).
+// Tauri command: deletes mod files from the mods folder.
 #[tauri::command]
 pub fn mods_remove(paths: Vec<String>) -> Result<(), String> {
     remove_within(&resolve_mods_dir()?, &paths)
@@ -308,8 +291,8 @@ fn import_from(dir: &Path, source: &Path, progress: &mut dyn FnMut(&str, u64, u6
     } else {
         return Err(format!("{} does not exist.", source.display()));
     };
-    // Installed file name -> the archive it came from, for reading a Nexus mod id off the archive name.
-    let mut copied: Vec<(String, Option<String>)> = Vec::new();
+    // File names this import put in the mods folder.
+    let mut copied: Vec<String> = Vec::new();
     for path in candidates {
         let Some(name) = path.file_name().map(|name| name.to_string_lossy().into_owned()) else { continue };
         match extension(&path).as_deref() {
@@ -319,14 +302,12 @@ fn import_from(dir: &Path, source: &Path, progress: &mut dyn FnMut(&str, u64, u6
                 if !same {
                     copy_in(&path, &dest, dir, &mut |written, total| progress(&name, written, total))?;
                 }
-                copied.push((name, None));
+                copied.push(name);
             }
             Some("zip" | "rar" | "7z") => {
-                let installed = install_download(&path, dir, &name, &mut |written, total| progress(&name, written, total))
+                let installed = install_file(&path, dir, &name, &mut |written, total| progress(&name, written, total))
                     .map_err(|error| format!("{name}: {error}"))?;
-                for file in installed.iter().filter_map(|file| file.file_name()) {
-                    copied.push((file.to_string_lossy().into_owned(), Some(name.clone())));
-                }
+                copied.extend(installed.iter().filter_map(|file| file.file_name()).map(|file| file.to_string_lossy().into_owned()));
             }
             _ => {}
         }
@@ -334,33 +315,12 @@ fn import_from(dir: &Path, source: &Path, progress: &mut dyn FnMut(&str, u64, u6
     let found: Vec<LibraryMod> = scan(dir)
         .into_iter()
         .map(|entry| entry.info)
-        .filter_map(|mut info| {
-            let file = Path::new(&info.path).file_name()?.to_string_lossy().into_owned();
-            let (_, archive) = copied.iter().find(|(name, _)| *name == file)?;
-            if info.nexus_mod_id.is_none() {
-                info.nexus_mod_id = archive.as_deref().and_then(|archive| nexus_id_from_archive(archive, &info.version));
-            }
-            Some(info)
-        })
+        .filter(|info| Path::new(&info.path).file_name().is_some_and(|file| copied.iter().any(|name| *name == *file.to_string_lossy())))
         .collect();
     if found.is_empty() {
         return Err("No Battlefront II mods (.fbmod, .fbcollection, or a .zip/.rar holding them) were found there.".to_string());
     }
     Ok(found)
-}
-
-// Nexus mod id from a Nexus manual-download name, `<title>-<modId>-<version, dots as dashes>-<unix time>.<ext>`.
-// None unless the version in the name matches the mod's own version.
-fn nexus_id_from_archive(archive: &str, version: &str) -> Option<u32> {
-    let stem = Path::new(archive).file_stem()?.to_string_lossy().into_owned();
-    let (rest, stamp) = stem.rsplit_once('-')?;
-    if stamp.len() < 9 || !stamp.bytes().all(|byte| byte.is_ascii_digit()) {
-        return None;
-    }
-    let version = version.trim().replace(['.', ' '], "-");
-    let rest = rest.strip_suffix(&version)?.strip_suffix('-')?;
-    let (_, id) = rest.rsplit_once('-')?;
-    id.parse::<u32>().ok().filter(|id| *id > 0)
 }
 
 // Opens a native file picker (mods and archives, several at once) for importing mods from this computer.
@@ -467,23 +427,10 @@ mod tests {
         let pack = entries.iter().find(|entry| entry.info.name == "Pack").unwrap();
         assert_eq!(pack.load, vec!["a.fbmod".to_string()]);
         assert_eq!(pack.info.parts, vec![dir.join("a.fbmod").to_string_lossy().into_owned()]);
+        assert_eq!(pack.info.missing_parts, vec!["missing.fbmod".to_string()]);
+        assert!(alpha.info.missing_parts.is_empty());
         assert!(alpha.info.parts.is_empty());
         assert_eq!(pack.info.file_size, file_size(&dir.join("pack.fbcollection")) + alpha.info.file_size);
-        let _ = fs::remove_dir_all(&dir);
-    }
-
-    // A file listed in the folder's download index carries its Nexus ids; others carry none.
-    #[test]
-    fn scan_reads_nexus_ids_from_the_download_index() {
-        let dir = temp_dir("index-ids");
-        fs::write(dir.join("ioi.fbmod"), fbmod_bytes("starwarsbattlefrontii", 5, "Gameplay", "IOI", "7.02", "")).unwrap();
-        fs::write(dir.join("skin.fbmod"), fbmod_bytes("starwarsbattlefrontii", 5, "Skin", "Skin", "1", "")).unwrap();
-        fs::write(dir.join(".gc-nexus-index.json"), br#"{"3658:34662":["ioi.fbmod"]}"#).unwrap();
-        let entries = scan(&dir);
-        let ioi = entries.iter().find(|entry| entry.info.name == "IOI").unwrap();
-        assert_eq!((ioi.info.nexus_mod_id, ioi.info.nexus_file_id), (Some(3658), Some(34662)));
-        let skin = entries.iter().find(|entry| entry.info.name == "Skin").unwrap();
-        assert_eq!((skin.info.nexus_mod_id, skin.info.nexus_file_id), (None, None));
         let _ = fs::remove_dir_all(&dir);
     }
 
@@ -535,9 +482,9 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
-    // A Nexus .zip is unpacked into the folder, and the mod id comes off a Nexus-style archive name.
+    // An imported .zip is unpacked into the folder and its mod is listed.
     #[test]
-    fn import_unpacks_zip_and_reads_nexus_id() {
+    fn import_unpacks_a_zip() {
         use std::io::Write;
         let root = temp_dir("import-zip");
         let dir = root.join("mods");
@@ -549,17 +496,9 @@ mod tests {
         writer.finish().unwrap();
         let found = import_from(&dir, &archive, &mut |_, _, _| {}).unwrap();
         assert_eq!(found.len(), 1);
-        assert_eq!(found[0].nexus_mod_id, Some(3658));
+        assert_eq!((found[0].name.as_str(), found[0].version.as_str()), ("IOI", "7.02"));
         assert!(dir.join("ioi.fbmod").is_file());
         let _ = fs::remove_dir_all(&root);
-    }
-
-    // Only a name whose version matches the mod yields an id.
-    #[test]
-    fn nexus_id_needs_matching_version() {
-        assert_eq!(nexus_id_from_archive("A-B-12-1-0-1700000000.zip", "1.0"), Some(12));
-        assert_eq!(nexus_id_from_archive("A-12-2-0-1700000000.zip", "1.0"), None);
-        assert_eq!(nexus_id_from_archive("my mod.zip", "1.0"), None);
     }
 
     // Copies only .fbmod / .fbcollection files, including a file already in the folder.

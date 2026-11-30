@@ -6,7 +6,7 @@ import { ModCatalogStore } from "./catalog/ModCatalogStore.js";
 import { PickedCollection } from "./catalog/PickedCollection.js";
 import { applyDefaultCollectionToDraft } from "./defaultCollectionDraft.js";
 
-const MOD = { name: "EraLock", version: "4.3", nexusModId: 1, nexusFileId: 2 };
+const MOD = { name: "EraLock", version: "4.3" };
 
 describe("applyDefaultCollectionToDraft", () => {
   afterEach(() => {

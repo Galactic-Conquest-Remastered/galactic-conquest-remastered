@@ -1,5 +1,10 @@
 //! The EOS product credentials the build compiled in from `.env`; absent means EOS is off.
 
+// `build.rs` writes these constants to a file in OUT_DIR, so the secret never appears in the build output.
+mod settings {
+    include!(concat!(env!("OUT_DIR"), "/eos_settings.rs"));
+}
+
 /// Developer-portal ids and the player client's credentials.
 #[derive(Clone, Copy)]
 pub struct Credentials {
@@ -28,11 +33,11 @@ impl std::fmt::Debug for Credentials {
 pub fn embedded() -> Option<Credentials> {
     let present = |value: Option<&'static str>| value.filter(|text| !text.trim().is_empty());
     Some(Credentials {
-        product_id: present(option_env!("GC_EOS_PRODUCT_ID"))?,
-        sandbox_id: present(option_env!("GC_EOS_SANDBOX_ID"))?,
-        deployment_id: present(option_env!("GC_EOS_DEPLOYMENT_ID"))?,
-        client_id: present(option_env!("GC_EOS_CLIENT_ID"))?,
-        client_secret: present(option_env!("GC_EOS_CLIENT_SECRET"))?,
+        product_id: present(settings::PRODUCT_ID)?,
+        sandbox_id: present(settings::SANDBOX_ID)?,
+        deployment_id: present(settings::DEPLOYMENT_ID)?,
+        client_id: present(settings::CLIENT_ID)?,
+        client_secret: present(settings::CLIENT_SECRET)?,
     })
 }
 

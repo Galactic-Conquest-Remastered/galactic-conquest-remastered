@@ -118,7 +118,7 @@ describe.skipIf(!GcMaster.available())("HostFlow (gc-master)", () => {
     HostClaim.overrideForTests(new OpaqueJsHostClaim());
     port = new GcMasterPort();
     MasterServerHost.overrideForTests(port);
-    const ioi = { name: "IOI - Instant Online Improvements V7.02", version: "7.02", nexusModId: 3658, nexusFileId: 34662 };
+    const ioi = { name: "IOI - Instant Online Improvements V7.02", version: "7.02" };
 
     const result = await HostFlow.start({ ...sampleDraft, mods: [ioi] }, "Tester", { singleplayer: true });
     expect(result.isOk, result.isErr ? result.error : "").toBe(true);

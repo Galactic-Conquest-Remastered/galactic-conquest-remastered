@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, readSync, rmSync, closeSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { clampFutureMtimes } from "./mtime.mjs";
 
 const FBMOD_MAGIC = 0x01005954534f5246n;
 const FBMOD_PROFILE = "starwarsbattlefrontii";
@@ -13,6 +14,7 @@ const MANIFEST_PATH = join(ROOT, "client", "src", "shared", "mods", "eralock-man
 const SOURCE_MODS_DIR = process.env.GC_BUNDLED_MODS_DIR ? resolve(process.env.GC_BUNDLED_MODS_DIR) : join(ROOT, "mods", "frosty");
 const TAURI_MODS_DIR = join(ROOT, "client", "src-tauri", "resources", "mods");
 const TAURI_SERVER_DIR = join(ROOT, "client", "src-tauri", "resources", "server");
+const TAURI_RESOURCES_DIR = join(ROOT, "client", "src-tauri", "resources");
 
 // Reads the Frosty .fbmod header (title, category, version) from filePath.
 function readFbmodIdentity(filePath) {
@@ -300,3 +302,5 @@ if (args.has("--post-server")) {
   stagePlugin();
   stageKyber(args.has("--require-kyber"));
 }
+// Copies keep the source's time; a future one (seen on gc-master.exe) makes cargo rebuild the client on every build.
+for (const path of clampFutureMtimes(TAURI_RESOURCES_DIR)) console.log(`[prebuild] Reset future file time: ${path}`);

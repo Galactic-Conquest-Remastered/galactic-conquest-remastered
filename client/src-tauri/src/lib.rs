@@ -4,6 +4,7 @@ mod dev_paths;
 mod direct_reach;
 mod display;
 mod eos;
+mod fs_atomic;
 mod galaxies;
 mod host_auth;
 mod host_secrets;
@@ -384,7 +385,6 @@ fn shutdown_session() {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let profile = instance::Profile::from_env().expect("invalid test instance settings");
-    let owns_nxm_scheme = profile.owns_nxm_scheme();
     let mut context = tauri::generate_context!();
     profile.apply(context.config_mut());
     let app = tauri::Builder::default()
@@ -423,23 +423,11 @@ pub fn run() {
                 }
             });
             mods::set_resource_dir(resources.clone());
-            if let Ok(data) = app.path().app_local_data_dir() {
-                let ours = plain_path::plain(&data.join("mods"));
-                mods::set_mods_dir(ours.clone());
-                let cleared = mods::nexus_download::remove_partial_downloads(&ours);
+            // Mods live in Kyber's shared folder; an import a crash cut short leaves a hidden folder there.
+            if let Ok(dir) = mods::library::resolve_mods_dir() {
+                let cleared = mods::install::remove_unfinished_installs(&dir);
                 if cleared > 0 {
-                    app_log::info("mods", &format!("removed {cleared} partial download(s) a crash left behind"));
-                }
-                // Moves mods this app downloaded into Kyber's shared folder (before it had its own) into ours, once.
-                if let Some(kyber) = mods::kyber_mods_dir() {
-                    match mods::migrate::move_downloads_from_kyber(&kyber, &ours) {
-                        Ok(Some(report)) => app_log::info(
-                            "mods",
-                            &format!("moved {} downloaded file(s) from Kyber's folder ({} already gone)", report.moved, report.missing),
-                        ),
-                        Ok(None) => {}
-                        Err(error) => app_log::error("mods", &format!("moving downloads from Kyber's folder failed: {error}")),
-                    }
+                    app_log::info("mods", &format!("removed {cleared} unfinished import(s) a crash left behind"));
                 }
             }
             eos::set_resource_dir(resources.clone());
@@ -459,12 +447,6 @@ pub fn run() {
                 app_log::error("kyber", &format!("setup failed: {:?} {}", setup.code, setup.message.as_deref().unwrap_or("")));
             }
             app.manage(setup);
-            // Mod Manager Download is not supported: hand back the nxm:// handler an earlier version took.
-            // A test instance leaves it to the normal app.
-            if owns_nxm_scheme {
-                mods::nxm::release_scheme();
-            }
-            mods::nexus_auth::forget_old_api_key(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -512,17 +494,6 @@ pub fn run() {
             mods::library::mods_pick_import,
             mods::catalogs::catalogs_load,
             mods::catalogs::catalogs_save,
-            mods::library_meta::library_meta_load,
-            mods::library_meta::library_meta_save,
-            mods::nexus_auth::nexus_status,
-            mods::nexus_auth::nexus_sign_in,
-            mods::nexus_session::nexus_session_checking,
-            mods::nexus_auth::nexus_sign_out,
-            mods::nexus_browser::nexus_browser_open,
-            mods::nexus_browser::nexus_browser_history,
-            mods::nexus_api::nexus_search,
-            mods::nexus_api::nexus_mod,
-            mods::nexus_api::nexus_categories,
         ])
         .on_window_event(|window, event| match (window.label(), event) {
             // Cancel any pending boot right when closing begins, then tear down on destroy.

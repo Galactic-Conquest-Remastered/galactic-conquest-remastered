@@ -70,29 +70,11 @@ export const BattleSizeSchema = z.enum(["vanilla", "custom"]);
 
 export type BattleSize = z.infer<typeof BattleSizeSchema>;
 
-/** True for an https URL on a Nexus Mods host (thumbnails only load from there). */
-function isNexusImage(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" && /(^|\.)nexusmods\.com$/i.test(parsed.hostname);
-  } catch {
-    return false;
-  }
-}
-
 export const ModEntrySchema = z
   .object({
     name: z.string().min(1),
     version: z.string().min(1),
-    // Absent for a mod without a Nexus link, which only a singleplayer campaign lists.
-    nexusModId: z.number().int().positive().optional(),
-    nexusFileId: z.number().int().positive().optional(),
     fileSize: z.number().int().nonnegative().optional(),
-    pictureUrl: z
-      .string()
-      .max(512)
-      .refine(isNexusImage, "Thumbnail must be an https nexusmods.com image")
-      .optional(),
   })
   .strict();
 

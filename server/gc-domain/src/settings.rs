@@ -4,8 +4,6 @@ use gc_content::{Balance, Content, Era, PerSide, Playable, Side, Slug};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
-/// Longest accepted mod thumbnail URL.
-const MAX_PICTURE_URL_LEN: usize = 512;
 /// Longest accepted mod list.
 pub const MAX_MODS: usize = 512;
 /// Fewest and most players a campaign allows; the count moves in steps of 2.
@@ -108,7 +106,7 @@ pub struct BotCaps {
 /// Players per side from which a battle counts as large (the 20v20 caps).
 pub const LARGE_BATTLE_SIDE: u32 = 20;
 
-/// One mod in the campaign's server-scope mod list; only a singleplayer campaign takes one without a Nexus link.
+/// One mod in the campaign's server-scope mod list, as the mod file names it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ModEntry {
@@ -116,46 +114,21 @@ pub struct ModEntry {
     pub name: String,
     /// Mod version as Kyber reports it.
     pub version: String,
-    /// Nexus mod id (positive); none for a mod without a Nexus link.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub nexus_mod_id: Option<u64>,
-    /// Nexus file id (positive); set exactly when the mod id is.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub nexus_file_id: Option<u64>,
     /// Download size in bytes, when known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub file_size: Option<u64>,
-    /// Thumbnail URL; must be an https nexusmods.com image.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub picture_url: Option<String>,
 }
 
 impl ModEntry {
     /// Checks the entry's own fields.
     ///
     /// # Errors
-    /// Returns a message for empty names, zero or half-set ids, or a thumbnail outside nexusmods.com.
+    /// Returns a message for an empty name or version.
     pub fn check(&self) -> Result<(), String> {
         if self.name.is_empty() || self.version.is_empty() {
             return Err("Mod name and version must not be empty".to_owned());
         }
-        match (self.nexus_mod_id, self.nexus_file_id) {
-            (None, None) => {}
-            (Some(mod_id), Some(file_id)) if mod_id > 0 && file_id > 0 => {}
-            _ => return Err("Nexus mod and file ids must both be positive, or both absent".to_owned()),
-        }
-        match &self.picture_url {
-            Some(url) if url.len() > MAX_PICTURE_URL_LEN || !is_nexus_image(url) => {
-                Err("Thumbnail must be an https nexusmods.com image".to_owned())
-            }
-            _ => Ok(()),
-        }
-    }
-
-    /// True when the entry has a Nexus file, so other players can download it.
-    #[must_use]
-    pub fn is_linked(&self) -> bool {
-        self.nexus_mod_id.is_some()
+        Ok(())
     }
 
     /// True when two entries name the same Kyber mod (name and version).
@@ -174,17 +147,6 @@ impl ModEntry {
 /// Serde default for settings that older saves lack and that start on.
 fn on_by_default() -> bool {
     true
-}
-
-/// True for an `https://` URL whose host is `nexusmods.com` or a subdomain of it.
-fn is_nexus_image(url: &str) -> bool {
-    let Some(rest) = url.get(..8).filter(|scheme| scheme.eq_ignore_ascii_case("https://")).map(|_| &url[8..]) else {
-        return false;
-    };
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
-    let host_port = authority.rsplit('@').next().unwrap_or_default();
-    let host = host_port.split(':').next().unwrap_or_default().to_ascii_lowercase();
-    host == "nexusmods.com" || host.ends_with(".nexusmods.com")
 }
 
 /// Everything the host chooses for a campaign. Never holds secrets: it is shown to every player.
@@ -227,7 +189,7 @@ pub struct Settings {
     /// Sides can buy from the shop; off removes the shop for every player and the AI. Older saves lack it.
     #[serde(default = "on_by_default")]
     pub shop_enabled: bool,
-    /// Server-scope Nexus mods every player must have.
+    /// Server-scope mods every player must have.
     pub mods: Vec<ModEntry>,
     /// Campaign balance.
     pub gameplay: Balance,
@@ -461,17 +423,6 @@ fn list_or_none(ids: &[String]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn nexus_images_must_be_https_on_nexusmods() {
-        assert!(is_nexus_image("https://staticdelivery.nexusmods.com/a.png"));
-        assert!(is_nexus_image("HTTPS://nexusmods.com/x"));
-        assert!(!is_nexus_image("http://nexusmods.com/x"));
-        assert!(!is_nexus_image("https://evil.com/nexusmods.com"));
-        assert!(!is_nexus_image("https://nexusmods.com.evil.com/x"));
-        assert!(!is_nexus_image("https://nexusmods.com@evil.com/x"));
-        assert!(!is_nexus_image("https://evilnexusmods.com/x"));
-    }
 
     #[test]
     fn defaults_are_valid_ids() {

@@ -4,8 +4,9 @@ Galactic Conquest is a free fan project by the Galactic Conquest contributors. T
 
 ## Stored on your PC
 
-- Campaigns, galaxies, mods, mod collections, settings and logs, in `%LOCALAPPDATA%\com.battlefront.conquest`.
-- Your Nexus Mods sign-in or API key, and your campaign sign-in secrets.
+- Campaigns, galaxies, mod collections, settings and logs, in `%LOCALAPPDATA%\com.battlefront.conquest`.
+- Mods you import, in Kyber's mods folder `%APPDATA%\ArmchairDevelopers\Kyber\Mods`, which the Kyber launcher also uses.
+- Your campaign sign-in secrets.
 - A copy of the battle plugin, in `%LOCALAPPDATA%\BattlefrontGC`.
 
 ## Stored by a campaign's host
@@ -20,14 +21,13 @@ When you join, the host's PC saves your player name, side, progress, chat messag
 | Epic Games | Epic relay hosting | Your IP address, an anonymous device ID, and the details of any campaign you list publicly. No Epic account is used. [Epic's privacy policy](https://legal.epicgames.com/epicgames/privacy-policy) |
 | EA | Signing in through Kyber and Maxima | Your EA sign-in. The app never sees your password. |
 | Kyber | Starting and joining battles | Connection and match data. Kyber may also send crash reports. |
-| Nexus Mods | Browsing or downloading mods | Your IP address and your account or API key. |
 | Google Fonts, jsDelivr | When the app starts | Your IP address. |
 
 These services may process data outside your country, including in the United States.
 
 ## Keeping and deleting
 
-Data stays until it is deleted, and uninstalling does not remove it. To delete what is on your PC, remove the two folders above. For data a campaign's host holds, ask the host. Depending on where you live, you may have the right to see, correct or delete your data.
+Data stays until it is deleted, and uninstalling does not remove it. To delete what is on your PC, remove the folders above. For data a campaign's host holds, ask the host. Depending on where you live, you may have the right to see, correct or delete your data.
 
 ## Contact
 

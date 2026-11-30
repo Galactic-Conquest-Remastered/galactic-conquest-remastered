@@ -1,18 +1,14 @@
-// Hub Mods tab: build mod collections and browse Nexus to fill them.
-import { useCallback, useEffect, useRef, useState } from "react";
+// Hub Mods tab: import mods, build mod collections, and a Browse tab that opens Nexus Mods in the browser.
+import { useCallback, useEffect, useState } from "react";
 import { ConfirmDialog } from "../../ui/BfDialog.js";
 import { PaneTransit } from "../../ui/PaneTransit.js";
 import { playClickSound, playHoverSound } from "../../ui/sounds.js";
-import { entriesFromLibrary, hasNexusIds, nexusModPage } from "../catalog/catalogEntries.js";
+import { entriesFromLibrary } from "../catalog/catalogEntries.js";
 import { DefaultCollection, useDefaultCollectionId } from "../catalog/DefaultCollection.js";
-import { ModLibraryMetaStore, useLibraryMeta } from "../catalog/LibraryMetaStore.js";
 import { catalogModKey, ModCatalogStore, useModCatalogs } from "../catalog/ModCatalogStore.js";
-import { applyNexusLink, checkNexusLink } from "../catalog/nexusLink.js";
-import { backfillThumbnails } from "../browser/thumbnailBackfill.js";
-import { NxmBrowsePanel } from "../browser/NxmBrowsePanel.js";
+import { BrowsePanel } from "../browser/BrowsePanel.js";
 import { useInstalledLibrary } from "../container/hooks.js";
 import { ModServices } from "../ModServices.js";
-import type { LibraryMod } from "../types.js";
 import { CollectionsView } from "./CollectionsView.js";
 import { InstalledView } from "./InstalledView.js";
 import "./ModsPage.css";
@@ -32,7 +28,7 @@ type ModsPageProps = {
   decode?: boolean;
 };
 
-// Mods tab body: installed mods beside the collection list/editor, or the Nexus browser.
+// Mods tab body: installed mods beside the collection list/editor, or the Browse panel.
 export function ModsPage({ enter: enterProp = false, decode: decodeProp = false }: ModsPageProps) {
   // Frozen at mount so the pane going in -> static does not cut the entrance short.
   const [enter] = useState(enterProp);
@@ -40,16 +36,9 @@ export function ModsPage({ enter: enterProp = false, decode: decodeProp = false 
   const store = ModCatalogStore.instance;
   const collections = useModCatalogs();
   const defaultId = useDefaultCollectionId();
-  const libraryMeta = useLibraryMeta();
   const snapshot = useInstalledLibrary();
   const library = snapshot ?? [];
   const libraryReady = snapshot !== null;
-  // Mods already asked of Nexus for a missing thumbnail this session.
-  const thumbsAttempted = useRef(new Set<string>());
-  useEffect(() => {
-    if (!snapshot) return;
-    void backfillThumbnails(ModServices.instance.nexus, ModLibraryMetaStore.instance, snapshot, thumbsAttempted.current);
-  }, [snapshot]);
   const [view, setView] = useState<ModsView>("mods");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -63,7 +52,7 @@ export function ModsPage({ enter: enterProp = false, decode: decodeProp = false 
     else setLibraryError(result.error.message);
   }, []);
 
-  // Reload whenever the tab changes, since Nexus downloads land on disk meanwhile.
+  // Reload whenever the tab changes, since the player may have imported or Kyber downloaded mods meanwhile.
   useEffect(() => {
     void refreshLibrary();
   }, [view, refreshLibrary]);
@@ -74,42 +63,16 @@ export function ModsPage({ enter: enterProp = false, decode: decodeProp = false 
   const selected = library.filter((mod) => picked.has(mod.path));
   const fadeIn = enter || decode;
 
-  // Puts the selected installed mods into a collection; server mods without a Nexus link join it unsynced.
-  async function addSelected(id: string) {
-    if (selected.length === 0) return;
-    const { entries } = await entriesFromLibrary(selected, ModServices.instance.nexus, libraryMeta);
-    if (entries.length > 0) {
-      store.addMods(id, entries);
-      ModLibraryMetaStore.instance.record(entries.filter(hasNexusIds));
-    }
+  // Puts the selected installed mods into a collection.
+  function addSelected(id: string) {
+    if (selected.length > 0) store.addMods(id, entriesFromLibrary(selected));
   }
 
-  // True for an installed server mod with no Nexus file in its header index or the stored meta.
-  function isUnlinked(mod: LibraryMod): boolean {
-    if (mod.scope !== "server" || hasNexusIds(mod)) return false;
-    const meta = libraryMeta.get(catalogModKey(mod));
-    return !(meta && hasNexusIds(meta));
-  }
-
-  // After an import: links what a known Nexus page resolves to a file of this version; the rest wait for Add link.
-  async function linkImported(mods: readonly LibraryMod[]): Promise<void> {
-    for (const mod of mods.filter(isUnlinked)) {
-      // A Nexus archive name already gave the mod id; otherwise the page the author typed into the header.
-      const page = mod.nexusModId ? nexusModPage(mod.nexusModId) : mod.link;
-      const outcome = page ? await checkNexusLink(ModServices.instance.nexus, page, mod) : null;
-      if (outcome?.kind === "linked") applyNexusLink(mod, outcome);
-    }
-  }
-
-  // Thumbnail from download meta, else from a collection that already lists the mod.
-  function thumbOf(mod: LibraryMod): string | undefined {
-    const fromMeta = libraryMeta.get(catalogModKey(mod))?.pictureUrl;
-    if (fromMeta) return fromMeta;
-    for (const collection of collections) {
-      const row = collection.mods.find((entry) => catalogModKey(entry) === catalogModKey(mod));
-      if (row?.pictureUrl) return row.pictureUrl;
-    }
-    return undefined;
+  // Imports the files the player picks; the first failure is shown on the panel.
+  async function importMods(): Promise<string | null> {
+    const outcomes = await ModServices.instance.pickAndImport();
+    if (outcomes) setLibraryError(null);
+    return outcomes?.find((outcome) => outcome.error !== undefined)?.error ?? null;
   }
 
   const fade = fadeIn ? " menu-enter-fade" : "";
@@ -142,30 +105,16 @@ export function ModsPage({ enter: enterProp = false, decode: decodeProp = false 
               ready={libraryReady}
               error={libraryError}
               target={editing}
-              pictureUrl={thumbOf}
-              isUnlinked={isUnlinked}
               picked={picked}
               fadeIn={fadeIn}
               onPicked={setPicked}
               onAddSelected={() => {
-                if (editing) void addSelected(editing.id);
+                if (editing) addSelected(editing.id);
               }}
-              onImport={async (source) => {
-                const result = await ModServices.instance.library.importFrom(source, (progress) => ModServices.instance.importing.set(progress));
-                if (result.isErr) return result.error.message;
-                // Nexus ids read off a Nexus archive name let imported server mods join collections.
-                ModLibraryMetaStore.instance.record(
-                  result.value.filter((mod) => mod.nexusModId).map((mod) => ({ name: mod.name, version: mod.version, nexusModId: mod.nexusModId })),
-                );
-                await refreshLibrary();
-                void linkImported(result.value);
-                return null;
-              }}
+              onImport={importMods}
               onDelete={async (paths) => {
-                const removed = library.filter((mod) => paths.includes(mod.path));
                 const result = await ModServices.instance.library.remove(paths);
                 if (result.isErr) setLibraryError(result.error.message);
-                else ModLibraryMetaStore.instance.drop(removed);
                 await refreshLibrary();
               }}
               side={
@@ -177,7 +126,7 @@ export function ModsPage({ enter: enterProp = false, decode: decodeProp = false 
                   onRename={(id, name) => store.rename(id, name)}
                   onDuplicate={(id) => store.duplicate(id)}
                   onDelete={setDeleteId}
-                  onAddSelected={(id) => void addSelected(id)}
+                  onAddSelected={addSelected}
                   canAddTo={(id) => {
                     const held = new Set((collections.find((c) => c.id === id)?.mods ?? []).map(catalogModKey));
                     return selected.some((mod) => !held.has(catalogModKey(mod)));
@@ -192,7 +141,7 @@ export function ModsPage({ enter: enterProp = false, decode: decodeProp = false 
             />
           ) : (
             <section className={`mp-panel mp-browse${fade}`} style={fadeIn ? { animationDelay: "80ms" } : undefined}>
-              <NxmBrowsePanel />
+              <BrowsePanel />
             </section>
           )
         }

@@ -157,7 +157,7 @@
       "starUnlocks": 0
     }
   },
-  "turnSeconds": 60,
+  "turnSeconds": 180,
   "maxShips": 3,
   "elections": {
     "petitionMinimum": 3,

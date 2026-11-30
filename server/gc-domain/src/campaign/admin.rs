@@ -3,7 +3,7 @@
 use gc_content::{NativeRemap, PerSide, Side};
 use serde_json::{Map, Value};
 
-use super::{Campaign, Ended, UNLINKED_IN_MULTIPLAYER, fresh_economies};
+use super::{Campaign, Ended, fresh_economies};
 use crate::battle::HostStatus;
 use crate::board::Board;
 use crate::clock::{Clock, PauseCause};
@@ -98,9 +98,6 @@ impl Campaign {
             return Err(Reject::BadMods("too many mods".to_owned()));
         }
         mods.iter().try_for_each(ModEntry::check).map_err(Reject::BadMods)?;
-        if !self.meta.hosting.singleplayer && !mods.iter().all(ModEntry::is_linked) {
-            return Err(Reject::BadMods(UNLINKED_IN_MULTIPLAYER.to_owned()));
-        }
         if mods.iter().enumerate().any(|(index, entry)| mods[..index].iter().any(|seen| seen.same_mod(entry))) {
             return Err(Reject::BadMods("a mod is listed twice".to_owned()));
         }

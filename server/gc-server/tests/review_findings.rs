@@ -493,6 +493,6 @@ async fn a_loaded_local_campaign_is_no_longer_ended_and_its_turn_waits_with_full
     assert!(view["ended"].is_null(), "a loaded campaign still refuses every command: {}", view["ended"]);
     let clock = &view["clock"];
     assert!(clock["deadline"].is_null(), "the loaded turn runs before the host continues: {clock}");
-    assert_eq!(clock["pausedRemainingMs"], json!(60_000), "the loaded turn lost the time it had used: {clock}");
+    assert_eq!(clock["pausedRemainingMs"], json!(180_000), "the loaded turn lost the time it had used: {clock}");
     running.shutdown.send_replace(true);
 }

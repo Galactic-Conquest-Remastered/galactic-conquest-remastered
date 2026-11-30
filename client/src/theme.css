@@ -54,11 +54,6 @@ body,
   background: var(--ground);
 }
 
-/* Launch: the page stays invisible until the webview reports the window's real size (showMainWindow.ts). */
-html.is-window-sizing #root {
-  visibility: hidden;
-}
-
 /* Readable fallback when the map cannot draw. */
 .gx-app-msg {
   position: fixed;
@@ -103,6 +98,15 @@ html.is-window-sizing #root {
   height: 1080px;
   transform-origin: center center;
   flex-shrink: 0;
+}
+
+/* Unscaled layer exactly over the stage (StageViewport.tsx); videos go here instead of under the scale transform. */
+.stage-underlay {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  z-index: 0;
+  pointer-events: none;
 }
 
 /* Menu backdrop layer: same 1920x1080 art, scaled to cover the window so the letterbox margins are not black. */

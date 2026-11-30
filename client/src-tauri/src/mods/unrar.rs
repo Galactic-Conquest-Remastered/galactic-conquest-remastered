@@ -2,7 +2,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use super::nexus_download::{is_mod_file, refuse_taken, safe_file_name};
+use super::install::{is_mod_file, refuse_taken, safe_file_name};
 
 const RAR_OM_EXTRACT: u32 = 1;
 const RAR_SKIP: i32 = 0;

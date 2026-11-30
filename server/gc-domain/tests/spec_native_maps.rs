@@ -79,7 +79,7 @@ fn fight_battle(fight: &gc_domain::Fight) -> MapMode {
 /// An IOI mod row at `version`, named the way Kyber reports IOI 7.02.
 fn ioi(version: &str) -> ModEntry {
     let name = "IOI - Instant Online Improvements V7.02".to_owned();
-    ModEntry { name, version: version.to_owned(), nexus_mod_id: Some(3658), nexus_file_id: Some(34662), file_size: None, picture_url: None }
+    ModEntry { name, version: version.to_owned(), file_size: None }
 }
 
 /// A two-player lobby with expanded maps on and the given mod list.

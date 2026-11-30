@@ -680,41 +680,39 @@
 }
 
 
-/* Server mod without a Nexus link: a muted note in the row and a small Add link action at its end. */
+/* A pack row ends with its parts toggle; a fixed width keeps sizes aligned. */
 .mp-inst:has(.mp-inst-acts) {
   grid-template-columns: 36px 1fr auto;
 }
 
-.mp-inst-main:has(.mp-nolink) {
-  grid-template-columns: 80px 1fr auto 80px;
-}
-
-.mp-nolink {
-  font: 500 12px "Roboto Condensed", sans-serif;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--muted);
-}
-
-/* Collection row of a server mod without a Nexus link: gray, with Add link before the size. */
-.mp-mod.is-unlinked {
-  grid-template-columns: 12px 18px 40px minmax(0, 1fr) auto 48px 28px;
-}
-
-.mp-mod.is-unlinked .mp-mod-name b,
-.mp-mod.is-unlinked .mp-thumb {
-  opacity: 0.45;
-}
-
-/* Row actions at the end of an installed row: Add link, then a pack's parts toggle; a fixed width keeps sizes aligned. */
 .mp-inst-acts {
   width: 172px;
   display: flex;
   gap: 8px;
 }
 
-.mp-inst-acts .nld-btn[aria-expanded="true"] {
+/* Parts toggle: a small hairline action, amber on hover, white while the parts show. */
+.mp-parts-btn {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  background: transparent;
+  font: 500 12px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--title);
+  cursor: pointer;
+}
+
+.mp-parts-btn:hover,
+.mp-parts-btn:focus-visible {
+  border-color: var(--amber);
+  color: var(--amber);
+  outline: none;
+}
+
+.mp-parts-btn[aria-expanded="true"] {
   border-color: var(--title);
   color: #fff;
 }

@@ -1,16 +1,13 @@
 // Mods page left panel: installed mods (packs as one row), import, delete; Add puts the selection into the open collection.
-import { isTauri } from "@tauri-apps/api/core";
 import { Fragment, useState, type ReactNode } from "react";
 import { BfButton, ConfirmDialog } from "../../ui/BfDialog.js";
-import { FolderIcon, TrashIcon } from "../../ui/icons.js";
-import { isNexusImage } from "../browser/nexusBanner.js";
+import { TrashIcon } from "../../ui/icons.js";
 import { playClickSound, playHoverSound } from "../../ui/sounds.js";
 import { catalogModKey, type ModCatalog } from "../catalog/ModCatalogStore.js";
-import { NexusLinkButton } from "../link/NexusLinkDialog.js";
 import { useStoreValue } from "../container/hooks.js";
 import { ModServices } from "../ModServices.js";
 import { ModSettingsViewMapper } from "../settings/ModSettingsViewMapper.js";
-import { downloadPercent, megabytesLabel } from "../browser/nxmProgress.js";
+import { importPercent, megabytesLabel } from "./importProgress.js";
 import type { ImportProgress, LibraryMod } from "../types.js";
 import { deletionPaths, packParts, topLevelMods } from "./installedPacks.js";
 
@@ -18,8 +15,8 @@ export type InstalledViewProps = {
   mods: readonly LibraryMod[];
   /** Last library load or delete error, if any. */
   error: string | null;
-  /** Resolves with an error message, or null when the import worked. */
-  onImport: (source: string) => Promise<string | null>;
+  /** Picks files and imports them; resolves with the first failure, or null. */
+  onImport: () => Promise<string | null>;
   onDelete: (paths: readonly string[]) => void | Promise<void>;
   /** Collection being edited; Add puts the selection into it. */
   target?: ModCatalog | null;
@@ -31,44 +28,15 @@ export type InstalledViewProps = {
   onPicked: (next: ReadonlySet<string>) => void;
   /** Right-hand panel (collection list or editor). */
   side: ReactNode;
-  /** Nexus thumbnail for a row, if we stored one. */
-  pictureUrl?: (mod: LibraryMod) => string | undefined;
-  /** True for a server mod with no Nexus link yet (it cannot sync). */
-  isUnlinked?: (mod: LibraryMod) => boolean;
   /** Stagger rows on first hub enter / tab slide-in. */
   fadeIn?: boolean;
   /** False until the first mods_list returns, so the empty copy does not flash. */
   ready?: boolean;
 };
 
-// Folder path from a hidden directory input (browser / when the shell picker is unavailable).
-function pickFolderInput(): Promise<string | null> {
-  return new Promise((resolve) => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.setAttribute("webkitdirectory", "");
-    input.addEventListener("change", () => {
-      const file = input.files?.[0] as (File & { path?: string }) | undefined;
-      if (!file?.path) {
-        resolve(null);
-        return;
-      }
-      const cut = Math.max(file.path.lastIndexOf("\\"), file.path.lastIndexOf("/"));
-      resolve(cut > 0 ? file.path.slice(0, cut) : file.path);
-    });
-    input.addEventListener("cancel", () => resolve(null));
-    input.click();
-  });
-}
-
-// Last part of a Windows or POSIX path.
-function fileName(path: string): string {
-  return path.split(/[\\/]/).filter(Boolean).pop() ?? path;
-}
-
 // Import notice: the file being copied in, then a bar with megabytes once its size is known.
 function ImportStatus({ progress }: { progress: ImportProgress }) {
-  const percent = downloadPercent(progress.writtenBytes, progress.totalBytes);
+  const percent = importPercent(progress.writtenBytes, progress.totalBytes);
   return (
     <div className="mp-import" role="status">
       <p className="mp-import-name">Importing {progress.file}</p>
@@ -86,16 +54,6 @@ function ImportStatus({ progress }: { progress: ImportProgress }) {
   );
 }
 
-// Native file dialog (mods and archives) on desktop, directory input otherwise.
-async function pickImportSources(): Promise<string[] | null> {
-  if (isTauri()) {
-    const picked = await ModServices.instance.library.pickImport();
-    if (picked.isOk) return picked.value;
-  }
-  const folder = await pickFolderInput();
-  return folder ? [folder] : null;
-}
-
 // Installed mod browser.
 export function InstalledView({
   mods,
@@ -107,8 +65,6 @@ export function InstalledView({
   picked,
   onPicked,
   side,
-  pictureUrl,
-  isUnlinked,
   fadeIn = false,
   ready = true,
 }: InstalledViewProps) {
@@ -145,22 +101,10 @@ export function InstalledView({
     onPicked(new Set([path]));
   }
 
-  // Opens a file dialog and imports each picked mod or archive; the first failure is shown.
+  // Opens the file dialog and imports each picked mod or archive; the first failure is shown.
   async function importFromComputer() {
-    const sources = await pickImportSources();
-    if (!sources || sources.length === 0) return;
-    const failures: string[] = [];
     setImportNotice(null);
-    try {
-      for (const source of sources) {
-        ModServices.instance.importing.set({ file: fileName(source), writtenBytes: 0, totalBytes: 0 });
-        const message = await onImport(source);
-        if (message) failures.push(message);
-      }
-    } finally {
-      ModServices.instance.importing.set(null);
-    }
-    setImportNotice(failures[0] ?? null);
+    setImportNotice(await onImport());
   }
 
   const panel = (
@@ -172,19 +116,9 @@ export function InstalledView({
       <header className="mp-hd">
         <h2>{ready ? `Installed · ${rows.length}` : "Installed"}</h2>
         <div className="mp-acts">
-          <button
-            type="button"
-            className="mp-icon-btn"
-            aria-label="Import from computer"
-            disabled={importing !== null}
-            onMouseEnter={playHoverSound}
-            onClick={() => {
-              playClickSound("soft");
-              void importFromComputer();
-            }}
-          >
-            <FolderIcon />
-          </button>
+          <BfButton kind="hot" disabled={importing !== null} onClick={() => void importFromComputer()}>
+            Import
+          </BfButton>
           <button
             type="button"
             className="mp-icon-btn"
@@ -231,8 +165,6 @@ export function InstalledView({
           </button>
           {rows.map((mod, i) => {
             const on = picked.has(mod.path);
-            const thumb = pictureUrl?.(mod);
-            const unlinked = isUnlinked?.(mod) ?? false;
             const parts = packParts(mod, mods);
             const open = parts.length > 0 && openPacks.has(mod.path);
             return (
@@ -264,35 +196,27 @@ export function InstalledView({
                       pickOnly(mod.path);
                     }}
                   >
-                    {isNexusImage(thumb) ? (
-                      <img className="mp-thumb" src={thumb} alt="" loading="lazy" />
-                    ) : (
-                      <span className="mp-thumb mp-thumb--ph" aria-hidden="true" />
-                    )}
+                    <span className="mp-thumb mp-thumb--ph" aria-hidden="true" />
                     <span className="mp-mod-name">
                       <b>{mod.name}</b>
                       <small>{mod.version}</small>
                     </span>
-                    {unlinked ? <span className="mp-nolink">No Nexus link</span> : null}
                     <span className="mp-mod-size">{sizeOf(mod.fileSize)}</span>
                   </button>
-                  {unlinked || parts.length > 0 ? (
+                  {parts.length > 0 ? (
                     <div className="mp-inst-acts">
-                      {unlinked ? <NexusLinkButton mod={mod} /> : null}
-                      {parts.length > 0 ? (
-                        <button
-                          type="button"
-                          className="nld-btn"
-                          aria-expanded={open}
-                          onMouseEnter={playHoverSound}
-                          onClick={() => {
-                            playClickSound("soft");
-                            togglePack(mod.path);
-                          }}
-                        >
-                          {parts.length} parts
-                        </button>
-                      ) : null}
+                      <button
+                        type="button"
+                        className="mp-parts-btn"
+                        aria-expanded={open}
+                        onMouseEnter={playHoverSound}
+                        onClick={() => {
+                          playClickSound("soft");
+                          togglePack(mod.path);
+                        }}
+                      >
+                        {parts.length} parts
+                      </button>
                     </div>
                   ) : null}
                 </div>

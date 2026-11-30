@@ -2,18 +2,15 @@
 import { useMemo } from "react";
 import { ScrollFadeBox } from "../../ui/ScrollFadeBox.js";
 import { playClickSound, playHoverSound } from "../../ui/sounds.js";
-import { isNexusImage } from "../browser/nexusBanner.js";
 import type { IsCosmeticMod } from "../catalog/catalogEntries.js";
 import {
   catalogBytes,
   isClientMod,
-  isUnlinkedMod,
   sameModList,
   campaignMods,
   type ModCatalog,
 } from "../catalog/ModCatalogStore.js";
 import { pickedCatalog } from "../catalog/PickedCollection.js";
-import { NexusLinkButton } from "../link/NexusLinkDialog.js";
 import type { CatalogMod, ServerModEntry } from "../types.js";
 import { ModSettingsViewMapper, type ModSyncCount } from "./ModSettingsViewMapper.js";
 import "./CatalogPicker.css";
@@ -36,10 +33,9 @@ export function activeCatalog(
   mods: readonly ServerModEntry[],
   pickedId: string | null,
   isCosmetic?: IsCosmeticMod,
-  singleplayer = false,
 ): ModCatalog | undefined {
   const picked = pickedCatalog(catalogs, pickedId);
-  return picked && sameModList(campaignMods(picked.mods, isCosmetic, singleplayer), mods) ? picked : undefined;
+  return picked && sameModList(campaignMods(picked.mods, isCosmetic), mods) ? picked : undefined;
 }
 
 /** Default focus key for the current campaign mod selection. */
@@ -48,9 +44,8 @@ export function catalogFocusForMods(
   catalogs: readonly ModCatalog[],
   pickedId: string | null,
   isCosmetic?: IsCosmeticMod,
-  singleplayer = false,
 ): string {
-  const active = activeCatalog(catalogs, mods, pickedId, isCosmetic, singleplayer);
+  const active = activeCatalog(catalogs, mods, pickedId, isCosmetic);
   if (active) return catalogFocusKey(active.id);
   return mods.length === 0 ? CATALOG_NONE : CATALOG_CUSTOM;
 }
@@ -68,8 +63,6 @@ export type CatalogPickerProps = {
   pickedId: string | null;
   /** Cosmetic mods a collection leaves out of the synced list. */
   isCosmetic?: IsCosmeticMod;
-  /** Singleplayer campaigns keep mods without a Nexus link. */
-  singleplayer?: boolean;
   editable: boolean;
   lockedReason?: ModsLockedReason;
   focusKey: string;
@@ -91,7 +84,6 @@ export function CatalogPicker({
   mods,
   pickedId,
   isCosmetic,
-  singleplayer = false,
   editable,
   lockedReason,
   focusKey,
@@ -99,8 +91,8 @@ export function CatalogPicker({
   onApply,
 }: CatalogPickerProps) {
   const active = useMemo(
-    () => activeCatalog(catalogs, mods, pickedId, isCosmetic, singleplayer),
-    [catalogs, mods, pickedId, isCosmetic, singleplayer],
+    () => activeCatalog(catalogs, mods, pickedId, isCosmetic),
+    [catalogs, mods, pickedId, isCosmetic],
   );
   const custom = mods.length > 0 && !active;
 
@@ -158,12 +150,10 @@ export type CatalogDetailProps = {
   syncSummary?: ModSyncCount;
   /** Cosmetic mods on this PC; shown gray with the other rows that do not sync. */
   isCosmetic?: IsCosmeticMod;
-  /** Singleplayer loads mods without a Nexus link, so those rows are not grayed. */
-  singleplayer?: boolean;
 };
 
 // Right-column detail for the focused catalog row, mirroring the root Mods collection list.
-export function CatalogDetail({ catalogs, mods, focusKey, syncSummary, isCosmetic, singleplayer = false }: CatalogDetailProps) {
+export function CatalogDetail({ catalogs, mods, focusKey, syncSummary, isCosmetic }: CatalogDetailProps) {
   const mapper = ModSettingsViewMapper.instance;
   const shown =
     focusKey === CATALOG_NONE
@@ -206,7 +196,6 @@ export function CatalogDetail({ catalogs, mods, focusKey, syncSummary, isCosmeti
                 mod={mod}
                 index={index}
                 isCosmetic={isCosmetic}
-                singleplayer={singleplayer}
               />
             ))}
           </ol>
@@ -220,27 +209,19 @@ type DetailRowProps = {
   mod: CatalogMod;
   index: number;
   isCosmetic?: IsCosmeticMod;
-  singleplayer: boolean;
 };
 
-// One collection mod; client mods, and in multiplayer server mods without a Nexus link, are gray (the latter with Add link).
-function DetailRow({ mod, index, isCosmetic, singleplayer }: DetailRowProps) {
-  const unlinked = !singleplayer && isUnlinkedMod(mod, isCosmetic);
-  const dim = unlinked || isClientMod(mod, isCosmetic);
+// One collection mod; client mods are gray (they never sync).
+function DetailRow({ mod, index, isCosmetic }: DetailRowProps) {
+  const dim = isClientMod(mod, isCosmetic);
   return (
     <li className={`cp-mod${dim ? " is-dim" : ""}`}>
       <span className="cp-idx">{index + 1}</span>
-      {isNexusImage(mod.pictureUrl) ? (
-        <img className="cp-thumb" src={mod.pictureUrl} alt="" draggable={false} loading="lazy" />
-      ) : (
-        <span className="cp-thumb cp-thumb--ph" aria-hidden="true" />
-      )}
+      <span className="cp-thumb cp-thumb--ph" aria-hidden="true" />
       <span className="cp-mod-name">
         <b>{mod.name}</b>
         <small>{mod.version}</small>
-        {unlinked ? <small className="cp-nolink">No Nexus link, not synced</small> : null}
       </span>
-      {unlinked ? <NexusLinkButton mod={mod} /> : null}
       <span className="cp-mod-size">{mod.fileSize ? ModSettingsViewMapper.instance.sizeLabel(mod.fileSize) : "—"}</span>
     </li>
   );

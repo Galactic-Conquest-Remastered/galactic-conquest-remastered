@@ -502,7 +502,7 @@ impl Default for Balance {
             modes: CategoryModes::default(),
             pack_scaling: PackScaling::default(),
             loadout: PerSide::default(),
-            turn_seconds: 60,
+            turn_seconds: 180,
             max_ships: 3,
             elections: ElectionRules::default(),
         }

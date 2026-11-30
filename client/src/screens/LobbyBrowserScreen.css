@@ -288,3 +288,31 @@
   color: var(--muted);
   cursor: default;
 }
+
+/* Search box (moved from the old Nexus browser styles). */
+.lbs-search {
+  width: 340px;
+  flex-shrink: 0;
+}
+
+.lbs-search-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  background: #000;
+  color: var(--title);
+  font: 500 17px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  caret-color: var(--title);
+  outline: none;
+}
+
+.lbs-search-input::placeholder {
+  color: var(--muted);
+}
+
+.lbs-search-input::-webkit-search-cancel-button {
+  display: none;
+}

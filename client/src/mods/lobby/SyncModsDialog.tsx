@@ -1,91 +1,65 @@
-// Joiner lobby dialog: the server's mods to download from Nexus, one Download button per missing mod.
+// Joiner lobby dialog: the server's mods, which ones are downloaded, and Import for the files the player got from Nexus.
 import { useState } from "react";
-import type { Result } from "true-myth";
-import { isNexusImage } from "../browser/nexusBanner.js";
-import type { ServerModEntry, SyncState } from "../types.js";
+import type { ImportOutcome } from "../ModServices.js";
+import type { ImportProgress, LibraryMod, ServerModEntry, SyncState } from "../types.js";
 import { BfButton, BfDialog } from "../../ui/BfDialog";
-import { playClickSound, playHoverSound } from "../../ui/sounds";
-import { syncDialogRows, type SyncDialogRow } from "./syncDialogRows.js";
+import { importNotes, syncDialogRows, type SyncDialogRow } from "./syncDialogRows.js";
 import "./SyncModsDialog.css";
 
 type SyncModsDialogProps = {
   mods: readonly ServerModEntry[];
   states: readonly SyncState[];
-  /** False until the saved Nexus sign-in was read. */
-  accountChecked: boolean;
-  signedIn: boolean;
-  /** Opens the Nexus window on its sign-in page; resolves once signed in or the window closed. */
-  onSignIn: () => Promise<Result<void, Error>>;
-  /** Opens the mod's file in the Nexus window; resolves with an error message, or null. */
-  onDownload: (mod: ServerModEntry) => Promise<string | null>;
+  /** Installed mods, so the import notes know which files are parts of a pack. */
+  library: readonly LibraryMod[];
+  /** The file an import is copying in; null when none runs. */
+  importing: ImportProgress | null;
+  /** Picks files and imports them; null when the player cancelled the picker. */
+  onImport: () => Promise<ImportOutcome[] | null>;
+  /** Opens the Battlefront II mods page on Nexus Mods in the player's browser. */
+  onOpenNexus: () => void;
   onClose: () => void;
 };
 
-// Wide BF II dialog: a sign-in step when signed out, then the server mods with their download state.
-export function SyncModsDialog({
-  mods,
-  states,
-  accountChecked,
-  signedIn,
-  onSignIn,
-  onDownload,
-  onClose,
-}: SyncModsDialogProps) {
-  const [signingIn, setSigningIn] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+// Wide BF II dialog: the server mods with a Downloaded mark, notes from the last import, and the three actions.
+export function SyncModsDialog({ mods, states, library, importing, onImport, onOpenNexus, onClose }: SyncModsDialogProps) {
+  const [notes, setNotes] = useState<string[]>([]);
   const rows = syncDialogRows(mods, states);
 
-  // One sign-in attempt; the account store flips the dialog to the mod list.
-  async function signIn(): Promise<void> {
-    setSigningIn(true);
-    setError(null);
-    const result = await onSignIn();
-    setSigningIn(false);
-    if (result.isErr) setError(result.error.message);
+  // Imports the picked files and keeps a line for each one that did not fill a row.
+  async function importFiles(): Promise<void> {
+    const outcomes = await onImport();
+    if (outcomes) setNotes(importNotes(outcomes, mods, library));
   }
-
-  // Opens one mod's Nexus file and shows why when that fails.
-  async function download(mod: ServerModEntry): Promise<void> {
-    setError(null);
-    const failed = await onDownload(mod);
-    if (failed) setError(failed);
-  }
-
-  const askSignIn = accountChecked && !signedIn;
 
   return (
     <BfDialog aur="Sync mods" title="Sync mods" size="wide" onCancel={onClose}>
-      <p>This server uses mods. Download each one from Nexus Mods to play.</p>
-      {askSignIn ? <p>Sign in to Nexus Mods to download them.</p> : null}
-      {error ? <p className="mcd-err">{error}</p> : null}
-      {signedIn ? (
-        <div className="mcd-list">
-          {rows.map((row) => (
-            <ModRow key={row.key} row={row} onDownload={() => void download(row.mod)} />
-          ))}
-        </div>
-      ) : null}
+      <p>Download these mods from Nexus Mods, then import them.</p>
+      <div className="mcd-list">
+        {rows.map((row) => (
+          <ModRow key={row.key} row={row} />
+        ))}
+      </div>
+      {importing ? <p className="mcd-note">Importing {importing.file}</p> : null}
+      {notes.map((note) => (
+        <p key={note} className="mcd-note mcd-err">
+          {note}
+        </p>
+      ))}
       <div className="bf-dlg-acts">
-        {askSignIn ? (
-          <BfButton kind="hot" disabled={signingIn} onClick={() => void signIn()}>
-            {signingIn ? "Signing in" : "Sign in"}
-          </BfButton>
-        ) : null}
+        <BfButton kind="hot" disabled={importing !== null} onClick={() => void importFiles()}>
+          Import
+        </BfButton>
+        <BfButton onClick={onOpenNexus}>Nexus Mods</BfButton>
         <BfButton onClick={onClose}>Close</BfButton>
       </div>
     </BfDialog>
   );
 }
 
-type ModRowProps = { row: SyncDialogRow; onDownload: () => void };
-
-// One server mod: thumbnail, name, state, and Download while it is still missing.
-function ModRow({ row, onDownload }: ModRowProps) {
+// One server mod: name, version, and its size or Downloaded.
+function ModRow({ row }: { row: SyncDialogRow }) {
   return (
-    <div className={`mcd-row is-${row.status}`}>
-      <div className="mcd-thumb gc-thumb-ph">
-        {isNexusImage(row.mod.pictureUrl) ? <img src={row.mod.pictureUrl} alt="" draggable={false} /> : null}
-      </div>
+    <div className={`mcd-row${row.downloaded ? " is-synced" : ""}`}>
       <div className="mcd-name">
         {row.mod.name}
         <small>({row.mod.version})</small>
@@ -93,21 +67,6 @@ function ModRow({ row, onDownload }: ModRowProps) {
       <div className="mcd-stat" title={row.statusLabel}>
         {row.statusLabel}
       </div>
-      {row.canDownload ? (
-        <button
-          type="button"
-          className="mcd-dl"
-          onMouseEnter={playHoverSound}
-          onClick={() => {
-            playClickSound("soft");
-            onDownload();
-          }}
-        >
-          Download
-        </button>
-      ) : (
-        <span className="mcd-dl-gap" aria-hidden="true" />
-      )}
     </div>
   );
 }

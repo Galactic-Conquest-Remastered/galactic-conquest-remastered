@@ -5,7 +5,7 @@ import { ConquestSession } from "./ConquestSession.js";
 import { E2eCampaign } from "./testing/E2eCampaign.js";
 import { GcMaster } from "./testing/GcMaster.js";
 
-const MOD = { name: "Contract Mod", version: "1.0", nexusModId: 11, nexusFileId: 12 };
+const MOD = { name: "Contract Mod", version: "1.0" };
 
 describe.skipIf(!GcMaster.available())("Conquest wire contract (gc-master)", () => {
   let campaign: E2eCampaign | undefined;

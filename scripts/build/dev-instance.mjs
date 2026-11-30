@@ -1,9 +1,10 @@
-// Starts an extra dev client that acts like a separate PC: its own data folder, webview storage, mods, and Nexus sign-in.
+// Starts an extra dev client that acts like a separate PC: its own data folder, webview storage, and mods folder.
 import { spawn, spawnSync } from "node:child_process";
 import {
   appendFileSync, copyFileSync, cpSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { clampFutureMtimes } from "./mtime.mjs";
 
 const root = resolve(import.meta.dirname, "..", "..");
 const clientDir = join(root, "client");
@@ -14,11 +15,11 @@ const devUrl = "http://localhost:1420";
 const baseIdentifier = "com.battlefront.conquest";
 // Set on the copy of this script that runs as the other Windows user; it skips the build and the Vite start.
 const innerFlag = "--inner";
-const usage = `Usage: npm run dev:instance -- [name] [--no-mods] [--no-nexus] [--no-game] [--fresh] [--display-name <name>] [--as <windows user>]
+const usage = `Usage: npm run dev:instance -- [name] [--no-mods] [--no-game] [--fresh] [--display-name <name>] [--as <windows user>]
 
   name        Instance name (a-z, 0-9, -). Default "b". Each name keeps its own profile.
-  --no-mods   Start with an empty mods folder and no collections (default: copy the main dev profile's).
-  --no-nexus  Start signed out of Nexus (default: copy the main dev profile's Nexus sign-in).
+  --no-mods   Start with an empty mods folder and no collections (default: copy Kyber's mods and the main
+              dev profile's collections).
   --no-game   Never start Battlefront from this instance (one PC can run only one game).
   --fresh     Wipe this instance's profile first (localStorage, saved sessions, logs, everything).
   --display-name NAME
@@ -31,10 +32,10 @@ const usage = `Usage: npm run dev:instance -- [name] [--no-mods] [--no-nexus] [-
 // Reads the command line into options; exits with the usage text on a bad argument.
 function parseArgs(argv) {
   const options = {
-    name: "b", mods: true, nexus: true, game: true, fresh: false, displayName: null, asUser: null, inner: false, passthrough: [],
+    name: "b", mods: true, game: true, fresh: false, displayName: null, asUser: null, inner: false, passthrough: [],
   };
-  const flags = { "--no-mods": () => (options.mods = false), "--no-nexus": () => (options.nexus = false),
-    "--no-game": () => (options.game = false), "--fresh": () => (options.fresh = true) };
+  const flags = { "--no-mods": () => (options.mods = false), "--no-game": () => (options.game = false),
+    "--fresh": () => (options.fresh = true) };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--help" || arg === "-h") exitWithUsage(null);
@@ -111,24 +112,23 @@ function copyIfPresent(from, to) {
   }
 }
 
-// Sets the instance's mods folder and collections from the flags.
+// Kyber's shared mods folder, which the normal app uses (`%APPDATA%\ArmchairDevelopers\Kyber\Mods`).
+function kyberModsDir() {
+  const base = process.env.APPDATA;
+  if (!base) throw new Error("APPDATA is not set.");
+  return join(base, "ArmchairDevelopers", "Kyber", "Mods");
+}
+
+// Sets the instance's own mods folder (a mirror of Kyber's) and collections from the flags.
 function prepareMods(main, instance, keep) {
   rmSync(join(instance, "mod-catalogs.json"), { force: true });
   if (!keep) {
     rmSync(join(instance, "mods"), { recursive: true, force: true });
+    mkdirSync(join(instance, "mods"), { recursive: true });
     return;
   }
-  mirrorFolder(join(main, "mods"), join(instance, "mods"));
+  mirrorFolder(kyberModsDir(), join(instance, "mods"));
   copyIfPresent(join(main, "mod-catalogs.json"), join(instance, "mod-catalogs.json"));
-}
-
-// Sets the instance's Nexus sign-in (webview cookies, signed-in marker, API key) from the flags.
-function prepareNexus(main, instance, keep) {
-  const parts = ["nexus-webview", "nexus-session.json", join("host-secrets", "nexus-api-key.bin")];
-  for (const part of parts) {
-    rmSync(join(instance, part), { recursive: true, force: true });
-    if (keep) copyIfPresent(join(main, part), join(instance, part));
-  }
 }
 
 // True when the Vite dev server answers.
@@ -155,6 +155,8 @@ async function ensureVite() {
 
 // Builds the debug client into the instance target folder.
 function buildClient() {
+  // A resource file dated in the future makes cargo rebuild (and relink, which fails while an instance runs) every time.
+  for (const path of clampFutureMtimes(join(tauriDir, "resources"))) console.log(`[dev-instance] reset future file time: ${path}`);
   console.log("[dev-instance] building the client (the first build takes a few minutes)");
   const result = spawnSync("cargo build", {
     cwd: tauriDir, stdio: "inherit", shell: true, env: { ...process.env, CARGO_TARGET_DIR: targetDir },
@@ -163,13 +165,13 @@ function buildClient() {
   return join(targetDir, "debug", "client.exe");
 }
 
-// Environment for the instance: its name, game switch, own temp folder, and no data-folder overrides.
+// Environment for the instance: its name, game switch, own temp folder, and its own mods folder.
 function instanceEnv(options, instance) {
   const temp = join(instance, "tmp");
   mkdirSync(temp, { recursive: true });
   const env = { ...process.env, GC_INSTANCE: options.name, TEMP: temp, TMP: temp };
   delete env.GC_DATA_DIR;
-  delete env.GC_MODS_DIR;
+  env.GC_MODS_DIR = join(instance, "mods");
   if (!options.game) env.GC_INSTANCE_NO_GAME = "1";
   if (options.displayName) env.GC_INSTANCE_DISPLAY_NAME = options.displayName;
   else delete env.GC_INSTANCE_DISPLAY_NAME;
@@ -249,10 +251,9 @@ async function main() {
   if (options.fresh) rmSync(instance, { recursive: true, force: true });
   mkdirSync(instance, { recursive: true });
   prepareMods(mainProfile, instance, options.mods);
-  prepareNexus(mainProfile, instance, options.nexus);
   const { vite, exe } = await clientReadyHere(options);
   console.log(`[dev-instance] "${options.name}": profile ${instance}`);
-  console.log(`[dev-instance] mods ${options.mods ? "copied" : "none"}, Nexus ${options.nexus ? "copied" : "signed out"}, game ${options.game ? "on" : "off"}`);
+  console.log(`[dev-instance] mods ${options.mods ? "copied from Kyber's folder" : "none"}, game ${options.game ? "on" : "off"}`);
   const stdio = options.inner ? ["ignore", "pipe", "pipe"] : "inherit";
   const child = spawn(exe, [], { cwd: tauriDir, stdio, env: instanceEnv(options, instance) });
   if (options.inner) forwardOutput(child);

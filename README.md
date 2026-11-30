@@ -13,7 +13,7 @@ This mod was also built to be fully configurable. I'm not a game designer, so th
 
 - **Full Singleplayer and Multiplayer Support** Fight the AI, or host a campaign. By default you host through Epic Online Services, so there's no port to open. Find public lobbies through the lobby screen. Or use Direct mode: the app opens the port on routers with UPnP, otherwise you forward it yourself.
 - **No Kyber setup.** The app starts the servers and puts you and your friends in the match automatically. No having to hop back and forth between two apps.
-- **Mod browser in the app.** Browse and download mods from Nexus directly in the app.
+- **Mods from Nexus or Kyber.** Download mods from Nexus Mods in your browser or with Kyber, then import them. The lobby shows which mods you still need.
 
 ## The Shop
 
@@ -83,7 +83,7 @@ Windows Defender and VirusTotal flag the app. This is likely because of the modi
 - No analytics. We run no servers and collect nothing.
 - The host's PC keeps the campaign, chat, player names, and EA and Kyber IDs. Kyber IDs are stored to keep track of players you ban from GC matches.
 - In Direct mode, the app opens a port on the host's router, and everyone with the join code sees the host's IP (the join code IS the host's IP).
-- Epic, EA, Kyber, Nexus Mods, Google Fonts and jsDelivr see your IP when the app uses them.
+- Epic, EA, Kyber, Google Fonts and jsDelivr see your IP when the app uses them.
 
 Details are in the [privacy notice](PRIVACY.md).
 

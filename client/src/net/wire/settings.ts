@@ -5,14 +5,11 @@ import { CountSchema, SlugSchema, perSide } from "./primitives.js";
 const UnitsSchema = z.number().nonnegative();
 const UnitMapSchema = z.record(z.string(), UnitsSchema);
 
-/** One mod in the campaign's server-scope mod list; only singleplayer has mods without Nexus ids. */
+/** One mod in the campaign's server-scope mod list, as the mod file names it. */
 export const ModEntrySchema = z.object({
   name: z.string().min(1),
   version: z.string().min(1),
-  nexusModId: z.number().int().positive().optional(),
-  nexusFileId: z.number().int().positive().optional(),
   fileSize: z.number().int().nonnegative().optional(),
-  pictureUrl: z.string().optional(),
 });
 export type ModEntry = z.infer<typeof ModEntrySchema>;
 

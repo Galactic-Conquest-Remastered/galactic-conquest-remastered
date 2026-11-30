@@ -1,7 +1,9 @@
 // Galactic Conquest boot loading screen while Kyber initializes.
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { BfButton } from "../ui/BfDialog";
 import { playClickSound, playHoverSound } from "../ui/sounds";
+import { useStageUnderlay } from "../StageViewport";
 import endorMovie from "../assets/menu/boot-background.webm";
 import endorPoster from "../assets/menu/boot-background.jpg";
 import "../ui/menuMotion.css";
@@ -36,19 +38,11 @@ type BootScreenProps = {
 export function BootScreen({ status, errorMessage, signInRun, onRestartSignIn, onRetry }: BootScreenProps) {
   const isError = status === "error";
   const canRestart = useRestartDelay(status === "signing-in" && !!onRestartSignIn, signInRun);
+  const underlay = useStageUnderlay();
 
   return (
     <div className={`boot-frame${isError ? " is-error" : ""}`}>
-      <video
-        className="boot-movie"
-        src={endorMovie}
-        poster={endorPoster}
-        autoPlay
-        muted
-        loop
-        playsInline
-        aria-hidden="true"
-      />
+      {underlay && createPortal(<BootMovie />, underlay)}
       <div className="boot-copy menu-enter-fade">
         <div className="boot-aur">Galactic Conquest</div>
         <h1>Galactic Conquest</h1>
@@ -90,6 +84,22 @@ export function BootScreen({ status, errorMessage, signInRun, onRestartSignIn, o
         ))}
       </div>
     </div>
+  );
+}
+
+// The looping Endor movie; rendered into the stage underlay, outside the stage's scale transform.
+function BootMovie() {
+  return (
+    <video
+      className="boot-movie"
+      src={endorMovie}
+      poster={endorPoster}
+      autoPlay
+      muted
+      loop
+      playsInline
+      aria-hidden="true"
+    />
   );
 }
 

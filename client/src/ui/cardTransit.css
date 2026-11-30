@@ -104,8 +104,7 @@
 .hub-card.is-card-fire:focus-visible:not(:disabled) .hub-ttl,
 .hc-card.is-card-fire h2,
 .hc-card.is-card-fire:hover:not(:disabled) h2,
-.hc-card.is-card-fire:focus-visible:not(:disabled) h2,
-.nx-tile.is-card-fire h3 {
+.hc-card.is-card-fire:focus-visible:not(:disabled) h2 {
   color: #fff;
   text-shadow: none;
   transition:

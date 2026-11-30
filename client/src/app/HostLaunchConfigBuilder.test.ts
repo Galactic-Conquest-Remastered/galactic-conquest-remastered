@@ -72,7 +72,7 @@ describe("HostLaunchConfigBuilder", () => {
   });
 
   it("carries draft mods into the campaign settings the server starts with", () => {
-    const mods = [{ name: "GC Plus", version: "2.4.1", nexusModId: 101, nexusFileId: 1001 }];
+    const mods = [{ name: "GC Plus", version: "2.4.1" }];
     const config = HostLaunchConfigBuilder.instance.build({
       draft: { ...sampleDraft, mods },
       bootstrapToken: "bootstrap-token-16chars",

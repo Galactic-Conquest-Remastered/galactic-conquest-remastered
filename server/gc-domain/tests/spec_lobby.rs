@@ -36,10 +36,7 @@ fn module(name: &str, version: &str) -> ModEntry {
     ModEntry {
         name: name.into(),
         version: version.into(),
-        nexus_mod_id: Some(1),
-        nexus_file_id: Some(2),
         file_size: None,
-        picture_url: None,
     }
 }
 
@@ -682,7 +679,7 @@ fn invalid_settings_patches_are_rejected_and_change_nothing() {
 #[test]
 fn a_mods_key_in_a_settings_patch_never_changes_the_mod_list() {
     let mut d = lobby(alternating(2));
-    let sneaky = json!({ "name": "N", "mods": [{ "name": "Sneaky", "version": "1", "nexusModId": 1, "nexusFileId": 1 }] });
+    let sneaky = json!({ "name": "N", "mods": [{ "name": "Sneaky", "version": "1" }] });
     let _ = d.player(0, patch(sneaky));
     assert_eq!(d.campaign.meta().settings.mods, Vec::<ModEntry>::new());
 }
@@ -823,15 +820,7 @@ fn mod_lists_reject_duplicates_but_allow_other_versions() {
 
 #[test]
 fn bad_mod_rows_and_overlong_lists_are_rejected() {
-    let mut bad_ids = module("A", "1");
-    bad_ids.nexus_mod_id = Some(0);
-    let mut half_ids = module("A", "1");
-    half_ids.nexus_file_id = None;
-    let mut off_nexus = module("A", "1");
-    off_nexus.picture_url = Some("https://evil.example/x.png".into());
-    let mut cleartext = module("A", "1");
-    cleartext.picture_url = Some("http://staticdelivery.nexusmods.com/x.png".into());
-    for row in [bad_ids, half_ids, off_nexus, cleartext, module("", "1")] {
+    for row in [module("", "1"), module("A", "")] {
         let mut d = lobby(alternating(2));
         assert!(
             matches!(
@@ -855,26 +844,8 @@ fn bad_mod_rows_and_overlong_lists_are_rejected() {
 }
 
 #[test]
-fn only_singleplayer_takes_a_mod_without_a_nexus_link() {
-    let mut linkless = module("Battlefront Plus", "11.1.02a");
-    linkless.nexus_mod_id = None;
-    linkless.nexus_file_id = None;
-    let mut solo = Driver::lobby(&Options {
-        singleplayer: true,
-        seats: vec![seat(0, Side::A)],
-        ..Options::default()
-    });
-    assert!(solo.player(0, Command::SetMods { mods: vec![linkless.clone()] }).is_ok());
-    let mut d = lobby(alternating(2));
-    assert!(matches!(
-        d.player(0, Command::SetMods { mods: vec![linkless] }),
-        Err(Reject::BadMods(_))
-    ));
-}
-
-#[test]
 fn a_mod_row_with_an_unknown_field_does_not_parse() {
-    let row = json!({ "name": "A", "version": "1", "nexusModId": 1, "nexusFileId": 2, "link": "https://evil.example" });
+    let row = json!({ "name": "A", "version": "1", "link": "https://evil.example" });
     assert!(serde_json::from_value::<ModEntry>(row).is_err());
 }
 

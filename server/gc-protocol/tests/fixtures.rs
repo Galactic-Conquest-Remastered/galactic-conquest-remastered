@@ -385,7 +385,7 @@ fn views(content: &Content) -> BTreeMap<String, ServerMsg> {
 
 /// One mod entry for the lobby fixture.
 fn mod_entry() -> Value {
-    json!({ "name": "Mock Mod", "version": "1.0", "nexusModId": 1, "nexusFileId": 2, "fileSize": 1024 })
+    json!({ "name": "Mock Mod", "version": "1.0", "fileSize": 1024 })
 }
 
 /// One events frame per batch that shows an event kind not seen before, as side A receives it.

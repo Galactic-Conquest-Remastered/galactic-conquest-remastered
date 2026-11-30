@@ -1,9 +1,7 @@
 // Lobby "Your collection" list: pick which of your collections adds client mods; expand one to see its mods.
 import { useState } from "react";
 import { playClickSound, playHoverSound } from "../../ui/sounds.js";
-import { isNexusImage } from "../browser/nexusBanner.js";
-import { useLibraryMeta } from "../catalog/LibraryMetaStore.js";
-import { catalogModKey, isClientMod, useModCatalogs, type ModCatalog } from "../catalog/ModCatalogStore.js";
+import { isClientMod, useModCatalogs, type ModCatalog } from "../catalog/ModCatalogStore.js";
 import { PickedCollection, pickedCatalog, usePickedCollectionId } from "../catalog/PickedCollection.js";
 import { useIsCosmeticMod } from "../container/hooks.js";
 import type { CatalogMod } from "../types.js";
@@ -30,7 +28,6 @@ export function CollectionTab() {
   const catalogs = useModCatalogs();
   const pickedId = usePickedCollectionId();
   const isCosmetic = useIsCosmeticMod();
-  const meta = useLibraryMeta();
   const [open, setOpen] = useState<string | null>(null);
   const selected = pickedCatalog(catalogs, pickedId)?.id ?? NONE;
 
@@ -38,12 +35,6 @@ export function CollectionTab() {
   function pick(id: string) {
     playClickSound("soft");
     PickedCollection.instance.set(id === NONE ? null : id);
-  }
-
-  // Thumbnail for a collection row, falling back to the one stored with the installed mod.
-  function picture(mod: CatalogMod): string | undefined {
-    const url = mod.pictureUrl ?? meta.get(catalogModKey(mod))?.pictureUrl;
-    return isNexusImage(url) ? url : undefined;
   }
 
   // One collection (or the "No mods" choice) and, when open, its mods.
@@ -82,14 +73,9 @@ export function CollectionTab() {
             {catalog.mods.length === 0 ? <li className="msl-cl-empty">No mods</li> : null}
             {catalog.mods.map((mod) => {
               const use = modUse(mod, isCosmetic);
-              const url = picture(mod);
               return (
                 <li key={`${mod.name}\0${mod.version}`} className={`msl-cl-mod${use === "client" ? "" : " is-dim"}`}>
-                  {url ? (
-                    <img className="msl-th" src={url} alt="" draggable={false} loading="lazy" />
-                  ) : (
-                    <span className="msl-th msl-th--ph" aria-hidden="true" />
-                  )}
+                  <span className="msl-th msl-th--ph" aria-hidden="true" />
                   <span className="msl-nmz">
                     {mod.name}
                     <small>({mod.version})</small>

@@ -23,7 +23,7 @@ describe("LocalLobbyDraft", () => {
     expect(store.getSnapshot().gameplay.turnSeconds).toBe(300);
     expect(store.getSnapshot().gameplay.modes).toEqual({ reinforcement: "count", vehicle: "count", hero: "count" });
     store.reset("Party");
-    expect(store.getSnapshot().gameplay.turnSeconds).toBe(60);
+    expect(store.getSnapshot().gameplay.turnSeconds).toBe(180);
     expect(store.getSnapshot().gameplay.modes).toEqual({ reinforcement: "count", vehicle: "count", hero: "count" });
     store.resetSingleplayer("Solo again");
     store.patch({ gameplay: { turnSeconds: 120 } });

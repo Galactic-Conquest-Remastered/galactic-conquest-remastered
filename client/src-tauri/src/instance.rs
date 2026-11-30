@@ -106,11 +106,6 @@ impl Profile {
         }
     }
 
-    /// True when this process may remove the system nxm:// handler an earlier version registered.
-    pub fn owns_nxm_scheme(&self) -> bool {
-        matches!(self, Self::Main)
-    }
-
     /// Fails when this test instance was started with Battlefront turned off.
     pub fn ensure_game_allowed(&self) -> Result<(), String> {
         match self {
@@ -173,7 +168,6 @@ mod tests {
         profile.apply(&mut config);
         assert_eq!(config.identifier, "com.battlefront.conquest.dev-b");
         assert_eq!(config.app.windows[0].title, "GC [b]");
-        assert!(!profile.owns_nxm_scheme());
     }
 
     #[test]

@@ -367,12 +367,16 @@ pub fn resolve_server_binary(resource_dir: Option<&PathBuf>) -> Result<PathBuf, 
 /// The most recently built repo gc-master, debug or release; none in a release build.
 fn newest_dev_binary() -> Option<PathBuf> {
     let target = crate::dev_paths::repo_root()?.join("target");
-    ["debug", "release"]
+    let built = ["debug", "release"]
         .into_iter()
         .map(|profile| target.join(profile).join(binary_file_name()))
-        .filter_map(|path| fs::metadata(&path).and_then(|meta| meta.modified()).ok().map(|at| (at, path)))
-        .max_by_key(|(at, _)| *at)
-        .map(|(_, path)| path)
+        .filter_map(|path| fs::metadata(&path).and_then(|meta| meta.modified()).ok().map(|at| (at, path)));
+    newest_trusted(built, std::time::SystemTime::now())
+}
+
+/// The newest file by time, where a time after `now` (an OneDrive sync artifact, not a fresh build) ranks below any real one.
+fn newest_trusted(files: impl Iterator<Item = (std::time::SystemTime, PathBuf)>, now: std::time::SystemTime) -> Option<PathBuf> {
+    files.max_by_key(|(at, _)| (*at <= now, *at)).map(|(_, path)| path)
 }
 
 /// The repo's `content/` folder during debug development, so edits there apply without re-staging and
@@ -739,6 +743,18 @@ mod tests {
         if newest_dev_binary().is_some() {
             assert!(read_disk_built_at(None).is_some());
         }
+    }
+
+    #[test]
+    /// A stale binary dated in the future loses to a real newer build, and wins only when nothing else is there.
+    fn newest_trusted_ranks_future_times_last() {
+        let now = std::time::UNIX_EPOCH + Duration::from_secs(1_000);
+        let debug = (now - Duration::from_secs(10), PathBuf::from("debug"));
+        let older = (now - Duration::from_secs(60), PathBuf::from("older"));
+        let future = (now + Duration::from_secs(3_600), PathBuf::from("release"));
+        assert_eq!(newest_trusted([future.clone(), debug.clone()].into_iter(), now), Some(PathBuf::from("debug")));
+        assert_eq!(newest_trusted([older, debug].into_iter(), now), Some(PathBuf::from("debug")));
+        assert_eq!(newest_trusted([future].into_iter(), now), Some(PathBuf::from("release")));
     }
 
     #[test]

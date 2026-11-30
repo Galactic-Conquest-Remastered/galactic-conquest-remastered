@@ -371,9 +371,6 @@ pub fn ioi_702() -> gc_domain::ModEntry {
     gc_domain::ModEntry {
         name: "IOI - Instant Online Improvements V7.02".to_owned(),
         version: "7.02".to_owned(),
-        nexus_mod_id: Some(3658),
-        nexus_file_id: Some(34662),
         file_size: None,
-        picture_url: None,
     }
 }

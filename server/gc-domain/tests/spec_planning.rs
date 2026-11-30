@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use support::{Driver, Options, seat};
 
 /// One planning turn at the shipped default clock, in milliseconds.
-const TURN_MS: u64 = 60_000;
+const TURN_MS: u64 = 180_000;
 
 #[test]
 fn turn_ms_matches_the_shipped_default_clock() {

@@ -9,9 +9,9 @@
     "resolvingSide": null,
     "clock": {
       "startedAt": 1700000842000,
-      "deadline": 1700000902000,
+      "deadline": 1700001022000,
       "pausedRemainingMs": null,
-      "secondsLeft": 29
+      "secondsLeft": 149
     },
     "waitingFor": [],
     "lastInaction": null,
@@ -240,7 +240,7 @@
             "starUnlocks": 0
           }
         },
-        "turnSeconds": 60,
+        "turnSeconds": 180,
         "maxShips": 3,
         "elections": {
           "petitionMinimum": 2,

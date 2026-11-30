@@ -12,7 +12,7 @@ export function localLaunchModList(view: CampaignView | undefined): ModIdentity[
   const picked = pickedCatalog(ModCatalogStore.instance.get(), PickedCollection.instance.get());
   const isCosmetic = cosmeticCheck(ModServices.instance.installed.get());
   return launchModList(
-    playerLaunchMods(view?.settings.mods ?? [], picked, isCosmetic, view?.hosting.singleplayer ?? false),
+    playerLaunchMods(view?.settings.mods ?? [], picked, isCosmetic),
     view?.factions,
     view?.settings.expandedMaps ?? false,
   );

@@ -1,5 +1,4 @@
 /* Sync mods dialog: scrolling server mod rows inside the wide BF II dialog. */
-@import "../modThumb.css";
 .mcd-list {
   margin-top: 24px;
   max-height: 432px;
@@ -28,23 +27,9 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  height: 72px;
+  height: 56px;
+  padding-right: 14px;
   border-bottom: 1px solid var(--rule);
-}
-
-.mcd-thumb {
-  width: 96px;
-  height: 54px;
-  flex: none;
-  border: 1px solid var(--rule);
-  overflow: hidden;
-}
-
-.mcd-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
 }
 
 .mcd-name {
@@ -78,40 +63,16 @@
   color: var(--muted);
 }
 
-.mcd-row.is-failed .mcd-stat {
-  color: var(--bad);
-}
-
 .mcd-row.is-synced .mcd-stat {
   color: var(--title);
 }
 
-/* Per-row Download: the lobby action-button look, a little shorter. */
-.mcd-dl {
-  flex: none;
-  width: 120px;
-  height: 32px;
-  margin-right: 14px;
-  padding: 0;
-  border: 1px solid var(--line);
-  background: transparent;
-  font: 500 13px "Roboto Condensed", sans-serif;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--title);
-  cursor: pointer;
+.mcd-row.is-synced .mcd-name {
+  color: var(--muted);
 }
 
-.mcd-dl:hover,
-.mcd-dl:focus-visible {
-  border-color: var(--amber);
-  color: var(--amber);
-  outline: none;
-}
-
-.mcd-dl-gap {
-  flex: none;
-  width: 134px;
+.bf-dlg p.mcd-note {
+  margin-top: 12px;
 }
 
 .bf-dlg p.mcd-err {
