@@ -10,9 +10,6 @@ use crate::ids::{Millis, PlayerId};
 use crate::reject::Reject;
 use crate::roster::Roster;
 
-/// Most names on one ballot (the incumbent counts).
-const MAX_CANDIDATES: usize = 3;
-
 /// Seconds the turn clock must have beyond a full ballot for a petition to be called.
 pub const CALL_MARGIN_SECONDS: u32 = 10;
 
@@ -90,7 +87,7 @@ pub enum Contest {
         /// Players standing, in the order they stood.
         standing: Vec<PlayerId>,
     },
-    /// A timed vote between the incumbent and up to two challengers.
+    /// A timed vote between the incumbent and every challenger who stood or joined.
     Ballot {
         /// Candidates in ballot order (incumbent first).
         candidates: Vec<PlayerId>,
@@ -247,32 +244,47 @@ impl Office {
         self.contest = Contest::Petition { caller, called_at_turn: turn, standing: Vec::new() };
     }
 
-    /// Adds a challenger to the petition; opens the ballot once enough stand.
+    /// Adds a challenger: to the petition (opening the ballot once enough stand), or to the running ballot.
     ///
     /// # Errors
-    /// Returns [`Reject::NoPetition`] when no petition is open, and [`Reject::CommanderCannot`] for the commander.
+    /// Returns [`Reject::NoPetition`] when neither a petition nor a ballot is open, and [`Reject::CommanderCannot`] for the commander.
     pub fn stand(&mut self, player: PlayerId, roster: &Roster, side: Side, rules: &ElectionRules, now: Millis) -> Result<(), Reject> {
         if self.commander == Some(player) {
             return Err(Reject::CommanderCannot);
         }
-        let Contest::Petition { standing, .. } = &mut self.contest else { return Err(Reject::NoPetition) };
-        if !standing.contains(&player) {
-            standing.push(player);
+        match &mut self.contest {
+            Contest::Idle => Err(Reject::NoPetition),
+            Contest::Ballot { candidates, standing, .. } => {
+                if !candidates.contains(&player) {
+                    candidates.push(player);
+                    standing.push(player);
+                }
+                Ok(())
+            }
+            Contest::Petition { standing, .. } => {
+                if !standing.contains(&player) {
+                    standing.push(player);
+                }
+                if standing.len() >= petition_threshold(roster, side, rules) {
+                    let standing = standing.clone();
+                    self.open_ballot(standing, rules, now);
+                }
+                Ok(())
+            }
         }
-        if standing.len() >= petition_threshold(roster, side, rules) {
-            let standing = standing.clone();
-            self.open_ballot(standing, rules, now);
-        }
-        Ok(())
     }
 
-    /// Starts the timed ballot: incumbent first, then standers, at most three names.
+    /// True when `player` could still put their name on the running ballot.
+    #[must_use]
+    pub fn can_join_ballot(&self, player: PlayerId) -> bool {
+        let Contest::Ballot { candidates, .. } = &self.contest else { return false };
+        self.commander != Some(player) && !candidates.contains(&player)
+    }
+
+    /// Starts the timed ballot: incumbent first, then every stander in stand order.
     fn open_ballot(&mut self, standing: Vec<PlayerId>, rules: &ElectionRules, now: Millis) {
         let mut candidates: Vec<PlayerId> = self.commander.into_iter().collect();
         for id in &standing {
-            if candidates.len() >= MAX_CANDIDATES {
-                break;
-            }
             if !candidates.contains(id) {
                 candidates.push(*id);
             }

@@ -168,16 +168,40 @@ fn a_declared_battle_cancels_an_open_petition_and_starts_the_cooldown() {
 }
 
 #[test]
-fn the_ballot_lists_the_incumbent_first_then_standers_at_most_three() {
+fn the_ballot_lists_the_incumbent_first_then_every_stander() {
     let mut d = teams(6, &json!({}));
     petition(&mut d, &[2, 4, 6]);
-    let Contest::Ballot { candidates, .. } = d.campaign.office(Side::A).contest() else {
-        panic!("no ballot")
-    };
-    assert_eq!(
-        candidates,
-        &[PlayerId::new(0), PlayerId::new(2), PlayerId::new(4)]
-    );
+    assert_eq!(candidates(&d), [0, 2, 4, 6]);
+}
+
+/// A teammate may put their name on a running ballot; votes and the deadline stay as they were.
+#[test]
+fn a_teammate_joins_a_running_ballot_without_resetting_votes_or_the_clock() {
+    let mut d = teams(6, &json!({}));
+    petition(&mut d, &[2, 4, 6]);
+    vote(&mut d, 4, 2);
+    let deadline = d.campaign.office(Side::A).ballot_deadline();
+    d.advance(10_000);
+    d.ok(8, Command::Stand);
+    d.ok(8, Command::Stand);
+    assert_eq!(candidates(&d), [0, 2, 4, 6, 8], "the joiner is listed once, last");
+    assert_eq!(d.campaign.office(Side::A).ballot_deadline(), deadline, "joining moved the deadline");
+    vote(&mut d, 10, 8);
+    let Contest::Ballot { ballots, .. } = d.campaign.office(Side::A).contest() else { panic!("no ballot") };
+    assert_eq!(ballots.get(&PlayerId::new(4)), Some(&PlayerId::new(2)), "joining dropped an earlier vote");
+    assert_eq!(d.player(0, Command::Stand), Err(Reject::CommanderCannot), "the commander joined against themselves");
+}
+
+/// Only seats that are neither the commander nor already listed see Join ballot.
+#[test]
+fn the_view_offers_join_ballot_only_to_unlisted_teammates() {
+    let mut d = teams(6, &json!({}));
+    let can_join = |d: &Driver, id: u32| d.campaign.office(Side::A).can_join_ballot(PlayerId::new(id));
+    assert!(!can_join(&d, 8), "join offered with no ballot");
+    petition(&mut d, &[2, 4, 6]);
+    assert!(can_join(&d, 8), "an unlisted teammate cannot join");
+    assert!(!can_join(&d, 2), "a listed candidate can join again");
+    assert!(!can_join(&d, 0), "the commander can join");
 }
 
 #[test]
@@ -190,7 +214,7 @@ fn ballots_accept_listed_candidates_until_the_deadline_and_never_enemies() {
         d.player(
             6,
             Command::CastBallot {
-                candidate: PlayerId::new(6)
+                candidate: PlayerId::new(1)
             }
         ),
         Err(Reject::NotACandidate)

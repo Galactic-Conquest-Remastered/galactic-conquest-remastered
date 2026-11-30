@@ -301,6 +301,8 @@ export const ElectionViewSchema = z.object({
     }),
   ),
   myBallot: PlayerIdSchema.nullable(),
+  /** True when the viewer may still put their name on the running ballot. */
+  canJoinBallot: z.boolean(),
   petitionMinimum: CountSchema,
   teamPlayerCount: CountSchema,
   callBlock: CallBlockSchema.nullable(),

@@ -393,6 +393,8 @@ export type ElectionViewState = {
   commanderName: string | null;
   candidates: ElectionCandidateView[];
   myBallotCandidateId: string | null;
+  /** True when the viewer may still put their name on the running ballot. */
+  canJoinBallot: boolean;
   petitionMinimum: number;
   teamPlayerCount: number;
   callBlockReason: ElectionCallBlockReason | null;

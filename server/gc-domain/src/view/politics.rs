@@ -54,6 +54,8 @@ pub struct ElectionView {
     pub candidates: Vec<CandidateView>,
     /// The viewer's own ballot.
     pub my_ballot: Option<PlayerId>,
+    /// True when the viewer may still put their name on the running ballot.
+    pub can_join_ballot: bool,
     /// Petition minimum.
     pub petition_minimum: u32,
     /// Connected players on the side.
@@ -132,6 +134,7 @@ impl Campaign {
             commander_name: office.commander().map(|id| self.seat_name(id)),
             candidates: self.candidate_views(side, &contest, show_live_tallies),
             my_ballot: me.and_then(|me| contest.ballots.and_then(|ballots| ballots.get(&me).copied())),
+            can_join_ballot: me.is_some_and(|me| office.can_join_ballot(me)),
             petition_minimum: rules.petition_minimum,
             team_player_count: narrow(active),
             call_block: office.call_block(self.roster(), side, rules, self.turn().number),

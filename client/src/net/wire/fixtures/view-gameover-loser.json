@@ -1855,6 +1855,7 @@
       "commanderName": "Dev_Empire",
       "candidates": [],
       "myBallot": null,
+      "canJoinBallot": false,
       "petitionMinimum": 2,
       "teamPlayerCount": 1,
       "callBlock": "team-too-small",

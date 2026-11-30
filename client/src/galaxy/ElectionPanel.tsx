@@ -77,7 +77,7 @@ export function ElectionPanel({ election, canCallElection, turn, turnSecondsLeft
     report(commands.callElection());
   }
 
-  /** Adds the viewer to the standing petition. */
+  /** Adds the viewer to the standing petition, or to the running ballot. */
   function stand() {
     report(commands.stand());
   }
@@ -104,6 +104,7 @@ export function ElectionPanel({ election, canCallElection, turn, turnSecondsLeft
             selectedId={selectedId}
             onSelect={setSelectedId}
             onVote={vote}
+            onJoin={stand}
           />
         ) : null}
         {election.status === "idle" ? (
@@ -244,6 +245,8 @@ type BallotCardProps = {
   selectedId: string;
   onSelect: (id: string) => void;
   onVote: () => void;
+  /** Puts the viewer's name on the running ballot. */
+  onJoin: () => void;
 };
 
 // Timed vote between ballot candidates.
@@ -254,6 +257,7 @@ function BallotCard({
   selectedId,
   onSelect,
   onVote,
+  onJoin,
 }: BallotCardProps) {
   const selected = election.candidates.find((row) => row.id === selectedId);
   const ranked = [...election.candidates].sort((a, b) => {
@@ -298,6 +302,11 @@ function BallotCard({
             <button type="button" className="gx-elec-act" onMouseEnter={playHoverSound} onClick={withClick(onVote)}>
               {election.myBallotCandidateId === selectedId ? "Voted" : "Vote"}
             </button>
+            {election.canJoinBallot ? (
+              <button type="button" className="gx-elec-act" onMouseEnter={playHoverSound} onClick={withClick(onJoin)}>
+                Join ballot
+              </button>
+            ) : null}
           </div>
         </div>
         <div className="gx-elec-right">

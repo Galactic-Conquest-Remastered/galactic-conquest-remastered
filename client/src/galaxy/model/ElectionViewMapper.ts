@@ -31,6 +31,7 @@ export class ElectionViewMapper {
       commanderName: election.commanderName,
       candidates: election.candidates,
       myBallotCandidateId: election.myBallot,
+      canJoinBallot: election.canJoinBallot,
       petitionMinimum: election.petitionMinimum,
       teamPlayerCount: election.teamPlayerCount,
       callBlockReason: election.callBlock,

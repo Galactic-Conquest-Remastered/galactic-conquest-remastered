@@ -1930,6 +1930,7 @@
       "commanderName": "Wedge_A",
       "candidates": [],
       "myBallot": null,
+      "canJoinBallot": false,
       "petitionMinimum": 2,
       "teamPlayerCount": 2,
       "callBlock": null,

@@ -1947,6 +1947,7 @@
         }
       ],
       "myBallot": null,
+      "canJoinBallot": false,
       "petitionMinimum": 2,
       "teamPlayerCount": 3,
       "callBlock": null,

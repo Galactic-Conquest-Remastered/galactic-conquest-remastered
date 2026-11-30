@@ -30,7 +30,7 @@ export type MockSessionOptions = {
   victory?: string;
   /** Defeat preview: `battle` or `campaign`. */
   defeat?: string;
-  /** Election preview: petition | ballot | closed | closing (a ballot that closes after a few seconds) | cooldown. */
+  /** Election preview: petition | ballot | join (a ballot the viewer may join) | closed | closing (a ballot that closes after a few seconds) | cooldown. */
   election?: string;
   /** Paused planning preview: side `b` has nobody connected. */
   waiting?: boolean;
@@ -112,11 +112,12 @@ export class MockConquestSession extends ConquestSessionPort {
     return session;
   }
 
-  /** The view with its ballot closing a few seconds from now (`closing`) or calls on a two-turn cooldown (`cooldown`). */
+  /** The view with its ballot closing a few seconds from now (`closing`), open to the viewer (`join`), or calls on a two-turn cooldown (`cooldown`). */
   private static withElectionPreview(view: CampaignView, preview: string | undefined): CampaignView {
     const election = view.election;
     if (!election) return view;
     if (preview === "closing") return { ...view, election: { ...election, ballotEndsAt: view.serverTime + BALLOT_DEMO_MS } };
+    if (preview === "join") return { ...view, election: { ...election, canJoinBallot: true } };
     if (preview === "cooldown") {
       return { ...view, election: { ...election, callBlock: "cooldown", cooldownUntilTurn: view.turn + 2 } };
     }
@@ -248,7 +249,7 @@ export class MockConquestSession extends ConquestSessionPort {
       return `view-cmdr-${options.cmdrHealth}`;
     }
     if (options.election === "petition") return "view-petition";
-    if (options.election === "ballot" || options.election === "closing") return "view-ballot";
+    if (options.election === "ballot" || options.election === "closing" || options.election === "join") return "view-ballot";
     if (options.election === "closed" || options.election === "cooldown") return "view-ballot-closed";
     return `view-planning-seat${playerID}`;
   }
