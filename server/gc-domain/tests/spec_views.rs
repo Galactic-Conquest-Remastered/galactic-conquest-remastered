@@ -96,7 +96,7 @@ fn a_voter_sees_only_their_own_ballot_teammates_see_live_counts_and_the_enemy_se
         .iter()
         .map(|candidate| (candidate.id.get(), candidate.votes_visible))
         .collect();
-    assert_eq!(counts, vec![(0, Some(0)), (2, Some(1)), (4, Some(0))]);
+    assert_eq!(counts, vec![(0, Some(0)), (2, Some(1)), (4, Some(0)), (6, Some(0))]);
     let enemy = serde_json::to_value(view(&d, 1)).unwrap();
     assert_eq!(
         enemy["election"]["status"], "idle",
