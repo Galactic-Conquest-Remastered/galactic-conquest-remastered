@@ -58,6 +58,8 @@ client/src/assets/music/
 !/mods/frosty/EraLock_Republic_CIS.fbmod
 !/mods/frosty/EraLock_Resistance_FirstOrder.fbmod
 !/mods/frosty/EraLock_Empire_CIS.fbmod
+!/mods/frosty/EraLock_Republic_Empire.fbmod
+!/mods/frosty/EraLock_Republic_FirstOrder.fbmod
 
 # AI agent files. Kept on disk, not in git.
 /.cursor/

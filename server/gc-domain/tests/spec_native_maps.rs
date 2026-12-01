@@ -34,9 +34,9 @@ fn native_maps_refuse_a_cross_era_matchup() {
 
 #[test]
 fn a_matchup_without_a_shipped_era_lock_is_refused() {
-    let parked = json!({ "galaxyId": "spec-line", "factions": { "a": "galactic-republic", "b": "galactic-empire" } });
+    let parked = json!({ "galaxyId": "spec-line", "factions": { "a": "rebel-alliance", "b": "galactic-republic" } });
     let err = Settings::from_json(&parked, &content()).unwrap_err();
-    assert!(err.0.starts_with("galactic-republic vs galactic-empire has no supported EraLock"), "{err}");
+    assert!(err.0.starts_with("rebel-alliance vs galactic-republic has no supported EraLock"), "{err}");
 }
 
 #[test]

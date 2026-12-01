@@ -10,12 +10,13 @@ describe("SettingsViewMapper", () => {
   it("names presets by their factions and shows an older non-preset matchup as its pair", () => {
     expect(mapper.matchupPresetLabel({ a: "galactic-empire", b: "rebel-alliance" })).toBe("Rebels vs Empire");
     expect(mapper.matchupPresetLabel({ a: "separatist-alliance", b: "galactic-empire" })).toBe("Empire vs Separatists");
-    expect(mapper.matchupPresetLabel({ a: "galactic-republic", b: "first-order" })).toBe("Galactic Republic vs First Order");
+    expect(mapper.matchupPresetLabel({ a: "galactic-republic", b: "first-order" })).toBe("Republic vs First Order");
+    expect(mapper.matchupPresetLabel({ a: "rebel-alliance", b: "galactic-republic" })).toBe("Rebel Alliance vs Galactic Republic");
   });
 
-  it("offers only the four matchups with a shipped EraLock, three of them playable on native maps", () => {
+  it("offers only the six matchups with a shipped EraLock, three of them playable on native maps", () => {
     const presets = ShippedCatalog.instance.listMatchupPresets();
-    expect(presets.map((preset) => preset.id)).toEqual(["galactic-civil-war", "clone-wars", "first-order-war", "empire-cis"]);
+    expect(presets.map((preset) => preset.id)).toEqual(["galactic-civil-war", "clone-wars", "first-order-war", "empire-cis", "republic-empire", "republic-first-order"]);
     expect(presets.filter((preset) => preset.sameEra).map((preset) => preset.id)).toEqual([
       "galactic-civil-war",
       "clone-wars",
