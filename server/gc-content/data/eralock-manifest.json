@@ -339,12 +339,12 @@
       "id": "eralock-rep-emp",
       "file": "EraLock_Republic_Empire.fbmod",
       "name": "EraLock_Republic_Empire",
-      "version": "2.3-ioi",
+      "version": "2.4-ioi",
       "factions": [
         "galactic-republic",
         "galactic-empire"
       ],
-      "shipped": false,
+      "shipped": true,
       "unsupported": [
         {
           "map": "Kamino",
@@ -435,6 +435,21 @@
           "map": "First Order Star Destroyer",
           "gamemode": "CO-OP Defend",
           "reason": "crash 0x1415ac163 at load of the grafted COOP_NT_FOSD Mode9 (MeshSet family, live 2026-11-23); graft stripped, host loads with an empty spawn UI"
+        },
+        {
+          "map": "Starkiller Base",
+          "gamemode": "Supremacy",
+          "reason": "vanilla Mode1 splash stall, no Mode1 bundle (same cell as the OT, Prequel and Sequel lists)"
+        },
+        {
+          "map": "Crait",
+          "gamemode": "Supremacy",
+          "reason": "vanilla crash at load, no Crait Mode1 bundles (same cell as the OT, Prequel and Sequel lists)"
+        },
+        {
+          "map": "Tatooine - Mos Eisley",
+          "gamemode": "Supremacy",
+          "reason": "vanilla Mode1 splash stall, no Mode1 bundle (same cell as the OT, Prequel and Sequel lists)"
         }
       ]
     },
@@ -653,12 +668,12 @@
       "id": "eralock-rep-fo",
       "file": "EraLock_Republic_FirstOrder.fbmod",
       "name": "EraLock_Republic_FirstOrder",
-      "version": "2.3-ioi",
+      "version": "2.4-ioi",
       "factions": [
         "galactic-republic",
         "first-order"
       ],
-      "shipped": false,
+      "shipped": true,
       "unsupported": [
         {
           "map": "Takodana",
@@ -789,6 +804,26 @@
           "map": "Death Star II",
           "gamemode": "CO-OP Defend",
           "reason": "crash 0x140c62103 at load of DeathStar02_01 Mode9 (also on the untouched 2.2 build; checked live 2026-11-25)"
+        },
+        {
+          "map": "Starkiller Base",
+          "gamemode": "Supremacy",
+          "reason": "vanilla Mode1 splash stall, no Mode1 bundle (same cell as the OT, Prequel and Sequel lists)"
+        },
+        {
+          "map": "Crait",
+          "gamemode": "Supremacy",
+          "reason": "vanilla crash at load, no Crait Mode1 bundles (same cell as the OT, Prequel and Sequel lists)"
+        },
+        {
+          "map": "Tatooine - Mos Eisley",
+          "gamemode": "Supremacy",
+          "reason": "vanilla Mode1 splash stall, no Mode1 bundle (same cell as the OT, Prequel and Sequel lists)"
+        },
+        {
+          "map": "Endor",
+          "gamemode": "CO-OP Attack",
+          "reason": "crash 0x140907359 during the IOI preround stall of Endor_01 Mode9 (2 of 3 runs on 2.4-ioi, checked live 2026-11-30; the stall itself is IOI baseline)"
         }
       ]
     },

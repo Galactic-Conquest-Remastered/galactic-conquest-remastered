@@ -102,5 +102,7 @@ Any loaded faction can fight any other (`a` and `b` must differ). Some pairings 
 | `galactic-republic` and `separatist-alliance` | `EraLock_Republic_CIS.fbmod` |
 | `resistance` and `first-order` | `EraLock_Resistance_FirstOrder.fbmod` |
 | `galactic-empire` and `separatist-alliance` | `EraLock_Empire_CIS.fbmod` |
+| `galactic-republic` and `galactic-empire` | `EraLock_Republic_Empire.fbmod` |
+| `galactic-republic` and `first-order` | `EraLock_Republic_FirstOrder.fbmod` |
 
 The pair is unordered. Each EraLock lists battles it cannot run (for example Supremacy on Kamino); those are removed from every world's battle list when that pair plays, and a galaxy that is left with a world that has no playable battle is refused. Any other pairing, including your own factions, has no EraLock and no removed battles.

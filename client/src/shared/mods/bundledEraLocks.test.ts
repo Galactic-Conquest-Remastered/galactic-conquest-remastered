@@ -38,15 +38,18 @@ describe("EraLock support on IOI", () => {
     expect(catalog.isSupported(catalog.list()[0], ioiOnly.map, ioiOnly.mode)).toBe(false);
   });
 
-  it("loads only the shipped rows: OT, Prequel, Sequel and Empire vs CIS", () => {
+  it("loads only the shipped rows: OT, Prequel, Sequel, Republic vs Empire, Republic vs First Order and Empire vs CIS", () => {
     const catalog = BundledEraLockCatalog.instance;
     expect(catalog.list().map((mod) => mod.id)).toEqual([
       "eralock-ot",
       "eralock-prequel",
       "eralock-sequel",
+      "eralock-rep-emp",
+      "eralock-rep-fo",
       "eralock-emp-cis",
     ]);
-    expect(catalog.findForMatchup("galactic-republic", "galactic-empire")).toBeUndefined();
+    expect(catalog.findForMatchup("galactic-republic", "galactic-empire")?.id).toBe("eralock-rep-emp");
+    expect(catalog.findForMatchup("rebel-alliance", "galactic-republic")).toBeUndefined();
   });
 
   it("leaves native maps on the IOI table alone (no EraLock)", () => {

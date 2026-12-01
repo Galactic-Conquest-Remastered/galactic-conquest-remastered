@@ -177,8 +177,9 @@ mod tests {
     fn only_rows_marked_shipped_load() {
         let locks = EraLocks::shipped(&MapCatalog::shipped());
         let ids: Vec<&str> = locks.all().iter().map(|lock| lock.id.as_str()).collect();
-        assert_eq!(ids, ["eralock-ot", "eralock-prequel", "eralock-sequel", "eralock-emp-cis"]);
-        assert!(locks.for_matchup("galactic-republic", "galactic-empire").is_none());
+        assert_eq!(ids, ["eralock-ot", "eralock-prequel", "eralock-sequel", "eralock-rep-emp", "eralock-rep-fo", "eralock-emp-cis"]);
+        assert_eq!(locks.for_matchup("galactic-republic", "galactic-empire").map(|lock| lock.id.as_str()), Some("eralock-rep-emp"));
+        assert!(locks.for_matchup("rebel-alliance", "galactic-republic").is_none());
     }
 
     #[test]

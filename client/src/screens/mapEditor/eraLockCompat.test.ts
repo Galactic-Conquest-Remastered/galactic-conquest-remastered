@@ -17,6 +17,8 @@ describe("matchCompatibility", () => {
       "rebel-alliance@galactic-empire",
       "galactic-republic@separatist-alliance",
       "resistance@first-order",
+      "galactic-republic@galactic-empire",
+      "galactic-republic@first-order",
       "galactic-empire@separatist-alliance",
     ]);
   });
