@@ -56,7 +56,10 @@ pub fn start(options: &StartGameOptions) -> Result<u32, KyberError> {
     }
     stop();
     super::module_log::watch_new_game();
-    let options = join::prepare_launch(options);
+    let mut options = join::prepare_launch(options);
+    if options.module_path.is_none() {
+        options.module_path = module_path_arg();
+    }
     let log_tag = options.interface_port.as_deref().unwrap_or("default");
     let log_path = log_path(log_tag)?;
     let mut child = launch(&options, &log_path)?;
@@ -119,7 +122,7 @@ pub fn start_hosted(spec: &HostedLaunch) -> Result<HostedGame, KyberError> {
     join::remember_interface_port(port);
     let port_tag = port.to_string();
     let log_path = log_path(&port_tag)?;
-    let mut child = launch_hosted(spec, port, &log_path)?;
+    let mut child = launch_hosted(spec, port, module_path_arg(), &log_path)?;
     BOOT_CLI_PID.store(child.id(), Ordering::SeqCst);
     let result = wait_for_hosted(&mut child, &log_path, port, spec.ready_timeout, &spec.password);
     BOOT_CLI_PID.store(0, Ordering::SeqCst);
@@ -354,8 +357,13 @@ fn push_option(args: &mut Vec<String>, flag: &str, value: Option<&str>) {
     }
 }
 
+// Our filled module folder for --module-path; None leaves kyber_cli on Kyber's shared module.
+fn module_path_arg() -> Option<String> {
+    super::module::launch_dir().map(|dir| dir.display().to_string())
+}
+
 // start_game argv that hosts. The password is applied as an env var by the caller.
-fn hosted_args(spec: &HostedLaunch, port: u16) -> Vec<String> {
+fn hosted_args(spec: &HostedLaunch, port: u16, module_path: Option<&str>) -> Vec<String> {
     let mut args = vec![
         "--skip-updates".to_string(),
         "start_game".to_string(),
@@ -374,6 +382,7 @@ fn hosted_args(spec: &HostedLaunch, port: u16) -> Vec<String> {
         args.push("--raw-mods".to_string());
         args.push(path.clone());
     }
+    push_option(&mut args, "--module-path", module_path);
     args
 }
 
@@ -439,7 +448,7 @@ fn copy_plugin_tree(source: &Path, dest: &Path) -> Result<(), String> {
 }
 
 // Spawns start_game --host-name. Stdout goes to a file so the CLI stays alive.
-fn launch_hosted(spec: &HostedLaunch, port: u16, log_path: &Path) -> Result<Child, KyberError> {
+fn launch_hosted(spec: &HostedLaunch, port: u16, module_path: Option<String>, log_path: &Path) -> Result<Child, KyberError> {
     let cli = cli_path()?;
     let directory = cli.parent().unwrap_or(Path::new(".")).to_path_buf();
     let start_error = |error: std::io::Error| KyberError {
@@ -450,7 +459,7 @@ fn launch_hosted(spec: &HostedLaunch, port: u16, log_path: &Path) -> Result<Chil
     let stderr = stdout.try_clone().map_err(start_error)?;
     let mut command = Command::new(&cli);
     command
-        .args(hosted_args(spec, port))
+        .args(hosted_args(spec, port, module_path.as_deref()))
         .current_dir(&directory)
         .stdin(Stdio::null())
         .stdout(stdout)
@@ -617,7 +626,7 @@ mod tests {
             raw_mods: Some("C:/mods/raw-mods.json".to_string()),
             plugin_dir: None,
         };
-        let rendered = hosted_args(&spec, 47123).join(" ");
+        let rendered = hosted_args(&spec, 47123, None).join(" ");
         assert!(rendered.contains("start_game"));
         assert!(rendered.contains("--host-name"));
         assert!(rendered.contains("GC Naboo"));
@@ -631,6 +640,29 @@ mod tests {
         assert!(rendered.contains("raw-mods.json"));
         assert!(!rendered.contains(secret));
         assert!(!rendered.contains("--server-password"));
+    }
+
+    // Both launches name our module folder, so kyber_cli injects our module and not Kyber's shared one.
+    #[test]
+    fn launches_pass_our_module_folder() {
+        let folder = "C:\\ProgramData\\GalacticConquest\\KyberModule";
+        let options = StartGameOptions { module_path: Some(folder.to_string()), ..StartGameOptions::default() };
+        let joined = start_game_args(&options);
+        let spec = HostedLaunch {
+            name: "GC".to_string(),
+            map: "Levels/MP/Hoth_01/Hoth_01".to_string(),
+            mode: "PlanetaryBattles".to_string(),
+            password: "pw".to_string(),
+            max_players: 8,
+            ready_timeout: Duration::from_secs(30),
+            raw_mods: None,
+            plugin_dir: None,
+        };
+        let hosted = hosted_args(&spec, 47123, Some(folder));
+        for args in [joined, hosted] {
+            let at = args.iter().position(|arg| arg == "--module-path").expect("no --module-path");
+            assert_eq!(args[at + 1], folder);
+        }
     }
 
     // Plugin dir is env-only; host argv stays the same.
@@ -651,7 +683,7 @@ mod tests {
             plugin_dir: Some("C:/plugins/gc-conquest".to_string()),
             ..fields()
         };
-        assert_eq!(hosted_args(&without, 47123), hosted_args(&with_plugin, 47123));
+        assert_eq!(hosted_args(&without, 47123, None), hosted_args(&with_plugin, 47123, None));
     }
 
     // Staged plugin directory becomes KYBER_DEV_PLUGIN_PATH on the child.

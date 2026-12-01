@@ -62,8 +62,12 @@ the source code is available as described in THIRD-PARTY-NOTICES.md.
 The Software and these programs change your PC outside the installation folder:
 
 - Each time the Software starts, it copies its Kyber.dll and two data files to
-  %ProgramData%\Kyber\Module. A different Kyber.dll already there is saved as a
-  backup first. The official Kyber launcher uses the same folder.
+  %ProgramData%\GalacticConquest\KyberModule, along with three files copied
+  from the official Kyber launcher's folder, %ProgramData%\Kyber\Module.
+  Battlefront II loads the Software's Kyber.dll from there.
+- If an older version of the Software replaced the official Kyber.dll in
+  %ProgramData%\Kyber\Module, the Software puts back the official copy it
+  saved there as a backup.
 - When Maxima is first set up, it asks for administrator permission and
   installs the "Maxima Background Service", which runs with system privileges
   when needed.

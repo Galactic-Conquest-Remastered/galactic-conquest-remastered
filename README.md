@@ -75,7 +75,7 @@ Windows Defender and VirusTotal flag the app. This is likely because of the modi
 
 - **IOI is required.** The game may crash without it. Expanded maps need IOI 7.02.
 - **Battlefront+ works, but not with the shop or era locks.** Make sure the shop and 'expanded maps' are disabled
-- **The official Kyber launcher** can overwrite our Kyber module. Reinstall Galactic Conquest if it does.
+- **The official Kyber launcher is required.** Install it and start one Kyber game with it first. Galactic Conquest copies a few of its files and keeps its own Kyber module in `%ProgramData%\GalacticConquest\KyberModule`, so the two don't overwrite each other.
 - **Expect bugs.** [Report them](https://github.com/harpcollins1999/galactic-conquest-remastered/issues) and say what you did.
 
 ## Privacy

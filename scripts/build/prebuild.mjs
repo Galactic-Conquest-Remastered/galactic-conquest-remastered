@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, readSync, rmSync, closeSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { KYBER_DLL } from "./build-kyber-dll.mjs";
 import { clampFutureMtimes } from "./mtime.mjs";
 
 const FBMOD_MAGIC = 0x01005954534f5246n;
@@ -211,7 +212,7 @@ function stageKyber(required) {
   const cliSrc = join(ROOT, "third_party", "kyber-cli");
   const cliDest = join(ROOT, "client", "src-tauri", "resources", "kyber-cli");
   const dllDest = join(ROOT, "client", "src-tauri", "resources", "kyber-module");
-  const dllSrc = process.env.KYBER_DLL || dotenvValue("KYBER_DLL") || "C:/ProgramData/Kyber/Module/Kyber.dll";
+  const dllSrc = process.env.KYBER_DLL || dotenvValue("KYBER_DLL") || KYBER_DLL;
   const problems = [];
   for (const name of KYBER_CLI_FILES) {
     if (!existsSync(join(cliSrc, name))) problems.push(`${join(cliSrc, name)} is missing (run scripts/build/build-kyber-cli.ps1)`);
