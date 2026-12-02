@@ -198,7 +198,16 @@ mod tests {
 
     #[test]
     fn shipped_catalog_parses() {
-        assert_eq!(MapCatalog::shipped().mode_names().len(), 15);
+        assert_eq!(MapCatalog::shipped().mode_names().len(), 13);
+    }
+
+    #[test]
+    fn only_vanilla_modes_are_shipped() {
+        let catalog = MapCatalog::shipped();
+        for mode in ["Supremacy Ground", "Supremacy Space"] {
+            assert_eq!(catalog.mode_name(mode), None, "{mode}");
+        }
+        assert_eq!(catalog.by_ids("S9_3/Scarif/Levels/MP/Scarif_02/Scarif_02", "ModeGcGround"), None);
     }
 
     #[test]
@@ -222,9 +231,9 @@ mod tests {
     #[test]
     fn resolves_map_aliases_after_exact_names() {
         let catalog = MapCatalog::shipped();
-        let hit = catalog.resolve("venator", "Supremacy Space").unwrap();
+        let hit = catalog.resolve("venator", "CO-OP Attack").unwrap();
         assert_eq!(hit.map_name, "Republic Venator");
-        assert_eq!(hit.mode, "ModeGcSpace");
+        assert_eq!(hit.mode, "Mode9");
     }
 
     #[test]

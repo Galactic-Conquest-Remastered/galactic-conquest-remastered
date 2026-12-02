@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "classic",
   "name": "Classic",
-  "description": "Classic galactic conquest with neutral hyperlane waypoints and unaligned worlds. Battles use plain-English map and gamemode selections. Yavin 4 rolls Galactic Assault, Supremacy, or Supremacy Ground.",
+  "description": "Classic galactic conquest with neutral hyperlane waypoints and unaligned worlds. Battles use plain-English map and gamemode selections. Yavin 4 rolls Galactic Assault or Supremacy.",
   "fallbackBattle": {
     "map": "Tatooine",
     "gamemode": "Galactic Assault"
@@ -271,12 +271,7 @@
           {
             "map": "Yavin 4",
             "gamemode": "Supremacy",
-            "weight": 40
-          },
-          {
-            "map": "Yavin 4",
-            "gamemode": "Supremacy Ground",
-            "weight": 10
+            "weight": 50
           }
         ]
       },

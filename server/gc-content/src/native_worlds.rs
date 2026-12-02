@@ -17,7 +17,7 @@ const SHIPPED: &str = include_str!("../data/native-worlds.json");
 /// Hero mode ids: they mix every era's heroes, so they keep their world in any era.
 const HERO_MODES: [&str; 3] = ["HeroesVersusVillains", "Mode6", "Mode7"];
 /// Mode ids fought in space; a space match is only moved onto another space battle.
-const SPACE_MODES: [&str; 3] = ["SpaceBattle", "ModeGcSpace", "Mode7"];
+const SPACE_MODES: [&str; 2] = ["SpaceBattle", "Mode7"];
 
 /// A Star Wars era: the one a world's native teams belong to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

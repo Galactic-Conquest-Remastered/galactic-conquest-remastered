@@ -1,4 +1,4 @@
-// Planet look metadata, biome-to-Battlefront-II map affinity, mode categories (excluding CO-OP, Ewok Hunt and Supremacy Ground/Space), and battle ranking.
+// Planet look metadata, biome-to-Battlefront-II map affinity, mode categories (excluding CO-OP and Ewok Hunt), and battle ranking.
 import { MapCatalog } from "@shared/galaxy/mapCatalog.js";
 import type { PlanetLook } from "@shared/galaxy/schema.js";
 
@@ -27,8 +27,6 @@ export const EXCLUDED_EDITOR_MODES: ReadonlySet<string> = new Set([
   "CO-OP Attack",
   "CO-OP Defend",
   "Ewok Hunt",
-  "Supremacy Ground",
-  "Supremacy Space",
 ]);
 
 // Ordered Battlefront II map preferences per planet type so matching battles show first.
@@ -59,7 +57,7 @@ const LOOK_MAP_PREFERENCES: Readonly<Record<PlanetLook, readonly string[]>> = {
   rock: ["Geonosis", "Kessel", "Crait", "Fondor", "Ryloth"],
 };
 
-// Allowed Battlefront II modes ordered ahead of skirmish modes inside each map tier (excludes CO-OP, Ewok Hunt and Supremacy Ground/Space).
+// Allowed Battlefront II modes ordered ahead of skirmish modes inside each map tier (excludes CO-OP and Ewok Hunt).
 export const MODE_PRIORITY: readonly string[] = [
   "Galactic Assault",
   "Supremacy",
@@ -87,7 +85,7 @@ export type BattleModeCategory = {
   modes: readonly string[];
 };
 
-// Base Battlefront II mode categories used by the filter-based match picker (CO-OP, Ewok Hunt and Supremacy Ground/Space excluded).
+// Base Battlefront II mode categories used by the filter-based match picker (CO-OP and Ewok Hunt excluded).
 export const BATTLE_MODE_CATEGORIES: readonly BattleModeCategory[] = [
   { id: "all", label: "All", modes: MODE_PRIORITY },
   {
@@ -178,7 +176,7 @@ export function listRankedMapsForLook(look: PlanetLook): RankedMapOption[] {
     .map(({ map, recommended, supportedModes }) => ({ map, recommended, supportedModes }));
 }
 
-// Lists valid Battlefront II (map, gamemode) pairs (excluding CO-OP, Ewok Hunt and Supremacy Ground/Space), showcasing best matches for the planet type first.
+// Lists valid Battlefront II (map, gamemode) pairs (excluding CO-OP and Ewok Hunt), showcasing best matches for the planet type first.
 export function listRankedBattlePairs(
   look: PlanetLook,
   query = "",

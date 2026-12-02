@@ -46,11 +46,13 @@ impl<'a> Playable<'a> {
         self.era_lock
     }
 
-    /// True when the campaign may roll `battle`: the EraLock runs it (or it is native to the era and IOI runs
-    /// it), and it is not CO-OP in multiplayer.
+    /// True when the campaign may roll `battle`: the catalog still has it (saved campaigns can hold battles of
+    /// removed modes), the EraLock runs it (or it is native to the era and IOI runs it), and it is not CO-OP in
+    /// multiplayer.
     #[must_use]
     pub fn allows(&self, battle: &MapMode) -> bool {
-        (self.singleplayer || !self.catalog.is_single_player_only(&battle.mode))
+        self.catalog.by_ids(&battle.map, &battle.mode).is_some()
+            && (self.singleplayer || !self.catalog.is_single_player_only(&battle.mode))
             && supported(self.era_lock, battle)
             && self.native.is_none_or(|native| native.worlds.is_playable(battle, native.era, native.on_ioi))
     }
@@ -200,6 +202,22 @@ mod tests {
         let rules = Playable::native(Era::Ot, &worlds, &catalog, true, true);
         assert!(!rules.allows(&stalled));
         assert_eq!(rules.resolve(&link, [Some(&assault), None], &mut ChaCha8Rng::seed_from_u64(2)).unwrap(), assault);
+    }
+
+    #[test]
+    fn a_saved_battle_of_a_removed_mode_falls_back() {
+        let catalog = MapCatalog::shipped();
+        let removed = MapMode {
+            map: "S9_3/Scarif/Levels/MP/Scarif_02/Scarif_02".to_owned(),
+            mode: "ModeGcGround".to_owned(),
+            map_name: "Scarif".to_owned(),
+            mode_name: "Supremacy Ground".to_owned(),
+        };
+        let assault = battle(&catalog, "Tatooine", "Galactic Assault");
+        let rules = Playable::new(None, &catalog, false);
+        assert!(!rules.allows(&removed));
+        let picked = rules.resolve(&BattleLink::Fixed(removed), [Some(&assault), None], &mut ChaCha8Rng::seed_from_u64(5));
+        assert_eq!(picked.unwrap(), assault);
     }
 
     #[test]

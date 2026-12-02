@@ -186,8 +186,6 @@ The shipped catalog, from Kyber Launcher. A map name is valid only for the modes
 
 - **Galactic Assault**: Geonosis, Kamino, Naboo, Kashyyyk, Tatooine, Yavin 4, Hoth, Endor, Death Star II, Jakku, Takodana, Starkiller Base, Crait
 - **Supremacy**: Geonosis, Kamino, Naboo, Kashyyyk, Felucia, Scarif, Tatooine, Yavin 4, Hoth, Death Star II, Jakku, Takodana, Ajan Kloss, Starkiller Base, Crait, Tatooine - Mos Eisley
-- **Supremacy Ground**: Geonosis, Kamino, Naboo, Kashyyyk, Felucia, Scarif, Tatooine, Yavin 4, Hoth, Death Star II, Jakku, Takodana, Ajan Kloss
-- **Supremacy Space**: Separatist Dreadnought, Republic Venator, Resurgent Star Destroyer, MC85 Star Cruiser
 - **Starfighter Assault**: Ryloth, Kamino, Fondor, Endor, Unknown Regions, D'Qar
 - **Blast**: Geonosis, Kamino, Naboo - Theed Palace, Naboo - Palace Hangar, Kashyyyk, Kessel, Tatooine - Mos Eisley, Yavin 4, Hoth, Bespin, Tatooine - Jabba's Palace, Endor - Research Station 9, Endor - Ewok Village, Death Star II, Jakku, Takodana, Starkiller Base, Crait
 - **Strike**: Kamino, Naboo, Kashyyyk, Tatooine, Yavin 4, Hoth, Endor, Death Star II, Jakku, Takodana, Starkiller Base, Crait

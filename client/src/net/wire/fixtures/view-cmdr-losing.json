@@ -265,7 +265,7 @@
     "galaxy": {
       "id": "mock-classic",
       "name": "Classic",
-      "description": "Classic galactic conquest with neutral hyperlane waypoints and unaligned worlds. Battles use plain-English map and gamemode selections. Yavin 4 rolls Galactic Assault, Supremacy, or Supremacy Ground.",
+      "description": "Classic galactic conquest with neutral hyperlane waypoints and unaligned worlds. Battles use plain-English map and gamemode selections. Yavin 4 rolls Galactic Assault or Supremacy.",
       "planets": [
         {
           "id": "coruscant",
@@ -635,14 +635,7 @@
                 "mode": "Mode1",
                 "mapName": "Yavin 4",
                 "modeName": "Supremacy",
-                "weight": 40.0
-              },
-              {
-                "map": "Levels/MP/Yavin_01/Yavin_01",
-                "mode": "ModeGcGround",
-                "mapName": "Yavin 4",
-                "modeName": "Supremacy Ground",
-                "weight": 10.0
+                "weight": 50.0
               }
             ]
           }
