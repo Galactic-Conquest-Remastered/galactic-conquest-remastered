@@ -14,6 +14,9 @@ use super::{KyberError, KyberErrorCode};
 
 const TOKEN_MARKER: &str = "Kyber auth token:";
 const PERSONA_MARKER: &str = "Logged in as ";
+// Our kyber_cli's get_token prints Kyber's LoginResponse id and name: what a server sees for this player on join.
+const USER_ID_MARKER: &str = "Kyber user id:";
+const USER_NAME_MARKER: &str = "Kyber user name:";
 // Longest the EA sign-in may stay open in the browser (a password reset included) before get_token is stopped.
 const SIGN_IN_DEADLINE: Duration = Duration::from_secs(10 * 60);
 const POLL_INTERVAL: Duration = Duration::from_millis(200);
@@ -183,7 +186,7 @@ fn lock_running() -> std::sync::MutexGuard<'static, Option<Running>> {
     RUNNING.lock().unwrap_or_else(|poison| poison.into_inner())
 }
 
-// Last identity captured from get_token. The Kyber user id is not in that output.
+// Last identity captured from get_token.
 pub fn identity() -> KyberIdentity {
     lock_identity().clone()
 }
@@ -193,12 +196,11 @@ pub(super) fn cached_token() -> Option<String> {
     lock_token().clone()
 }
 
-// Stores the persona line and the opaque token. get_token does not print LoginResponse.id.
+// Stores the Kyber user id, the name servers see (else the EA persona) and the opaque token.
 fn remember_login(log: &str) -> KyberIdentity {
     let identity = KyberIdentity {
-        persona_name: parse_persona_name(log),
-        // Gap: CLI prints the persona display name and an opaque token, not LoginResponse.id.
-        kyber_user_id: None,
+        persona_name: value_after(log, USER_NAME_MARKER).or_else(|| parse_persona_name(log)),
+        kyber_user_id: value_after(log, USER_ID_MARKER).filter(|id| !id.chars().any(char::is_whitespace)),
     };
     if let Some(token) = parse_kyber_token(log) {
         *lock_token() = Some(token);
@@ -209,9 +211,8 @@ fn remember_login(log: &str) -> KyberIdentity {
 
 // Pulls the EA persona display name from the get_token success line.
 pub(super) fn parse_persona_name(log: &str) -> Option<String> {
-    let line = log.lines().find(|line| line.contains(PERSONA_MARKER))?;
-    let rest = line.split(PERSONA_MARKER).nth(1)?.trim();
-    let name = rest.strip_suffix('.').unwrap_or(rest).trim();
+    let rest = value_after(log, PERSONA_MARKER)?;
+    let name = rest.strip_suffix('.').unwrap_or(&rest).trim();
     if name.is_empty() {
         None
     } else {
@@ -221,12 +222,17 @@ pub(super) fn parse_persona_name(log: &str) -> Option<String> {
 
 // Pulls the opaque Kyber token. Callers must not log the return value.
 pub(super) fn parse_kyber_token(log: &str) -> Option<String> {
-    let line = log.lines().find(|line| line.contains(TOKEN_MARKER))?;
-    let token = line.split(TOKEN_MARKER).nth(1)?.trim();
-    if token.is_empty() {
+    value_after(log, TOKEN_MARKER)
+}
+
+// The trimmed text after `marker` on the first line that has it; None when absent or empty.
+fn value_after(log: &str, marker: &str) -> Option<String> {
+    let line = log.lines().find(|line| line.contains(marker))?;
+    let value = line.split(marker).nth(1)?.trim();
+    if value.is_empty() {
         None
     } else {
-        Some(token.to_string())
+        Some(value.to_string())
     }
 }
 

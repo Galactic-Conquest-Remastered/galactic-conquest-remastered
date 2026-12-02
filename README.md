@@ -81,7 +81,7 @@ Windows Defender and VirusTotal flag the app. This is likely because of the modi
 ## Privacy
 
 - No analytics. We run no servers and collect nothing.
-- The host's PC keeps the campaign, chat, player names, and EA and Kyber IDs. Kyber IDs are stored to keep track of players you ban from GC matches.
+- The host's PC keeps the campaign, chat, player names, and EA and Kyber IDs. Kyber IDs are stored to put each player on their side's team in battle, credit their battle stats, and keep track of players you ban from GC matches.
 - In Direct mode, the app opens a port on the host's router, and everyone with the join code sees the host's IP (the join code IS the host's IP).
 - Epic, EA, Kyber, Google Fonts and jsDelivr see your IP when the app uses them.
 

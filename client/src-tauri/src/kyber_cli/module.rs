@@ -14,10 +14,12 @@ const DATA_FILES: [&str; 2] = ["gc-kit-ids.txt", "gc-unlock-bits.txt"];
 const SUPPORT_FILES: [&str; 3] = ["vivoxsdk.dll", "VanillaBundleAggregation.kb", "ca_root.pem"];
 // Text only our Kyber build contains (its startup log line); the official module lacks it.
 const GC_MARKER: &[u8] = b"[GC] Kyber.dll build";
-// File in Kyber's module folder naming the official module release its files came from.
-const VERSION_FILE: &str = "VERSION";
-// The official Kyber module release whose support files our Kyber.dll was tested with.
-const TESTED_KYBER_VERSION: &str = "873ffad0-9905-42bc-86d6-6c638ce97f43";
+// SHA-256 of each support file our Kyber.dll was tested with (Kyber module release d678cf0e, 2026-12-01).
+const TESTED_SUPPORT_HASHES: [(&str, &str); 3] = [
+    ("vivoxsdk.dll", "2877728ca9712e2bdc22487e4dc7edefec22a183e97c5481c09b1f3a16c58040"),
+    ("VanillaBundleAggregation.kb", "3d56c45dfd17672b3d4b07b48014bddf00640967f39bae31373e5e542d04a53b"),
+    ("ca_root.pem", "00bd8f289d931718f7484f1ed05d09e593e3460523e2c564caa9e1760cec9c84"),
+];
 
 // Our filled module folder, set once setup succeeded; launches pass it as --module-path.
 static LAUNCH_DIR: OnceLock<PathBuf> = OnceLock::new();
@@ -100,18 +102,62 @@ pub(super) fn fill(bundled: &Path, data_dir: &Path, kyber: &Path, ours: &Path) -
     Ok(())
 }
 
-// A warning when Kyber's module release is not the one we tested; None when it matches.
-fn version_warning(kyber: &Path) -> Option<String> {
-    let path = kyber.join(VERSION_FILE);
-    let found = fs::read_to_string(&path).map(|text| text.trim().to_string());
-    match found {
-        Ok(version) if version == TESTED_KYBER_VERSION => None,
-        Ok(version) => Some(format!(
-            "Kyber's module is version {version}, but we tested with {TESTED_KYBER_VERSION}; its support files may not match our Kyber.dll"
-        )),
-        Err(error) => Some(format!("Could not read {}: {error}; Kyber's module version is unknown", path.display())),
+// Lower-case hex SHA-256 of a file, streamed so the 142 MB bundle index is not held in memory.
+fn sha256_hex(path: &Path) -> std::io::Result<String> {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    std::io::copy(&mut fs::File::open(path)?, &mut hasher)?;
+    Ok(hasher.finalize().iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+// Names of the files in `dir` whose SHA-256 is not the expected one (unreadable files count as changed).
+fn changed_files(dir: &Path, expected: &[(&str, &str)]) -> Vec<String> {
+    expected
+        .iter()
+        .filter(|(name, hash)| sha256_hex(&dir.join(name)).map_or(true, |found| found != *hash))
+        .map(|(name, _)| (*name).to_string())
+        .collect()
+}
+
+// A warning for the player naming the support files that differ from the tested ones; None when all match.
+fn support_warning(changed: &[String]) -> Option<String> {
+    (!changed.is_empty()).then(|| {
+        format!(
+            "Kyber changed files that Galactic Conquest depends on: {}.\n\nGalactic Conquest was tested with the previous \
+             versions of these files. Mods or voice chat may not work in battles until Galactic Conquest is updated.",
+            changed.join(", ")
+        )
+    })
+}
+
+// Checks our copies of the support files on a background thread; a change is logged and shown in a Windows popup.
+fn warn_on_support_changes(ours: PathBuf) {
+    std::thread::spawn(move || {
+        if let Some(message) = support_warning(&changed_files(&ours, &TESTED_SUPPORT_HASHES)) {
+            crate::app_log::warn("kyber", &message);
+            show_warning_popup("Galactic Conquest Remastered: Kyber files changed", &message);
+        }
+    });
+}
+
+// Shows a topmost Windows warning box with an OK button; blocks the calling thread until it is closed.
+#[cfg(windows)]
+fn show_warning_popup(title: &str, message: &str) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MB_ICONWARNING, MB_OK, MB_SETFOREGROUND, MB_TOPMOST, MessageBoxW};
+    let wide = |text: &str| text.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let (title, message) = (wide(title), wide(message));
+    // SAFETY: both strings are NUL-terminated UTF-16 buffers that outlive the call; no owner window is passed.
+    let shown = unsafe {
+        MessageBoxW(std::ptr::null_mut(), message.as_ptr(), title.as_ptr(), MB_OK | MB_ICONWARNING | MB_TOPMOST | MB_SETFOREGROUND)
+    };
+    if shown == 0 {
+        crate::app_log::error("kyber", &format!("could not show the warning popup: {}", std::io::Error::last_os_error()));
     }
 }
+
+// Only Windows builds ship; elsewhere the log line is the warning.
+#[cfg(not(windows))]
+fn show_warning_popup(_title: &str, _message: &str) {}
 
 // Older versions of this app copied our module over Kyber's. Puts back the newest official module saved beside it
 // (`Kyber.dll.bak*`) and returns it; None when Kyber's module is not ours or no official backup exists.
@@ -179,9 +225,7 @@ pub(super) fn install_ours() -> Result<ModuleInstall, KyberError> {
     let _ = restore_official(&kyber);
     let ours = our_module_dir();
     fill(&dll, &data_dir, &kyber, &ours).map_err(failed)?;
-    if let Some(warning) = version_warning(&kyber) {
-        crate::app_log::warn("kyber", &warning);
-    }
+    warn_on_support_changes(ours.clone());
     let _ = LAUNCH_DIR.set(ours);
     Ok(ModuleInstall::Ready)
 }
@@ -318,16 +362,26 @@ mod tests {
     }
 
     #[test]
-    fn only_the_tested_kyber_version_passes_without_a_warning() {
-        let scratch = Scratch::new("version");
+    fn only_support_files_that_differ_from_the_tested_hashes_are_warned_about() {
+        let scratch = Scratch::new("hashes");
         let (kyber, _, _, _) = setup(&scratch);
-        let missing = version_warning(&kyber).unwrap();
-        assert!(missing.contains("unknown"), "{missing}");
-        fs::write(kyber.join(VERSION_FILE), format!("{TESTED_KYBER_VERSION}\r\n")).unwrap();
-        assert_eq!(version_warning(&kyber), None);
-        fs::write(kyber.join(VERSION_FILE), "11111111-2222-3333-4444-555555555555").unwrap();
-        let changed = version_warning(&kyber).unwrap();
-        assert!(changed.contains("11111111-2222-3333-4444-555555555555") && changed.contains(TESTED_KYBER_VERSION), "{changed}");
+        let pem = sha256_hex(&kyber.join("ca_root.pem")).unwrap();
+        let expected = [("vivoxsdk.dll", "not the hash of the file"), ("ca_root.pem", pem.as_str()), ("missing.bin", "00")];
+        assert_eq!(changed_files(&kyber, &expected), ["vivoxsdk.dll", "missing.bin"]);
+        assert_eq!(support_warning(&[]), None);
+        let warning = support_warning(&["vivoxsdk.dll".to_string()]).unwrap();
+        assert!(warning.contains("vivoxsdk.dll"), "{warning}");
+        // Kyber.dll and VERSION are not ours to track; only the support files are.
+        let tracked: Vec<&str> = TESTED_SUPPORT_HASHES.iter().map(|(name, _)| *name).collect();
+        assert_eq!(tracked, SUPPORT_FILES);
+    }
+
+    #[test]
+    fn the_hash_matches_a_known_digest() {
+        let scratch = Scratch::new("digest");
+        let file = scratch.0.join("abc.txt");
+        fs::write(&file, b"abc").unwrap();
+        assert_eq!(sha256_hex(&file).unwrap(), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     }
 
     #[test]

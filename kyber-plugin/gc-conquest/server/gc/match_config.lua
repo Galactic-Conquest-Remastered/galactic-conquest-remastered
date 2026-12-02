@@ -201,18 +201,9 @@ function MatchConfig:hasRosterOnSide(side)
     return false
 end
 
--- Roster side for an exact persona name, or nil.
+-- Roster side for a persona name, matched like rosterRow without a Kyber id, or nil.
 function MatchConfig:rosterSideForName(name)
-    local players = self.raw.players
-    if type(players) ~= "table" then
-        return nil
-    end
-    for _, row in ipairs(players) do
-        if row.name == name and (row.side == "a" or row.side == "b") then
-            return row.side
-        end
-    end
-    return nil
+    return self:rosterSide(name, nil)
 end
 
 -- First roster row (with a string playerID) that matches, or nil.
@@ -225,7 +216,14 @@ local function findRow(players, matches)
     return nil
 end
 
--- Roster row by Kyber user id, then exact persona, then case-insensitive persona; nil when none matches.
+-- A seat name without a trailing dev-instance tag such as " [g]", lowercased; the game shows the bare persona.
+local function bareName(name)
+    local base = string.match(name, "^(.-)%s+%[[%w_%-]+%]%s*$") or name
+    return string.lower((string.gsub(base, "^%s+", "")))
+end
+
+-- Roster row by Kyber user id, then exact persona, then case-insensitive persona, then persona without the seat's
+-- dev-instance tag; nil when none matches.
 function MatchConfig:rosterRow(persona, kyberUserId)
     local players = self.raw.players
     if type(players) ~= "table" then
@@ -245,6 +243,8 @@ function MatchConfig:rosterRow(persona, kyberUserId)
         return row.name == persona
     end) or findRow(players, function(row)
         return type(row.name) == "string" and string.lower(row.name) == lower
+    end) or findRow(players, function(row)
+        return type(row.name) == "string" and bareName(row.name) == lower
     end)
 end
 

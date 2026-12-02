@@ -65,6 +65,21 @@ T.test("config: roster lookups by Kyber id, exact name, then case-insensitive na
     T.eq(config:rosterSide("Nobody", nil), nil)
 end)
 
+T.test("config: a seat named with a dev-instance tag matches the bare in-game persona", function()
+    local config = sample()
+    T.ok(config:setPlayers({
+        { playerID = "0", name = "mellorbunch [g]", side = "b" },
+        { playerID = "1", name = "LightEscape", side = "a" },
+        { playerID = "2", name = "Odd [x y]", side = "a" },
+    }))
+    T.eq(config:rosterSide("mellorbunch", nil), "b")
+    T.eq(config:rosterSide("MellorBunch", nil), "b")
+    T.eq(config:rosterSideForName("mellorbunch"), "b")
+    T.eq(config:gcPlayerId("mellorbunch", nil), "0")
+    T.eq(config:rosterSide("mellor", nil), nil)
+    T.eq(config:rosterSide("Odd", nil), nil, "a bracket with a space is part of the name, not a tag")
+end)
+
 T.test("config: the master's roster update replaces the players and drops rows that are not seats", function()
     local config = sample()
     T.ok(config:setPlayers({ { playerID = "7", name = "Dan", side = "b", kyberUserId = "9" }, { name = "NoId" }, "junk", { playerID = "8", name = "Eve", side = "x" } }))
