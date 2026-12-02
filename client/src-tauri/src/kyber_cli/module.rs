@@ -14,6 +14,10 @@ const DATA_FILES: [&str; 2] = ["gc-kit-ids.txt", "gc-unlock-bits.txt"];
 const SUPPORT_FILES: [&str; 3] = ["vivoxsdk.dll", "VanillaBundleAggregation.kb", "ca_root.pem"];
 // Text only our Kyber build contains (its startup log line); the official module lacks it.
 const GC_MARKER: &[u8] = b"[GC] Kyber.dll build";
+// File in Kyber's module folder naming the official module release its files came from.
+const VERSION_FILE: &str = "VERSION";
+// The official Kyber module release whose support files our Kyber.dll was tested with.
+const TESTED_KYBER_VERSION: &str = "873ffad0-9905-42bc-86d6-6c638ce97f43";
 
 // Our filled module folder, set once setup succeeded; launches pass it as --module-path.
 static LAUNCH_DIR: OnceLock<PathBuf> = OnceLock::new();
@@ -96,6 +100,19 @@ pub(super) fn fill(bundled: &Path, data_dir: &Path, kyber: &Path, ours: &Path) -
     Ok(())
 }
 
+// A warning when Kyber's module release is not the one we tested; None when it matches.
+fn version_warning(kyber: &Path) -> Option<String> {
+    let path = kyber.join(VERSION_FILE);
+    let found = fs::read_to_string(&path).map(|text| text.trim().to_string());
+    match found {
+        Ok(version) if version == TESTED_KYBER_VERSION => None,
+        Ok(version) => Some(format!(
+            "Kyber's module is version {version}, but we tested with {TESTED_KYBER_VERSION}; its support files may not match our Kyber.dll"
+        )),
+        Err(error) => Some(format!("Could not read {}: {error}; Kyber's module version is unknown", path.display())),
+    }
+}
+
 // Older versions of this app copied our module over Kyber's. Puts back the newest official module saved beside it
 // (`Kyber.dll.bak*`) and returns it; None when Kyber's module is not ours or no official backup exists.
 pub(super) fn restore_official(kyber: &Path) -> Result<Option<PathBuf>, String> {
@@ -162,6 +179,9 @@ pub(super) fn install_ours() -> Result<ModuleInstall, KyberError> {
     let _ = restore_official(&kyber);
     let ours = our_module_dir();
     fill(&dll, &data_dir, &kyber, &ours).map_err(failed)?;
+    if let Some(warning) = version_warning(&kyber) {
+        crate::app_log::warn("kyber", &warning);
+    }
     let _ = LAUNCH_DIR.set(ours);
     Ok(ModuleInstall::Ready)
 }
@@ -295,6 +315,19 @@ mod tests {
         for name in DATA_FILES {
             assert!(data_dir.join(name).is_file(), "{name}");
         }
+    }
+
+    #[test]
+    fn only_the_tested_kyber_version_passes_without_a_warning() {
+        let scratch = Scratch::new("version");
+        let (kyber, _, _, _) = setup(&scratch);
+        let missing = version_warning(&kyber).unwrap();
+        assert!(missing.contains("unknown"), "{missing}");
+        fs::write(kyber.join(VERSION_FILE), format!("{TESTED_KYBER_VERSION}\r\n")).unwrap();
+        assert_eq!(version_warning(&kyber), None);
+        fs::write(kyber.join(VERSION_FILE), "11111111-2222-3333-4444-555555555555").unwrap();
+        let changed = version_warning(&kyber).unwrap();
+        assert!(changed.contains("11111111-2222-3333-4444-555555555555") && changed.contains(TESTED_KYBER_VERSION), "{changed}");
     }
 
     #[test]

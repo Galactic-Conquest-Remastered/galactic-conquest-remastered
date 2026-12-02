@@ -83,6 +83,11 @@ pub fn info(area: &str, message: &str) {
     write(Level::Info, area, message);
 }
 
+/// Writes a warning line.
+pub fn warn(area: &str, message: &str) {
+    write(Level::Warn, area, message);
+}
+
 /// Writes an error line.
 pub fn error(area: &str, message: &str) {
     write(Level::Error, area, message);
