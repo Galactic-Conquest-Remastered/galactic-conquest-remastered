@@ -17,29 +17,36 @@ function Delivery:chat(player, line)
     end)
 end
 
--- Pushes lines into this process's Kyber.dll store (the listen host's own client); announce logs each GCR line.
+-- Pushes lines into this process's Kyber.dll store (the listen host's own client); announce logs one summary line.
+-- One log line per batch, not per line: every log write is synchronous on the game thread, and a full resend is
+-- hundreds of lines in one tick.
 function Delivery:pushLocal(lines, announce)
     for _, line in ipairs(lines) do
-        if announce then
-            print("gc-conquest: send GCR " .. line)
-        end
         pcall(function()
             Console.PushReinforcements(line)
         end)
     end
+    if announce and #lines > 0 then
+        print("gc-conquest: pushed " .. #lines .. " GCR line(s) locally")
+    end
 end
 
--- Logs, pushes locally, and chats each GCR1 line to one player.
+-- Pushes locally and chats each GCR1 line to one player, then logs one summary line.
 function Delivery:sendGcr(player, lines)
     if player == nil or type(lines) ~= "table" then
         return
     end
     for _, line in ipairs(lines) do
-        print("gc-conquest: send GCR " .. line)
         pcall(function()
             Console.PushReinforcements(line)
         end)
         self:chat(player, line)
+    end
+    if #lines > 0 then
+        local ok, name = pcall(function()
+            return player.name
+        end)
+        print("gc-conquest: sent " .. #lines .. " GCR line(s) to " .. tostring(ok and name or "?"))
     end
 end
 
