@@ -90,6 +90,18 @@ function LobbyControl:suppressOnce(match)
     setAutoSpawn(false)
 end
 
+-- Applies test-run env overrides: GC_TIMESCALE (game speed) and GC_BOT_KIT_CHANGE (AutoPlayers.KitChangeProbability, 0..1).
+local function applyTestOverrides()
+    local ts = tonumber(os.getenv("GC_TIMESCALE") or "")
+    if ts ~= nil and ts > 0 and ts ~= 1 then
+        execute("GameTime.TimeScale " .. tostring(ts))
+    end
+    local kitChange = tonumber(os.getenv("GC_BOT_KIT_CHANGE") or "")
+    if kitChange ~= nil and kitChange >= 0 and kitChange <= 1 then
+        execute("AutoPlayers.KitChangeProbability " .. tostring(kitChange))
+    end
+end
+
 -- Fills each team toward its target, or keeps bots out while a hold is active. This plugin is the only bot owner.
 function LobbyControl:fillBots(match)
     local config = match.config
@@ -114,10 +126,7 @@ function LobbyControl:fillBots(match)
     execute("AutoPlayers.ForceFillGameplayBotsTeam2 " .. fill2)
     execute("UpdateAI 1")
     setAutoSpawn(true)
-    local ts = tonumber(os.getenv("GC_TIMESCALE") or "")
-    if ts ~= nil and ts > 0 and ts ~= 1 then
-        execute("GameTime.TimeScale " .. tostring(ts))
-    end
+    applyTestOverrides()
 end
 
 -- Logs humans, bots, and caps once per 30 simulated seconds.

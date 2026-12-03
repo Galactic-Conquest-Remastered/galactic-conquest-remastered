@@ -20,13 +20,19 @@ function Require-Command {
 }
 
 # Builds maxima-service and maxima-bootstrap from the Maxima submodule.
+# Cargo loads every workspace member even with -p, so the build trims the members list and restores the
+# original manifest afterwards to leave the submodule clean.
 function Build-Maxima {
     Require-Command rustup
     if (-not (& rustup toolchain list | Select-String -Quiet "^nightly-x86_64")) { & rustup toolchain install nightly }
     $manifest = Join-Path $Maxima "Cargo.toml"
-    $toml = Get-Content $manifest -Raw
-    if ($toml -match "maxima-ui") {
-        $toml = $toml -replace '(?s)members = \[.*?\]', @"
+    $original = [System.IO.File]::ReadAllBytes($manifest)
+    $env:CARGO_TARGET_DIR = Join-Path $Maxima "target"
+    Push-Location $Maxima
+    try {
+        $toml = [System.Text.Encoding]::UTF8.GetString($original)
+        if ($toml -match "maxima-ui") {
+            $toml = $toml -replace '(?s)members = \[.*?\]', @"
 members = [
     `"maxima-bootstrap`",
     `"maxima-lib`",
@@ -34,11 +40,8 @@ members = [
     `"maxima-resources`",
 ]
 "@
-        Set-Content -Path $manifest -Value $toml -NoNewline
-    }
-    $env:CARGO_TARGET_DIR = Join-Path $Maxima "target"
-    Push-Location $Maxima
-    try {
+            [System.IO.File]::WriteAllText($manifest, $toml)
+        }
         $lock = Get-Content "Cargo.lock" -Raw
         if ($lock -notmatch "ArmchairDevelopers/flate2-rs.git#42daaa1") {
             & rustup run nightly cargo update -p flate2 --precise 1.0.28
@@ -47,6 +50,7 @@ members = [
         & rustup run nightly cargo build --release -p maxima-service -p maxima-bootstrap
         if ($LASTEXITCODE -ne 0) { throw "Maxima build failed." }
     } finally {
+        [System.IO.File]::WriteAllBytes($manifest, $original)
         Pop-Location
     }
 }

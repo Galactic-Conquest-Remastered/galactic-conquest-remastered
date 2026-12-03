@@ -47,12 +47,12 @@ pub enum LateJoin {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum BotDifficulty {
-    /// Forgiving strategy; bots aim like knight.
+    /// Forgiving strategy; the most aim noise.
     Padawan,
     /// Sound strategy; little aim noise.
     #[default]
     Knight,
-    /// Strategy that looks ahead; less aim noise than padawan and knight.
+    /// Strategy that looks ahead; the least aim noise.
     Master,
 }
 
@@ -67,11 +67,12 @@ impl BotDifficulty {
         }
     }
 
-    /// Kyber's `AutoPlayers.AimNoiseScale` for this level; padawan keeps knight-level bots by design.
+    /// Kyber's `AutoPlayers.AimNoiseScale` for this level: 4 padawan, 3 knight, 2 master.
     #[must_use]
     pub const fn aim_noise_scale(self) -> u32 {
         match self {
-            BotDifficulty::Padawan | BotDifficulty::Knight => 3,
+            BotDifficulty::Padawan => 4,
+            BotDifficulty::Knight => 3,
             BotDifficulty::Master => 2,
         }
     }
@@ -429,6 +430,13 @@ mod tests {
         let settings = Settings::defaults();
         assert_eq!(settings.galaxy_id, gc_content::default_galaxy_id());
         assert_eq!(settings.bot_difficulty.aim_noise_scale(), 3);
+    }
+
+    /// Each difficulty sends its own bot aim noise to Kyber.
+    #[test]
+    fn aim_noise_falls_from_padawan_to_master() {
+        let scales = [BotDifficulty::Padawan, BotDifficulty::Knight, BotDifficulty::Master].map(BotDifficulty::aim_noise_scale);
+        assert_eq!(scales, [4, 3, 2]);
     }
 
     #[test]

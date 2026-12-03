@@ -12,7 +12,7 @@ This mod was also built to be fully configurable. I'm not a game designer, so th
 ## Ease of Use
 
 - **Full Singleplayer and Multiplayer Support** Fight the AI, or host a campaign. By default you host through Epic Online Services, so there's no port to open. Find public lobbies through the lobby screen. Or use Direct mode: the app opens the port on routers with UPnP, otherwise you forward it yourself.
-- **No Kyber setup.** The app starts the servers and puts you and your friends in the match automatically. No having to hop back and forth between two apps.
+- **No server setup.** After a one-time Kyber install, the app starts the servers and puts you and your friends in the match automatically. No having to hop back and forth between two apps.
 - **Mods from Nexus or Kyber.** Download mods from Nexus Mods in your browser or with Kyber, then import them. The lobby shows which mods you still need.
 
 ## The Shop
@@ -52,7 +52,8 @@ This allows clone wars battles on Tatooine, rebels vs empire on naboo, etc.
 
 ## Installation
 
-Download the setup `.exe` from the [latest release](https://github.com/harpcollins1999/galactic-conquest-remastered/releases/latest) and run it. Kyber comes with it. The installer isn't code-signed, so Windows may warn first. See [Antivirus warnings](#antivirus-warnings).
+1. Install the official [Kyber launcher](https://kyber.gg) and play one Battlefront II match with it. Galactic Conquest copies a few files that Kyber sets up on its first run, so it won't work until you've done this.
+2. Download the setup `.exe` from the [latest release](https://github.com/harpcollins1999/galactic-conquest-remastered/releases/latest) and run it. Our own Kyber module comes with it. The installer isn't code-signed, so Windows may warn first. See [Antivirus warnings](#antivirus-warnings).
 
 To run your own dedicated server, see [Run an external server](docs/external-server.md). This is untested, so it might not work.
 
@@ -75,7 +76,7 @@ Windows Defender and VirusTotal flag the app. This is likely because of the modi
 
 - **IOI is required.** The game may crash without it. Expanded maps need IOI 7.02.
 - **Battlefront+ works, but not with the shop or era locks.** Make sure the shop and 'expanded maps' are disabled
-- **The official Kyber launcher is required.** Install it and start one Kyber game with it first. Galactic Conquest copies a few of its files and keeps its own Kyber module in `%ProgramData%\GalacticConquest\KyberModule`, so the two don't overwrite each other.
+- **The official Kyber launcher is required.** Play one match with it before you start Galactic Conquest (see [Installation](#installation)). Galactic Conquest keeps its own Kyber module in `%ProgramData%\GalacticConquest\KyberModule`, so the two don't overwrite each other.
 - **Expect bugs.** [Report them](https://github.com/harpcollins1999/galactic-conquest-remastered/issues) and say what you did.
 
 ## Privacy

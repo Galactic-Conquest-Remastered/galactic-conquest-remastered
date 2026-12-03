@@ -55,7 +55,7 @@ function AiPolicy.pushBotLimits(match, teamId, force)
     match.botLimits:push(match, teamId, allowed[teamId] ~= false, heroes[teamId] ~= false, force)
 end
 
--- Sets the bot aim noise from the campaign difficulty (AutoPlayers.AimNoiseScale, 3 padawan/knight, 2 master) and
+-- Sets the bot aim noise from the campaign difficulty (AutoPlayers.AimNoiseScale, 4 padawan, 3 knight, 2 master) and
 -- the bot reinforcement spawn chance (100% in singleplayer, 20% in multiplayer).
 local function applyBotDifficulty(match, active)
     if not active or Console == nil or Console.Execute == nil then

@@ -90,9 +90,9 @@ export const BotDifficultySchema = z.preprocess(
 
 export type BotDifficulty = z.infer<typeof BotDifficultySchema>;
 
-/** Maps the shared difficulty to Kyber's `AutoPlayers.AimNoiseScale`; padawan keeps knight-level bots. */
+/** Maps the shared difficulty to Kyber's `AutoPlayers.AimNoiseScale`. */
 export const BOT_DIFFICULTY_AIM_NOISE: Record<BotDifficulty, number> = {
-  padawan: 3,
+  padawan: 4,
   knight: 3,
   master: 2,
 };

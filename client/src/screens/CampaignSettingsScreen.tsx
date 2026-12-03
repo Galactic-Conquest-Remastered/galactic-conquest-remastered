@@ -111,7 +111,7 @@ const PREVIEW_GROUP = import.meta.env.DEV
 type Help = {
   title: string;
   warning?: string;
-  body: string;
+  body?: string;
   options?: [string, string][];
   facts?: [string, string][];
 };
@@ -139,17 +139,16 @@ const GROUP_FOCUS: Record<GroupId, string> = {
 const HELP: Record<string, Help> = {
   name: {
     title: "Campaign name",
-    body: "Shown in the lobby and save list.",
     facts: [["Default", "New campaign"]],
   },
   preset: {
     title: "Preset",
     body: "The two factions at war. Cross-era matchups need expanded maps on.",
     options: [
-      ["Rebels vs Empire", "Rebel Alliance vs Galactic Empire. Original trilogy."],
-      ["Republic vs Separatists", "Galactic Republic vs Separatist Alliance. Prequel era."],
+      ["Rebels vs Empire", "Original trilogy."],
+      ["Republic vs Separatists", "Prequel era."],
       ["Resistance vs First Order", "Sequel era."],
-      ["Empire vs Separatists", "Galactic Empire vs Separatist Alliance. Cross-era."],
+      ["Empire vs Separatists", "Cross-era."],
     ],
   },
   expandedMaps: {
@@ -219,18 +218,20 @@ const HELP: Record<string, Help> = {
   },
   botDifficulty: {
     title: "Bot difficulty",
-    body: "Bot aim from Padawan to Master. Padawan aims like Knight.",
+    body: "Bot aim from Padawan to Master.",
     facts: [
       ["Default", "Knight (3)"],
-      ["Range", "Padawan (3) .. Master (0)"],
+      ["Range", "Padawan (4) .. Master (2)"],
     ],
   },
   aiDifficulty: {
     title: "AI difficulty",
-    body: "AI commander strategy and bot aim from Padawan to Master. Padawan bots aim like Knight. Singleplayer fills both sides to the battle size with reinforcement bots.",
+    body: "AI commander strategy and bot aim from Padawan to Master. More aim noise means bots miss more. Singleplayer fills both sides to the battle size with reinforcement bots.",
     facts: [
       ["Default", "Knight"],
-      ["Range", "Padawan .. Master"],
+      ["Padawan", "Aim noise 4"],
+      ["Knight", "Aim noise 3"],
+      ["Master", "Aim noise 2"],
     ],
   },
   cruelAi: {
@@ -393,8 +394,24 @@ const HELP: Record<string, Help> = {
   },
   callCooldownTurns: {
     title: "Election cooldown",
-    body: "Turns before another election can be called.",
+    body: "Turns before a new petition can be called after one fails.",
     facts: [["Default", "1"]],
+  },
+  ballotSeconds: {
+    title: "Ballot length",
+    body: "How long voting stays open. A petition can only be called while the turn timer has this plus 10 seconds left.",
+    facts: [
+      ["Default", "30 s"],
+      ["Range", "10 – 120 s"],
+    ],
+  },
+  quorumPercent: {
+    title: "Quorum",
+    body: "Share of the side's connected players who must vote. If fewer vote, the commander stays.",
+    facts: [
+      ["Default", "40%"],
+      ["Range", "0 – 100%"],
+    ],
   },
 };
 
@@ -1244,6 +1261,26 @@ export function CampaignSettingsScreen({
                   onChange={(v) => applyGameplay({ elections: { callCooldownTurns: v } })}
                 />
               </SettingRow>
+              <SettingRow id="ballotSeconds" label="Ballot length" focus={focus} onFocus={focusRow}>
+                <Slider
+                  min={10}
+                  max={120}
+                  step={5}
+                  value={gp.elections.ballotSeconds}
+                  valueLabel={`${gp.elections.ballotSeconds} s`}
+                  onChange={(v) => applyGameplay({ elections: { ballotSeconds: v } })}
+                />
+              </SettingRow>
+              <SettingRow id="quorumPercent" label="Quorum" focus={focus} onFocus={focusRow}>
+                <Slider
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={gp.elections.quorumPercent}
+                  valueLabel={`${gp.elections.quorumPercent}%`}
+                  onChange={(v) => applyGameplay({ elections: { quorumPercent: v } })}
+                />
+              </SettingRow>
             </>
           ) : null}
         </>
@@ -1411,7 +1448,7 @@ export function CampaignSettingsScreen({
               <div className="cs-aur">{help.title}</div>
               <h2>{help.title}</h2>
               {help.warning ? <div className="cs-help-warn">{help.warning}</div> : null}
-              <p>{help.body}</p>
+              {help.body ? <p>{help.body}</p> : null}
               {help.options && help.options.length > 0 ? (
                 <div className="cs-help-opts">
                   {help.options.map(([name, desc]) => (
