@@ -59,7 +59,7 @@ To run your own dedicated server, see [Run an external server](docs/external-ser
 
 ### Building from source
 
-- The game art, sound and music aren't in the repo. Run `npm run assets:placeholders`, or `npm run assets:import` to copy them from an installed app. See [ASSETS.md](ASSETS.md) to add your own.
+- The game art, sound and music aren't in the repo. Run `npm run assets:placeholders`, or `npm run assets:import` to copy them from an installed app. See [FORKING.md](FORKING.md), and [ASSETS.md](ASSETS.md) to add your own.
 - The installer build needs every asset and some `.ogg` music to be real files.
 - Epic hosting needs the Epic Online Services SDK and your own `EOS_*` values in `.env`. Without them, Direct mode still works.
 
@@ -70,7 +70,7 @@ Windows Defender and VirusTotal flag the app. This is likely because of the modi
 
 ## Trailer
 
-[![Galactic Conquest Remastered trailer](https://img.youtube.com/vi/Ei6vNsOBwWs/hqdefault.jpg)](https://youtu.be/Ei6vNsOBwWs)
+[![Galactic Conquest Remastered trailer](https://img.youtube.com/vi/AWPjb5NkJRk/hqdefault.jpg)](https://youtu.be/AWPjb5NkJRk)
 
 ## Before you play
 
@@ -106,4 +106,4 @@ Galactic Conquest is an unofficial, non-commercial fan project. It isn't affilia
 
 ## License
 
-Our code is [MIT](LICENSE). Third-party code, game assets and models are not, and keep their own terms. Don't redistribute the game assets.
+Our code is [MIT](LICENSE). Third-party code, game assets and models are not, and keep their own terms.

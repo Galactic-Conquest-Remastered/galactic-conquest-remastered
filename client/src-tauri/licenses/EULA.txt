@@ -38,18 +38,18 @@ OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
 ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
-3. GAME CONTENT AND REDISTRIBUTION
+3. GAME CONTENT
 
 The Software contains art, sounds, music, game mods and other material that
 belongs to others, including Electronic Arts, DICE and Lucasfilm. It is
 included only for this free, non-commercial fan project. You receive no
 ownership of it.
 
-You may not extract, copy, modify or redistribute that material, and you may
-not sell the Software or use it commercially. This does not limit what a
-part's own license allows, such as the MIT License for our source code, the
-GNU General Public License for the programs in section 4, or the Creative
-Commons licenses of the ship models.
+That material stays under its owners' terms. This agreement does not grant
+or limit any rights to it. You may not sell the Software or use it
+commercially. This does not limit what a part's own license allows, such as
+the MIT License for our source code, the GNU General Public License for the
+programs in section 4, or the Creative Commons licenses of the ship models.
 
 4. THIRD-PARTY PROGRAMS INSTALLED WITH THE SOFTWARE
 

@@ -155,7 +155,7 @@ function docs() {
     "",
     "## Your own files",
     "",
-    "Drop a file at a path below, same name and format. Only use things you have the right to use.",
+    "Drop a file at a path below, same name and format.",
     "",
     "Music goes in `client/game-assets/music/<menu|ambient|battle>/<factions or any>/` as `.ogg`.",
     "",
