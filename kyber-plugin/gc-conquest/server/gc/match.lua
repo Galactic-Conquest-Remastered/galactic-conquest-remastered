@@ -194,11 +194,11 @@ function Match:enforcement()
     return "client-enforced"
 end
 
--- Builds the match-end event body from a final roster pass.
-function Match:endBody(levelName, modeName)
+-- Builds the match-end event body from a final roster pass; `declared` is the mode's own winner (1, 2, 0 draw, nil).
+function Match:endBody(levelName, modeName, declared)
     self:rememberAll()
     local score, kills = Scoreboard.teamTotals(self.roster.rows)
-    local winner, loser, tie = Scoreboard.winner(score, kills)
+    local winner, loser, tie, winnerSource = Scoreboard.result(declared, score, kills)
     local remaining, used = self.ledger:report()
     local _, botUsed = self.botLedger:report()
     return {
@@ -211,6 +211,7 @@ function Match:endBody(levelName, modeName)
         winnerTeam = winner,
         loserTeam = loser,
         tie = tie,
+        winnerSource = winnerSource,
         teamScore = score,
         teamKills = kills,
         reinforcementsRemaining = remaining,

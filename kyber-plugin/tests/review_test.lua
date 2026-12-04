@@ -144,6 +144,33 @@ T.test("review: in singleplayer a bot side that outscores the human side wins", 
     end)
     local body = events(env.trace)[1]
     T.eq(body.winnerTeam, 2, "human-only score picked the losing human side")
+    T.eq(body.winnerSource, "scoreboard", "an undeclared end did not say it guessed")
+end)
+
+T.test("review: the mode's declared winner is reported even when the other side outscored it", function()
+    local env = run(function(env, files)
+        local ada = startMatch(env, files, function(config)
+            config.players = { { playerID = "0", name = "Ada", side = "a", kyberUserId = "42" } }
+        end)
+        local foe = env:addPlayer({ name = "BotB", playerId = 901, team = 2, isBot = true, isAlive = true, score = 500, kills = 20, activeKit = kit("Kits/Trooper") })
+        env:fire("ServerPlayer:Joined", foe)
+        ada.score = 5
+        tick(env, 2)
+        env:fire("Level:Complete", 1)
+        tick(env, 1)
+    end)
+    local body = events(env.trace)[1]
+    T.eq({ body.winnerTeam, body.loserTeam, body.tie, body.winnerSource }, { 1, 2, false, "game" }, "scoreboard overrode the mode's winner")
+end)
+
+T.test("review: a declared draw reports a tie with no winner", function()
+    local env = run(function(env, files)
+        startMatch(env, files)
+        env:fire("Level:Complete", 0)
+        tick(env, 1)
+    end)
+    local body = events(env.trace)[1]
+    T.eq({ body.winnerTeam, body.tie, body.winnerSource }, { nil, true, "game" }, "a declared draw was not a tie")
 end)
 
 T.test("review: an empty ledger side encodes as a JSON object, not an array", function()

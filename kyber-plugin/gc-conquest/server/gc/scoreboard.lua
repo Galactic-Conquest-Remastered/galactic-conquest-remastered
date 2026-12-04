@@ -47,7 +47,7 @@ function Scoreboard.rankedHumans(rows)
 end
 
 -- Summed score and kills on teams 1 and 2, keyed "1" and "2": bots and the roster's humans count; a human the
--- campaign roster does not know (a stranger on the server) never does. Kyber reports no match winner of its own.
+-- campaign roster does not know (a stranger on the server) never does.
 function Scoreboard.teamTotals(rows)
     local score = { ["1"] = 0, ["2"] = 0 }
     local kills = { ["1"] = 0, ["2"] = 0 }
@@ -78,6 +78,22 @@ function Scoreboard.winner(score, kills)
         return 2, 1, false
     end
     return nil, nil, true
+end
+
+-- Winner, loser, tie flag and source: the mode's own declaration (1, 2, or 0 for a draw) as "game"; without one,
+-- the score-then-kills guess as "scoreboard".
+function Scoreboard.result(declared, score, kills)
+    if declared == 1 then
+        return 1, 2, false, "game"
+    end
+    if declared == 2 then
+        return 2, 1, false, "game"
+    end
+    if declared == 0 then
+        return nil, nil, true, "game"
+    end
+    local winner, loser, tie = Scoreboard.winner(score, kills)
+    return winner, loser, tie, "scoreboard"
 end
 
 return Scoreboard

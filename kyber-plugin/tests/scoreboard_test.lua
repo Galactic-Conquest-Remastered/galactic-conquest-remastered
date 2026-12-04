@@ -38,3 +38,11 @@ T.test("scoreboard: higher score wins, then kills; equal totals tie", function()
     T.eq({ Scoreboard.winner({ ["1"] = 5, ["2"] = 5 }, { ["1"] = 3, ["2"] = 2 }) }, { 1, 2, false })
     T.eq({ Scoreboard.winner({ ["1"] = 5, ["2"] = 5 }, { ["1"] = 2, ["2"] = 2 }) }, { [3] = true })
 end)
+
+T.test("scoreboard: the mode's declared winner beats the scoreboard", function()
+    local score, kills = { ["1"] = 50244, ["2"] = 53159 }, { ["1"] = 98, ["2"] = 92 }
+    T.eq({ Scoreboard.result(1, score, kills) }, { 1, 2, false, "game" })
+    T.eq({ Scoreboard.result(2, { ["1"] = 9, ["2"] = 1 }, kills) }, { 2, 1, false, "game" })
+    T.eq({ Scoreboard.result(0, score, kills) }, { [3] = true, [4] = "game" })
+    T.eq({ Scoreboard.result(nil, score, kills) }, { 2, 1, false, "scoreboard" })
+end)

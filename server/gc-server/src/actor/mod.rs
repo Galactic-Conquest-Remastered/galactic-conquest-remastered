@@ -833,18 +833,9 @@ impl CampaignActor {
             debug!("battle.event.stale");
             return;
         };
-        match gc_battle::interpret(event, armed, self.campaign.roster()) {
-            Outcome::Result { winner, report } => {
-                info!(winner = %winner.letter(), "battle.event.result");
-                self.followups.push_back((Actor::System, Command::ReportBattle { winner, report }));
-            }
-            Outcome::NoWinner => warn!("battle.event.no_winner"),
-            Outcome::Aborted => {
-                warn!("battle.event.aborted");
-                let message = "The battle ended without a result. Start it again.".to_owned();
-                self.followups.push_back((Actor::System, Command::SetBattleHost(HostStatus::Failed { message })));
-            }
-            Outcome::Stats => {}
+        let outcome = gc_battle::interpret(event, armed, self.campaign.roster());
+        if let Some(command) = outcome_command(outcome, event.tie == Some(true)) {
+            self.followups.push_back((Actor::System, command));
         }
     }
 
@@ -906,6 +897,74 @@ async fn sleep_until(wake: Option<Instant>) {
     match wake {
         Some(at) => tokio::time::sleep_until(at).await,
         None => std::future::pending().await,
+    }
+}
+
+/// The campaign command a plugin outcome calls for: the result, or the battle offered again (draw, no winner,
+/// abort); `tie` is the event's draw flag. Stats snapshots call for nothing.
+fn outcome_command(outcome: Outcome, tie: bool) -> Option<Command> {
+    let message = match outcome {
+        Outcome::Result { winner, report } => {
+            info!(winner = %winner.letter(), "battle.event.result");
+            return Some(Command::ReportBattle { winner, report });
+        }
+        Outcome::NoWinner if tie => {
+            warn!("battle.event.draw");
+            "The battle was a draw. Start it again."
+        }
+        Outcome::NoWinner => {
+            warn!("battle.event.no_winner");
+            "The battle ended without a winner. Start it again."
+        }
+        Outcome::Aborted => {
+            warn!("battle.event.aborted");
+            "The battle ended without a result. Start it again."
+        }
+        Outcome::Stats => return None,
+    };
+    Some(Command::SetBattleHost(HostStatus::Failed { message: message.to_owned() }))
+}
+
+#[cfg(test)]
+/// Which campaign command each plugin outcome turns into.
+mod outcome_tests {
+    use gc_domain::Report;
+
+    use super::*;
+
+    /// The failure message an outcome offers the battle again with, if it does.
+    fn retry_message(outcome: Outcome, tie: bool) -> Option<String> {
+        match outcome_command(outcome, tie) {
+            Some(Command::SetBattleHost(HostStatus::Failed { message })) => Some(message),
+            _ => None,
+        }
+    }
+
+    /// A draw offers the battle again instead of leaving it unresolved.
+    #[test]
+    fn a_draw_offers_the_battle_again() {
+        assert_eq!(retry_message(Outcome::NoWinner, true).as_deref(), Some("The battle was a draw. Start it again."));
+    }
+
+    /// A match end with no known winner and no draw flag is offered again too.
+    #[test]
+    fn no_winner_offers_the_battle_again() {
+        assert_eq!(retry_message(Outcome::NoWinner, false).as_deref(), Some("The battle ended without a winner. Start it again."));
+    }
+
+    /// An aborted match keeps its own message.
+    #[test]
+    fn an_abort_offers_the_battle_again() {
+        assert_eq!(retry_message(Outcome::Aborted, false).as_deref(), Some("The battle ended without a result. Start it again."));
+    }
+
+    /// A winner is reported, and a stats snapshot changes nothing.
+    #[test]
+    fn a_winner_is_reported_and_stats_do_nothing() {
+        let report = Report::default();
+        let reported = outcome_command(Outcome::Result { winner: Side::B, report: report.clone() }, false);
+        assert_eq!(reported, Some(Command::ReportBattle { winner: Side::B, report }));
+        assert_eq!(outcome_command(Outcome::Stats, false), None);
     }
 }
 

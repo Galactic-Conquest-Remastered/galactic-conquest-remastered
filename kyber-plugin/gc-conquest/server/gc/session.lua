@@ -173,14 +173,14 @@ function Session:reportAbort(reason)
     })
 end
 
--- Queues the match-end event once per match and starts sending it.
-function Session:reportMatchEnd()
+-- Queues the match-end event once per match and starts sending it; `declared` is the mode's own winner, if any.
+function Session:reportMatchEnd(declared)
     local match = self.match
     if match.reported then
         return
     end
     match.reported = true
-    local body = match:endBody(self.levelName, self.modeName)
+    local body = match:endBody(self.levelName, self.modeName, declared)
     Http.enqueue(Json.encode(body))
     Http.pump(200)
     if self.link ~= nil and self.link.mode == "listen" then
@@ -344,12 +344,12 @@ function Session:onKilled(victim, inflictor, weapon)
     match.roster:remember(inflictor, weaponName)
 end
 
--- Level:Complete: sends the match-end event.
-function Session:onLevelComplete()
+-- Level:Complete: sends the match-end event with the mode's declared winner (1, 2, 0 for a draw, nil when none).
+function Session:onLevelComplete(declared)
     if not self.active then
         return
     end
-    self:reportMatchEnd()
+    self:reportMatchEnd(declared)
 end
 
 -- Registers every handler with Kyber's EventManager.
@@ -375,8 +375,8 @@ function Session:listen()
     EventManager.Listen("ServerPlayer:SendMessage", function(player, message, channel)
         self:onChat(player, message, channel)
     end)
-    EventManager.Listen("Level:Complete", function()
-        self:onLevelComplete()
+    EventManager.Listen("Level:Complete", function(declared)
+        self:onLevelComplete(declared)
     end)
 end
 
