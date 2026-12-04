@@ -1,5 +1,5 @@
 // Background music: a crossfading playlist bed (menu, GC ambient, GC battle), silent while the app window is unfocused.
-import { MUSIC_TRACKS, pickTracks, shuffleTracks, type MusicBucket, type MusicTrack } from "./musicTracks";
+import { musicTracks, pickTracks, shuffleTracks, type MusicBucket, type MusicTrack } from "./musicTracks";
 import { isAppFocused, subscribeAppFocus } from "./appFocus";
 import { channelGain, masterVolume, musicVolume } from "./volume";
 
@@ -292,11 +292,11 @@ function applyBed(bed: MusicBed, outS: number, inS: number): void {
   bedKey = key;
   bedLast = null;
   bedQueue = [];
-  bedTracks = pickTracks(MUSIC_TRACKS, bedBuckets(bed), bed.kind === "ambient" || bed.kind === "battle" ? bed.factions : []);
+  bedTracks = pickTracks(musicTracks(), bedBuckets(bed), bed.kind === "ambient" || bed.kind === "battle" ? bed.factions : []);
   // A final battle opens on one of its own tracks, then continues on the regular battle pool.
   bedOpener = null;
   if (bed.kind === "battle" && bed.final) {
-    const finals = pickTracks(MUSIC_TRACKS, ["final-battle"], bed.factions);
+    const finals = pickTracks(musicTracks(), ["final-battle"], bed.factions);
     if (finals.length > 0) bedOpener = finals[Math.floor(Math.random() * finals.length)];
   }
   startBedTrack(inS);

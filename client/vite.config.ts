@@ -5,6 +5,7 @@ import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import process from "node:process";
 import { CREATE_COMMAND, missingAssets } from "../scripts/build/placeholders.mjs";
+import { MUSIC_LIST_FILE, musicListJson } from "../scripts/build/gameAssets.mjs";
 const host = process.env.TAURI_DEV_HOST;
 
 const sharedRoot = path.resolve(__dirname, "src/shared").replace(/\\/g, "/");
@@ -53,7 +54,7 @@ function forbidSharedNodeExternalization(): Plugin {
   };
 }
 
-/** Says how to fill missing asset files, before Vite reports them as broken imports. */
+/** Says how to fill missing asset files, which would otherwise show as broken pictures and silent sounds. */
 function reportMissingAssets(): Plugin {
   return {
     name: "report-missing-assets",
@@ -64,6 +65,21 @@ function reportMissingAssets(): Plugin {
         `\n[assets] ${missing.length} asset file(s) are missing, for example ${missing[0]}.\n` +
           `[assets] Run \`${CREATE_COMMAND}\` from the repository root to create placeholders. See ASSETS.md.\n`,
       );
+    },
+  };
+}
+
+/** Dev server only: answers the game-assets music list from the folder as it is now, so added tracks need no rebuild. */
+function devMusicList(): Plugin {
+  return {
+    name: "dev-music-list",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use(`/game-assets/${MUSIC_LIST_FILE}`, (_req, res) => {
+        res.setHeader("Content-Type", "application/json");
+        res.setHeader("Cache-Control", "no-store");
+        res.end(musicListJson());
+      });
     },
   };
 }
@@ -130,7 +146,7 @@ function devBuiltInGalaxies(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
-  plugins: [reportMissingAssets(), forbidSharedNodeExternalization(), devBuiltInGalaxies(), react()],
+  plugins: [reportMissingAssets(), forbidSharedNodeExternalization(), devMusicList(), devBuiltInGalaxies(), react()],
   resolve: {
     alias: {
       "@shared": path.resolve(__dirname, "src/shared"),

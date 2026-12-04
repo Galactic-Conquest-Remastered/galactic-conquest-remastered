@@ -1,16 +1,21 @@
-// Optional art, sound and video listed in assets.json: fills gaps with placeholders, removes them, reports them.
+// Optional art, sound and video listed in assets.json: fills gaps with placeholders or from an install, removes them, reports them.
 //   node scripts/build/placeholders.mjs create          copy a placeholder to every missing asset (never overwrites)
+//   node scripts/build/placeholders.mjs import [dir]    copy the installed app's game-assets into the repo (replaces only placeholders)
 //   node scripts/build/placeholders.mjs remove          delete the assets that are still placeholders
 //   node scripts/build/placeholders.mjs check           list missing assets and placeholders
 //   node scripts/build/placeholders.mjs release-check   fail when an asset is missing or still a placeholder
 //   node scripts/build/placeholders.mjs docs            rewrite ASSETS.md from assets.json
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, extname, join, resolve } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { GAME_ASSETS_DIR, MUSIC_LIST_FILE } from "./gameAssets.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..", "..");
 export const CREATE_COMMAND = "npm run assets:placeholders";
+
+// Where the per-user installer puts the app.
+const DEFAULT_INSTALL_DIR = join(process.env.LOCALAPPDATA ?? "", "Galactic Conquest Remastered");
 
 // Every optional asset, grouped as in assets.json.
 function groups() {
@@ -62,6 +67,40 @@ function remove() {
   console.log(`Removed ${found.length} placeholder(s).`);
 }
 
+// Every file under dir, as absolute paths.
+function filesUnder(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    return entry.isDirectory() ? filesUnder(path) : [path];
+  });
+}
+
+// Copies <install dir>/game-assets into client/game-assets: fills gaps and replaces placeholders, never one of your own files.
+function importInstalled(installDir = DEFAULT_INSTALL_DIR) {
+  const source = join(resolve(installDir), "game-assets");
+  if (!existsSync(source)) {
+    console.error(`No game-assets folder in ${resolve(installDir)}. Pass the app's install folder; installers before 2026-12-03 keep the art inside client.exe.`);
+    process.exitCode = 1;
+    return;
+  }
+  const placeholders = new Set(placeholderAssets());
+  let copied = 0;
+  let kept = 0;
+  for (const file of filesUnder(source)) {
+    const path = relative(source, file);
+    if (path === MUSIC_LIST_FILE) continue;
+    const target = join(GAME_ASSETS_DIR, path);
+    if (existsSync(target) && !placeholders.has(relative(ROOT, target).split(sep).join("/"))) {
+      kept++;
+      continue;
+    }
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(file, target);
+    copied++;
+  }
+  console.log(`Copied ${copied} file(s) from ${source}; kept ${kept} file(s) you already had.`);
+}
+
 // Prints a count and the first few paths under a heading.
 function list(heading, paths) {
   console.log(`${heading}: ${paths.length}`);
@@ -106,11 +145,19 @@ function docs() {
     "- `npm run assets:check`: list what's missing or still a placeholder.",
     "- `npm run assets:clean`: delete placeholders. Your own files stay.",
     "",
+    "## From an installed app",
+    "",
+    "```",
+    "npm run assets:import",
+    "```",
+    "",
+    "Copies the art, sound and music from an installed Galactic Conquest (`%LOCALAPPDATA%\\Galactic Conquest Remastered\\game-assets`) into `client/game-assets`. It fills gaps and replaces placeholders but never your own files. Pass another install folder after `--`. Installers built before 2026-12-03 keep the art inside `client.exe`, so this needs a newer one.",
+    "",
     "## Your own files",
     "",
     "Drop a file at a path below, same name and format. Only use things you have the right to use.",
     "",
-    "Music goes in `client/src/assets/music/<menu|ambient|battle>/<factions or any>/` as `.ogg`.",
+    "Music goes in `client/game-assets/music/<menu|ambient|battle>/<factions or any>/` as `.ogg`.",
     "",
     "The installer build needs every file below to be real. The EraLock mods in `mods/frosty/` have no placeholders.",
   ];
@@ -126,11 +173,11 @@ function docs() {
   console.log("Wrote ASSETS.md");
 }
 
-const COMMANDS = { create, remove, check, "release-check": releaseCheck, docs };
+const COMMANDS = { create, import: importInstalled, remove, check, "release-check": releaseCheck, docs };
 
 if (resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
   const command = COMMANDS[process.argv[2]];
-  if (command) command();
+  if (command) command(process.argv[3]);
   else {
     console.error(`Usage: node scripts/build/placeholders.mjs ${Object.keys(COMMANDS).join("|")}`);
     process.exitCode = 1;

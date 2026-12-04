@@ -1,12 +1,14 @@
 // Two-card mode pickers for Play, Singleplayer, and Multiplayer flows.
-import tileExisting from "../assets/menu/multiplayer-existing.jpg";
-import tileHeroShips from "../assets/menu/singleplayer-new.jpg";
-import tileStarfighter from "../assets/menu/singleplayer-resume.jpg";
-import tileNew from "../assets/menu/multiplayer-new.jpg";
-import tilePrequel from "../assets/menu/mode-multiplayer.jpg";
-import tileSequel from "../assets/menu/mode-singleplayer.jpg";
 import { listMultiplayerSaves, listSingleplayerSaves } from "../campaigns";
 import { TwoCardChoiceScreen } from "./TwoCardChoiceScreen";
+import { gameAsset } from "../ui/gameAssets";
+
+const tileExisting = gameAsset("menu/multiplayer-existing.jpg");
+const tileHeroShips = gameAsset("menu/singleplayer-new.jpg");
+const tileStarfighter = gameAsset("menu/singleplayer-resume.jpg");
+const tileNew = gameAsset("menu/multiplayer-new.jpg");
+const tilePrequel = gameAsset("menu/mode-multiplayer.jpg");
+const tileSequel = gameAsset("menu/mode-singleplayer.jpg");
 
 type PlayChoiceScreenProps = {
   onBack: () => void;

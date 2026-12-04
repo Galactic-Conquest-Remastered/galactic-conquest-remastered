@@ -1,6 +1,7 @@
 // Collection-style star card page: which cards each shop tier opens, locked like Battlefront II.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { gameAsset } from "../../ui/gameAssets";
 import { MenuDust } from "../../ui/MenuDust";
 import { playClickSound, playHoverSound } from "../../ui/sounds";
 import "../../ui/menuMotion.css";
@@ -181,7 +182,7 @@ function Section({ section, tierRanks, tier, starLevel }: SectionProps) {
 // Rarity frame for a card kind and owned star level.
 function frameSrc(kind: StarCardKind, starLevel: number): string {
   const rarity = Math.min(4, Math.max(1, starLevel + 1));
-  return `/shop/starcards/frames/rarity${rarity}-${kind}.png`;
+  return gameAsset(`shop/starcards/frames/rarity${rarity}-${kind}.png`);
 }
 
 type StarCardTileProps = { card: PreviewCard; tierNumber: number; locked: boolean; starLevel: number };

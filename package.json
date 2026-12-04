@@ -10,7 +10,8 @@
     "notices": "node scripts/build/gen-notices.mjs",
     "assets:placeholders": "node scripts/build/placeholders.mjs create",
     "assets:clean": "node scripts/build/placeholders.mjs remove",
-    "assets:check": "node scripts/build/placeholders.mjs check"
+    "assets:check": "node scripts/build/placeholders.mjs check",
+    "assets:import": "node scripts/build/placeholders.mjs import"
   },
   "license": "MIT"
 }

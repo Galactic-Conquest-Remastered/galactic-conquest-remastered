@@ -1,5 +1,6 @@
 // Star-card unlock rows from Persistence/Catalog, keyed by native rank, and the tab groups the shop shows.
 import cards from "./unlock-cards.json";
+import { gameAsset } from "../../ui/gameAssets";
 
 export type StarCardKind = "boost" | "ability";
 export type TrooperClassName = "Assault" | "Heavy" | "Officer" | "Specialist";
@@ -66,7 +67,7 @@ export function previewCards(): PreviewCard[] {
       id: `trooper-${card.bit}`,
       rank: card.rank,
       kind: card.kind,
-      art: `/shop/starcards/${String(index + 1).padStart(2, "0")}.png`,
+      art: gameAsset(`shop/starcards/${String(index + 1).padStart(2, "0")}.png`),
     }))
     .sort((a, b) => a.rank - b.rank);
 }
@@ -78,7 +79,7 @@ function folder(dir: string, id: string, ranks: number[], abilities: number[] = 
       id: `${id}-${i + 1}`,
       rank,
       kind: (abilities.includes(i + 1) ? "ability" : "boost") as StarCardKind,
-      art: `/shop/starcards/${dir}/${String(i + 1).padStart(2, "0")}.png`,
+      art: gameAsset(`shop/starcards/${dir}/${String(i + 1).padStart(2, "0")}.png`),
     }))
     .sort((a, b) => a.rank - b.rank);
 }

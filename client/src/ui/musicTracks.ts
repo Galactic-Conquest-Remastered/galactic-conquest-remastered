@@ -1,4 +1,7 @@
-// Music catalog: every bundled Opus track, tagged by bucket and faction folder (`assets/music/<bucket>/<factions>/<name>.ogg`).
+// Music catalog: every Opus track in game-assets, tagged by bucket and faction folder (`music/<bucket>/<factions>/<name>.ogg`).
+import { z } from "zod";
+import { appLog, describeError } from "../app/AppLog";
+import { gameAsset, MUSIC_LIST } from "./gameAssets";
 
 export type MusicBucket =
   | "menu"
@@ -14,13 +17,9 @@ export type MusicTrack = {
   factions: string[];
 };
 
-const URLS = import.meta.glob("../assets/music/**/*.ogg", {
-  query: "?url",
-  import: "default",
-  eager: true,
-}) as Record<string, string>;
+const MusicList = z.array(z.string());
 
-// Parses one glob path into a tagged track, or null when the path does not follow the layout.
+// Parses one track path into a tagged track, or null when the path does not follow the layout.
 // `battle/final-battle/...` is its own bucket; the folder right above the file names its factions.
 export function parseTrackPath(path: string, url: string): MusicTrack | null {
   const m = /music\/(.+)\.ogg$/.exec(path);
@@ -43,9 +42,28 @@ export function parseTrackPath(path: string, url: string): MusicTrack | null {
   };
 }
 
-export const MUSIC_TRACKS: readonly MusicTrack[] = Object.entries(URLS)
-  .map(([path, url]) => parseTrackPath(path, url))
-  .filter((t): t is MusicTrack => t !== null);
+/** Tagged tracks for paths under game-assets (`music/<bucket>/<factions>/<name>.ogg`); paths off the layout are dropped. */
+export function tracksFromPaths(paths: readonly string[]): MusicTrack[] {
+  return paths.map((path) => parseTrackPath(path, gameAsset(path))).filter((t): t is MusicTrack => t !== null);
+}
+
+let loadedTracks: readonly MusicTrack[] = [];
+
+/** The tracks read by loadMusicTracks; empty until it finishes. */
+export function musicTracks(): readonly MusicTrack[] {
+  return loadedTracks;
+}
+
+/** Reads the music list from game-assets once at start; a missing or bad list leaves the app without music. */
+export async function loadMusicTracks(): Promise<void> {
+  try {
+    const res = await fetch(gameAsset(MUSIC_LIST));
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    loadedTracks = tracksFromPaths(MusicList.parse(await res.json()));
+  } catch (err) {
+    appLog("warn", "music", `No music list: ${describeError(err)}`);
+  }
+}
 
 // Tracks in the given buckets that fit any of the factions (all tracks when no factions are known).
 export function pickTracks(

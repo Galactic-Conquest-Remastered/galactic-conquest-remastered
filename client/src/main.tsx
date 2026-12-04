@@ -6,9 +6,12 @@ import { installInputGuards } from "./ui/inputGuards";
 import { installPageErrorLogging } from "./app/AppLog";
 import { waitForFonts } from "./ui/fontGate";
 import { showWindowAfterFirstPaint } from "./ui/showMainWindow";
+import { applyGameAssetStyles } from "./ui/gameAssets";
+import { loadMusicTracks } from "./ui/musicTracks";
 
 installInputGuards();
 installPageErrorLogging();
+applyGameAssetStyles();
 
 // Loaded only in the overlay so three.js stays out of the menu's startup bundle.
 const GalaxyOverlayApp = lazy(() =>
@@ -25,7 +28,8 @@ const isOverlay = view === "overlay";
 const isPlanetLab = import.meta.env.DEV && view === "planet-lab";
 
 // The menu waits for fonts (bounded) so the loading screen never shows fallback text; other views draw at once.
-if (!isOverlay && !isPlanetLab) await waitForFonts();
+// The music list is a small local file; reading it before the first render keeps the first track from being skipped.
+await Promise.all([loadMusicTracks(), isOverlay || isPlanetLab ? null : waitForFonts()]);
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

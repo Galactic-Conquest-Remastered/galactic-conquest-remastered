@@ -38,8 +38,6 @@ client/src-tauri/resources/kyber-module/*
 client/src-tauri/resources/kyber-plugin/*
 !client/src-tauri/resources/kyber-plugin/.gitkeep
 
-# Game-derived music. Not in git; the installer build needs the tracks in place (scripts/build/prebuild.mjs --require-music).
-client/src/assets/music/
 
 # Kept on disk, not in git.
 /designs/
@@ -77,11 +75,6 @@ client/src/assets/music/
 /content/**/README.md
 /kyber-plugin/**/README.md
 
-# Game art and sound, kept on disk only (scripts/build/assets.json lists them). The EraLock mods stay in git.
-/client/src/assets/menu/*
-/client/src/assets/planet-cards/*
-/client/src/assets/sfx/*
-/client/src/assets/gc-sky.jpg
-/client/public/favicon.png
-/client/public/shop/**/*.png
+# Game art, sound and music, kept on disk only (scripts/build/assets.json lists them; the installer ships the folder). The EraLock mods stay in git.
+/client/game-assets/
 *.tsbuildinfo

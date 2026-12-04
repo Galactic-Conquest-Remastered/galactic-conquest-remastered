@@ -59,7 +59,7 @@ To run your own dedicated server, see [Run an external server](docs/external-ser
 
 ### Building from source
 
-- The game art, sound and music aren't in the repo. Run `npm run assets:placeholders`. See [ASSETS.md](ASSETS.md) to add your own.
+- The game art, sound and music aren't in the repo. Run `npm run assets:placeholders`, or `npm run assets:import` to copy them from an installed app. See [ASSETS.md](ASSETS.md) to add your own.
 - The installer build needs every asset and some `.ogg` music to be real files.
 - Epic hosting needs the Epic Online Services SDK and your own `EOS_*` values in `.env`. Without them, Direct mode still works.
 

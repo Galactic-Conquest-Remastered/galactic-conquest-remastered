@@ -1,7 +1,9 @@
 // Full-stage opaque backdrop (sky, haze, light beams) for galaxy overlay screens.
-import gcSky from "../assets/gc-sky.jpg";
 import { MenuDust } from "../ui/MenuDust";
 import "./ScreenBackdrop.css";
+import { gameAsset } from "../ui/gameAssets";
+
+const gcSky = gameAsset("gc-sky.jpg");
 
 const VIEWPORT_BEAMS: { left: string; opacity?: number }[] = [
   { left: "37.5%", opacity: 0.45 },

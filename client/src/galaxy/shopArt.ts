@@ -1,18 +1,20 @@
 // Shop card art: in-game captures and Battlefront Wiki Collection / spawn stills, plus Frostbite upgrade plates.
-const FULLBODY = "/shop/fullbody";
-const UPGRADES = "/shop/upgrades";
+import { gameAsset } from "../ui/gameAssets";
 
-// Bump when any file under public/shop changes: public files keep their URL, so an open app would show the cached old image.
+const FULLBODY = "shop/fullbody";
+const UPGRADES = "shop/upgrades";
+
+// Bump when any file under game-assets/shop changes: the files keep their URL, so an open app would show the cached old image.
 const ART_REV = "2026-11-27b";
 
-// Public URL for a Collection / spawn-screen still.
+// URL for a Collection / spawn-screen still.
 function fullbody(file: string): string {
-  return `${FULLBODY}/${file}.png?v=${ART_REV}`;
+  return `${gameAsset(`${FULLBODY}/${file}.png`)}?v=${ART_REV}`;
 }
 
-// Public URL for a Frostbite upgrade-plate PNG.
+// URL for a Frostbite upgrade-plate PNG.
 function upgradeArt(file: string): string {
-  return `${UPGRADES}/${file}.png?v=${ART_REV}`;
+  return `${gameAsset(`${UPGRADES}/${file}.png`)}?v=${ART_REV}`;
 }
 
 /** Catalog item id (or `factionId:itemId`) → shop card art URL. Item ids are unique across factions. */

@@ -1,15 +1,17 @@
 // Plays BF2 Collection hover and click one-shots ripped from Frostbite XAS chunks.
-import hoverUrl from "../assets/sfx/hover.wav";
-import clickSoftUrl from "../assets/sfx/click-soft.wav";
-import clickHardUrl from "../assets/sfx/click-hard.wav";
-import victoryUrl from "../assets/sfx/victory.wav";
-import defeatUrl from "../assets/sfx/defeat.wav";
-import conquerUrl from "../assets/sfx/planet-conquer.wav";
-import hyperEnterUrl from "../assets/sfx/hyperspace-enter.wav";
-import hyperInsideUrl from "../assets/sfx/hyperspace-inside.wav";
-import hyperExitUrl from "../assets/sfx/hyperspace-exit.wav";
-import explosionUrl from "../assets/sfx/ship-explosion.wav";
 import { channelGain, effectsVolume, masterVolume } from "./volume";
+import { gameAsset } from "./gameAssets";
+
+const hoverUrl = gameAsset("sfx/hover.wav");
+const clickSoftUrl = gameAsset("sfx/click-soft.wav");
+const clickHardUrl = gameAsset("sfx/click-hard.wav");
+const victoryUrl = gameAsset("sfx/victory.wav");
+const defeatUrl = gameAsset("sfx/defeat.wav");
+const conquerUrl = gameAsset("sfx/planet-conquer.wav");
+const hyperEnterUrl = gameAsset("sfx/hyperspace-enter.wav");
+const hyperInsideUrl = gameAsset("sfx/hyperspace-inside.wav");
+const hyperExitUrl = gameAsset("sfx/hyperspace-exit.wav");
+const explosionUrl = gameAsset("sfx/ship-explosion.wav");
 
 export type ClickKind = "soft" | "hard";
 

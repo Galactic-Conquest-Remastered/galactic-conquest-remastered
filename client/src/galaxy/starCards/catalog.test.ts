@@ -14,7 +14,7 @@ describe("star card catalog", () => {
   it("uses one Assault art plate per shared slot", () => {
     const preview = previewCards();
     expect(preview).toHaveLength(17);
-    expect(preview[0]?.art).toBe("/shop/starcards/01.png");
+    expect(preview[0]?.art).toBe("/game-assets/shop/starcards/01.png");
     expect(preview.filter((card) => card.kind === "boost")).toHaveLength(9);
     expect(preview.filter((card) => card.kind === "ability")).toHaveLength(8);
   });

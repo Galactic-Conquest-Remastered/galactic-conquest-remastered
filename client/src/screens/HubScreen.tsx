@@ -1,7 +1,4 @@
 // Galactic Conquest hub — Home cards, Lobbies browser, Mods and Map editor tabs.
-import tileHost from "../assets/menu/hub-host.jpg";
-import tileJoin from "../assets/menu/hub-join.jpg";
-import tileResume from "../assets/menu/hub-resume.jpg";
 import { useEffect, useRef, useState } from "react";
 import { getPlayerDisplayName, lastHostedCampaign, listRunningMatches, listSavedCampaigns } from "../campaigns";
 import { ModServices } from "../mods/ModServices";
@@ -17,6 +14,11 @@ import "../ui/cardTransit.css";
 import { playClickSound, playHoverSound } from "../ui/sounds";
 import "../ui/menuMotion.css";
 import "./HubScreen.css";
+import { gameAsset } from "../ui/gameAssets";
+
+const tileHost = gameAsset("menu/hub-host.jpg");
+const tileJoin = gameAsset("menu/hub-join.jpg");
+const tileResume = gameAsset("menu/hub-resume.jpg");
 
 export type RootTab = "home" | "lobbies" | "mods" | "map-editor";
 

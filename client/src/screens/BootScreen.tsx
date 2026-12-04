@@ -4,10 +4,12 @@ import { createPortal } from "react-dom";
 import { BfButton } from "../ui/BfDialog";
 import { playClickSound, playHoverSound } from "../ui/sounds";
 import { useStageUnderlay } from "../StageViewport";
-import endorMovie from "../assets/menu/boot-background.webm";
-import endorPoster from "../assets/menu/boot-background.jpg";
 import "../ui/menuMotion.css";
 import "./BootScreen.css";
+import { gameAsset } from "../ui/gameAssets";
+
+const endorMovie = gameAsset("menu/boot-background.webm");
+const endorPoster = gameAsset("menu/boot-background.jpg");
 
 export type BootScreenStatus = "checking" | "signing-in" | "hosting" | "error";
 

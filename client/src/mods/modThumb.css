@@ -1,11 +1,11 @@
 /* Default mod thumbnail: dimmed Battlefront II multiplayer menu art. The art is portrait, so the wide thumbnail takes
    a band near its top (Vader's helmet and the troopers), not its middle. Two classes each so it wins over the
-   thumbnails' own black fill. */
+   thumbnails' own black fill. The art URL comes from `--gc-mod-thumb-art` (ui/gameAssets.ts). */
 .mcd-thumb.gc-thumb-ph,
 .mp-thumb.mp-thumb--ph,
 .cp-thumb.cp-thumb--ph,
 .msl-th.msl-th--ph {
   background:
     linear-gradient(rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.42)),
-    url("../assets/menu/multiplayer-new.jpg") center 8% / cover no-repeat;
+    var(--gc-mod-thumb-art) center 8% / cover no-repeat;
 }

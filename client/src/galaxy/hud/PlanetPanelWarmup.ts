@@ -1,14 +1,16 @@
 // Planet card hero art per world look, plus a warm-up (art decode, web fonts) so the first planet click does not hitch.
 import type { PlanetLook } from "../model/types.js";
-import city from "../../assets/planet-cards/city.webp";
-import desert from "../../assets/planet-cards/desert.webp";
-import forest from "../../assets/planet-cards/forest.webp";
-import gas from "../../assets/planet-cards/gas.webp";
-import ice from "../../assets/planet-cards/ice.webp";
-import jungle from "../../assets/planet-cards/jungle.webp";
-import lava from "../../assets/planet-cards/lava.webp";
-import ocean from "../../assets/planet-cards/ocean.webp";
-import rock from "../../assets/planet-cards/rock.webp";
+import { gameAsset } from "../../ui/gameAssets";
+
+const city = gameAsset("planet-cards/city.webp");
+const desert = gameAsset("planet-cards/desert.webp");
+const forest = gameAsset("planet-cards/forest.webp");
+const gas = gameAsset("planet-cards/gas.webp");
+const ice = gameAsset("planet-cards/ice.webp");
+const jungle = gameAsset("planet-cards/jungle.webp");
+const lava = gameAsset("planet-cards/lava.webp");
+const ocean = gameAsset("planet-cards/ocean.webp");
+const rock = gameAsset("planet-cards/rock.webp");
 
 /** Hero art for the planet card, one BF2 front-end planet render per look (sources in `SOURCES.md`). */
 export const PLANET_CARD_ART: Readonly<Record<PlanetLook, string>> = {

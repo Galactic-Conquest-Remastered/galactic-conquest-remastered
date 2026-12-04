@@ -1,9 +1,10 @@
-// Prebuild staging script: validates and stages bundled EraLock .fbmod files, the content gc-master loads, and checks the music folder.
+// Prebuild staging script: validates and stages bundled EraLock .fbmod files, the content gc-master loads, and lists the music folder.
 import { createHash } from "node:crypto";
 import { chmodSync, copyFileSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, readSync, rmSync, closeSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { KYBER_DLL } from "./build-kyber-dll.mjs";
+import { MUSIC_LIST_FILE, writeMusicList } from "./gameAssets.mjs";
 import { clampFutureMtimes } from "./mtime.mjs";
 
 const FBMOD_MAGIC = 0x01005954534f5246n;
@@ -268,26 +269,14 @@ function stagePlugin() {
   console.log(`[prebuild] Staged gc-conquest plugin (${copy(src, dest)} files) -> tauri resources/kyber-plugin`);
 }
 
-// Counts the .ogg tracks under a folder, including subfolders.
-function countOggFiles(dir) {
-  let count = 0;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) count += countOggFiles(path);
-    else if (entry.name.endsWith(".ogg")) count++;
-  }
-  return count;
-}
-
-// Checks the gitignored music folder; the installer ships it, so an empty folder fails that build.
+// Writes the music list the app reads and checks the gitignored music folder; the installer ships it, so an empty folder fails that build.
 function checkMusic(required) {
-  const dir = join(ROOT, "client", "src", "assets", "music");
-  const count = existsSync(dir) ? countOggFiles(dir) : 0;
+  const count = writeMusicList();
   if (count > 0) {
-    console.log(`[prebuild] Music: ${count} track(s) in client/src/assets/music (gitignored, shipped with the installer)`);
+    console.log(`[prebuild] Music: ${count} track(s) in client/game-assets/music, listed in ${MUSIC_LIST_FILE} (gitignored, shipped with the installer)`);
     return;
   }
-  const message = "No music in client/src/assets/music. Copy the .ogg tracks there; the folder is gitignored.";
+  const message = "No music in client/game-assets/music. Copy the .ogg tracks there; the folder is gitignored.";
   if (required) throw new Error(message);
   console.warn(`[prebuild] ${message}\n[prebuild] This build will have no music; fine for development.`);
 }
