@@ -6,12 +6,12 @@ import { ModCatalogStore } from "./catalog/ModCatalogStore.js";
 import { TauriCatalogPort } from "./catalog/CatalogPort.js";
 import { ModSyncCoordinator } from "./ModSyncCoordinator.js";
 import { FakeModLibrary, TauriModLibrary, type ModLibraryPort } from "./ports/ModLibraryPort.js";
-import type { ImportProgress, LibraryMod } from "./types.js";
+import type { ImportOutcome, ImportProgress, LibraryMod } from "./types.js";
+
+export type { ImportOutcome };
 
 export type HostingInfo = { hostingMode: "local" | "dedicated"; modsEditable: boolean };
 
-/** What importing one picked file did: the mods it added, or why it failed. */
-export type ImportOutcome = { file: string; mods: readonly LibraryMod[]; error?: undefined } | { file: string; mods?: undefined; error: string };
 
 // Mods stay locked until /gc/info says otherwise.
 const DEFAULT_HOSTING: HostingInfo = { hostingMode: "local", modsEditable: false };
@@ -110,14 +110,11 @@ export class ModServices {
     const picked = await this.library.pickImport();
     if (picked.isErr) return [{ file: "", error: picked.error.message }];
     if (!picked.value || picked.value.length === 0) return null;
-    const outcomes: ImportOutcome[] = [];
+    let outcomes: ImportOutcome[];
     try {
-      for (const source of picked.value) {
-        const file = fileName(source);
-        this.importing.set({ file, writtenBytes: 0, totalBytes: 0 });
-        const imported = await this.library.importFrom(source, (progress) => this.importing.set(progress));
-        outcomes.push(imported.isOk ? { file, mods: imported.value } : { file, error: imported.error.message });
-      }
+      this.importing.set({ file: fileName(picked.value[0] ?? ""), writtenBytes: 0, totalBytes: 0 });
+      const imported = await this.library.importFrom(picked.value, (progress) => this.importing.set(progress));
+      outcomes = imported.isOk ? imported.value : [{ file: "", error: imported.error.message }];
     } finally {
       this.importing.set(null);
     }

@@ -10,12 +10,14 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
 
 use super::fbmod;
-use super::install::{copy_counted, install_file, Staging};
+use super::install::{install_archive, install_loose};
 
 // Largest .fbmod prefix read; headers are far smaller.
 const HEADER_READ_LIMIT: u64 = 64 * 1024;
 // Largest collection manifest accepted.
 const MANIFEST_LIMIT: u64 = 64 * 1024;
+// Deepest subfolder level scanned; Kyber puts each pack one level down.
+const MAX_SCAN_DEPTH: usize = 4;
 // Header categories Kyber treats as server-side (lowercased).
 const SERVER_CATEGORIES: [&str; 3] = ["gameplay", "maps", "map"];
 
@@ -105,12 +107,11 @@ pub fn classify_scope(category: &str) -> &'static str {
     if SERVER_CATEGORIES.contains(&lowered.as_str()) { "server" } else { "local" }
 }
 
-// Lists every readable mod and collection (and collection members) in dir. Bad files are skipped.
+// Lists every readable mod and collection (and collection members) in dir and its subfolders, as Kyber does. Bad
+// files are skipped.
 pub fn scan(dir: &Path) -> Vec<Entry> {
-    let mut files: Vec<PathBuf> = match fs::read_dir(dir) {
-        Ok(read) => read.filter_map(|item| item.ok()).map(|item| item.path()).filter(|path| path.is_file()).collect(),
-        Err(_) => return Vec::new(),
-    };
+    let mut files = Vec::new();
+    collect_files(dir, 0, &mut files);
     files.sort();
     let mut seen: HashSet<PathBuf> = HashSet::new();
     let mut entries = Vec::new();
@@ -128,16 +129,36 @@ pub fn scan(dir: &Path) -> Vec<Entry> {
     entries
 }
 
-// Adds a collection entry and its nested mods.
+// Every file under dir, skipping hidden folders (unfinished installs) and anything deeper than MAX_SCAN_DEPTH.
+fn collect_files(dir: &Path, depth: usize, out: &mut Vec<PathBuf>) {
+    let Ok(read) = fs::read_dir(dir) else { return };
+    for item in read.filter_map(Result::ok) {
+        let Ok(kind) = item.file_type() else { continue };
+        let path = item.path();
+        if kind.is_file() || (kind.is_symlink() && path.is_file()) {
+            out.push(path);
+        } else if kind.is_dir() && depth < MAX_SCAN_DEPTH && !item.file_name().to_string_lossy().starts_with('.') {
+            collect_files(&path, depth + 1, out);
+        }
+    }
+}
+
+/// True when the entry is a pack (.fbcollection) rather than a single mod.
+pub fn is_pack(entry: &Entry) -> bool {
+    extension(Path::new(&entry.info.path)).as_deref() == Some("fbcollection")
+}
+
+// Adds a collection entry and its nested mods; its parts are looked up in the collection's own folder, as in Kyber.
 fn scan_collection(dir: &Path, path: &Path, seen: &mut HashSet<PathBuf>, entries: &mut Vec<Entry>) {
     let Some(manifest) = read_manifest(path) else { return };
+    let folder = path.parent().unwrap_or(dir);
     let mut load = Vec::new();
     let mut parts = Vec::new();
     let mut parts_size = 0;
     let mut nested = Vec::new();
     let mut missing_parts = Vec::new();
     for name in &manifest.mods {
-        let Some(entry) = member_path(dir, name).and_then(|path| read_mod_entry(dir, &path).map(|entry| (path, entry))) else {
+        let Some(entry) = member_path(folder, name).and_then(|path| read_mod_entry(dir, &path).map(|entry| (path, entry))) else {
             missing_parts.push(name.clone());
             continue;
         };
@@ -168,7 +189,7 @@ fn scan_collection(dir: &Path, path: &Path, seen: &mut HashSet<PathBuf>, entries
     entries.extend(nested);
 }
 
-// Resolves a manifest member name to a file inside dir; None for traversal or escapes.
+// Resolves a manifest member name to a file in the collection's folder; None for traversal or escapes.
 fn member_path(dir: &Path, name: &str) -> Option<PathBuf> {
     let mut parts = Path::new(name).components();
     let (Some(Component::Normal(leaf)), None) = (parts.next(), parts.next()) else { return None };
@@ -244,9 +265,11 @@ pub async fn mods_list() -> Result<Vec<LibraryMod>, String> {
     .map_err(|error| error.to_string())?
 }
 
-// Deletes mod files that sit inside dir; anything else is refused.
+// Deletes mod files that sit inside dir; anything else is refused. A subfolder left with no mod files (a pack's
+// folder) goes too.
 fn remove_within(dir: &Path, paths: &[String]) -> Result<(), String> {
     let root = dir.canonicalize().map_err(|error| error.to_string())?;
+    let mut folders: Vec<PathBuf> = Vec::new();
     for path in paths {
         let Ok(real) = PathBuf::from(path).canonicalize() else { continue };
         let is_mod = matches!(extension(&real).as_deref(), Some("fbmod" | "fbcollection"));
@@ -254,6 +277,16 @@ fn remove_within(dir: &Path, paths: &[String]) -> Result<(), String> {
             return Err(format!("Refusing to delete {path}: not a mod file in the mods folder."));
         }
         fs::remove_file(&real).map_err(|error| format!("Could not delete {path}: {error}"))?;
+        if let Some(parent) = real.parent().filter(|parent| *parent != root && !folders.iter().any(|seen| seen == parent)) {
+            folders.push(parent.to_path_buf());
+        }
+    }
+    for folder in folders {
+        let mut left = Vec::new();
+        collect_files(&folder, 0, &mut left);
+        if !left.iter().any(|file| matches!(extension(file).as_deref(), Some("fbmod" | "fbcollection"))) {
+            fs::remove_dir_all(&folder).map_err(|error| format!("Could not delete {}: {error}", folder.display()))?;
+        }
     }
     Ok(())
 }
@@ -264,63 +297,100 @@ pub fn mods_remove(paths: Vec<String>) -> Result<(), String> {
     remove_within(&resolve_mods_dir()?, &paths)
 }
 
-// Copies one mod file to `dest` in the mods folder through a staging folder, so the library never lists it half
-// copied; a file of that name is replaced only once the copy is whole.
-fn copy_in(source: &Path, dest: &Path, dir: &Path, progress: &mut dyn FnMut(u64, u64)) -> Result<(), String> {
-    let staging = Staging::new(dir)?;
-    let staged = staging.path().join(dest.file_name().unwrap_or_default());
-    let total = fs::metadata(source).map(|meta| meta.len()).unwrap_or(0);
-    let copied = File::create(&staged)
-        .and_then(|mut out| File::open(source).and_then(|mut input| copy_counted(&mut input, &mut out, &mut |written| progress(written, total))));
-    copied.map_err(|error| format!("Could not copy {}: {error}", source.display()))?;
-    fs::rename(&staged, dest).map_err(|error| format!("Could not copy {}: {error}", source.display()))
+/// What one picked file or folder gave: the mods it added, or why it failed. Matches client ImportOutcome.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportOutcome {
+    pub file: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mods: Option<Vec<LibraryMod>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
-// Copies mods from a file or folder (top level only) into dir: .fbmod/.fbcollection files as they are, and the
-// mod files inside .zip/.rar archives. Returns their library entries.
-fn import_from(dir: &Path, source: &Path, progress: &mut dyn FnMut(&str, u64, u64)) -> Result<Vec<LibraryMod>, String> {
-    let candidates: Vec<PathBuf> = if source.is_file() {
-        vec![source.to_path_buf()]
-    } else if source.is_dir() {
-        fs::read_dir(source)
-            .map_err(|error| format!("Could not read {}: {error}", source.display()))?
-            .filter_map(|item| item.ok())
-            .map(|item| item.path())
-            .filter(|path| path.is_file())
-            .collect()
-    } else {
+// The files one source stands for: itself, or the top level of a folder.
+fn files_of(source: &Path) -> Result<Vec<PathBuf>, String> {
+    if source.is_file() {
+        return Ok(vec![source.to_path_buf()]);
+    }
+    if !source.is_dir() {
         return Err(format!("{} does not exist.", source.display()));
-    };
-    // File names this import put in the mods folder.
-    let mut copied: Vec<String> = Vec::new();
-    for path in candidates {
-        let Some(name) = path.file_name().map(|name| name.to_string_lossy().into_owned()) else { continue };
-        match extension(&path).as_deref() {
-            Some("fbmod" | "fbcollection") => {
-                let dest = dir.join(&name);
-                let same = dest.canonicalize().ok().zip(path.canonicalize().ok()).is_some_and(|(a, b)| a == b);
-                if !same {
-                    copy_in(&path, &dest, dir, &mut |written, total| progress(&name, written, total))?;
+    }
+    Ok(fs::read_dir(source)
+        .map_err(|error| format!("Could not read {}: {error}", source.display()))?
+        .filter_map(|item| item.ok())
+        .map(|item| item.path())
+        .filter(|path| path.is_file())
+        .collect())
+}
+
+// Leaf name of a path, for messages and progress.
+fn leaf_name(path: &Path) -> String {
+    path.file_name().map_or_else(|| path.to_string_lossy().into_owned(), |name| name.to_string_lossy().into_owned())
+}
+
+// Imports the picked files and folders into new subfolders of dir: every .fbmod/.fbcollection picked goes into one
+// shared folder (so a pack stays with its parts) and every .zip/.rar into its own. Returns one outcome per source.
+fn import_from(dir: &Path, sources: &[PathBuf], progress: &mut dyn FnMut(&str, u64, u64)) -> Vec<ImportOutcome> {
+    let mut errors: Vec<Option<String>> = vec![None; sources.len()];
+    let mut folders: Vec<Vec<PathBuf>> = vec![Vec::new(); sources.len()];
+    let (mut loose, mut archives) = (Vec::new(), Vec::new());
+    for (index, source) in sources.iter().enumerate() {
+        match files_of(source) {
+            Err(error) => errors[index] = Some(error),
+            Ok(files) => {
+                for file in files {
+                    match extension(&file).as_deref() {
+                        Some("fbmod" | "fbcollection") => loose.push((index, file)),
+                        Some("zip" | "rar" | "7z") => archives.push((index, file)),
+                        _ => {}
+                    }
                 }
-                copied.push(name);
             }
-            Some("zip" | "rar" | "7z") => {
-                let installed = install_file(&path, dir, &name, &mut |written, total| progress(&name, written, total))
-                    .map_err(|error| format!("{name}: {error}"))?;
-                copied.extend(installed.iter().filter_map(|file| file.file_name()).map(|file| file.to_string_lossy().into_owned()));
-            }
-            _ => {}
         }
     }
-    let found: Vec<LibraryMod> = scan(dir)
-        .into_iter()
-        .map(|entry| entry.info)
-        .filter(|info| Path::new(&info.path).file_name().is_some_and(|file| copied.iter().any(|name| *name == *file.to_string_lossy())))
-        .collect();
-    if found.is_empty() {
-        return Err("No Battlefront II mods (.fbmod, .fbcollection, or a .zip/.rar holding them) were found there.".to_string());
+    if !loose.is_empty() {
+        let files: Vec<PathBuf> = loose.iter().map(|(_, file)| file.clone()).collect();
+        let result = install_loose(dir, &files, progress);
+        for (index, _) in &loose {
+            match &result {
+                Ok(folder) => folders[*index].push(folder.clone()),
+                Err(error) => {
+                    errors[*index].get_or_insert_with(|| error.clone());
+                }
+            }
+        }
     }
-    Ok(found)
+    for (index, archive) in archives {
+        let name = leaf_name(&archive);
+        match install_archive(&archive, dir, &name, &mut |written, total| progress(&name, written, total)) {
+            Ok(folder) => folders[index].push(folder),
+            Err(error) => {
+                errors[index].get_or_insert_with(|| format!("{name}: {error}"));
+            }
+        }
+    }
+    let library = scan(dir);
+    sources
+        .iter()
+        .enumerate()
+        .map(|(index, source)| {
+            let mods: Vec<LibraryMod> = library
+                .iter()
+                .filter(|entry| folders[index].iter().any(|folder| Path::new(&entry.info.path).starts_with(folder)))
+                .map(|entry| entry.info.clone())
+                .collect();
+            let file = leaf_name(source);
+            if mods.is_empty() {
+                let error = errors[index].take().unwrap_or_else(|| {
+                    "No Battlefront II mods (.fbmod, .fbcollection, or a .zip/.rar holding them) were found there.".to_string()
+                });
+                ImportOutcome { file, mods: None, error: Some(error) }
+            } else {
+                ImportOutcome { file, mods: Some(mods), error: None }
+            }
+        })
+        .collect()
 }
 
 // Opens a native file picker (mods and archives, several at once) for importing mods from this computer.
@@ -348,19 +418,21 @@ struct ImportProgress {
     total_bytes: u64,
 }
 
-// Tauri command: imports mods from a file or folder on this computer into the mods folder, reporting progress.
+// Tauri command: imports the picked files and folders into the mods folder, reporting progress; one outcome each.
 #[tauri::command]
-pub async fn mods_import(app: AppHandle, source: String) -> Result<Vec<LibraryMod>, String> {
+pub async fn mods_import(app: AppHandle, sources: Vec<String>) -> Result<Vec<ImportOutcome>, String> {
     tauri::async_runtime::spawn_blocking(move || {
+        let dir = resolve_mods_dir()?;
+        let paths: Vec<PathBuf> = sources.iter().map(|source| PathBuf::from(source.trim())).collect();
         let mut last: Option<Instant> = None;
-        import_from(&resolve_mods_dir()?, Path::new(source.trim()), &mut |file, written, total| {
+        Ok(import_from(&dir, &paths, &mut |file, written, total| {
             let due = last.is_none_or(|at| at.elapsed() >= IMPORT_PROGRESS_EVERY) || written >= total;
             if due {
                 last = Some(Instant::now());
                 let report = ImportProgress { file: file.to_owned(), written_bytes: written, total_bytes: total };
                 let _ = app.emit(IMPORT_PROGRESS_EVENT, report);
             }
-        })
+        }))
     })
     .await
     .map_err(|error| error.to_string())?
@@ -482,7 +554,50 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
-    // An imported .zip is unpacked into the folder and its mod is listed.
+    // Packs in their own subfolders (Kyber's layout) are listed, two versions side by side, parts found beside each pack.
+    #[test]
+    fn scans_packs_in_subfolders() {
+        let dir = temp_dir("subfolders");
+        for (folder, version) in [("pack-1-abcdefgh", "1"), ("pack-2-ijklmnop", "2")] {
+            let sub = dir.join(folder);
+            fs::create_dir_all(&sub).unwrap();
+            fs::write(sub.join("part.fbmod"), fbmod_bytes("starwarsbattlefrontii", 5, "Gameplay", "Part", version, "")).unwrap();
+            let manifest = format!(r#"{{"title":"Pack","version":"{version}","category":"Gameplay","mods":["part.fbmod"]}}"#);
+            fs::write(sub.join("pack.fbcollection"), collection_bytes(&manifest)).unwrap();
+        }
+        fs::create_dir_all(dir.join(".installing-x")).unwrap();
+        fs::write(dir.join(".installing-x").join("half.fbmod"), fbmod_bytes("starwarsbattlefrontii", 5, "Skin", "Half", "1", "")).unwrap();
+        let entries = scan(&dir);
+        let packs: Vec<&Entry> = entries.iter().filter(|entry| is_pack(entry)).collect();
+        assert_eq!(packs.len(), 2);
+        for pack in packs {
+            assert!(pack.info.missing_parts.is_empty());
+            let folder = if pack.info.version == "1" { "pack-1-abcdefgh" } else { "pack-2-ijklmnop" };
+            assert_eq!(pack.load, vec![Path::new(folder).join("part.fbmod").to_string_lossy().into_owned()]);
+        }
+        assert!(entries.iter().all(|entry| entry.info.name != "Half"), "an unfinished install was listed");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    // Deleting a pack's files also deletes its folder once no mod file is left in it; the top level stays.
+    #[test]
+    fn remove_clears_an_emptied_pack_folder() {
+        let dir = temp_dir("remove-folder");
+        let sub = dir.join("pack-1-abcdefgh");
+        fs::create_dir_all(&sub).unwrap();
+        for file in ["a.fbmod", "b.fbmod"] {
+            fs::write(sub.join(file), b"x").unwrap();
+        }
+        fs::write(sub.join("readme.txt"), b"x").unwrap();
+        let path = |file: &str| sub.join(file).to_string_lossy().into_owned();
+        remove_within(&dir, &[path("a.fbmod")]).unwrap();
+        assert!(sub.join("b.fbmod").exists());
+        remove_within(&dir, &[path("b.fbmod")]).unwrap();
+        assert!(!sub.exists() && dir.exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    // An imported .zip is unpacked into its own subfolder and its mod is listed.
     #[test]
     fn import_unpacks_a_zip() {
         use std::io::Write;
@@ -494,14 +609,15 @@ mod tests {
         writer.start_file("IOI/ioi.fbmod", zip::write::SimpleFileOptions::default()).unwrap();
         writer.write_all(&fbmod_bytes("starwarsbattlefrontii", 5, "Gameplay", "IOI", "7.02", "")).unwrap();
         writer.finish().unwrap();
-        let found = import_from(&dir, &archive, &mut |_, _, _| {}).unwrap();
+        let outcomes = import_from(&dir, &[archive], &mut |_, _, _| {});
+        let found = outcomes[0].mods.as_ref().unwrap();
         assert_eq!(found.len(), 1);
         assert_eq!((found[0].name.as_str(), found[0].version.as_str()), ("IOI", "7.02"));
-        assert!(dir.join("ioi.fbmod").is_file());
+        assert!(Path::new(&found[0].path).parent().unwrap().file_name().unwrap().to_string_lossy().starts_with("ioi-702-"));
         let _ = fs::remove_dir_all(&root);
     }
 
-    // Copies only .fbmod / .fbcollection files, including a file already in the folder.
+    // Files picked together go into one folder; other files are skipped, and each source gets its own outcome.
     #[test]
     fn import_copies_mod_files() {
         let root = temp_dir("import");
@@ -510,13 +626,17 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         fs::create_dir_all(&src).unwrap();
         fs::write(src.join("a.fbmod"), fbmod_bytes("starwarsbattlefrontii", 5, "Gameplay", "Alpha", "1", "")).unwrap();
+        fs::write(src.join("b.fbmod"), fbmod_bytes("starwarsbattlefrontii", 5, "Skin", "Beta", "1", "")).unwrap();
         fs::write(src.join("notes.txt"), b"no").unwrap();
-        let found = import_from(&dir, &src, &mut |_, _, _| {}).unwrap();
-        assert_eq!(found.iter().map(|m| m.name.as_str()).collect::<Vec<_>>(), ["Alpha"]);
-        assert!(dir.join("a.fbmod").is_file());
-        assert!(import_from(&dir, &src.join("a.fbmod"), &mut |_, _, _| {}).is_ok());
-        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1, "an import left its staging folder behind");
-        assert!(import_from(&dir, &src.join("notes.txt"), &mut |_, _, _| {}).unwrap_err().contains("No Battlefront"));
+        let outcomes = import_from(&dir, &[src.join("a.fbmod"), src.join("b.fbmod"), src.join("notes.txt")], &mut |_, _, _| {});
+        assert_eq!(outcomes.iter().map(|outcome| outcome.file.as_str()).collect::<Vec<_>>(), ["a.fbmod", "b.fbmod", "notes.txt"]);
+        let alpha = &outcomes[0].mods.as_ref().unwrap()[0];
+        let beta = &outcomes[1].mods.as_ref().unwrap()[0];
+        assert_eq!(Path::new(&alpha.path).parent(), Path::new(&beta.path).parent());
+        assert!(outcomes[2].error.as_deref().unwrap().contains("No Battlefront"));
+        let again = import_from(&dir, &[src.join("a.fbmod")], &mut |_, _, _| {});
+        assert!(again[0].error.as_deref().unwrap().contains("Already installed: Alpha 1"));
+        assert_eq!(fs::read_dir(&dir).unwrap().count(), 1, "an import left a folder behind");
         let _ = fs::remove_dir_all(&root);
     }
 }

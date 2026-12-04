@@ -1,9 +1,16 @@
-// Installs mod files the player imports: unpacks .zip and .rar archives or copies .fbmod/.fbcollection files into the
-// mods folder through a hidden staging folder, with size caps, never replacing a mod file already there.
+// Installs mod files the player imports into a new subfolder of the mods folder, as the Kyber launcher does for packs:
+// unpacks .zip and .rar archives or copies .fbmod/.fbcollection files through a hidden staging folder, with size caps.
 use std::collections::HashSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+
+use super::library::{is_pack, scan, Entry};
+
+// Longest folder name an install creates, before its random suffix.
+const FOLDER_NAME_MAX: usize = 60;
+// Random letters after an install folder's name, as Kyber adds.
+const FOLDER_SUFFIX_LETTERS: usize = 8;
 
 // Largest single extracted file and total extraction accepted (Battlefront+ alone is 4.4 GB).
 const MAX_ENTRY_BYTES: u64 = 20 * 1024 * 1024 * 1024;
@@ -95,59 +102,104 @@ impl Drop for Staging {
     }
 }
 
-// Extracts or copies the file into a staging folder, then moves every file into `dir` at once; returns the
-// installed paths. `progress` gets (bytes written, bytes expected), the latter 0 when unknown.
-pub fn install_file(
-    temp: &Path,
-    dir: &Path,
-    file_name: &str,
-    progress: &mut dyn FnMut(u64, u64),
-) -> Result<Vec<PathBuf>, String> {
+// Copies the picked .fbmod/.fbcollection files together into one new subfolder of `dir`, so a pack stays with its
+// parts; returns the folder. `progress` gets (file, bytes written, bytes expected).
+pub fn install_loose(dir: &Path, files: &[PathBuf], progress: &mut dyn FnMut(&str, u64, u64)) -> Result<PathBuf, String> {
+    let staging = Staging::new(dir)?;
+    for file in files {
+        let name = safe_file_name(&file.file_name().unwrap_or_default().to_string_lossy());
+        let mut out = OpenOptions::new().write(true).create_new(true).open(staging.path().join(&name)).map_err(|error| {
+            if error.kind() == io::ErrorKind::AlreadyExists {
+                format!("Two picked files are named {name}. Import them one at a time.")
+            } else {
+                format!("Could not copy {}: {error}", file.display())
+            }
+        })?;
+        let total = fs::metadata(file).map(|meta| meta.len()).unwrap_or(0);
+        File::open(file)
+            .and_then(|mut input| copy_counted(&mut input, &mut out, &mut |written| progress(&name, written, total)))
+            .map_err(|error| format!("Could not copy {}: {error}", file.display()))?;
+    }
+    let fallback = files.first().and_then(|file| file.file_stem()).map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default();
+    settle(staging, dir, &fallback)
+}
+
+// Unpacks a .zip or .rar into one new subfolder of `dir`; returns the folder. `progress` gets (bytes written, bytes
+// expected), the latter 0 when unknown.
+pub fn install_archive(archive: &Path, dir: &Path, file_name: &str, progress: &mut dyn FnMut(u64, u64)) -> Result<PathBuf, String> {
     let mut head = [0u8; 8];
-    let read = File::open(temp).and_then(|mut file| file.read(&mut head)).map_err(|error| format!("Could not read {file_name}: {error}"))?;
+    let read = File::open(archive).and_then(|mut file| file.read(&mut head)).map_err(|error| format!("Could not read {file_name}: {error}"))?;
     let staging = Staging::new(dir)?;
     let stage = staging.path();
-    let staged = match detect_payload(&head[..read], file_name) {
-        Payload::Zip => extract_zip(temp, stage, dir, MAX_ENTRY_BYTES, MAX_EXTRACT_BYTES, progress)?,
-        Payload::RawMod => vec![install_raw(temp, stage, dir, file_name, progress)?],
+    match detect_payload(&head[..read], file_name) {
+        Payload::Zip => extract_zip(archive, stage, stage, MAX_ENTRY_BYTES, MAX_EXTRACT_BYTES, progress)?,
+        Payload::Rar => super::unrar::extract_rar(archive, stage, stage, MAX_ENTRY_BYTES, MAX_EXTRACT_BYTES, progress)?,
         Payload::SevenZip => {
             return Err("This file is a .7z archive, which is not supported yet. Extract it manually into the mods folder.".to_string());
         }
-        Payload::Rar => super::unrar::extract_rar(temp, stage, dir, MAX_ENTRY_BYTES, MAX_EXTRACT_BYTES, progress)?,
-        Payload::Unknown => return Err("This is not a mod file or archive (.fbmod, .fbcollection, .zip, or .rar).".to_string()),
+        Payload::RawMod | Payload::Unknown => return Err("This is not a mod archive (.zip or .rar).".to_string()),
     };
-    move_into(&staged, dir)
+    let stem = Path::new(file_name).file_stem().map(|stem| stem.to_string_lossy().into_owned()).unwrap_or_default();
+    settle(staging, dir, &stem)
 }
 
-// Copies an .fbmod or .fbcollection into the staging folder; refused when `dir` already has that name.
-fn install_raw(temp: &Path, stage: &Path, dir: &Path, file_name: &str, progress: &mut dyn FnMut(u64, u64)) -> Result<PathBuf, String> {
-    refuse_taken(dir, file_name)?;
-    let target = stage.join(file_name);
-    let mut out = create_mod_file(&target)?;
-    let total = fs::metadata(temp).map(|meta| meta.len()).unwrap_or(0);
-    File::open(temp)
-        .and_then(|mut source| copy_counted(&mut source, &mut out, &mut |written| progress(written, total)))
-        .map_err(|error| format!("Could not install {}: {error}", target.display()))?;
-    Ok(target)
+// Name and version of a scanned entry.
+fn identity(entry: &Entry) -> (String, String) {
+    (entry.info.name.clone(), entry.info.version.clone())
 }
 
-// Moves staged files into `dir`, refusing any name already there; a failed move takes back the files already moved.
-fn move_into(files: &[PathBuf], dir: &Path) -> Result<Vec<PathBuf>, String> {
-    let targets: Vec<PathBuf> = files.iter().map(|file| dir.join(file.file_name().unwrap_or_default())).collect();
-    if let Some(taken) = targets.iter().find(|target| target.exists()) {
-        return Err(already_installed(taken));
+// Drops staged single mods that are already installed, refuses a pack that is, then renames the staging folder into
+// `dir` after its pack or single mod (else `fallback`), like Kyber's `<name>-<version>-<letters>`; returns the folder.
+fn settle(staging: Staging, dir: &Path, fallback: &str) -> Result<PathBuf, String> {
+    let staged = scan(staging.path());
+    let installed: HashSet<(String, String)> = scan(dir).iter().map(identity).collect();
+    let packs: Vec<&Entry> = staged.iter().filter(|entry| is_pack(entry)).collect();
+    if let Some(pack) = packs.iter().find(|pack| installed.contains(&identity(pack))) {
+        return Err(format!("{} {} is already installed.", pack.info.name, pack.info.version));
     }
-    let mut moved = Vec::with_capacity(targets.len());
-    for (from, to) in files.iter().zip(&targets) {
-        if let Err(error) = fs::rename(from, to) {
-            for path in &moved {
-                let _ = fs::remove_file(path);
-            }
-            return Err(format!("Could not install {}: {error}", to.display()));
+    let pack_parts: HashSet<&str> = packs.iter().flat_map(|pack| pack.info.parts.iter().map(String::as_str)).collect();
+    let (copies, fresh): (Vec<&Entry>, Vec<&Entry>) = staged
+        .iter()
+        .filter(|entry| !is_pack(entry) && !pack_parts.contains(entry.info.path.as_str()))
+        .partition(|entry| installed.contains(&identity(entry)));
+    for copy in &copies {
+        fs::remove_file(&copy.info.path).map_err(|error| format!("Could not install: {error}"))?;
+    }
+    if packs.is_empty() && fresh.is_empty() {
+        if copies.is_empty() {
+            return Err("No Battlefront II mods (.fbmod or .fbcollection) were found there.".to_string());
         }
-        moved.push(to.clone());
+        let names: Vec<String> = copies.iter().map(|copy| format!("{} {}", copy.info.name, copy.info.version)).collect();
+        return Err(format!("Already installed: {}.", names.join(", ")));
     }
-    Ok(moved)
+    let title = match (packs.first(), fresh.as_slice()) {
+        (Some(pack), _) | (None, [pack]) => format!("{} {}", pack.info.name, pack.info.version),
+        _ => fallback.to_string(),
+    };
+    let folder = dir.join(format!("{}-{}", folder_slug(&title), random_letters()));
+    fs::rename(staging.path(), &folder).map_err(|error| format!("Could not install into {}: {error}", folder.display()))?;
+    Ok(folder)
+}
+
+// A folder name from a title the way Kyber's slugify makes one: lowercase letters, digits and underscores kept, spaces
+// and dashes as dashes, everything else dropped.
+fn folder_slug(title: &str) -> String {
+    let mut slug = String::new();
+    for ch in title.chars().flat_map(char::to_lowercase) {
+        if ch.is_ascii_alphanumeric() || ch == '_' {
+            slug.push(ch);
+        } else if ch.is_whitespace() || ch == '-' {
+            slug.push('-');
+        }
+    }
+    let short: String = slug.trim_matches('-').chars().take(FOLDER_NAME_MAX).collect();
+    let short = short.trim_end_matches('-');
+    if short.is_empty() { "mod".to_string() } else { short.to_string() }
+}
+
+// Random lowercase letters that keep two installs of the same title apart.
+fn random_letters() -> String {
+    uuid::Uuid::new_v4().as_bytes().iter().take(FOLDER_SUFFIX_LETTERS).map(|byte| char::from(b'a' + byte % 26)).collect()
 }
 
 // Refuses a mod file name the mods folder already holds, so an import never swaps a mod for another file of the
@@ -245,6 +297,7 @@ fn extract_zip(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::mods::fbmod::fixtures::{collection_bytes, fbmod_bytes};
     use std::io::Write;
 
     // Fresh temp directory per test.
@@ -282,28 +335,41 @@ mod tests {
         assert_eq!(detect_payload(b"junk", "a.exe"), Payload::Unknown);
     }
 
+    // A valid Battlefront II .fbmod with this name and version.
+    fn mod_bytes(name: &str, version: &str) -> Vec<u8> {
+        fbmod_bytes("starwarsbattlefrontii", 5, "Gameplay", name, version, "")
+    }
+
+    // The subfolders an install made in `dir`, sorted.
+    fn folders(dir: &Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(dir).unwrap().filter_map(Result::ok).map(|item| item.file_name().to_string_lossy().into_owned()).collect();
+        names.sort();
+        names
+    }
+
+    // An archive's mod files land in their own subfolder, named like Kyber's; other files and escapes are dropped.
     #[test]
-    fn zip_extracts_only_mod_files_flat() {
+    fn archive_goes_into_its_own_folder() {
         let dir = temp_dir("zip");
         let zip_path = dir.join("in.zip");
-        {
-            let mut writer = zip::ZipWriter::new(File::create(&zip_path).unwrap());
-            let options = zip::write::SimpleFileOptions::default();
-            writer.start_file("pack/One.fbmod", options).unwrap();
-            writer.write_all(b"one").unwrap();
-            writer.start_file("readme.txt", options).unwrap();
-            writer.write_all(b"hi").unwrap();
-            writer.start_file("../escape.fbcollection", options).unwrap();
-            writer.write_all(b"two").unwrap();
-            writer.finish().unwrap();
-        }
+        let one = mod_bytes("One Mod", "1.2");
+        write_zip(&zip_path, &[("pack/One.fbmod", &one), ("readme.txt", b"hi"), ("../escape.fbcollection", b"two")]);
         let out = dir.join("mods");
         fs::create_dir_all(&out).unwrap();
-        let installed = install_file(&zip_path, &out, "in.zip", &mut |_, _| {}).unwrap();
-        assert_eq!(installed.len(), 1);
-        assert_eq!(fs::read(out.join("One.fbmod")).unwrap(), b"one");
-        assert!(!out.join("readme.txt").exists());
+        let folder = install_archive(&zip_path, &out, "in.zip", &mut |_, _| {}).unwrap();
+        let name = folder.file_name().unwrap().to_string_lossy().into_owned();
+        assert!(name.starts_with("one-mod-12-") && name.len() == "one-mod-12-".len() + FOLDER_SUFFIX_LETTERS, "{name}");
+        assert_eq!(fs::read(folder.join("One.fbmod")).unwrap(), one);
+        assert!(!folder.join("readme.txt").exists() && !folder.join("escape.fbcollection").exists());
+        assert_eq!(folders(&out), vec![name], "an install left its staging folder behind");
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn folder_names_follow_kyber() {
+        assert_eq!(folder_slug("Battlefront Expanded - Kyber Collection v7.4.1"), "battlefront-expanded---kyber-collection-v741");
+        assert_eq!(folder_slug("Battlefront Plus 10.0_Final_1b"), "battlefront-plus-100_final_1b");
+        assert_eq!(folder_slug("..."), "mod");
     }
 
     // Builds a zip at `path` from (name, bytes) entries.
@@ -349,40 +415,58 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
     }
 
-    // Only https Nexus download hosts are accepted.
-    // An import never replaces a mod file already in the folder, and leaves that file as it was.
+    // Two versions of a mod install side by side; the same version again is refused and the first copy stays as it was.
     #[test]
-    fn installs_never_overwrite_an_existing_mod_file() {
-        let dir = temp_dir("existing");
+    fn versions_install_side_by_side() {
+        let dir = temp_dir("versions");
         let out = dir.join("mods");
         fs::create_dir_all(&out).unwrap();
-        fs::write(out.join("Cool.fbmod"), b"trusted").unwrap();
-        let src = dir.join("src.part");
-        fs::write(&src, b"Frosty-other").unwrap();
-        assert!(install_file(&src, &out, "Cool.fbmod", &mut |_, _| {}).unwrap_err().contains("already in the mods folder"));
-        let zip_path = dir.join("in.zip");
-        write_zip(&zip_path, &[("New.fbmod", b"new"), ("pack/Cool.fbmod", b"swapped")]);
-        assert!(install_file(&zip_path, &out, "in.zip", &mut |_, _| {}).unwrap_err().contains("Cool.fbmod"));
-        assert_eq!(fs::read(out.join("Cool.fbmod")).unwrap(), b"trusted");
-        assert!(!out.join("New.fbmod").exists(), "a refused archive left part of its files behind");
-        assert_eq!(fs::read_dir(&out).unwrap().count(), 1, "an install left its staging folder behind");
+        let (v1, v2) = (dir.join("v1.zip"), dir.join("v2.zip"));
+        write_zip(&v1, &[("Cool.fbmod", &mod_bytes("Cool", "1"))]);
+        write_zip(&v2, &[("Cool.fbmod", &mod_bytes("Cool", "2"))]);
+        let first = install_archive(&v1, &out, "v1.zip", &mut |_, _| {}).unwrap();
+        install_archive(&v2, &out, "v2.zip", &mut |_, _| {}).unwrap();
+        assert_eq!(scan(&out).len(), 2);
+        assert!(install_archive(&v1, &out, "v1.zip", &mut |_, _| {}).unwrap_err().contains("Already installed: Cool 1"));
+        assert_eq!(fs::read(first.join("Cool.fbmod")).unwrap(), mod_bytes("Cool", "1"));
+        assert_eq!(folders(&out).len(), 2, "a refused install left a folder behind");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    // Loose files picked together share one folder, so a pack finds its parts; the same pack again is refused.
+    #[test]
+    fn loose_pack_keeps_its_parts() {
+        let dir = temp_dir("loose");
+        let out = dir.join("mods");
+        fs::create_dir_all(&out).unwrap();
+        let part = dir.join("a.fbmod");
+        fs::write(&part, mod_bytes("Part", "1")).unwrap();
+        let pack = dir.join("pack.fbcollection");
+        fs::write(&pack, collection_bytes(r#"{"title":"Pack","version":"3","category":"Gameplay","mods":["a.fbmod"]}"#)).unwrap();
+        let folder = install_loose(&out, &[pack.clone(), part.clone()], &mut |_, _, _| {}).unwrap();
+        assert!(folder.file_name().unwrap().to_string_lossy().starts_with("pack-3-"));
+        let entries = scan(&out);
+        let listed = entries.iter().find(|entry| entry.info.name == "Pack").unwrap();
+        assert!(listed.info.missing_parts.is_empty());
+        assert!(listed.load[0].ends_with("a.fbmod") && listed.load[0].len() > "a.fbmod".len());
+        assert!(install_loose(&out, &[pack, part], &mut |_, _, _| {}).unwrap_err().contains("Pack 3 is already installed"));
         let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
-    fn raw_mod_is_copied_and_7z_rejected() {
+    fn non_archives_and_7z_are_rejected() {
         let dir = temp_dir("raw");
         let src = dir.join("src.part");
-        fs::write(&src, b"Frosty-bytes").unwrap();
         let out = dir.join("mods");
         fs::create_dir_all(&out).unwrap();
-        let installed = install_file(&src, &out, "Cool.fbmod", &mut |_, _| {}).unwrap();
-        assert_eq!(installed, vec![out.join("Cool.fbmod")]);
         fs::write(&src, b"7z\xBC\xAF\x27\x1C....").unwrap();
-        assert!(install_file(&src, &out, "x.7z", &mut |_, _| {}).unwrap_err().contains(".7z"));
+        assert!(install_archive(&src, &out, "x.7z", &mut |_, _| {}).unwrap_err().contains(".7z"));
         fs::write(&src, b"Rar!\x1a\x07\x00not-an-archive").unwrap();
-        let rar = install_file(&src, &out, "x.rar", &mut |_, _| {}).unwrap_err();
+        let rar = install_archive(&src, &out, "x.rar", &mut |_, _| {}).unwrap_err();
         assert!(!rar.contains("not supported yet"), "{rar}");
+        fs::write(&src, b"junk").unwrap();
+        assert!(install_archive(&src, &out, "x.bin", &mut |_, _| {}).is_err());
+        assert!(folders(&out).is_empty());
         let _ = fs::remove_dir_all(&dir);
     }
 }

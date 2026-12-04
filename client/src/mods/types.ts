@@ -38,6 +38,9 @@ export interface ImportProgress {
   totalBytes: number;
 }
 
+/** What importing one picked file did: the mods it added, or why it failed (shell `ImportOutcome`). */
+export type ImportOutcome = { file: string; mods: readonly LibraryMod[]; error?: undefined } | { file: string; mods?: undefined; error: string };
+
 /** Per-mod sync state as players report it to the server; this app reports only synced or missing. */
 export type SyncStatus = "synced" | "missing" | "downloading" | "failed";
 

@@ -2,7 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { Result } from "true-myth";
-import type { ImportProgress, LibraryMod } from "../types.js";
+import type { ImportOutcome, ImportProgress, LibraryMod } from "../types.js";
 
 /** Reads the mods installed on this machine. */
 export abstract class ModLibraryPort {
@@ -15,8 +15,11 @@ export abstract class ModLibraryPort {
   /** Deletes mod files (absolute paths) from the mods folder. */
   abstract remove(paths: readonly string[]): Promise<Result<void, Error>>;
 
-  /** Copies the mods in a file or folder on this computer into the mods folder, reporting each file's progress. */
-  abstract importFrom(source: string, onProgress?: (progress: ImportProgress) => void): Promise<Result<LibraryMod[], Error>>;
+  /**
+   * Copies the mods in the picked files or folders into new subfolders of the mods folder (loose files picked together
+   * share one, each archive gets its own), reporting each file's progress; one outcome per source.
+   */
+  abstract importFrom(sources: readonly string[], onProgress?: (progress: ImportProgress) => void): Promise<Result<ImportOutcome[], Error>>;
 
   /** Native folder picker; null when the user cancels. */
   abstract pickImport(): Promise<Result<string[] | null, Error>>;
@@ -65,10 +68,10 @@ export class TauriModLibrary extends ModLibraryPort {
   }
 
   /** Imports through the shell: .fbmod / .fbcollection files, and the mods inside .zip / .rar archives. */
-  async importFrom(source: string, onProgress?: (progress: ImportProgress) => void): Promise<Result<LibraryMod[], Error>> {
+  async importFrom(sources: readonly string[], onProgress?: (progress: ImportProgress) => void): Promise<Result<ImportOutcome[], Error>> {
     const unlisten = onProgress ? await listen<ImportProgress>("mods-import-progress", (event) => onProgress(event.payload)) : null;
     try {
-      return Result.ok(await invoke<LibraryMod[]>("mods_import", { source }));
+      return Result.ok(await invoke<ImportOutcome[]>("mods_import", { sources }));
     } catch (error) {
       return Result.err(toError(error, "Could not import mods from that location"));
     } finally {
@@ -121,10 +124,15 @@ export class FakeModLibrary extends ModLibraryPort {
     return Result.ok(undefined);
   }
 
-  /** Pretends to import one sample mod named after the source; blank sources fail. */
-  async importFrom(source: string): Promise<Result<LibraryMod[], Error>> {
+  /** Pretends to import one sample mod per source, named after it; blank sources fail. */
+  async importFrom(sources: readonly string[]): Promise<Result<ImportOutcome[], Error>> {
+    return Result.ok(sources.map((source) => this.importOne(source)));
+  }
+
+  // One fake import outcome for a source.
+  private importOne(source: string): ImportOutcome {
     const leaf = source.trim().split(/[\\/]/).filter(Boolean).pop();
-    if (!leaf) return Result.err(new Error("Enter a file or folder path."));
+    if (!leaf) return { file: source, error: "Enter a file or folder path." };
     const mod: LibraryMod = {
       name: leaf.replace(/\.(fbmod|fbcollection)$/i, ""),
       version: "1.0",
@@ -134,7 +142,7 @@ export class FakeModLibrary extends ModLibraryPort {
       path: `C:/fake/mods/${leaf}.fbmod`,
     };
     this.install(mod);
-    return Result.ok([mod]);
+    return { file: leaf, mods: [mod] };
   }
 
   /** Mock picker; tests set `pickedImport` to paths. */
