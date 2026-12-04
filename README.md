@@ -57,7 +57,9 @@ This allows clone wars battles on Tatooine, rebels vs empire on naboo, etc.
 
 To run your own dedicated server, see [Run an external server](docs/external-server.md). This is untested, so it might not work.
 
-### Building from source
+### Forking and building from source
+
+This project is free to fork and modify, and we encourage it. The [forking guide](FORKING.md) covers setup, assets and running the app.
 
 - The game art, sound and music aren't in the repo. Run `npm run assets:placeholders`, or `npm run assets:import` to copy them from an installed app. See [FORKING.md](FORKING.md), and [ASSETS.md](ASSETS.md) to add your own.
 - The installer build needs every asset and some `.ogg` music to be real files.
