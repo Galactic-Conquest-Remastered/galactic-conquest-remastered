@@ -90,7 +90,7 @@ Details are in the [privacy notice](PRIVACY.md).
 
 ## AI disclosure
 
-Built with help from Claude. 
+Built with Claude. 
 
 ## Credits
 
