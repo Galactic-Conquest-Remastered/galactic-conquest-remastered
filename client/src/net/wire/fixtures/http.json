@@ -239,6 +239,13 @@
       },
       {
         "builtin": true,
+        "id": "classic-galaxy",
+        "name": "Classic",
+        "planetCount": 28,
+        "supportsCapitals": true
+      },
+      {
+        "builtin": true,
         "id": "duel",
         "name": "Duel",
         "planetCount": 4,

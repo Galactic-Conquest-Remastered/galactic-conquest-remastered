@@ -45,6 +45,8 @@ const USE_CHEAP_PLANETS = cheapMapPlanets();
 const CALLOUT_HEIGHT = 0.03;
 // Hex scale matches the old 92px faction hex.
 const EMBLEM_HEIGHT = 0.04;
+// A waypoint's idle ring sits a little fainter than a world's, so junctions stay quieter than planets.
+const WAYPOINT_RING_OPACITY = 0.2;
 // Name sits to the right of the planet, vertically centered.
 const CALLOUT_CENTER = new Vector2(0, 0.5);
 // Vote tag hangs off the planet's left rim, vertically centered on it.
@@ -142,7 +144,7 @@ export function PlanetMesh({
     callout.material.opacity = fade;
     // Idle and contested rings fade out at wide zoom; the selected reticle and battle ring stay.
     const rings = ringFade(cameraZoom.dist);
-    ownerRing.opacity = 0.28 * rings;
+    ownerRing.opacity = (planet.capturable ? 0.28 : WAYPOINT_RING_OPACITY) * rings;
     ringMesh.opacity = rings;
     // During this planet's capture, crossfade the name from the old owner's color to the new owner's.
     const capture = MotionGate.instance.captureActive();
@@ -249,7 +251,7 @@ export function PlanetMesh({
       ) : (
         <WaypointBody />
       )}
-      {planet.capturable && !selected && !planet.inBattle ? (
+      {!selected && !planet.inBattle ? (
         <mesh
           geometry={OWNER_RING_GEOMETRY}
           material={ownerRing}

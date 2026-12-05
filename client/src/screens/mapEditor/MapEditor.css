@@ -628,6 +628,11 @@
   color: var(--muted);
 }
 
+/* Insets the empty-list line to the Add World rows' text edge. */
+.me-add-list .me-empty {
+  padding: 20px 22px;
+}
+
 /* ---------- Rows and controls ---------- */
 .me-row {
   display: grid;

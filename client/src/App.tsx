@@ -1344,7 +1344,7 @@ function App() {
         {startWarning?.kind === "ioi-version" && (
           <IoiVersionDialog
             foundVersion={startWarning.foundVersion}
-            supportedName={SUPPORTED_IOI.name}
+            supportedVersion={SUPPORTED_IOI.version}
             supportedModId={SUPPORTED_IOI.nexusModId}
             onCancel={() => setPendingStart(null)}
             onContinue={proceedPendingStart}
@@ -1369,7 +1369,7 @@ function App() {
         )}
         {startWarning?.kind === "expanded-maps-ioi" && (
           <ExpandedMapsIoiDialog
-            supportedName={SUPPORTED_IOI.name}
+            supportedVersion={SUPPORTED_IOI.version}
             onMods={() => openModsForIoi((mods) => checkIoi(mods).kind === "supported")}
             onNativeMaps={() => {
               setPendingStart(null);

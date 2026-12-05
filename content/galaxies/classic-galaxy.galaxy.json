@@ -1,0 +1,1131 @@
+{
+  "schemaVersion": 1,
+  "id": "classic-galaxy",
+  "name": "Classic",
+  "description": "The 13 worlds of the 2005 Galactic Conquest map, linked through its hyperspace junctions.",
+  "planetScale": 0.6,
+  "planets": [
+    {
+      "id": "coruscant",
+      "name": "Coruscant",
+      "owner": "b",
+      "battle": {
+        "options": [
+          {
+            "map": "Death Star II",
+            "gamemode": "Galactic Assault",
+            "weight": 0.5
+          },
+          {
+            "map": "Death Star II",
+            "gamemode": "Supremacy",
+            "weight": 0.5
+          }
+        ]
+      },
+      "layout": {
+        "x": -0.01,
+        "z": -9.7,
+        "radius": 0.6,
+        "look": "city",
+        "blurb": "Planet-wide city at the heart of the Core."
+      },
+      "bonuses": [
+        {
+          "type": "unlock",
+          "itemId": "vader",
+          "factions": [
+            "galactic-empire"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "emperor",
+          "factions": [
+            "first-order",
+            "galactic-empire"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "anakin",
+          "factions": [
+            "galactic-republic"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "obi-wan",
+          "factions": [
+            "galactic-republic"
+          ]
+        }
+      ],
+      "winMultiplier": 1.75,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "dagobah",
+      "name": "Dagobah",
+      "owner": "a",
+      "battle": {
+        "options": [
+          {
+            "map": "Ajan Kloss",
+            "gamemode": "Supremacy",
+            "weight": 0.2
+          },
+          {
+            "map": "Takodana",
+            "gamemode": "Supremacy",
+            "weight": 0.2
+          },
+          {
+            "map": "Takodana",
+            "gamemode": "Galactic Assault",
+            "weight": 0.2
+          },
+          {
+            "map": "Takodana",
+            "gamemode": "Blast",
+            "weight": 0.2
+          },
+          {
+            "map": "Takodana",
+            "gamemode": "Strike",
+            "weight": 0.2
+          }
+        ]
+      },
+      "layout": {
+        "x": -0.08,
+        "z": 17.46,
+        "radius": 0.5,
+        "look": "jungle",
+        "blurb": "Remote swamp world shrouded in mist and the dark side's echo."
+      },
+      "bonuses": [
+        {
+          "type": "grant",
+          "itemId": "yoda",
+          "qty": 1,
+          "factions": [
+            "galactic-republic",
+            "rebel-alliance"
+          ]
+        }
+      ],
+      "winMultiplier": 1,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "endor",
+      "name": "Endor",
+      "owner": "b",
+      "capital": "b",
+      "battle": {
+        "options": [
+          {
+            "map": "Endor",
+            "gamemode": "Galactic Assault",
+            "weight": 0.34
+          },
+          {
+            "map": "Endor - Research Station 9",
+            "gamemode": "Blast",
+            "weight": 0.33
+          },
+          {
+            "map": "Endor",
+            "gamemode": "Strike",
+            "weight": 0.33
+          }
+        ]
+      },
+      "layout": {
+        "x": -13.23,
+        "z": -11.54,
+        "radius": 0.5,
+        "look": "forest",
+        "blurb": "Forest moon of tall redwoods, home to the Ewoks."
+      },
+      "bonuses": [
+        {
+          "type": "recruitment-center",
+          "itemId": "rebel-ewok-hunter",
+          "amount": 3,
+          "factions": [
+            "rebel-alliance"
+          ]
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "rebel-ewok-hunter",
+          "percent": 50,
+          "factions": [
+            "rebel-alliance"
+          ]
+        }
+      ],
+      "winMultiplier": 2,
+      "lossMultiplier": 1.75
+    },
+    {
+      "id": "felucia",
+      "name": "Felucia",
+      "battle": {
+        "options": [
+          {
+            "map": "Felucia",
+            "gamemode": "Supremacy",
+            "weight": 0.5
+          },
+          {
+            "map": "Felucia",
+            "gamemode": "Heroes Versus Villains",
+            "weight": 0.5
+          }
+        ]
+      },
+      "layout": {
+        "x": 32.9,
+        "z": -7.19,
+        "radius": 0.5,
+        "look": "jungle",
+        "blurb": "Fungal jungle world full of glowing plants."
+      },
+      "winMultiplier": 1,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "hoth",
+      "name": "Hoth",
+      "owner": "a",
+      "capital": "a",
+      "battle": {
+        "options": [
+          {
+            "map": "Hoth",
+            "gamemode": "Galactic Assault",
+            "weight": 0.25
+          },
+          {
+            "map": "Hoth",
+            "gamemode": "Supremacy",
+            "weight": 0.25
+          },
+          {
+            "map": "Hoth",
+            "gamemode": "Blast",
+            "weight": 0.25
+          },
+          {
+            "map": "Hoth",
+            "gamemode": "Strike",
+            "weight": 0.25
+          }
+        ]
+      },
+      "layout": {
+        "x": -29.75,
+        "z": 4.25,
+        "radius": 0.5,
+        "look": "ice",
+        "blurb": "Frozen world of ice plains and snow."
+      },
+      "bonuses": [
+        {
+          "type": "shop-discount",
+          "itemId": "empire-at-st",
+          "percent": 15,
+          "factions": [
+            "galactic-empire"
+          ]
+        }
+      ],
+      "winMultiplier": 2,
+      "lossMultiplier": 1.75
+    },
+    {
+      "id": "kashyyyk",
+      "name": "Kashyyyk",
+      "battle": {
+        "options": [
+          {
+            "map": "Kashyyyk",
+            "gamemode": "Galactic Assault",
+            "weight": 0.25
+          },
+          {
+            "map": "Kashyyyk",
+            "gamemode": "Supremacy",
+            "weight": 0.25
+          },
+          {
+            "map": "Kashyyyk",
+            "gamemode": "Blast",
+            "weight": 0.25
+          },
+          {
+            "map": "Kashyyyk",
+            "gamemode": "Strike",
+            "weight": 0.25
+          }
+        ]
+      },
+      "layout": {
+        "x": 22.44,
+        "z": 0.85,
+        "radius": 0.5,
+        "look": "jungle",
+        "blurb": "Wookiee homeworld of giant wroshyr trees."
+      },
+      "bonuses": [
+        {
+          "type": "recruitment-center",
+          "itemId": "rebel-wookiee-warrior",
+          "amount": 3,
+          "factions": [
+            "rebel-alliance"
+          ]
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "rebel-wookiee-warrior",
+          "percent": 35,
+          "factions": [
+            "rebel-alliance"
+          ]
+        },
+        {
+          "type": "grant",
+          "itemId": "chewbacca",
+          "qty": 1,
+          "factions": [
+            "galactic-republic",
+            "rebel-alliance",
+            "resistance"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "empire-death-trooper",
+          "factions": [
+            "galactic-empire"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "republic-clone-commando",
+          "factions": [
+            "galactic-republic"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "cis-super-battle-droid",
+          "factions": [
+            "separatist-alliance"
+          ]
+        }
+      ],
+      "winMultiplier": 1,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "mustafar",
+      "name": "Mustafar",
+      "owner": "b",
+      "battle": {
+        "options": [
+          {
+            "map": "Death Star II",
+            "gamemode": "Galactic Assault",
+            "weight": 0.25
+          },
+          {
+            "map": "Death Star II",
+            "gamemode": "Supremacy",
+            "weight": 0.25
+          },
+          {
+            "map": "Death Star II",
+            "gamemode": "Blast",
+            "weight": 0.25
+          },
+          {
+            "map": "Death Star II",
+            "gamemode": "Strike",
+            "weight": 0.25
+          }
+        ]
+      },
+      "layout": {
+        "x": -9.35,
+        "z": 11.73,
+        "radius": 0.5,
+        "look": "lava",
+        "blurb": "Lava world of volcanoes and rivers of magma."
+      },
+      "bonuses": [
+        {
+          "type": "grant",
+          "itemId": "vader",
+          "qty": 1,
+          "factions": [
+            "galactic-empire"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "empire-at-st",
+          "factions": [
+            "galactic-empire"
+          ]
+        }
+      ],
+      "winMultiplier": 1.5,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "mygeeto",
+      "name": "Mygeeto",
+      "battle": {
+        "options": [
+          {
+            "map": "Kamino",
+            "gamemode": "Strike",
+            "weight": 0.2
+          },
+          {
+            "map": "Kamino",
+            "gamemode": "Blast",
+            "weight": 0.2
+          },
+          {
+            "map": "Kamino",
+            "gamemode": "Starfighter Assault",
+            "weight": 0.2
+          },
+          {
+            "map": "Kamino",
+            "gamemode": "Supremacy",
+            "weight": 0.2
+          },
+          {
+            "map": "Kamino",
+            "gamemode": "Galactic Assault",
+            "weight": 0.2
+          }
+        ]
+      },
+      "layout": {
+        "x": 12.92,
+        "z": -15.3,
+        "radius": 0.5,
+        "look": "forest",
+        "blurb": "Frozen world of crystal cities and Muun banks.",
+        "seed": 0.59,
+        "clouds": 0.06,
+        "lights": 0.8,
+        "tilt": 0.6
+      },
+      "bonuses": [
+        {
+          "type": "shop-discount",
+          "itemId": "rebel-rocket-trooper",
+          "percent": 20,
+          "factions": [
+            "rebel-alliance"
+          ]
+        }
+      ],
+      "winMultiplier": 1,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "naboo",
+      "name": "Naboo",
+      "battle": {
+        "options": [
+          {
+            "map": "Naboo",
+            "gamemode": "Galactic Assault",
+            "weight": 0.25
+          },
+          {
+            "map": "Naboo",
+            "gamemode": "Supremacy",
+            "weight": 0.25
+          },
+          {
+            "map": "Naboo - Theed Palace",
+            "gamemode": "Blast",
+            "weight": 0.25
+          },
+          {
+            "map": "Naboo",
+            "gamemode": "Strike",
+            "weight": 0.25
+          }
+        ]
+      },
+      "layout": {
+        "x": 8.83,
+        "z": 13.02,
+        "radius": 0.5,
+        "look": "forest",
+        "blurb": "Forest and city world of lakes and palaces."
+      },
+      "winMultiplier": 1,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "polis-massa",
+      "name": "Polis Massa",
+      "battle": {
+        "options": [
+          {
+            "map": "Starkiller Base",
+            "gamemode": "Galactic Assault",
+            "weight": 0.2
+          },
+          {
+            "map": "Starkiller Base",
+            "gamemode": "Supremacy",
+            "weight": 0.2
+          },
+          {
+            "map": "Starkiller Base",
+            "gamemode": "Blast",
+            "weight": 0.2
+          },
+          {
+            "map": "Starkiller Base",
+            "gamemode": "Strike",
+            "weight": 0.2
+          },
+          {
+            "map": "Starkiller Base",
+            "gamemode": "Heroes Versus Villains",
+            "weight": 0.2
+          }
+        ]
+      },
+      "layout": {
+        "x": -21.93,
+        "z": 15.78,
+        "radius": 0.5,
+        "look": "ice",
+        "blurb": "Asteroid outpost with a remote medical station."
+      },
+      "winMultiplier": 1,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "tatooine",
+      "name": "Tatooine",
+      "battle": {
+        "options": [
+          {
+            "map": "Tatooine",
+            "gamemode": "Galactic Assault",
+            "weight": 0.17
+          },
+          {
+            "map": "Tatooine",
+            "gamemode": "Supremacy",
+            "weight": 0.17
+          },
+          {
+            "map": "Tatooine - Mos Eisley",
+            "gamemode": "Blast",
+            "weight": 0.17
+          },
+          {
+            "map": "Tatooine",
+            "gamemode": "Strike",
+            "weight": 0.17
+          },
+          {
+            "map": "Jabba's Palace",
+            "gamemode": "Extraction",
+            "weight": 0.16
+          },
+          {
+            "map": "Tatooine",
+            "gamemode": "Jetpack Cargo",
+            "weight": 0.16
+          }
+        ]
+      },
+      "layout": {
+        "x": 24.65,
+        "z": 20.57,
+        "radius": 0.5,
+        "look": "desert",
+        "blurb": "Desert world of Mos Eisley and Jabba's territory."
+      },
+      "bonuses": [
+        {
+          "type": "unlock",
+          "itemId": "luke",
+          "factions": [
+            "rebel-alliance"
+          ]
+        },
+        {
+          "type": "grant",
+          "itemId": "luke",
+          "qty": 2,
+          "factions": [
+            "rebel-alliance"
+          ]
+        },
+        {
+          "type": "shipyard",
+          "percent": 20
+        }
+      ],
+      "winMultiplier": 1,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "utapau",
+      "name": "Utapau",
+      "battle": {
+        "options": [
+          {
+            "map": "Jakku",
+            "gamemode": "Galactic Assault",
+            "weight": 0.25
+          },
+          {
+            "map": "Jakku",
+            "gamemode": "Supremacy",
+            "weight": 0.25
+          },
+          {
+            "map": "Jakku",
+            "gamemode": "Blast",
+            "weight": 0.25
+          },
+          {
+            "map": "Jakku",
+            "gamemode": "Strike",
+            "weight": 0.25
+          }
+        ]
+      },
+      "layout": {
+        "x": -10.2,
+        "z": 21.59,
+        "radius": 0.5,
+        "look": "desert",
+        "blurb": "Arid world of canyons and sinkholes."
+      },
+      "bonuses": [
+        {
+          "type": "grant",
+          "itemId": "grievous",
+          "qty": 1,
+          "factions": [
+            "separatist-alliance"
+          ]
+        }
+      ],
+      "winMultiplier": 1,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "yavin",
+      "name": "Yavin 4",
+      "owner": "a",
+      "battle": {
+        "options": [
+          {
+            "map": "Yavin 4",
+            "gamemode": "Galactic Assault",
+            "weight": 0.21
+          },
+          {
+            "map": "Yavin 4",
+            "gamemode": "Supremacy",
+            "weight": 0.21
+          },
+          {
+            "map": "Yavin 4",
+            "gamemode": "Blast",
+            "weight": 0.2
+          },
+          {
+            "map": "Yavin 4",
+            "gamemode": "Strike",
+            "weight": 0.19
+          },
+          {
+            "map": "Yavin 4",
+            "gamemode": "Jetpack Cargo",
+            "weight": 0.19
+          }
+        ]
+      },
+      "layout": {
+        "x": 29.48,
+        "z": -15.89,
+        "radius": 0.6,
+        "look": "jungle",
+        "blurb": "Jungle moon of ancient temples."
+      },
+      "bonuses": [
+        {
+          "type": "battle-income",
+          "percent": 25,
+          "factions": [
+            "rebel-alliance",
+            "galactic-republic",
+            "resistance"
+          ]
+        }
+      ],
+      "winMultiplier": 1.2,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "kam-star",
+      "name": "Tatooine Junction A",
+      "capturable": false,
+      "layout": {
+        "x": 27.37,
+        "z": 10.88,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Hyperspace junction."
+      },
+      "winMultiplier": 0,
+      "lossMultiplier": 0
+    },
+    {
+      "id": "star02",
+      "name": "Hoth Junction",
+      "capturable": false,
+      "layout": {
+        "x": -19.55,
+        "z": 1.7,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Hyperspace junction."
+      },
+      "winMultiplier": 0,
+      "lossMultiplier": 0
+    },
+    {
+      "id": "star03",
+      "name": "Polis Massa Junction",
+      "capturable": false,
+      "layout": {
+        "x": -27.37,
+        "z": 14.28,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Hyperspace junction."
+      },
+      "winMultiplier": 0,
+      "lossMultiplier": 0
+    },
+    {
+      "id": "star04",
+      "name": "Mustafar Junction A",
+      "capturable": false,
+      "layout": {
+        "x": -14.96,
+        "z": 15.13,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Hyperspace junction."
+      },
+      "winMultiplier": 0,
+      "lossMultiplier": 0
+    },
+    {
+      "id": "star05",
+      "name": "Mustafar Junction B",
+      "capturable": false,
+      "layout": {
+        "x": -5.95,
+        "z": 15.64,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Hyperspace junction."
+      },
+      "winMultiplier": 0,
+      "lossMultiplier": 0
+    },
+    {
+      "id": "star06",
+      "name": "Dagobah Junction",
+      "capturable": false,
+      "layout": {
+        "x": 1.7,
+        "z": 26.18,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Hyperspace junction."
+      },
+      "winMultiplier": 0,
+      "lossMultiplier": 0
+    },
+    {
+      "id": "star07",
+      "name": "Naboo Junction",
+      "capturable": false,
+      "layout": {
+        "x": 8.09,
+        "z": 19.98,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Hyperspace junction."
+      },
+      "winMultiplier": 0,
+      "lossMultiplier": 0
+    },
+    {
+      "id": "star12",
+      "name": "Kashyyyk Junction A",
+      "capturable": false,
+      "layout": {
+        "x": 19.55,
+        "z": 7.82,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Hyperspace junction."
+      },
+      "winMultiplier": 0,
+      "lossMultiplier": 0
+    },
+    {
+      "id": "star13",
+      "name": "Kashyyyk Junction B",
+      "capturable": false,
+      "layout": {
+        "x": 29.07,
+        "z": 3.4,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Hyperspace junction."
+      },
+      "winMultiplier": 0,
+      "lossMultiplier": 0
+    },
+    {
+      "id": "star15",
+      "name": "Yavin 4 Junction",
+      "capturable": false,
+      "layout": {
+        "x": 22.1,
+        "z": -9.35,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Hyperspace junction."
+      },
+      "winMultiplier": 0,
+      "lossMultiplier": 0
+    },
+    {
+      "id": "star17",
+      "name": "Kashyyyk Junction C",
+      "capturable": false,
+      "layout": {
+        "x": 12.07,
+        "z": -1.02,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Hyperspace junction."
+      },
+      "winMultiplier": 0,
+      "lossMultiplier": 0
+    },
+    {
+      "id": "star18",
+      "name": "Mygeeto Junction",
+      "capturable": false,
+      "layout": {
+        "x": 4.32,
+        "z": -20.17,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Hyperspace junction."
+      },
+      "winMultiplier": 0,
+      "lossMultiplier": 0
+    },
+    {
+      "id": "star20",
+      "name": "Endor Junction",
+      "capturable": false,
+      "layout": {
+        "x": -7.9,
+        "z": -6.94,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Hyperspace junction."
+      },
+      "winMultiplier": 0,
+      "lossMultiplier": 0
+    },
+    {
+      "id": "scarif",
+      "name": "Scarif",
+      "battle": {
+        "map": "Scarif",
+        "gamemode": "Supremacy"
+      },
+      "layout": {
+        "x": 35.55,
+        "z": -15.49,
+        "radius": 0.6,
+        "look": "forest",
+        "blurb": "Tropical island archipelago with a hidden citadel vault."
+      },
+      "bonuses": [
+        {
+          "type": "unlock",
+          "itemId": "empire-isb-agent",
+          "factions": [
+            "galactic-empire"
+          ]
+        },
+        {
+          "type": "recruitment-center",
+          "itemId": "rebel-rocket-trooper",
+          "amount": 2,
+          "factions": [
+            "rebel-alliance"
+          ]
+        }
+      ],
+      "winMultiplier": 0.6,
+      "lossMultiplier": 1
+    },
+    {
+      "id": "geonosis",
+      "name": "Geonosis",
+      "battle": {
+        "options": [
+          {
+            "map": "Geonosis",
+            "gamemode": "Galactic Assault",
+            "weight": 0.34
+          },
+          {
+            "map": "Geonosis",
+            "gamemode": "Supremacy",
+            "weight": 0.33
+          },
+          {
+            "map": "Geonosis",
+            "gamemode": "Blast",
+            "weight": 0.33
+          }
+        ]
+      },
+      "layout": {
+        "x": 16.79,
+        "z": 19.45,
+        "radius": 0.6,
+        "look": "desert",
+        "blurb": "Red desert spires hiding subterranean Separatist droid foundries."
+      },
+      "bonuses": [
+        {
+          "type": "shop-discount",
+          "itemId": "cis-super-battle-droid",
+          "percent": 15,
+          "factions": [
+            "separatist-alliance"
+          ]
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "cis-commando-droid",
+          "percent": 15,
+          "factions": [
+            "separatist-alliance"
+          ]
+        }
+      ],
+      "winMultiplier": 0.6,
+      "lossMultiplier": 1
+    }
+  ],
+  "lanes": [
+    [
+      "coruscant",
+      "star17"
+    ],
+    [
+      "coruscant",
+      "star18"
+    ],
+    [
+      "coruscant",
+      "star20"
+    ],
+    [
+      "dagobah",
+      "naboo"
+    ],
+    [
+      "dagobah",
+      "star05"
+    ],
+    [
+      "dagobah",
+      "star06"
+    ],
+    [
+      "endor",
+      "star18"
+    ],
+    [
+      "endor",
+      "star20"
+    ],
+    [
+      "felucia",
+      "star13"
+    ],
+    [
+      "felucia",
+      "yavin"
+    ],
+    [
+      "hoth",
+      "star02"
+    ],
+    [
+      "hoth",
+      "star03"
+    ],
+    [
+      "kam-star",
+      "star12"
+    ],
+    [
+      "kam-star",
+      "star13"
+    ],
+    [
+      "kam-star",
+      "tatooine"
+    ],
+    [
+      "kashyyyk",
+      "star12"
+    ],
+    [
+      "kashyyyk",
+      "star13"
+    ],
+    [
+      "kashyyyk",
+      "star15"
+    ],
+    [
+      "kashyyyk",
+      "star17"
+    ],
+    [
+      "mustafar",
+      "star02"
+    ],
+    [
+      "mustafar",
+      "star04"
+    ],
+    [
+      "mustafar",
+      "star05"
+    ],
+    [
+      "mygeeto",
+      "star15"
+    ],
+    [
+      "mygeeto",
+      "star17"
+    ],
+    [
+      "mygeeto",
+      "star18"
+    ],
+    [
+      "naboo",
+      "star07"
+    ],
+    [
+      "naboo",
+      "star12"
+    ],
+    [
+      "naboo",
+      "star17"
+    ],
+    [
+      "polis-massa",
+      "star03"
+    ],
+    [
+      "polis-massa",
+      "star04"
+    ],
+    [
+      "star04",
+      "utapau"
+    ],
+    [
+      "star05",
+      "utapau"
+    ],
+    [
+      "star06",
+      "star07"
+    ],
+    [
+      "star06",
+      "utapau"
+    ],
+    [
+      "star15",
+      "yavin"
+    ],
+    [
+      "scarif",
+      "yavin"
+    ],
+    [
+      "star12",
+      "geonosis"
+    ],
+    [
+      "star07",
+      "geonosis"
+    ],
+    [
+      "tatooine",
+      "geonosis"
+    ]
+  ],
+  "fleetStart": {
+    "a": "hoth",
+    "b": "endor"
+  },
+  "spaceBattle": {
+    "map": "Fondor",
+    "gamemode": "Starfighter Assault"
+  },
+  "fallbackBattle": {
+    "map": "Tatooine",
+    "gamemode": "Galactic Assault"
+  }
+}

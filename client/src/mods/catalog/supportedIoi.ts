@@ -1,7 +1,7 @@
 // The IOI release this project is built and tested against, and a check of a mod list against it.
 import type { ModIdentity } from "../types";
 
-/** IOI as its fbmod header names it, and its mod number on Nexus Mods (the unsupported-version warning names it). */
+/** IOI as its fbmod header names it, and its mod number on Nexus Mods (the start warnings name its version and mod number). */
 export const SUPPORTED_IOI = {
   name: "IOI - Instant Online Improvements V7.02",
   version: "7.02",

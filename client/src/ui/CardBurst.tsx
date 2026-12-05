@@ -80,6 +80,8 @@ export function CardTransitProvider({ children }: ProviderProps) {
   const decode = useRef(false);
   const timers = useRef<number[]>([]);
   const raf = useRef(0);
+  // True while a burst or back transit runs; later clicks are dropped until it ends.
+  const busy = useRef(false);
 
   const clearTimers = useCallback(() => {
     for (const id of timers.current) window.clearTimeout(id);
@@ -90,6 +92,7 @@ export function CardTransitProvider({ children }: ProviderProps) {
 
   const burstThen = useCallback<BurstThen>(
     (el, then, opts) => {
+      if (busy.current) return;
       playClickSound("hard");
       const fadeUi = opts?.fadeUi !== false;
       const root = stageRef.current;
@@ -98,6 +101,7 @@ export function CardTransitProvider({ children }: ProviderProps) {
         return;
       }
       clearTimers();
+      busy.current = true;
       el.classList.add("is-card-fire");
       const start = localRect(el, root);
       const show = window.setTimeout(() => {
@@ -122,6 +126,7 @@ export function CardTransitProvider({ children }: ProviderProps) {
         setRect(null);
         setArmed(false);
         decode.current = false;
+        busy.current = false;
       }, CARD_BURST_MS + 30);
       timers.current = [show, grow, fade, swap, done];
     },
@@ -137,6 +142,7 @@ export function CardTransitProvider({ children }: ProviderProps) {
   // Back: old chrome fades out fast, then the previous menu mounts big and shrinks in.
   const backThen = useCallback(
     (then: () => void) => {
+      if (busy.current) return;
       playClickSound("soft");
       const root = stageRef.current;
       const chrome = root?.querySelector<HTMLElement>(".menu-chrome");
@@ -145,12 +151,16 @@ export function CardTransitProvider({ children }: ProviderProps) {
         return;
       }
       clearTimers();
+      busy.current = true;
       chrome.classList.add("is-back-leave");
       const swap = window.setTimeout(() => {
         then();
         root.classList.add("is-back-in");
       }, BACK_OUT_MS);
-      const done = window.setTimeout(() => root.classList.remove("is-back-in"), BACK_OUT_MS + BACK_IN_MS);
+      const done = window.setTimeout(() => {
+        root.classList.remove("is-back-in");
+        busy.current = false;
+      }, BACK_OUT_MS + BACK_IN_MS);
       timers.current = [swap, done];
     },
     [clearTimers],

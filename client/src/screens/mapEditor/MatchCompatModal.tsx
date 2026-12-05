@@ -32,7 +32,7 @@ export function MatchCompatModal({ map, gamemode, rows, nativeMaps, onClose }: M
         {rows.map((row) => (
           <CompatRow key={`${row.a.id}@${row.b.id}`} label={`${row.a.name} vs ${row.b.name}`} compatible={row.compatible} />
         ))}
-        <CompatRow label="Native maps (IOI)" compatible={nativeMaps} />
+        <CompatRow label="Native maps (Instant Online Improvements)" compatible={nativeMaps} />
       </div>
       <div className="bf-dlg-acts">
         <BfButton kind="hot" onClick={dismiss}>

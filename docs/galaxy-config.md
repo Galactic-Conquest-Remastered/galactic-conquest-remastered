@@ -5,7 +5,7 @@ A galaxy is the campaign map: planets, lanes, starting owners, battles and bonus
 ## Files
 
 - A galaxy file is named `<id>.galaxy.json`. Its `id` must equal the file name without that suffix.
-- Built-in galaxies live in the content folder (`content/galaxies/`): `full-galaxy-large` (57 worlds, the default) and `full-galaxy-medium`.
+- Built-in galaxies live in the content folder (`content/galaxies/`): `classic-galaxy` ("Classic", the default: the 13 worlds of the 2005 Galactic Conquest map, with its hyperspace junctions as waypoints), `full-galaxy-large` (57 worlds), `full-galaxy-medium` and `full-galaxy-small`.
 - Your own galaxies go in the user galaxies folder: `galaxies.userDir` in the [server config](server-config.md) (default `<dataDir>/galaxies`). Both sets load together. The app's map editor saves there too.
 - To play one, set `campaign.galaxyId` (server config) or pick it in the app's campaign settings.
 

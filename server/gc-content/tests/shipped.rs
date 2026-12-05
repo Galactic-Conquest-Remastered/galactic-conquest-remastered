@@ -64,7 +64,7 @@ fn with_test_galaxies(user_galaxies: Vec<TextFile>) -> Content {
 fn every_shipped_galaxy_and_faction_loads() {
     let content = shipped();
     let galaxies: Vec<&str> = content.galaxies().map(|entry| entry.value.id().as_str()).collect();
-    assert_eq!(galaxies, ["full-galaxy-large", "full-galaxy-medium", "full-galaxy-small"]);
+    assert_eq!(galaxies, ["classic-galaxy", "full-galaxy-large", "full-galaxy-medium", "full-galaxy-small"]);
     assert_eq!(content.factions().count(), 6);
     assert_eq!(content.skipped(), &[]);
 }
@@ -173,7 +173,7 @@ fn the_republic_sells_wookiee_warriors_and_gets_the_rebel_wookiee_planet_bonuses
         };
         item == Some(id) && bonus.factions().is_some_and(|list| list.iter().any(|slug| slug.as_str() == faction))
     };
-    for galaxy in ["full-galaxy-large", "full-galaxy-medium", "full-galaxy-small"] {
+    for galaxy in ["classic-galaxy", "full-galaxy-large", "full-galaxy-medium", "full-galaxy-small"] {
         for planet in content.galaxy(galaxy).unwrap().planets() {
             let rebel_rows = planet.bonuses().iter().filter(|bonus| scoped(bonus, "rebel-alliance", "rebel-wookiee-warrior")).count();
             let republic_rows = planet.bonuses().iter().filter(|bonus| scoped(bonus, "galactic-republic", "republic-wookiee-warrior")).count();

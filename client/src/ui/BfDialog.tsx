@@ -444,14 +444,14 @@ export function RecommendedModDialog({ onMods, onContinue, onDismiss }: Recommen
   return (
     <BfDialog
       aur="Recommended mods"
-      title="No IOI"
+      title="Instant Online Improvements not installed"
       size="wide"
       closeOnBackdrop={false}
       onCancel={onDismiss}
     >
       <p>
-        The selected mod collection does not have Instant Online Improvements (IOI). Without it,
-        gameplay breaks badly, especially in singleplayer. Select a collection with IOI.
+        The selected mod collection does not have Instant Online Improvements. Without it, gameplay breaks badly,
+        especially in singleplayer. Select a collection with Instant Online Improvements.
         Battlefront+ fixes bots, but does not support the shop.
       </p>
       <div className="bf-dlg-acts">
@@ -465,8 +465,8 @@ export function RecommendedModDialog({ onMods, onContinue, onDismiss }: Recommen
 }
 
 type ExpandedMapsIoiDialogProps = {
-  /** Title of the IOI release expanded maps need. */
-  supportedName: string;
+  /** Version of the IOI release expanded maps need. */
+  supportedVersion: string;
   onMods: () => void;
   onNativeMaps: () => void;
   /** Escape closes the prompt without starting; there is no Cancel button. */
@@ -474,12 +474,13 @@ type ExpandedMapsIoiDialogProps = {
 };
 
 // Blocks a campaign start with expanded maps on when the selected collection lacks the supported IOI; there is no way to proceed.
-export function ExpandedMapsIoiDialog({ supportedName, onMods, onNativeMaps, onDismiss }: ExpandedMapsIoiDialogProps) {
+export function ExpandedMapsIoiDialog({ supportedVersion, onMods, onNativeMaps, onDismiss }: ExpandedMapsIoiDialogProps) {
   return (
-    <BfDialog aur="Required mods" title="Expanded maps need IOI" size="wide" closeOnBackdrop={false} onCancel={onDismiss}>
+    <BfDialog aur="Required mods" title="Expanded maps need Instant Online Improvements" size="wide" closeOnBackdrop={false} onCancel={onDismiss}>
       <p>
-        Expanded maps run every battle under an EraLock, and EraLocks depend on {supportedName}. Add that version of IOI
-        to the selected mod collection, or turn expanded maps off to fight on native maps only.
+        Expanded maps run every battle under an EraLock, and EraLocks depend on Instant Online Improvements{" "}
+        {supportedVersion}. Add that version to the selected mod collection, or turn expanded maps off to fight on native
+        maps only.
       </p>
       <div className="bf-dlg-acts">
         <BfButton kind="hot" onClick={onMods}>
@@ -516,20 +517,21 @@ export function ShopBfPlusDialog({ onShopOff, onContinue, onDismiss }: ShopBfPlu
 type IoiVersionDialogProps = {
   /** Version of the IOI in the selected collection. */
   foundVersion: string;
-  /** Title of the IOI release to download instead. */
-  supportedName: string;
+  /** Version of the IOI release to download instead. */
+  supportedVersion: string;
   supportedModId: number;
   onCancel: () => void;
   onContinue: () => void;
 };
 
 // Warns before a campaign starts when the selected collection has an IOI version other than the supported one.
-export function IoiVersionDialog({ foundVersion, supportedName, supportedModId, onCancel, onContinue }: IoiVersionDialogProps) {
+export function IoiVersionDialog({ foundVersion, supportedVersion, supportedModId, onCancel, onContinue }: IoiVersionDialogProps) {
   return (
-    <BfDialog aur="Recommended mods" title="Unsupported IOI version" size="wide" closeOnBackdrop={false} onCancel={onCancel}>
+    <BfDialog aur="Recommended mods" title="Unsupported Instant Online Improvements version" size="wide" closeOnBackdrop={false} onCancel={onCancel}>
       <p>
-        The selected mod collection has IOI {foundVersion}. Galactic Conquest supports only {supportedName}. Download
-        that version from Nexus Mods (mod {supportedModId}) and add it to the collection, or gameplay may break.
+        The selected mod collection has Instant Online Improvements {foundVersion}. Galactic Conquest supports only
+        Instant Online Improvements {supportedVersion}. Download that version from Nexus Mods (mod {supportedModId}) and
+        add it to the collection, or gameplay may break.
       </p>
       <div className="bf-dlg-acts">
         <BfButton kind="hot" onClick={onCancel}>

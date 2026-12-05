@@ -154,7 +154,7 @@ const HELP: Record<string, Help> = {
   expandedMaps: {
     title: "Expanded maps",
     warning: "Experimental",
-    body: "Things could go wrong when enabled (crashes, missing models, or broken bot spawns on some maps). Battles are fought on any world under an EraLock, which needs IOI. Off fights on worlds of the matchup's era only, without an EraLock, and needs a same-era matchup.",
+    body: "Things could go wrong when enabled (crashes, missing models, or broken bot spawns on some maps). Battles are fought on any world under an EraLock, which needs Instant Online Improvements. Off fights on worlds of the matchup's era only, without an EraLock, and needs a same-era matchup.",
     facts: [["Default", "Off"]],
   },
   galaxy: {
