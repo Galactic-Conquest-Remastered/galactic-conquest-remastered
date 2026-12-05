@@ -47,7 +47,8 @@
 .gx-son-bar i {
   display: block;
   height: 100%;
-  background: var(--amber);
+  background: var(--amber-fill);
+  filter: var(--amber-bar-filter);
 }
 
 /* Yard block inside the planet card. Shorter art so the actions clear Skip turn. */
@@ -85,7 +86,8 @@
 .gx-yard-bar i {
   display: block;
   height: 100%;
-  background: var(--amber);
+  background: var(--amber-fill);
+  filter: var(--amber-bar-filter);
 }
 
 .gx-yard-note {

@@ -41,6 +41,40 @@
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+        <!-- Bloom of a solid amber bar, from the BF2 rank bar: a wide soft halo that goes from orange to maroon as it
+             fades, cut by 3px scanlines. The region is a fixed 60px margin (not a share of the box), so it covers bars
+             up to 1280 x 400. -->
+        <filter
+          id="bf-amber-bar-glow"
+          filterUnits="userSpaceOnUse"
+          x="-60"
+          y="-60"
+          width="1400"
+          height="520"
+          color-interpolation-filters="sRGB"
+        >
+          <feGaussianBlur in="SourceAlpha" stdDeviation="22" result="blur" />
+          <feColorMatrix in="blur" type="matrix" values="0 0 0 0 1  0 0 0 1 0  0 0 0 1 0  0 0 0 1 0" result="ramp" />
+          <feComponentTransfer in="ramp" result="bloom">
+            <feFuncG type="gamma" amplitude="1.47" exponent="0.8" offset="0" />
+            <feFuncB type="gamma" amplitude="0.66" exponent="0.8" offset="0" />
+            <feFuncA type="linear" slope="1.6" intercept="0" />
+          </feComponentTransfer>
+          <feImage
+            x="0"
+            y="0"
+            width="3"
+            height="3"
+            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='3' height='3'%3E%3Crect width='3' height='1' fill='%23fff'/%3E%3Crect y='1' width='3' height='2' fill='%23fff' fill-opacity='0.78'/%3E%3C/svg%3E"
+            result="scanTile"
+          />
+          <feTile in="scanTile" result="scanlines" />
+          <feComposite in="bloom" in2="scanlines" operator="in" result="halo" />
+          <feMerge>
+            <feMergeNode in="halo" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
       </defs>
     </svg>
     <div id="root"></div>

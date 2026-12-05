@@ -768,7 +768,8 @@
 .mp-import-bar > i {
   display: block;
   height: 100%;
-  background: var(--amber);
+  background: var(--amber-fill);
+  filter: var(--amber-bar-filter);
   transition: width 200ms linear;
 }
 

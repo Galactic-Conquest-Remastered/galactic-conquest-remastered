@@ -129,7 +129,7 @@
   height: 3px;
   width: 0;
   background: var(--amber-fill);
-  filter: var(--amber-scan-filter);
+  filter: var(--amber-bar-filter);
   will-change: width;
 }
 
