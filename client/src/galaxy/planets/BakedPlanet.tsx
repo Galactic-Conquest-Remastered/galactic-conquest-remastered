@@ -1,18 +1,15 @@
 // Baked-cubemap planet body: lit surface plus the atmosphere halo shell, in planet units.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { SphereGeometry } from "three";
 import type { PlanetTuning } from "../model/types.js";
 import { noRaycast } from "../sceneShared";
 import { PlanetBaker, type PlanetBake } from "./PlanetBaker";
 import type { PlanetRecipe } from "./PlanetRecipe";
-import { createPlanetMaterials, type PlanetMaterials } from "./planetShaders";
+import { createPlanetMaterials } from "./planetShaders";
+import { SharpBlend } from "./SharpBlend";
 
 const SURFACE_GEOMETRY = new SphereGeometry(1, 160, 96);
-// Sharp bake faces drawn per frame: 18 faces over 18 frames, so no frame pays the whole bake.
-const SHARP_FACES_PER_FRAME = 1;
-// Crossfade from the base bake to the finished sharp bake.
-const SHARP_FADE_MS = 350;
 const HALO_GEOMETRIES = new Map<number, SphereGeometry>();
 
 // Shared halo sphere at the atmosphere's outer radius.
@@ -33,7 +30,7 @@ type BakedPlanetProps = {
   roll?: number;
   /** Bake texture scale; the map uses less than the lab since planets are small on screen. */
   bakeScale?: number;
-  /** When set, a bake at this larger scale is drawn over a few frames and faded in over the base bake. */
+  /** When set, a bake at this larger scale is drawn over a few frames and faded in over the bake on screen. */
   sharpScale?: number;
   /** Lab-only: 1 albedo, 2 clouds, 3 normals, 4 water mask. */
   debugLayer?: number;
@@ -88,19 +85,11 @@ export function BakedPlanet({
     };
   }, [gl, recipe, ready, generation, seed, bakeScale, tuning?.relief]);
 
-  const [sharp, setSharp] = useState<PlanetBake | null>(null);
-  // When the sharp bake finished drawing; null while it is still drawing or absent.
-  const sharpDoneAt = useRef<number | null>(null);
-  useLayoutEffect(() => {
-    if (!ready || sharpScale === undefined || sharpScale <= bakeScale) return;
-    const next = PlanetBaker.instance.acquireGradual(gl, recipe, seed, sharpScale, tuning?.relief);
-    sharpDoneAt.current = null;
-    setSharp(next);
-    return () => {
-      PlanetBaker.instance.release(next);
-      setSharp(null);
-    };
-  }, [gl, recipe, ready, generation, seed, bakeScale, sharpScale, tuning?.relief]);
+  const blend = useMemo(
+    () => (bake ? new SharpBlend(gl, recipe, seed, tuning?.relief, bake) : null),
+    [gl, recipe, seed, tuning?.relief, bake],
+  );
+  useEffect(() => () => blend?.dispose(), [blend]);
 
   const materials = useMemo(
     () => (bake ? createPlanetMaterials(recipe, bake, debugLayer, tuning) : null),
@@ -114,23 +103,11 @@ export function BakedPlanet({
     [materials],
   );
 
-  // Draws the sharp bake a face at a time, then crossfades the surface from the base bake to it.
+  // Draws a wanted sharp bake a face at a time and crossfades the surface to it.
   useFrame(() => {
-    if (!materials || !bake) return;
-    if (!sharp) {
-      showBakes(materials, bake, bake, 0);
-      return;
-    }
-    if (sharpDoneAt.current === null) {
-      if (!PlanetBaker.instance.advance(sharp, SHARP_FACES_PER_FRAME)) {
-        showBakes(materials, bake, bake, 0);
-        return;
-      }
-      sharpDoneAt.current = performance.now();
-    }
-    const t = Math.min((performance.now() - sharpDoneAt.current) / SHARP_FADE_MS, 1);
-    if (t >= 1) showBakes(materials, sharp, sharp, 0);
-    else showBakes(materials, bake, sharp, t * t * (3 - 2 * t));
+    if (!materials || !blend) return;
+    blend.want(sharpScale !== undefined && sharpScale > bakeScale ? sharpScale : undefined);
+    blend.frame(materials);
   });
 
   if (!materials) return <>{fallback}</>;
@@ -149,16 +126,4 @@ export function BakedPlanet({
       {children}
     </group>
   );
-}
-
-// Points the surface at a base bake and a sharp bake, mixed by `mix` (0 reads only the base).
-function showBakes(materials: PlanetMaterials, base: PlanetBake, sharp: PlanetBake, mix: number): void {
-  const u = materials.surface.uniforms;
-  u.uAlbedo!.value = base.albedo;
-  u.uRelief!.value = base.relief;
-  u.uClouds!.value = base.clouds;
-  u.uAlbedoSharp!.value = sharp.albedo;
-  u.uReliefSharp!.value = sharp.relief;
-  u.uCloudsSharp!.value = sharp.clouds;
-  u.uSharpMix!.value = mix;
 }

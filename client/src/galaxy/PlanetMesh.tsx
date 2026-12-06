@@ -14,6 +14,7 @@ import { CheapPlanet } from "./planets/CheapPlanet";
 import { cheapMapPlanets } from "./planets/cheapMapPlanets";
 import { recipeForLook } from "./planets/recipes";
 import { SharpPlanetPicker, screenDiameter } from "./planets/SharpPlanetPicker";
+import { getHighFidelityPlanets } from "../app/highFidelityPlanets";
 import {
   BANNER_COMPACT_DIST,
   OWNER_RING_GEOMETRY,
@@ -41,8 +42,6 @@ const HIT_MATERIAL = new MeshBasicMaterial({
 });
 // Map planets are small on screen, so their bakes use a fraction of the lab texture size.
 const MAP_BAKE_SCALE = 0.5;
-// Full lab size for the one planet the camera is close to (SharpPlanetPicker).
-const MAP_SHARP_SCALE = 1;
 // Scratch center for the screen-size check.
 const SHARP_CENTER = new Vector3();
 const USE_CHEAP_PLANETS = cheapMapPlanets();
@@ -137,12 +136,13 @@ export function PlanetMesh({
   );
   useEffect(() => () => ownerRing.dispose(), [ownerRing]);
   const baked = recipe !== null;
-  const [sharp, setSharp] = useState(false);
+  // Sharp bake scale for this planet, from SharpPlanetPicker; undefined while it is not the close-up planet.
+  const [sharpScale, setSharpScale] = useState<number | undefined>(undefined);
   useEffect(() => {
     if (!baked) return;
     return () => {
       SharpPlanetPicker.instance.remove(planet.id);
-      setSharp(false);
+      setSharpScale(undefined);
     };
   }, [baked, planet.id]);
 
@@ -150,9 +150,10 @@ export function PlanetMesh({
   useFrame(({ camera, size, viewport }) => {
     if (baked) {
       SHARP_CENTER.set(planet.x, lift, planet.z);
-      const px = screenDiameter(camera, SHARP_CENTER, r, size.height * viewport.dpr);
+      // With High fidelity planets off, report 0 px so no planet is picked and a sharp one drops back.
+      const px = getHighFidelityPlanets() ? screenDiameter(camera, SHARP_CENTER, r, size.height * viewport.dpr) : 0;
       const want = SharpPlanetPicker.instance.report(planet.id, px);
-      if (want !== sharp) setSharp(want);
+      if (want !== sharpScale) setSharpScale(want);
     }
     const k = labelZoomScale(cameraZoom.dist);
     const fade = labelFade(cameraZoom.dist);
@@ -256,7 +257,7 @@ export function PlanetMesh({
               tuning={planet.tuning}
               roll={roll}
               bakeScale={MAP_BAKE_SCALE}
-              sharpScale={sharp ? MAP_SHARP_SCALE : undefined}
+              sharpScale={sharpScale}
               onPointerOver={handleOver}
               onPointerOut={handleOut}
               onClick={handleClick}
@@ -269,7 +270,8 @@ export function PlanetMesh({
       ) : (
         <WaypointBody />
       )}
-      {planet.capturable && !selected && !planet.inBattle ? (
+      {/* Idle ring on every capturable planet and every waypoint (look is null for waypoints). */}
+      {(planet.capturable || !look) && !selected && !planet.inBattle ? (
         <mesh
           geometry={OWNER_RING_GEOMETRY}
           material={ownerRing}

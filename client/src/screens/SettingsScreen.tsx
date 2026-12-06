@@ -1,4 +1,4 @@
-// App settings (BF II Options layout from Campaign settings): Audio (volume sliders), Video (window mode, frame rate limit) and Game (Battlefront II window).
+// App settings (BF II Options layout from Campaign settings): Audio (volume sliders), Video (window mode, frame rate limit, high fidelity planets) and Game (Battlefront II window).
 import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -20,6 +20,12 @@ import {
   FrameRateSetting,
   useFrameRateSetting,
 } from "../app/FrameRateSetting.js";
+import {
+  DEFAULT_HIGH_FIDELITY_PLANETS,
+  getHighFidelityPlanets,
+  setHighFidelityPlanets,
+  subscribeHighFidelityPlanets,
+} from "../app/highFidelityPlanets.js";
 import { getPlayerDisplayName } from "../campaigns.js";
 import { StageViewport } from "../StageViewport.js";
 import { UserRoundIcon } from "../ui/icons.js";
@@ -63,6 +69,11 @@ const HELP: Record<string, { title: string; body: string; facts: [string, string
     body: "Caps how often the galaxy map redraws. A lower limit uses less GPU power. The highest choice is your display's refresh rate.",
     facts: [["Default", "Display refresh rate"]],
   },
+  highFidelityPlanets: {
+    title: "High fidelity planets",
+    body: "Draws a sharper surface on the planet the camera is close to. Off keeps every planet at map detail and skips the extra GPU work while zooming in.",
+    facts: [["Default", "On"]],
+  },
   autoMaximize: {
     title: "Auto maximize",
     body: "Brings Battlefront II to the front when a battle starts.",
@@ -85,6 +96,11 @@ const GROUPS: { id: GroupId; label: string; focus: string }[] = [
 ];
 
 const WINDOW_ROWS = ["autoMaximize", "autoMinimize"] as const;
+
+const OFF_ON_OPTIONS = [
+  { id: "off", label: "Off" },
+  { id: "on", label: "On" },
+];
 
 const WINDOW_MODE_OPTIONS: { id: WindowMode; label: string }[] = [
   { id: "windowed", label: "Windowed" },
@@ -141,6 +157,7 @@ export function SettingsScreen({ crumbs = [], overlay = false, onBack }: Setting
   const { backThen } = useCardTransit();
   const gameWindow = useGameWindowSettings();
   const windowMode = useSyncExternalStore(subscribeWindowMode, getWindowMode);
+  const highFidelityPlanets = useSyncExternalStore(subscribeHighFidelityPlanets, getHighFidelityPlanets);
   const [group, setGroup] = useState<GroupId>("audio");
   const [focus, setFocus] = useState("masterVolume");
   const help = HELP[focus] ?? HELP.masterVolume;
@@ -220,6 +237,13 @@ export function SettingsScreen({ crumbs = [], overlay = false, onBack }: Setting
                 </SettingRow>
                 <div className="cs-sec">Performance</div>
                 <FrameRateRow focus={focus} onFocus={setFocus} />
+                <SettingRow id="highFidelityPlanets" label={HELP.highFidelityPlanets.title} focus={focus} onFocus={setFocus}>
+                  <Segment
+                    value={highFidelityPlanets ? "on" : "off"}
+                    options={OFF_ON_OPTIONS}
+                    onChange={(v) => setHighFidelityPlanets(v === "on")}
+                  />
+                </SettingRow>
               </>
             ) : (
               <>
@@ -228,10 +252,7 @@ export function SettingsScreen({ crumbs = [], overlay = false, onBack }: Setting
                   <SettingRow key={id} id={id} label={HELP[id].title} focus={focus} onFocus={setFocus}>
                     <Segment
                       value={gameWindow[id] ? "on" : "off"}
-                      options={[
-                        { id: "off", label: "Off" },
-                        { id: "on", label: "On" },
-                      ]}
+                      options={OFF_ON_OPTIONS}
                       onChange={(v) => setGameWindowSettings({ [id]: v === "on" })}
                     />
                   </SettingRow>
@@ -271,6 +292,7 @@ export function SettingsScreen({ crumbs = [], overlay = false, onBack }: Setting
               setGameWindowSettings(DEFAULT_GAME_WINDOW_SETTINGS);
               setWindowMode(DEFAULT_WINDOW_MODE);
               FrameRateSetting.instance.set(DEFAULT_FRAME_RATE_LIMIT);
+              setHighFidelityPlanets(DEFAULT_HIGH_FIDELITY_PLANETS);
             }}
           >
             Reset to defaults

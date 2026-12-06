@@ -52,6 +52,8 @@ type RendererState = { id: number; generation: number };
 type Pass = "albedo" | "relief" | "clouds";
 
 const ALBEDO_SIZE = 1024;
+// Relief is baked smaller than albedo at the map's reduced scales; at full scale and up (close-up and lab)
+// it matches albedo, since its normals carry most of the surface detail the camera sees up close.
 const RELIEF_SIZE = 768;
 const CLOUD_SIZE = 1024;
 const DISPOSE_DELAY_MS = 2000;
@@ -72,9 +74,10 @@ uniform float uReliefScale;
 const float PI = 3.14159265359;
 ${BAKE_NOISE_GLSL}
 
-// Unit direction for this texel of the current cube face (GL cube map convention).
+// Unit direction for this texel of the current cube face (GL cube map convention). Texels are spread
+// equal-angle (tan warp), so a face's center is as sharp as its corners; planetShaders.ts reads with eacDir.
 vec3 faceDir() {
-  vec2 c = gl_FragCoord.xy / uSize * 2.0 - 1.0;
+  vec2 c = tan((gl_FragCoord.xy / uSize * 2.0 - 1.0) * (PI * 0.25));
   if (uFace == 0) return normalize(vec3(1.0, -c.y, -c.x));
   if (uFace == 1) return normalize(vec3(-1.0, -c.y, c.x));
   if (uFace == 2) return normalize(vec3(c.x, 1.0, c.y));
@@ -262,7 +265,7 @@ export class PlanetBaker {
   private createEntry(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale: number, key: string, reliefScale: number): Entry {
     const passes: PassTarget[] = [
       { pass: "albedo", target: this.cubeTarget(gl, Math.round(ALBEDO_SIZE * scale), RGBAFormat) },
-      { pass: "relief", target: this.cubeTarget(gl, Math.round(RELIEF_SIZE * scale), RGBAFormat) },
+      { pass: "relief", target: this.cubeTarget(gl, Math.round((scale >= 1 ? ALBEDO_SIZE : RELIEF_SIZE) * scale), RGBAFormat) },
       { pass: "clouds", target: this.cubeTarget(gl, Math.round(CLOUD_SIZE * scale), RedFormat) },
     ];
     const [albedo, relief, clouds] = passes.map((p) => p.target) as [WebGLCubeRenderTarget, WebGLCubeRenderTarget, WebGLCubeRenderTarget];

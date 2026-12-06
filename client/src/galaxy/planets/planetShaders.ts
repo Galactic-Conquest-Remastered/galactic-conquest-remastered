@@ -73,23 +73,32 @@ vec3 cloudDir(vec3 p) {
   return rotY(p, -uTime * uCloudSpin);
 }
 
+// Lookup direction for an equal-angle baked cubemap (PlanetBaker faceDir): the major axis stays at +-1 and
+// the two minor ones go through atan, so the hardware lands on the texel the bake wrote for this direction.
+vec3 eacDir(vec3 d) {
+  vec3 a = abs(d);
+  return atan(d / max(a.x, max(a.y, a.z))) * (4.0 / PI);
+}
+
 // Cloud cover at a surface direction.
 float cloudAt(vec3 p) {
-  vec3 d = cloudDir(normalize(p));
+  vec3 d = eacDir(cloudDir(normalize(p)));
   float c = texture(uClouds, d).r;
   return uSharpMix > 0.0 ? mix(c, texture(uCloudsSharp, d).r, uSharpMix) : c;
 }
 
 // Baked albedo at a surface direction, crossfaded toward the sharp bake while it fades in.
 vec4 albedoAt(vec3 s) {
-  vec4 a = texture(uAlbedo, s);
-  return uSharpMix > 0.0 ? mix(a, texture(uAlbedoSharp, s), uSharpMix) : a;
+  vec3 d = eacDir(s);
+  vec4 a = texture(uAlbedo, d);
+  return uSharpMix > 0.0 ? mix(a, texture(uAlbedoSharp, d), uSharpMix) : a;
 }
 
 // Baked relief at a surface direction, crossfaded toward the sharp bake while it fades in.
 vec4 reliefAt(vec3 s) {
-  vec4 r = texture(uRelief, s);
-  return uSharpMix > 0.0 ? mix(r, texture(uReliefSharp, s), uSharpMix) : r;
+  vec3 d = eacDir(s);
+  vec4 r = texture(uRelief, d);
+  return uSharpMix > 0.0 ? mix(r, texture(uReliefSharp, d), uSharpMix) : r;
 }
 
 // Share of the map sun that reaches a world point past the hulls: soft Vogel-disk taps of the hull shadow map.
