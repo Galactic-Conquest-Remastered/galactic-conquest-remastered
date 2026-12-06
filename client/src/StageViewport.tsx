@@ -1,5 +1,5 @@
 // Scales a fixed 1920×1080 stage to fit the Tauri window.
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
 const STAGE_W = 1920;
 const STAGE_H = 1080;
@@ -21,11 +21,19 @@ export function useStageUnderlay(): HTMLElement | null {
   return useContext(StageUnderlayContext);
 }
 
-// Fit scale (stage inside the window) and cover scale (backdrop filling it) for the current viewport.
-function stageScales(): { fit: number; cover: number } {
+type StageScales = { fit: number; cover: number; edgeX: number; edgeY: number };
+
+// Fit and cover scales for the current viewport, plus the stage px from each stage edge out to the window edge.
+function stageScales(): StageScales {
   const sx = window.innerWidth / STAGE_W;
   const sy = window.innerHeight / STAGE_H;
-  return { fit: Math.min(sx, sy), cover: Math.max(sx, sy) };
+  const fit = Math.min(sx, sy);
+  return {
+    fit,
+    cover: Math.max(sx, sy),
+    edgeX: (window.innerWidth / fit - STAGE_W) / 2,
+    edgeY: (window.innerHeight / fit - STAGE_H) / 2,
+  };
 }
 
 // Letterboxes and transform-scales child content to the viewport.
@@ -52,7 +60,16 @@ export function StageViewport({ children, backdrop }: StageViewportProps) {
         className="stage-underlay"
         style={{ width: STAGE_W * scales.fit, height: STAGE_H * scales.fit }}
       />
-      <div className="stage-scaler" style={{ transform: `scale(${scales.fit})` }}>
+      <div
+        className="stage-scaler"
+        style={
+          {
+            transform: `scale(${scales.fit})`,
+            "--edge-x": `${scales.edgeX}px`,
+            "--edge-y": `${scales.edgeY}px`,
+          } as CSSProperties
+        }
+      >
         <StageUnderlayContext.Provider value={underlay}>{children}</StageUnderlayContext.Provider>
       </div>
     </div>

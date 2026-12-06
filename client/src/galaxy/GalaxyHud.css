@@ -45,7 +45,7 @@
 
 .gx-w {
   position: absolute;
-  top: 18px;
+  top: calc(18px - var(--edge-y));
   height: 62px;
   background: rgba(0, 0, 0, 0.74);
   backdrop-filter: blur(20px) saturate(0.825) brightness(0.96);
@@ -61,12 +61,12 @@
 
 /* Side widgets mirror each other around the 1020px tab bar: same width, height, top and edge margin. */
 .gx-w--turn {
-  left: 24px;
+  left: calc(24px - var(--edge-x));
   width: 300px;
 }
 
 .gx-w--cred {
-  left: 1596px;
+  left: calc(1596px + var(--edge-x));
   width: 300px;
 }
 
@@ -310,7 +310,7 @@
 .gx-vote-h {
   position: absolute;
   left: 540px;
-  top: 886px;
+  top: calc(886px + var(--edge-y));
   width: 960px;
   display: flex;
   justify-content: space-between;
@@ -326,7 +326,7 @@
 .gx-strip {
   position: absolute;
   left: 540px;
-  top: 910px;
+  top: calc(910px + var(--edge-y));
   display: flex;
   height: 86px;
   background: rgba(0, 0, 0, 0.78);
@@ -493,7 +493,7 @@ button.gx-vcard:focus-visible {
 
 .gx-btn {
   position: absolute;
-  top: 930px;
+  top: calc(930px + var(--edge-y));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -532,8 +532,8 @@ button.gx-vcard:focus-visible {
 }
 
 .gx-btn--confirm {
-  left: 24px;
-  bottom: 24px;
+  left: calc(24px - var(--edge-x));
+  bottom: calc(24px - var(--edge-y));
   top: auto;
   padding: 0 24px;
 }
@@ -584,8 +584,8 @@ button.gx-vcard:focus-visible {
 
 .gx-rp {
   position: absolute;
-  left: 1466px;
-  top: 210px;
+  left: calc(1466px + var(--edge-x));
+  top: calc(210px - var(--edge-y));
   width: 430px;
   border: 1px solid var(--line);
   background: rgba(0, 0, 0, 0.62);
@@ -845,7 +845,7 @@ button.gx-vcard:focus-visible {
 .gx-conn-stack {
   position: absolute;
   left: 50%;
-  top: 96px;
+  top: calc(96px - var(--edge-y));
   transform: translateX(-50%);
   z-index: 20;
   display: flex;
@@ -949,8 +949,8 @@ button.gx-vcard:focus-visible {
 /* Treasury change lines under the credits widget, after the BF II score log: no box, one line per change, oldest on top. */
 .gx-ledger {
   position: absolute;
-  left: 1596px;
-  top: 90px;
+  left: calc(1596px + var(--edge-x));
+  top: calc(90px - var(--edge-y));
   width: 300px;
   margin: 0;
   padding: 0 12px 0 0;

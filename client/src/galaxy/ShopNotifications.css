@@ -2,8 +2,8 @@
 
 .gx-left-stack {
   position: absolute;
-  left: 24px;
-  top: 186px;
+  left: calc(24px - var(--edge-x));
+  top: calc(186px - var(--edge-y));
   width: 340px;
   z-index: 12;
   display: flex;

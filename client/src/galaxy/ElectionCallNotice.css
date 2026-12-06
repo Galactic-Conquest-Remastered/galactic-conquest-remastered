@@ -2,7 +2,7 @@
 
 .gx-ecn {
   position: absolute;
-  left: 24px;
+  left: calc(24px - var(--edge-x));
   top: 50%;
   width: 340px;
   box-sizing: border-box;

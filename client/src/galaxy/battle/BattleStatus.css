@@ -3,7 +3,7 @@
 .bt-slot {
   position: absolute;
   left: 0;
-  top: 96px;
+  top: calc(96px - var(--edge-y));
   width: 1920px;
   display: flex;
   justify-content: center;

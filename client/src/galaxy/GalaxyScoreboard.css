@@ -1,8 +1,8 @@
 /* Commander tracker: one quiet row per side. */
 .gx-cmdr {
   position: absolute;
-  left: 24px;
-  top: 90px;
+  left: calc(24px - var(--edge-x));
+  top: calc(90px - var(--edge-y));
   width: 300px;
   z-index: 10;
   background: rgba(0, 0, 0, 0.74);
