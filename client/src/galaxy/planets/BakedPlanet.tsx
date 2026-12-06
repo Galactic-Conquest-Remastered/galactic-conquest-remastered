@@ -34,6 +34,8 @@ type BakedPlanetProps = {
   sharpScale?: number;
   /** Lab-only: 1 albedo, 2 clouds, 3 normals, 4 water mask. */
   debugLayer?: number;
+  /** High fidelity planets setting: draws the per-frame multiple-scattering haze. Default on. */
+  highFidelity?: boolean;
   onPointerOver?: (e: ThreeEvent<PointerEvent>) => void;
   onPointerOut?: (e: ThreeEvent<PointerEvent>) => void;
   onClick?: (e: ThreeEvent<MouseEvent>) => void;
@@ -52,6 +54,7 @@ export function BakedPlanet({
   bakeScale = 1,
   sharpScale,
   debugLayer = 0,
+  highFidelity = true,
   onPointerOver,
   onPointerOut,
   onClick,
@@ -92,8 +95,8 @@ export function BakedPlanet({
   useEffect(() => () => blend?.dispose(), [blend]);
 
   const materials = useMemo(
-    () => (bake ? createPlanetMaterials(gl, recipe, bake, debugLayer, tuning) : null),
-    [gl, recipe, bake, debugLayer, tuning?.clouds, tuning?.lights],
+    () => (bake ? createPlanetMaterials(gl, recipe, bake, { debugLayer, tuning, highFidelity }) : null),
+    [gl, recipe, bake, debugLayer, highFidelity, tuning?.clouds, tuning?.lights],
   );
   useEffect(
     () => () => {

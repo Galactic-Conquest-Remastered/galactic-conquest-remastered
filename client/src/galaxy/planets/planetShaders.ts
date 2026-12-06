@@ -149,7 +149,7 @@ void main() {
   float grain = 1.0 - smoothstep(0.0008, 0.003, foot);
   if (grain > 0.0) {
     float g = snoise(s * 160.0 + 7.0) * 0.6 + snoise(s * 340.0) * 0.4;
-    albedo *= 1.0 + 0.22 * g * grain * (1.0 - water);
+    albedo *= 1.0 + 0.1 * g * grain * (1.0 - water);
   }
 
   vec3 t1;
@@ -256,8 +256,8 @@ void main() {
 /** Surface and halo materials for one baked planet. */
 export type PlanetMaterials = { surface: ShaderMaterial; halo: ShaderMaterial };
 
-// Atmosphere uniforms derived from a recipe, with its multiple-scattering table; shared by both materials.
-function atmosphereUniforms(gl: WebGLRenderer, recipe: PlanetRecipe) {
+// Atmosphere uniforms derived from a recipe, plus its multiple-scattering table when drawn; shared by both materials.
+function atmosphereUniforms(gl: WebGLRenderer, recipe: PlanetRecipe, multiScatter: boolean) {
   const a = recipe.atmosphere;
   const [r, g, b] = a.rayleighDepth;
   // Neutral white for noon sunlight after the zenith path, normalized to green.
@@ -273,21 +273,32 @@ function atmosphereUniforms(gl: WebGLRenderer, recipe: PlanetRecipe) {
     uSunPower: { value: recipe.sunPower },
     uExposure: { value: recipe.exposure },
   };
+  if (!multiScatter) return uniforms;
   return { ...uniforms, uMultiScatter: { value: MultiScatterTable.instance.texture(gl, recipe, uniforms) } };
 }
 
-/** Builds the runtime materials for a recipe and its bake; debugLayer 1-4 shows a raw baked layer. */
+/** Options for createPlanetMaterials. */
+export type PlanetMaterialOptions = {
+  /** Lab-only: 1-4 shows a raw baked layer. */
+  debugLayer?: number;
+  tuning?: PlanetTuning;
+  /** High fidelity planets: draws the multiple-scattering haze, the only per-frame extra. Default on. */
+  highFidelity?: boolean;
+};
+
+/** Builds the runtime materials for a recipe and its bake. */
 export function createPlanetMaterials(
   gl: WebGLRenderer,
   recipe: PlanetRecipe,
   bake: PlanetBake,
-  debugLayer = 0,
-  tuning?: PlanetTuning,
+  { debugLayer = 0, tuning, highFidelity = true }: PlanetMaterialOptions = {},
 ): PlanetMaterials {
-  const atmo = atmosphereUniforms(gl, recipe);
+  const atmo = atmosphereUniforms(gl, recipe, highFidelity);
+  const defines: Record<string, string> = highFidelity ? { MULTI_SCATTER: "" } : {};
   const surface = new ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: SURFACE_FRAG,
+    defines,
     uniforms: {
       ...sharedUniforms,
       ...atmo,
@@ -320,6 +331,7 @@ export function createPlanetMaterials(
   const halo = new ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: HALO_FRAG,
+    defines,
     uniforms: { uSunDir: sharedUniforms.uSunDir, ...atmo },
     transparent: true,
     depthWrite: false,

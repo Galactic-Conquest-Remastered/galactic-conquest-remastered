@@ -83,7 +83,7 @@ float planetClouds(vec3 s) {
 export const DESERT: PlanetRecipe = {
   id: "desert",
   bakeGlsl: DESERT_GLSL,
-  reliefScale: 0.15,
+  reliefScale: 0.11,
   atmosphere: {
     top: 1.12,
     rayleighHeight: 0.02,

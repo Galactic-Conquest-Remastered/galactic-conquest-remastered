@@ -71,7 +71,7 @@ const HELP: Record<string, { title: string; body: string; facts: [string, string
   },
   highFidelityPlanets: {
     title: "High fidelity planets",
-    body: "Draws a sharper surface on the planet the camera is close to. Off keeps every planet at map detail and skips the extra GPU work while zooming in.",
+    body: "Draws a sharper surface on the planet the camera is close to, and the soft blue haze toward each planet's edge. Off keeps every planet at map detail without the haze, and skips that GPU work every frame and while zooming in.",
     facts: [["Default", "On"]],
   },
   autoMaximize: {

@@ -83,7 +83,7 @@ float planetClouds(vec3 s) {
 export const VOLCANIC: PlanetRecipe = {
   id: "volcanic",
   bakeGlsl: VOLCANIC_GLSL,
-  reliefScale: 0.18,
+  reliefScale: 0.13,
   atmosphere: {
     top: 1.08,
     rayleighHeight: 0.035,

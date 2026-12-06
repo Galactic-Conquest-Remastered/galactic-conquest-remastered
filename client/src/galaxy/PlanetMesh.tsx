@@ -1,5 +1,5 @@
 // One map site: baked planet (or waypoint dot), plus ring, callout, capital indicator, and a hit sphere.
-import { use, useEffect, useMemo, useRef, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { DoubleSide, MeshBasicMaterial, Vector2, Vector3, type Sprite } from "three";
 import type { GalaxyState, Planet, RouteTier } from "./galaxyData";
@@ -14,7 +14,7 @@ import { CheapPlanet } from "./planets/CheapPlanet";
 import { cheapMapPlanets } from "./planets/cheapMapPlanets";
 import { recipeForLook } from "./planets/recipes";
 import { SharpPlanetPicker, screenDiameter } from "./planets/SharpPlanetPicker";
-import { getHighFidelityPlanets } from "../app/highFidelityPlanets";
+import { getHighFidelityPlanets, subscribeHighFidelityPlanets } from "../app/highFidelityPlanets";
 import {
   BANNER_COMPACT_DIST,
   OWNER_RING_GEOMETRY,
@@ -136,6 +136,7 @@ export function PlanetMesh({
   );
   useEffect(() => () => ownerRing.dispose(), [ownerRing]);
   const baked = recipe !== null;
+  const highFidelity = useSyncExternalStore(subscribeHighFidelityPlanets, getHighFidelityPlanets);
   // Sharp bake scale for this planet, from SharpPlanetPicker; undefined while it is not the close-up planet.
   const [sharpScale, setSharpScale] = useState<number | undefined>(undefined);
   useEffect(() => {
@@ -258,6 +259,7 @@ export function PlanetMesh({
               roll={roll}
               bakeScale={MAP_BAKE_SCALE}
               sharpScale={sharpScale}
+              highFidelity={highFidelity}
               onPointerOver={handleOver}
               onPointerOut={handleOut}
               onClick={handleClick}

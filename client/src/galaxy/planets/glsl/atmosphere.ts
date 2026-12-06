@@ -1,4 +1,5 @@
 // Runtime GLSL for baked planets: Rayleigh/Mie single plus tabled multiple scattering in planet units, filmic tonemap, dither.
+// Multiple scattering is drawn only when MULTI_SCATTER is defined (High fidelity planets): it is the one per-frame cost.
 export const ATMOSPHERE_GLSL = /* glsl */ `
 uniform float uAtmoTop;
 uniform float uHr;
@@ -9,8 +10,10 @@ uniform float uMieG;
 uniform float uSunPower;
 uniform float uExposure;
 uniform vec3 uWhiteBalance;
+#ifdef MULTI_SCATTER
 // Multiple-scattering table (MultiScatterTable.ts): light per unit scattering, by sun angle (x) and height (y).
 uniform sampler2D uMultiScatter;
+#endif
 
 const float PI = 3.14159265359;
 // Must match MULTI_SCATTER_SIZE in MultiScatterTable.ts.
@@ -61,12 +64,14 @@ vec3 sunAt(vec3 p, vec3 l) {
   return uSunPower * extinction(sunDepth(p, l)) * planetShadow(p, l);
 }
 
+#ifdef MULTI_SCATTER
 // Light scattered more than once at p, per unit scattering and unit sun; reaches past the terminator.
 vec3 multiScatter(vec3 p, vec3 l) {
   float r = length(p);
   vec2 uv = vec2(dot(p / r, l) * 0.5 + 0.5, clamp((r - 1.0) / (uAtmoTop - 1.0), 0.0, 1.0));
   return texture(uMultiScatter, (uv * (MS_TABLE_SIZE - 1.0) + 0.5) / MS_TABLE_SIZE).rgb;
 }
+#endif
 
 // Single plus multiple scattering along ro + rd * [t0, t1], the multiple part scaled by ms; writes the view transmittance.
 vec3 inscatter(vec3 ro, vec3 rd, float t0, float t1, vec3 l, float jitter, float ms, out vec3 trans) {
@@ -80,7 +85,9 @@ vec3 inscatter(vec3 ro, vec3 rd, float t0, float t1, vec3 l, float jitter, float
     vec3 p = ro + rd * (t0 + ds * (float(i) + jitter));
     vec2 d = atmoDensity(p) * ds;
     odView += d;
+#ifdef MULTI_SCATTER
     sumMs += extinction(odView) * (uBetaR * d.x + vec3(uBetaM * d.y)) * multiScatter(p, l);
+#endif
     float sh = planetShadow(p, l);
     if (sh > 0.0) {
       vec3 t = extinction(odView + sunDepth(p, l)) * sh;

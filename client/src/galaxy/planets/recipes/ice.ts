@@ -82,7 +82,7 @@ float planetClouds(vec3 s) {
 export const ICE: PlanetRecipe = {
   id: "ice",
   bakeGlsl: ICE_GLSL,
-  reliefScale: 0.14,
+  reliefScale: 0.1,
   atmosphere: {
     top: 1.09,
     rayleighHeight: 0.02,

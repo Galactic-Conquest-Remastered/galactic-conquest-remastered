@@ -30,12 +30,13 @@ Terrain planetTerrain(vec3 s) {
   float chainMask = smoothstep(-0.1, 0.25, fbm(p * 2.0 + 17.0, 3));
   float crest = 1.0 - abs(cn.x);
   float chain = pow(crest, 6.0) * chainMask;
-  float ero = erodedFbm(p * 4.0 + q, s, 8);
-  float h = base * 0.55 + inland * (chain * (0.3 + ero) * 0.6 + ero * 0.18 + 0.03);
+  // Six octaves and low lowland hills: seen from orbit, land is smooth outside the ranges.
+  float ero = erodedFbm(p * 4.0 + q, s, 6);
+  float h = base * 0.55 + inland * (chain * (0.3 + ero) * 0.6 + ero * 0.08 + 0.03);
   // Fall line for run-off: continent slope plus the flanks of the ranges (warp ignored).
   vec3 dChain = -6.0 * pow(crest, 5.0) * sign(cn.x) * cn.yzw * (1.7 * chainMask);
   vec3 slope = 1.1 * (0.55 * cont.yzw + inland * 0.18 * dChain);
-  Erosion er = erosionFilter(s, slope, 14.0, 0.008, erosionMaxFreq(), 0.35);
+  Erosion er = erosionFilter(s, slope, 14.0, 0.004, erosionMaxFreq(), 0.35);
   h = max(h + er.h * inland, 0.002);
   vec2 w = worley(p * 13.0 + q * 1.5 + fbm(p * 30.0, 3) * 0.8);
   float lakeZone = smoothstep(0.05, 0.25, fbm(p * 2.2 + 4.0, 3));
@@ -122,7 +123,7 @@ function forestRecipe(id: string, landBias: number, coverBias: number, moistBias
   return {
     id,
     bakeGlsl: forestGlsl(landBias, coverBias, moistBias),
-    reliefScale: 0.15,
+    reliefScale: 0.07,
     atmosphere: {
       top: 1.11,
       rayleighHeight: 0.022,
