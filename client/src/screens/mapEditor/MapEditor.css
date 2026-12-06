@@ -461,6 +461,15 @@
   text-align: left;
 }
 
+/* Waypoint row icon: the map's junction dot, in place of a planet thumbnail. */
+.me-add-dot {
+  justify-self: center;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #d7e7f2;
+}
+
 .me-add-name {
   font: 500 18px "Roboto Condensed", sans-serif;
   letter-spacing: 0.05em;

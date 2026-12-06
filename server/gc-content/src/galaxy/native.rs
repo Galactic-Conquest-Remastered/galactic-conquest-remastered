@@ -12,7 +12,7 @@ impl Galaxy {
     pub fn with_native_battles(&self, remap: &NativeRemap<'_>, rng: &mut dyn RngCore) -> Galaxy {
         let mut native = self.clone();
         for planet in &mut native.planets {
-            let (link, fallback) = remap.planet(Some(planet.layout.look), planet.battle.as_ref(), planet.fallback_battle.as_ref(), rng);
+            let (link, fallback) = remap.planet(planet.layout.look, planet.battle.as_ref(), planet.fallback_battle.as_ref(), rng);
             planet.battle = link;
             planet.fallback_battle = fallback;
         }

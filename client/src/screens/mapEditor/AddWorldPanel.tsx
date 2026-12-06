@@ -36,7 +36,7 @@ export function AddWorldPanel({ armedId, onArm, onClose }: AddWorldPanelProps) {
       (p) =>
         p.name.toLowerCase().includes(q) ||
         p.region.toLowerCase().includes(q) ||
-        lookInfo(p.look).label.toLowerCase().includes(q),
+        (p.look ? lookInfo(p.look).label.toLowerCase().includes(q) : false),
     );
   }, [query, sourceList]);
 
@@ -101,13 +101,13 @@ export function AddWorldPanel({ armedId, onArm, onClose }: AddWorldPanelProps) {
 
       <ScrollFadeBox className="me-add-list">
         {rows.map((preset) => {
-          const info = lookInfo(preset.look);
+          const typeLabel = preset.look ? lookInfo(preset.look).label : "Waypoint";
           const modeCount = preset.battleMap
             ? uniformBattleOptionsForBf2Map(preset.battleMap).length
             : 0;
           const metaLabel =
             page === "bf2"
-              ? `${info.label} · ${modeCount} ${modeCount === 1 ? "mode" : "modes"}`
+              ? `${typeLabel} · ${modeCount} ${modeCount === 1 ? "mode" : "modes"}`
               : preset.region;
           return (
             <button
@@ -120,7 +120,7 @@ export function AddWorldPanel({ armedId, onArm, onClose }: AddWorldPanelProps) {
                 onArm(preset);
               }}
             >
-              <PlanetIcon look={preset.look} />
+              {preset.look ? <PlanetIcon look={preset.look} /> : <span className="me-add-dot" aria-hidden="true" />}
               <span className="me-add-name">{preset.name}</span>
               <span className="me-add-meta">{metaLabel}</span>
             </button>

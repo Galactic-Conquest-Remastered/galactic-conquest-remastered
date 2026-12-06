@@ -8,7 +8,8 @@ export type PlanetPreset = {
   name: string;
   region: string;
   capturable: boolean;
-  look: PlanetLook;
+  /** World type; absent on the waypoint preset, which has none. */
+  look?: PlanetLook;
   radius: number;
   blurb: string;
   defaultBattle?: { map: string; gamemode: string };
@@ -159,7 +160,6 @@ export const PLANET_TYPE_PRESETS: readonly PlanetPreset[] = [
     name: "Waypoint",
     region: "Hyperlane junction",
     capturable: false,
-    look: "rock",
     radius: 0.5,
     blurb: "Hyperlane waypoint. Cannot be owned.",
   },

@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { type Group, MeshBasicMaterial, RingGeometry } from "three";
 import type { Planet, Side } from "./galaxyData";
 import { withMinRingWidth } from "./shaders/ringMinWidth";
-import { RING_LIFT, RING_RENDER_ORDER, RING_SCALE, labelHex, noRaycast, planetLift, visualRadius } from "./sceneShared";
+import { RING_LIFT, RING_RENDER_ORDER, RING_SCALE, labelHex, noRaycast, siteHeight, visualRadius } from "./sceneShared";
 
 // Short ticks hugging the ring: they frame the planet without competing with the ship and its order.
 const TICK_SCALE = 1.1;
@@ -83,7 +83,7 @@ export function SelectionMarkers({ selected, ownerFactionId, hovered, mover = nu
   return (
     <>
       {selected ? (
-        <group position={[selected.x, planetLift(selected) + RING_LIFT, selected.z]}>
+        <group position={[selected.x, siteHeight(selected) + RING_LIFT, selected.z]}>
           <mesh
             geometry={BOLD_RING}
             material={BOLD_MATERIAL}
@@ -108,7 +108,7 @@ export function SelectionMarkers({ selected, ownerFactionId, hovered, mover = nu
         <mesh
           geometry={BOLD_RING}
           material={HOVER_MATERIAL}
-          position={[hovered.x, planetLift(hovered) + RING_LIFT, hovered.z]}
+          position={[hovered.x, siteHeight(hovered) + RING_LIFT, hovered.z]}
           scale={visualRadius(hovered) * RING_SCALE}
           renderOrder={RING_RENDER_ORDER}
           raycast={noRaycast}

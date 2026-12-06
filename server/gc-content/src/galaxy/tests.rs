@@ -149,6 +149,33 @@ fn waypoints_cannot_carry_owner_or_battle() {
 }
 
 #[test]
+fn a_waypoint_has_no_look_and_may_have_no_blurb() {
+    let mut value = minimal();
+    value["planets"].as_array_mut().unwrap().push(json!({
+        "id": "w", "name": "Waypoint", "capturable": false, "layout": { "x": 3.0, "z": 3.0, "radius": 0.5 }
+    }));
+    value["planets"].as_array_mut().unwrap().push(json!({
+        "id": "v", "name": "Old waypoint", "capturable": false, "layout": layout(-3.0, -3.0, "rock")
+    }));
+    value["lanes"].as_array_mut().unwrap().push(json!(["d", "w"]));
+    value["lanes"].as_array_mut().unwrap().push(json!(["d", "v"]));
+    let galaxy = parse(&value).unwrap();
+    let waypoint = galaxy.planet("w").unwrap().layout();
+    assert_eq!((waypoint.look, waypoint.blurb.as_str()), (None, ""));
+    assert_eq!(galaxy.planet("v").unwrap().layout().look, None, "an old file's waypoint look is dropped");
+    assert_eq!(galaxy.planet("d").unwrap().layout().look, Some(Look::Ice));
+}
+
+#[test]
+fn a_world_needs_a_look_and_a_blurb() {
+    let mut value = minimal();
+    value["planets"][3]["layout"] = json!({ "x": 0.0, "z": -6.0, "radius": 0.5, "blurb": "" });
+    let found = messages(&value);
+    assert!(found.contains(&"Planet look is required on a capturable world".to_owned()));
+    assert!(found.contains(&"Planet blurb must not be empty".to_owned()));
+}
+
+#[test]
 fn capturable_planets_need_a_battle() {
     let mut value = minimal();
     value["planets"][3].as_object_mut().unwrap().remove("battle");

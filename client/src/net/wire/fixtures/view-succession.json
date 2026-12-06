@@ -675,7 +675,6 @@
             "x": -8.8,
             "z": -3.6,
             "radius": 0.65,
-            "look": "rock",
             "blurb": "Debris of the destroyed world of Alderaan."
           }
         },
@@ -691,7 +690,6 @@
             "x": -1.2,
             "z": 28.2,
             "radius": 0.75,
-            "look": "ice",
             "blurb": "Asteroid field off the Hoth hyperlane."
           }
         },
@@ -822,7 +820,6 @@
             "x": -1.6,
             "z": 15.2,
             "radius": 0.5,
-            "look": "rock",
             "blurb": "A hyperlane waypoint. Nobody holds it."
           }
         },
@@ -838,7 +835,6 @@
             "x": 6.2,
             "z": 12.4,
             "radius": 0.5,
-            "look": "rock",
             "blurb": "Wreckage along the lane. A waypoint, not a world."
           }
         }

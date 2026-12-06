@@ -28,7 +28,7 @@ import {
   hashId,
   noRaycast,
   planetLabelScale,
-  planetLift,
+  siteHeight,
   visualRadius,
   writeTitleMask,
 } from "./sceneShared";
@@ -77,11 +77,10 @@ export function PlanetMesh({
 }: PlanetMeshProps) {
   const assets = use(SPRITE_ASSETS);
   const r = visualRadius(planet);
-  const lift = planet.capturable ? planetLift(planet) : 0;
-  const recipe = useMemo(
-    () => (USE_CHEAP_PLANETS ? null : recipeForLook(planet.look)),
-    [planet.look],
-  );
+  const lift = siteHeight(planet);
+  // A world always has a look (the galaxy schema requires it); a waypoint has none and draws as a dot.
+  const look = planet.capturable ? planet.look : undefined;
+  const recipe = useMemo(() => (USE_CHEAP_PLANETS || !look ? null : recipeForLook(look)), [look]);
   const baseSeed = useMemo(() => hashId(planet.id), [planet.id]);
   const seed = planet.tuning?.seed ?? recipe?.defaultSeed ?? baseSeed;
   const roll = (seed - 0.5) * 0.6;
@@ -221,11 +220,11 @@ export function PlanetMesh({
 
   return (
     <group position={[planet.x, 0, planet.z]}>
-      {planet.capturable ? (
+      {look ? (
         <group position-y={lift} scale={r}>
           {USE_CHEAP_PLANETS || !recipe ? (
             <CheapPlanet
-              look={planet.look}
+              look={look}
               onPointerOver={handleOver}
               onPointerOut={handleOut}
               onClick={handleClick}
@@ -241,7 +240,7 @@ export function PlanetMesh({
               onPointerOut={handleOut}
               onClick={handleClick}
               fallback={
-                <CheapPlanet look={planet.look} onPointerOver={handleOver} onPointerOut={handleOut} onClick={handleClick} />
+                <CheapPlanet look={look} onPointerOver={handleOver} onPointerOut={handleOut} onClick={handleClick} />
               }
             />
           )}

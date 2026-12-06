@@ -194,7 +194,7 @@ export function GalaxyHud({
   const [ackedResultCount, setAckedResultCount] = useState(state.battle.historyCount);
   const [motionBusy, setMotionBusy] = useState(MotionGate.instance.hasPendingTurnAnimation());
   // Decode the card art for this map's looks and the card fonts now, so the first planet click does not pay for them mid-pan.
-  useEffect(() => warmPlanetPanel(state.planets.map((planet) => planet.look)), [state.planets]);
+  useEffect(() => warmPlanetPanel(state.planets.flatMap((planet) => (planet.look ? [planet.look] : []))), [state.planets]);
   useEffect(() => {
     setMotionBusy(MotionGate.instance.hasPendingTurnAnimation());
     return MotionGate.instance.subscribe(() => setMotionBusy(MotionGate.instance.hasPendingTurnAnimation()));
@@ -832,7 +832,7 @@ function PlanetPanel({ planet, state }: PlanetPanelProps) {
   return (
     <aside className={`gx-rp gx-hit${yard ? " gx-rp--yard" : ""}`} aria-label={`${planet.name} details`}>
       <div className="gx-rp-hero" aria-hidden="true">
-        <img className="gx-rp-art" src={PLANET_CARD_ART[planet.look]} alt="" />
+        {planet.look ? <img className="gx-rp-art" src={PLANET_CARD_ART[planet.look]} alt="" /> : null}
         <i className="gx-rp-sc" />
       </div>
       <div className="gx-rp-bd">

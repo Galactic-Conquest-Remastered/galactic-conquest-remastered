@@ -249,17 +249,20 @@ export function PlanetInspector(props: PlanetInspectorProps) {
   const [compatIndex, setCompatIndex] = useState<number | null>(null);
   const compatOpen = compatIndex !== null ? matchOptions[compatIndex] : undefined;
   const live = planet.capturable;
+  // A waypoint has only the World tab: no type, surface, owner, battle, or bonuses.
+  const activeTab: Tab = live ? tab : "world";
 
-  const recipe = useMemo(() => recipeForLook(planet.look), [planet.look]);
+  // Surface defaults come from the world type's recipe; a waypoint has no type, so no recipe and no Surface tab.
+  const recipe = useMemo(() => (planet.look ? recipeForLook(planet.look) : null), [planet.look]);
   const defaultSeed = useMemo(
-    () => Math.round((recipe.defaultSeed ?? hashId(planet.id)) * 100) / 100,
-    [planet.id, recipe.defaultSeed],
+    () => Math.round((recipe?.defaultSeed ?? hashId(planet.id)) * 100) / 100,
+    [planet.id, recipe?.defaultSeed],
   );
   const curSeed = planet.seed ?? defaultSeed;
-  const curRelief = planet.relief ?? recipe.reliefScale;
-  const curClouds = planet.clouds ?? recipe.clouds.opacity ?? 0.72;
-  const curLights = planet.lights ?? recipe.lights.power;
-  const curTilt = planet.tilt ?? recipe.axisTilt;
+  const curRelief = planet.relief ?? recipe?.reliefScale ?? 0;
+  const curClouds = planet.clouds ?? recipe?.clouds.opacity ?? 0.72;
+  const curLights = planet.lights ?? recipe?.lights.power ?? 0;
+  const curTilt = planet.tilt ?? recipe?.axisTilt ?? 0;
   const hasCustomSurface =
     planet.seed !== undefined ||
     planet.relief !== undefined ||
@@ -381,7 +384,7 @@ export function PlanetInspector(props: PlanetInspectorProps) {
   return (
     <aside className="me-panel me-right me-insp" key={planet.id}>
       <div className="me-insp-head">
-        <span className="me-aur">{lookInfo(planet.look).label}</span>
+        <span className="me-aur">{planet.look ? lookInfo(planet.look).label : "Waypoint"}</span>
         <input
           className="me-insp-name"
           value={planet.name}
@@ -390,27 +393,29 @@ export function PlanetInspector(props: PlanetInspectorProps) {
         />
       </div>
 
-      <div className="me-subs">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={`me-sub${tab === t.id ? " is-on" : ""}`}
-            onMouseEnter={playHoverSound}
-            onClick={() => {
-              playClickSound("soft");
-              // Linking shows only on the World tab, so leaving it ends linking: a later planet click must not add a lane.
-              if (linking && t.id !== "world") onToggleLinking();
-              setTab(t.id);
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {live ? (
+        <div className="me-subs">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`me-sub${tab === t.id ? " is-on" : ""}`}
+              onMouseEnter={playHoverSound}
+              onClick={() => {
+                playClickSound("soft");
+                // Linking shows only on the World tab, so leaving it ends linking: a later planet click must not add a lane.
+                if (linking && t.id !== "world") onToggleLinking();
+                setTab(t.id);
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <ScrollFadeBox className="me-insp-body">
-        {tab === "world" ? (
+        {activeTab === "world" ? (
           <>
             <div className="me-row">
               <span>Kind</span>
@@ -431,26 +436,28 @@ export function PlanetInspector(props: PlanetInspectorProps) {
                 onPick={(id) => onSetWaypoint(planet.id, id === "waypoint")}
               />
             </div>
-            <div className="me-row me-row--col">
-              <span>Type</span>
-              <div className="me-looks">
-                {PLANET_LOOKS.map((look) => (
-                  <button
-                    key={look.id}
-                    type="button"
-                    className={planet.look === look.id ? "is-on" : ""}
-                    onMouseEnter={playHoverSound}
-                    onClick={() => {
-                      playClickSound("soft");
-                      onUpdate(planet.id, { look: look.id });
-                    }}
-                  >
-                    <PlanetIcon look={look.id} />
-                    {look.label}
-                  </button>
-                ))}
+            {live ? (
+              <div className="me-row me-row--col">
+                <span>Type</span>
+                <div className="me-looks">
+                  {PLANET_LOOKS.map((look) => (
+                    <button
+                      key={look.id}
+                      type="button"
+                      className={planet.look === look.id ? "is-on" : ""}
+                      onMouseEnter={playHoverSound}
+                      onClick={() => {
+                        playClickSound("soft");
+                        onUpdate(planet.id, { look: look.id });
+                      }}
+                    >
+                      <PlanetIcon look={look.id} />
+                      {look.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            ) : null}
             <div className="me-row">
               <span>Size</span>
               <MeSlider
@@ -511,471 +518,455 @@ export function PlanetInspector(props: PlanetInspectorProps) {
           </>
         ) : null}
 
-        {tab === "surface" ? (
-          live ? (
-            <>
-              <div className="me-row">
-                <span>Noise seed</span>
-                <MeSlider
-                  min={0}
-                  max={1}
-                  step={0.01}
-                  value={curSeed}
-                  label={curSeed.toFixed(2)}
-                  ariaLabel="Noise seed"
-                  onChange={(seed) => onUpdate(planet.id, { seed })}
-                />
-              </div>
-              <div className="me-row">
-                <span>Relief</span>
-                <MeSlider
-                  min={0}
-                  max={0.45}
-                  step={0.01}
-                  value={curRelief}
-                  label={curRelief.toFixed(2)}
-                  ariaLabel="Terrain relief"
-                  onChange={(relief) => onUpdate(planet.id, { relief })}
-                />
-              </div>
-              <div className="me-row">
-                <span>Clouds</span>
-                <MeSlider
-                  min={0}
-                  max={1}
-                  step={0.02}
-                  value={curClouds}
-                  label={`${Math.round(curClouds * 100)}%`}
-                  ariaLabel="Cloud cover"
-                  onChange={(clouds) => onUpdate(planet.id, { clouds })}
-                />
-              </div>
-              <div className="me-row">
-                <span>Surface glow</span>
-                <MeSlider
-                  min={0}
-                  max={2.5}
-                  step={0.05}
-                  value={curLights}
-                  label={curLights.toFixed(2)}
-                  ariaLabel="Surface lights and glow"
-                  onChange={(lights) => onUpdate(planet.id, { lights })}
-                />
-              </div>
-              <div className={`me-row${hasCustomSurface ? "" : " me-row--last"}`}>
-                <span>Axial tilt</span>
-                <MeSlider
-                  min={-1.2}
-                  max={1.2}
-                  step={0.05}
-                  value={curTilt}
-                  label={`${Math.round((curTilt * 180) / Math.PI)}°`}
-                  ariaLabel="Axial tilt"
-                  onChange={(tilt) => onUpdate(planet.id, { tilt })}
-                />
-              </div>
-              {hasCustomSurface ? (
-                <div className="me-foot-act">
-                  <button
-                    type="button"
-                    className="me-btn"
-                    onMouseEnter={playHoverSound}
-                    onClick={() => {
-                      playClickSound("soft");
-                      onUpdate(planet.id, {
-                        seed: undefined,
-                        relief: undefined,
-                        clouds: undefined,
-                        lights: undefined,
-                        tilt: undefined,
-                      });
-                    }}
-                  >
-                    Reset to default {planet.look} look
-                  </button>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <div className="me-empty">Waypoints do not render planet shaders.</div>
-          )
-        ) : null}
-
-        {tab === "control" ? (
-          live ? (
-            <>
-              <MatchupSelector
-                matchupKey={matchupKey}
-                onChangeMatchupKey={onChangeMatchupKey}
-                showLegend
+        {activeTab === "surface" ? (
+          <>
+            <div className="me-row">
+              <span>Noise seed</span>
+              <MeSlider
+                min={0}
+                max={1}
+                step={0.01}
+                value={curSeed}
+                label={curSeed.toFixed(2)}
+                ariaLabel="Noise seed"
+                onChange={(seed) => onUpdate(planet.id, { seed })}
               />
-              <div className="me-row">
-                <span>Starts as</span>
-                <Seg
-                  value={effControl.owner ?? "none"}
-                  options={[
-                    { id: "a", label: "Faction A", color: colorA },
-                    { id: "none", label: "Neutral" },
-                    { id: "b", label: "Faction B", color: colorB },
-                  ]}
-                  onPick={(id) => onSetOwner(planet.id, id === "none" ? null : (id as GalaxySide))}
-                />
-              </div>
-              <div className="me-row">
-                <span>Capital</span>
-                <Seg
-                  value={effControl.capital ?? "none"}
-                  options={[
-                    { id: "none", label: "None" },
-                    { id: "a", label: "Faction A", color: colorA },
-                    { id: "b", label: "Faction B", color: colorB },
-                  ]}
-                  onPick={(id) => onSetCapital(planet.id, id === "none" ? undefined : (id as GalaxySide))}
-                />
-              </div>
-              <div className="me-row">
-                <span>Fleet start</span>
-                <Seg
-                  value={
-                    effFleetStart.a === planet.id
-                      ? "a"
-                      : effFleetStart.b === planet.id
-                        ? "b"
-                        : "none"
-                  }
-                  options={[
-                    { id: "a", label: "Faction A", color: colorA },
-                    { id: "none", label: "Neither" },
-                    { id: "b", label: "Faction B", color: colorB },
-                  ]}
-                  onPick={(id) => {
-                    if (id === "a" || id === "b") onSetFleetStart(id, planet.id);
+            </div>
+            <div className="me-row">
+              <span>Relief</span>
+              <MeSlider
+                min={0}
+                max={0.45}
+                step={0.01}
+                value={curRelief}
+                label={curRelief.toFixed(2)}
+                ariaLabel="Terrain relief"
+                onChange={(relief) => onUpdate(planet.id, { relief })}
+              />
+            </div>
+            <div className="me-row">
+              <span>Clouds</span>
+              <MeSlider
+                min={0}
+                max={1}
+                step={0.02}
+                value={curClouds}
+                label={`${Math.round(curClouds * 100)}%`}
+                ariaLabel="Cloud cover"
+                onChange={(clouds) => onUpdate(planet.id, { clouds })}
+              />
+            </div>
+            <div className="me-row">
+              <span>Surface glow</span>
+              <MeSlider
+                min={0}
+                max={2.5}
+                step={0.05}
+                value={curLights}
+                label={curLights.toFixed(2)}
+                ariaLabel="Surface lights and glow"
+                onChange={(lights) => onUpdate(planet.id, { lights })}
+              />
+            </div>
+            <div className={`me-row${hasCustomSurface ? "" : " me-row--last"}`}>
+              <span>Axial tilt</span>
+              <MeSlider
+                min={-1.2}
+                max={1.2}
+                step={0.05}
+                value={curTilt}
+                label={`${Math.round((curTilt * 180) / Math.PI)}°`}
+                ariaLabel="Axial tilt"
+                onChange={(tilt) => onUpdate(planet.id, { tilt })}
+              />
+            </div>
+            {hasCustomSurface ? (
+              <div className="me-foot-act">
+                <button
+                  type="button"
+                  className="me-btn"
+                  onMouseEnter={playHoverSound}
+                  onClick={() => {
+                    playClickSound("soft");
+                    onUpdate(planet.id, {
+                      seed: undefined,
+                      relief: undefined,
+                      clouds: undefined,
+                      lights: undefined,
+                      tilt: undefined,
+                    });
                   }}
-                />
+                >
+                  Reset to default {planet.look} look
+                </button>
               </div>
-              <div className="me-row">
-                <span>Win multiplier</span>
-                <MeNumberField
-                  value={planet.winMultiplier}
-                  rule={MULTIPLIER_RULE}
-                  ariaLabel="Win multiplier"
-                  onCommit={(winMultiplier) => onUpdate(planet.id, { winMultiplier })}
-                />
-              </div>
-              <div className={`me-row${effControl.customized ? "" : " me-row--last"}`}>
-                <span>Loss multiplier</span>
-                <MeNumberField
-                  value={planet.lossMultiplier}
-                  rule={MULTIPLIER_RULE}
-                  ariaLabel="Loss multiplier"
-                  onCommit={(lossMultiplier) => onUpdate(planet.id, { lossMultiplier })}
-                />
-              </div>
-              {effControl.customized ? (
-                <div className="me-foot-act">
-                  <button
-                    type="button"
-                    className="me-btn"
-                    onMouseEnter={playHoverSound}
-                    onClick={() => {
-                      playClickSound("soft");
-                      onResetPlanetOverride(planet.id);
-                    }}
-                  >
-                    Inherit Any faction defaults
-                  </button>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <div className="me-empty">This world cannot be owned.</div>
-          )
+            ) : null}
+          </>
         ) : null}
 
-        {tab === "match" ? (
-          live ? (
-            <div className="me-matches">
-              <div className="me-matches-head">
-                <span className={matchOptions.length > 1 && !probCheck.valid ? "is-bad" : undefined}>
-                  {matchOptions.length === 1
-                    ? "Match"
-                    : `${matchOptions.length} matches · Sum ${probCheck.sum.toFixed(2)}`}
-                </span>
-                <div className="me-matches-acts">
-                  {matchOptions.length > 1 ? (
-                    <button
-                      type="button"
-                      className="me-inline-act"
-                      onMouseEnter={playHoverSound}
-                      onClick={() => {
-                        playClickSound("soft");
-                        const eq = equalizeBattleOptions(matchOptions);
-                        onUpdate(planet.id, { battle: optionsToBattleSpec(eq) });
-                      }}
-                    >
-                      Equalize
-                    </button>
-                  ) : null}
+        {activeTab === "control" ? (
+          <>
+            <MatchupSelector
+              matchupKey={matchupKey}
+              onChangeMatchupKey={onChangeMatchupKey}
+              showLegend
+            />
+            <div className="me-row">
+              <span>Starts as</span>
+              <Seg
+                value={effControl.owner ?? "none"}
+                options={[
+                  { id: "a", label: "Faction A", color: colorA },
+                  { id: "none", label: "Neutral" },
+                  { id: "b", label: "Faction B", color: colorB },
+                ]}
+                onPick={(id) => onSetOwner(planet.id, id === "none" ? null : (id as GalaxySide))}
+              />
+            </div>
+            <div className="me-row">
+              <span>Capital</span>
+              <Seg
+                value={effControl.capital ?? "none"}
+                options={[
+                  { id: "none", label: "None" },
+                  { id: "a", label: "Faction A", color: colorA },
+                  { id: "b", label: "Faction B", color: colorB },
+                ]}
+                onPick={(id) => onSetCapital(planet.id, id === "none" ? undefined : (id as GalaxySide))}
+              />
+            </div>
+            <div className="me-row">
+              <span>Fleet start</span>
+              <Seg
+                value={
+                  effFleetStart.a === planet.id
+                    ? "a"
+                    : effFleetStart.b === planet.id
+                      ? "b"
+                      : "none"
+                }
+                options={[
+                  { id: "a", label: "Faction A", color: colorA },
+                  { id: "none", label: "Neither" },
+                  { id: "b", label: "Faction B", color: colorB },
+                ]}
+                onPick={(id) => {
+                  if (id === "a" || id === "b") onSetFleetStart(id, planet.id);
+                }}
+              />
+            </div>
+            <div className="me-row">
+              <span>Win multiplier</span>
+              <MeNumberField
+                value={planet.winMultiplier}
+                rule={MULTIPLIER_RULE}
+                ariaLabel="Win multiplier"
+                onCommit={(winMultiplier) => onUpdate(planet.id, { winMultiplier })}
+              />
+            </div>
+            <div className={`me-row${effControl.customized ? "" : " me-row--last"}`}>
+              <span>Loss multiplier</span>
+              <MeNumberField
+                value={planet.lossMultiplier}
+                rule={MULTIPLIER_RULE}
+                ariaLabel="Loss multiplier"
+                onCommit={(lossMultiplier) => onUpdate(planet.id, { lossMultiplier })}
+              />
+            </div>
+            {effControl.customized ? (
+              <div className="me-foot-act">
+                <button
+                  type="button"
+                  className="me-btn"
+                  onMouseEnter={playHoverSound}
+                  onClick={() => {
+                    playClickSound("soft");
+                    onResetPlanetOverride(planet.id);
+                  }}
+                >
+                  Inherit Any faction defaults
+                </button>
+              </div>
+            ) : null}
+          </>
+        ) : null}
+
+        {activeTab === "match" ? (
+          <div className="me-matches">
+            <div className="me-matches-head">
+              <span className={matchOptions.length > 1 && !probCheck.valid ? "is-bad" : undefined}>
+                {matchOptions.length === 1
+                  ? "Match"
+                  : `${matchOptions.length} matches · Sum ${probCheck.sum.toFixed(2)}`}
+              </span>
+              <div className="me-matches-acts">
+                {matchOptions.length > 1 ? (
                   <button
                     type="button"
                     className="me-inline-act"
                     onMouseEnter={playHoverSound}
                     onClick={() => {
                       playClickSound("soft");
-                      onAddBattleSlot(planet.id);
+                      const eq = equalizeBattleOptions(matchOptions);
+                      onUpdate(planet.id, { battle: optionsToBattleSpec(eq) });
                     }}
                   >
-                    <PlusIcon size={12} /> Add match
+                    Equalize
                   </button>
-                </div>
-              </div>
-
-              {matchOptions.length > 1 && !probCheck.valid && probCheck.error ? (
-                <div className="me-inline-err" role="alert">
-                  {probCheck.error}
-                </div>
-              ) : null}
-
-              {matchOptions.map((opt, idx) => (
-                <div
-                  key={`${opt.map}::${opt.gamemode}::${idx}`}
-                  className={`me-match-row${idx === matchOptions.length - 1 ? " is-last" : ""}`}
-                >
-                  <div className="me-match-line">
-                    <button
-                      type="button"
-                      className="me-match-pick"
-                      onMouseEnter={playHoverSound}
-                      onClick={() => {
-                        playClickSound("soft");
-                        onEditBattleSlot(planet.id, idx);
-                      }}
-                    >
-                      <b>{opt.map}</b>
-                      <span>{opt.gamemode}</span>
-                    </button>
-                    {hasIncompatibleMatchup(matchCompat[idx]?.matchups ?? []) || matchCompat[idx]?.nativeMaps === false ? (
-                      <button
-                        type="button"
-                        className="me-match-info"
-                        aria-label={`${opt.map} ${opt.gamemode} compatibility`}
-                        onMouseEnter={playHoverSound}
-                        onClick={() => {
-                          playClickSound("soft");
-                          setCompatIndex(idx);
-                        }}
-                      >
-                        i
-                      </button>
-                    ) : null}
-                    {matchOptions.length > 1 ? (
-                      <>
-                        <MeNumberField
-                          className={`me-prob-input${!probCheck.valid || opt.weight <= 0 ? " is-bad" : ""}`}
-                          ariaLabel={`${opt.map} ${opt.gamemode} probability`}
-                          value={round4(opt.weight)}
-                          rule={WEIGHT_RULE}
-                          onCommit={(weight) => commitWeight(idx, weight)}
-                        />
-                        <button
-                          type="button"
-                          className="me-match-del"
-                          aria-label="Remove match"
-                          onMouseEnter={playHoverSound}
-                          onClick={() => {
-                            playClickSound("soft");
-                            const nextOpts = removeBattleOption(matchOptions, idx);
-                            onUpdate(planet.id, { battle: optionsToBattleSpec(nextOpts) });
-                          }}
-                        >
-                          ×
-                        </button>
-                      </>
-                    ) : null}
-                  </div>
-                </div>
-              ))}
-              {compatOpen && compatIndex !== null ? (
-                <MatchCompatModal
-                  map={compatOpen.map}
-                  gamemode={compatOpen.gamemode}
-                  rows={matchCompat[compatIndex]?.matchups ?? []}
-                  nativeMaps={matchCompat[compatIndex]?.nativeMaps ?? true}
-                  onClose={() => setCompatIndex(null)}
-                />
-              ) : null}
-            </div>
-          ) : (
-            <div className="me-empty">This world has no battle.</div>
-          )
-        ) : null}
-
-        {tab === "bonus" ? (
-          live ? (
-            <div className="me-bonus-tab">
-              <section className="me-bonus-section" aria-label="Applied bonuses">
-                <div className="me-sec-head">
-                  <span>Applied on world</span>
-                  <em>{planet.bonuses.length}</em>
-                </div>
-                {planet.bonuses.length === 0 ? (
-                  <div className="me-bonus-empty">No bonuses assigned yet.</div>
-                ) : (
-                  <div className="me-bonus-list">
-                    {planet.bonuses.map((bonus, index) => {
-                      const info = describeBonus(bonus);
-                      return (
-                        <div key={index} className="me-bonus-row">
-                          <span className="me-bonus-ico">
-                            <BonusTypeIcon type={bonus.type} />
-                          </span>
-                          <div className="me-bonus-copy">
-                            <div className="me-bonus-head">
-                              <b>{info.title}</b>
-                              <span className={`me-bonus-tag${bonus.factions?.length ? " is-scoped" : ""}`}>
-                                {info.scope}
-                              </span>
-                            </div>
-                            <p>{info.desc}</p>
-                          </div>
-                          <button
-                            type="button"
-                            className="me-bonus-del"
-                            aria-label="Remove bonus"
-                            onMouseEnter={playHoverSound}
-                            onClick={() =>
-                              onUpdate(planet.id, {
-                                bonuses: planet.bonuses.filter((_, i) => i !== index),
-                              })
-                            }
-                          >
-                            ×
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
-
-              <section className="me-bonus-builder" aria-label="Add new bonus">
-                <div className="me-sec-head">
-                  <span>Add new bonus</span>
-                  <em>Draft</em>
-                </div>
-                <select
-                  className="me-select"
-                  aria-label="Bonus type"
-                  value={bonusType}
-                  onChange={(e) => {
-                    const nextType = e.currentTarget.value as PlanetBonus["type"];
-                    setBonusType(nextType);
-                    const spec = BONUS_NUMBER[nextType];
-                    if (spec) setBonusNum(spec.initial);
-                  }}
-                >
-                  <option value="battle-income">Battle income</option>
-                  <option value="shipyard">Shipyard</option>
-                  <option value="trade-hub">Trade hub</option>
-                  <option value="recruitment-center">Recruitment center</option>
-                  <option value="shop-discount">Shop discount</option>
-                  <option value="unlock">Unlock</option>
-                  <option value="grant">Grant</option>
-                </select>
-                {needsItem ? (
-                  <button
-                    type="button"
-                    className="me-select me-ip-open"
-                    aria-label="Bonus target item"
-                    onMouseEnter={playHoverSound}
-                    onClick={() => {
-                      playClickSound("soft");
-                      setPickingItem(true);
-                    }}
-                  >
-                    {selectedItem?.name ?? "Choose"}
-                    <span>
-                      {selectedItem?.factionId
-                        ? (catalogFactions.find((f) => f.id === selectedItem.factionId)?.name ?? "")
-                        : "Upgrade"}
-                    </span>
-                  </button>
-                ) : null}
-                {pickingItem ? (
-                  <BonusItemPickerModal
-                    title={ITEM_PICKER_TITLES[bonusType] ?? "Shop item"}
-                    items={pickerItems}
-                    current={selectedItem?.key ?? bonusItemKey}
-                    onSelect={setBonusItemKey}
-                    onClose={() => setPickingItem(false)}
-                  />
-                ) : null}
-                {bonusType === "unlock" ? (
-                  <div className="me-bonus-num-row">
-                    <span>Free unlock</span>
-                    <Seg
-                      value={bonusFree ? "yes" : "no"}
-                      options={[
-                        { id: "no", label: "No" },
-                        { id: "yes", label: "Yes" },
-                      ]}
-                      onPick={(id) => setBonusFree(id === "yes")}
-                    />
-                  </div>
-                ) : null}
-                {numberField ? (
-                  <div className="me-bonus-num-row">
-                    <span>{numberField.label}</span>
-                    <MeNumberField
-                      key={bonusType}
-                      value={bonusNum}
-                      rule={numberField.rule}
-                      ariaLabel={numberField.label}
-                      onCommit={setBonusNum}
-                    />
-                  </div>
-                ) : null}
-                <FactionScopeSelect
-                  factions={catalogFactions}
-                  selected={effectiveBonusFactions}
-                  locked={autoScope.locked}
-                  onToggle={toggleManualFaction}
-                  onClear={() => setBonusManualFactions([])}
-                />
-                <div className="me-bonus-preview">
-                  <BonusTypeIcon type={bonusType} />
-                  <div>
-                    <div className="me-bonus-head">
-                      <b>{describeBonus(previewBonus).title}</b>
-                      <span className={`me-bonus-tag${previewBonus.factions?.length ? " is-scoped" : ""}`}>
-                        {describeBonus(previewBonus).scope}
-                      </span>
-                    </div>
-                    <p>{describeBonus(previewBonus).desc}</p>
-                  </div>
-                </div>
-                {bonusConflict ? (
-                  <div className="me-inline-err" role="alert">
-                    {bonusConflict}
-                  </div>
                 ) : null}
                 <button
                   type="button"
-                  className="me-btn"
-                  disabled={Boolean(bonusConflict)}
+                  className="me-inline-act"
                   onMouseEnter={playHoverSound}
                   onClick={() => {
                     playClickSound("soft");
-                    addBonus();
+                    onAddBattleSlot(planet.id);
                   }}
                 >
-                  Add bonus
+                  <PlusIcon size={12} /> Add match
                 </button>
-              </section>
+              </div>
             </div>
-          ) : (
-            <div className="me-empty">This world has no bonuses.</div>
-          )
+
+            {matchOptions.length > 1 && !probCheck.valid && probCheck.error ? (
+              <div className="me-inline-err" role="alert">
+                {probCheck.error}
+              </div>
+            ) : null}
+
+            {matchOptions.map((opt, idx) => (
+              <div
+                key={`${opt.map}::${opt.gamemode}::${idx}`}
+                className={`me-match-row${idx === matchOptions.length - 1 ? " is-last" : ""}`}
+              >
+                <div className="me-match-line">
+                  <button
+                    type="button"
+                    className="me-match-pick"
+                    onMouseEnter={playHoverSound}
+                    onClick={() => {
+                      playClickSound("soft");
+                      onEditBattleSlot(planet.id, idx);
+                    }}
+                  >
+                    <b>{opt.map}</b>
+                    <span>{opt.gamemode}</span>
+                  </button>
+                  {hasIncompatibleMatchup(matchCompat[idx]?.matchups ?? []) || matchCompat[idx]?.nativeMaps === false ? (
+                    <button
+                      type="button"
+                      className="me-match-info"
+                      aria-label={`${opt.map} ${opt.gamemode} compatibility`}
+                      onMouseEnter={playHoverSound}
+                      onClick={() => {
+                        playClickSound("soft");
+                        setCompatIndex(idx);
+                      }}
+                    >
+                      i
+                    </button>
+                  ) : null}
+                  {matchOptions.length > 1 ? (
+                    <>
+                      <MeNumberField
+                        className={`me-prob-input${!probCheck.valid || opt.weight <= 0 ? " is-bad" : ""}`}
+                        ariaLabel={`${opt.map} ${opt.gamemode} probability`}
+                        value={round4(opt.weight)}
+                        rule={WEIGHT_RULE}
+                        onCommit={(weight) => commitWeight(idx, weight)}
+                      />
+                      <button
+                        type="button"
+                        className="me-match-del"
+                        aria-label="Remove match"
+                        onMouseEnter={playHoverSound}
+                        onClick={() => {
+                          playClickSound("soft");
+                          const nextOpts = removeBattleOption(matchOptions, idx);
+                          onUpdate(planet.id, { battle: optionsToBattleSpec(nextOpts) });
+                        }}
+                      >
+                        ×
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+            {compatOpen && compatIndex !== null ? (
+              <MatchCompatModal
+                map={compatOpen.map}
+                gamemode={compatOpen.gamemode}
+                rows={matchCompat[compatIndex]?.matchups ?? []}
+                nativeMaps={matchCompat[compatIndex]?.nativeMaps ?? true}
+                onClose={() => setCompatIndex(null)}
+              />
+            ) : null}
+          </div>
+        ) : null}
+
+        {activeTab === "bonus" ? (
+          <div className="me-bonus-tab">
+            <section className="me-bonus-section" aria-label="Applied bonuses">
+              <div className="me-sec-head">
+                <span>Applied on world</span>
+                <em>{planet.bonuses.length}</em>
+              </div>
+              {planet.bonuses.length === 0 ? (
+                <div className="me-bonus-empty">No bonuses assigned yet.</div>
+              ) : (
+                <div className="me-bonus-list">
+                  {planet.bonuses.map((bonus, index) => {
+                    const info = describeBonus(bonus);
+                    return (
+                      <div key={index} className="me-bonus-row">
+                        <span className="me-bonus-ico">
+                          <BonusTypeIcon type={bonus.type} />
+                        </span>
+                        <div className="me-bonus-copy">
+                          <div className="me-bonus-head">
+                            <b>{info.title}</b>
+                            <span className={`me-bonus-tag${bonus.factions?.length ? " is-scoped" : ""}`}>
+                              {info.scope}
+                            </span>
+                          </div>
+                          <p>{info.desc}</p>
+                        </div>
+                        <button
+                          type="button"
+                          className="me-bonus-del"
+                          aria-label="Remove bonus"
+                          onMouseEnter={playHoverSound}
+                          onClick={() =>
+                            onUpdate(planet.id, {
+                              bonuses: planet.bonuses.filter((_, i) => i !== index),
+                            })
+                          }
+                        >
+                          ×
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            <section className="me-bonus-builder" aria-label="Add new bonus">
+              <div className="me-sec-head">
+                <span>Add new bonus</span>
+                <em>Draft</em>
+              </div>
+              <select
+                className="me-select"
+                aria-label="Bonus type"
+                value={bonusType}
+                onChange={(e) => {
+                  const nextType = e.currentTarget.value as PlanetBonus["type"];
+                  setBonusType(nextType);
+                  const spec = BONUS_NUMBER[nextType];
+                  if (spec) setBonusNum(spec.initial);
+                }}
+              >
+                <option value="battle-income">Battle income</option>
+                <option value="shipyard">Shipyard</option>
+                <option value="trade-hub">Trade hub</option>
+                <option value="recruitment-center">Recruitment center</option>
+                <option value="shop-discount">Shop discount</option>
+                <option value="unlock">Unlock</option>
+                <option value="grant">Grant</option>
+              </select>
+              {needsItem ? (
+                <button
+                  type="button"
+                  className="me-select me-ip-open"
+                  aria-label="Bonus target item"
+                  onMouseEnter={playHoverSound}
+                  onClick={() => {
+                    playClickSound("soft");
+                    setPickingItem(true);
+                  }}
+                >
+                  {selectedItem?.name ?? "Choose"}
+                  <span>
+                    {selectedItem?.factionId
+                      ? (catalogFactions.find((f) => f.id === selectedItem.factionId)?.name ?? "")
+                      : "Upgrade"}
+                  </span>
+                </button>
+              ) : null}
+              {pickingItem ? (
+                <BonusItemPickerModal
+                  title={ITEM_PICKER_TITLES[bonusType] ?? "Shop item"}
+                  items={pickerItems}
+                  current={selectedItem?.key ?? bonusItemKey}
+                  onSelect={setBonusItemKey}
+                  onClose={() => setPickingItem(false)}
+                />
+              ) : null}
+              {bonusType === "unlock" ? (
+                <div className="me-bonus-num-row">
+                  <span>Free unlock</span>
+                  <Seg
+                    value={bonusFree ? "yes" : "no"}
+                    options={[
+                      { id: "no", label: "No" },
+                      { id: "yes", label: "Yes" },
+                    ]}
+                    onPick={(id) => setBonusFree(id === "yes")}
+                  />
+                </div>
+              ) : null}
+              {numberField ? (
+                <div className="me-bonus-num-row">
+                  <span>{numberField.label}</span>
+                  <MeNumberField
+                    key={bonusType}
+                    value={bonusNum}
+                    rule={numberField.rule}
+                    ariaLabel={numberField.label}
+                    onCommit={setBonusNum}
+                  />
+                </div>
+              ) : null}
+              <FactionScopeSelect
+                factions={catalogFactions}
+                selected={effectiveBonusFactions}
+                locked={autoScope.locked}
+                onToggle={toggleManualFaction}
+                onClear={() => setBonusManualFactions([])}
+              />
+              <div className="me-bonus-preview">
+                <BonusTypeIcon type={bonusType} />
+                <div>
+                  <div className="me-bonus-head">
+                    <b>{describeBonus(previewBonus).title}</b>
+                    <span className={`me-bonus-tag${previewBonus.factions?.length ? " is-scoped" : ""}`}>
+                      {describeBonus(previewBonus).scope}
+                    </span>
+                  </div>
+                  <p>{describeBonus(previewBonus).desc}</p>
+                </div>
+              </div>
+              {bonusConflict ? (
+                <div className="me-inline-err" role="alert">
+                  {bonusConflict}
+                </div>
+              ) : null}
+              <button
+                type="button"
+                className="me-btn"
+                disabled={Boolean(bonusConflict)}
+                onMouseEnter={playHoverSound}
+                onClick={() => {
+                  playClickSound("soft");
+                  addBonus();
+                }}
+              >
+                Add bonus
+              </button>
+            </section>
+          </div>
         ) : null}
       </ScrollFadeBox>
 

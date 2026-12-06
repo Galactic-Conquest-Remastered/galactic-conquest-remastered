@@ -13,7 +13,7 @@ import {
   OWNER_RING_GEOMETRY,
   labelHex,
   noRaycast,
-  planetLift,
+  siteHeight,
   rawColor,
   RING_LIFT,
   RING_RENDER_ORDER,
@@ -86,7 +86,7 @@ export function PlanetCaptureFx({
 
     if (hold.current) {
       hold.current.visible = true;
-      hold.current.position.set(planet.x, planetLift(planet) + RING_LIFT + 0.01, planet.z);
+      hold.current.position.set(planet.x, siteHeight(planet) + RING_LIFT + 0.01, planet.z);
       // Pulses once at the start, then settles to a steady ring for the rest of the transition.
       const pulse = 1.18 - 0.18 * easeOut(Math.min(1, t * 3));
       hold.current.scale.setScalar(base * pulse);
@@ -97,7 +97,7 @@ export function PlanetCaptureFx({
       if (!mesh) return;
       const u = Math.max(0, Math.min(1, (t - delay) / (1 - delay)));
       mesh.visible = u > 0 && u < 1;
-      mesh.position.set(planet.x, planetLift(planet) + RING_LIFT + 0.01, planet.z);
+      mesh.position.set(planet.x, siteHeight(planet) + RING_LIFT + 0.01, planet.z);
       mesh.scale.setScalar(base * (1 + 0.9 * easeOut(u)));
       material.color.copy(toColor);
       material.opacity = 0.6 * (1 - u);

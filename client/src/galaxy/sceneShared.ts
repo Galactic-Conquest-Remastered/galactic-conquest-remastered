@@ -163,9 +163,14 @@ export function planetLift(planet: { radius: number }): number {
   return visualRadius(planet) * PLANET_LIFT;
 }
 
-/** Height of a lane endpoint: capturable worlds sit above the plane, waypoints stay on it. */
-export function laneHeight(planet: { radius: number; capturable: boolean }): number {
+/** Height of a site's center, where its rings and lane ends sit: capturable worlds float above the plane, waypoints stay on it. */
+export function siteHeight(planet: { radius: number; capturable: boolean }): number {
   return planet.capturable ? planetLift(planet) : 0;
+}
+
+/** Height of a lane endpoint: the site's center. */
+export function laneHeight(planet: { radius: number; capturable: boolean }): number {
+  return siteHeight(planet);
 }
 
 /** Label tint for a planet owner slot and faction. Neutral sites use the muted grey. */

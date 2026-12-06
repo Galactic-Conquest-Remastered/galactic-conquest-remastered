@@ -12,7 +12,7 @@ export const LayoutSchema = z.object({
   z: z.number(),
   y: z.number().optional(),
   radius: z.number(),
-  look: LookSchema,
+  look: LookSchema.optional(),
   blurb: z.string(),
   seed: z.number().optional(),
   relief: z.number().optional(),

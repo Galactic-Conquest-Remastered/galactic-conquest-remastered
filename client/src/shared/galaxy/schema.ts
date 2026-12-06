@@ -31,14 +31,14 @@ export type PlanetLook = z.infer<typeof PlanetLookSchema>;
  */
 export const PLANET_LAYOUT_MIN_SEPARATION = 0.5;
 
-/** Per-planet visual layout for the 3D galaxy map (positions, size, look, blurb, and optional shader tuning). */
+/** Per-planet visual layout for the 3D galaxy map (positions, size, look, blurb, and optional shader tuning). A waypoint has no look and may have an empty blurb. */
 export const PlanetLayoutSchema = z.object({
   x: z.number().finite(),
   z: z.number().finite(),
   y: z.number().finite().optional(),
   radius: z.number().positive().finite(),
-  look: PlanetLookSchema,
-  blurb: z.string().min(1),
+  look: PlanetLookSchema.optional(),
+  blurb: z.string().default(""),
   seed: z.number().min(0).max(1).optional(),
   relief: z.number().min(0).max(0.6).optional(),
   clouds: z.number().min(0).max(1).optional(),
@@ -416,6 +416,12 @@ function refineGalaxyCrossFields(
       });
     }
     planetIds.add(planet.id);
+    if (planet.capturable && !planet.layout.look) {
+      ctx.addIssue({ code: "custom", message: "Planet look is required on a capturable world", path: ["planets", index, "layout", "look"] });
+    }
+    if (planet.capturable && !planet.layout.blurb) {
+      ctx.addIssue({ code: "custom", message: "Planet blurb must not be empty", path: ["planets", index, "layout", "blurb"] });
+    }
   }
 
   const edgeKeys = new Set<string>();

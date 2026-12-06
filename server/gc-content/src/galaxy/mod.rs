@@ -98,9 +98,11 @@ pub struct Layout {
     pub y: Option<f64>,
     /// Drawn radius.
     pub radius: f64,
-    /// Shader family.
-    pub look: Look,
-    /// One-line description shown on the planet card.
+    /// Shader family; worlds only. A waypoint has no world type, so it never carries one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<Look>,
+    /// One-line description shown on the planet card; may be empty on a waypoint.
+    #[serde(default)]
     pub blurb: String,
     /// Shader seed, 0 to 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]

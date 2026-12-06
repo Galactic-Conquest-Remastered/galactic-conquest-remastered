@@ -42,7 +42,7 @@ pub fn orbit_battle(galaxy: &Galaxy, planet: &str, rules: &Playable<'_>, content
     let row = galaxy.planet(planet);
     let planet_options = row.and_then(|row| row.battle()).map(BattleLink::weighted_options);
     let fallback = row.and_then(|row| row.fallback_battle()).map(|battle| vec![WeightedOption { battle: battle.clone(), weight: 1.0 }]);
-    let by_look = row.map(|row| equal_weights(content.supremacy().for_look(row.layout().look)));
+    let by_look = row.and_then(|row| row.layout().look).map(|look| equal_weights(content.supremacy().for_look(look)));
     let any = Some(equal_weights(content.supremacy().playable()));
     for candidates in [planet_options, fallback, by_look, any].into_iter().flatten() {
         if let Some(hit) = roll_supremacy(candidates, rules, rng) {

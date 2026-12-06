@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { type Group, type Mesh, MeshBasicMaterial } from "three";
 import type { Planet } from "./galaxyData";
-import { OWNER_RING_GEOMETRY, RING_LIFT, RING_RENDER_ORDER, RING_SCALE, noRaycast, planetLift, visualRadius } from "./sceneShared";
+import { OWNER_RING_GEOMETRY, RING_LIFT, RING_RENDER_ORDER, RING_SCALE, noRaycast, siteHeight, visualRadius } from "./sceneShared";
 
 const LIFE = 0.9;
 const RIPPLE_DELAY = 0.16;
@@ -67,7 +67,7 @@ export function PickPulse({ planet, seq }: PickPulseProps) {
 
   if (!planet) return null;
   return (
-    <group ref={group} visible={false} position={[planet.x, planetLift(planet) + RING_LIFT + 0.01, planet.z]}>
+    <group ref={group} visible={false} position={[planet.x, siteHeight(planet) + RING_LIFT + 0.01, planet.z]}>
       <mesh ref={hold} geometry={RING} material={materials[0]} renderOrder={RING_RENDER_ORDER + 1} raycast={noRaycast} />
       <mesh ref={rippleA} geometry={RING} material={materials[1]} renderOrder={RING_RENDER_ORDER + 1} raycast={noRaycast} />
       <mesh ref={rippleB} geometry={RING} material={materials[2]} renderOrder={RING_RENDER_ORDER + 1} raycast={noRaycast} />

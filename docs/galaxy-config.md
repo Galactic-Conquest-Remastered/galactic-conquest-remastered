@@ -68,8 +68,8 @@ An old `kind` field is ignored. A file that still has `battleReward` or `lossRew
 | `x`, `z` | yes | Position on the galactic plane. |
 | `y` | no | Height above the plane. Not used by the spacing check. |
 | `radius` | yes | Positive. Drawn size. |
-| `look` | yes | `desert`, `ice`, `forest`, `ocean`, `lava`, `city`, `gas`, `rock` or `jungle`. |
-| `blurb` | yes | Non-empty one-liner shown on the planet card. |
+| `look` | worlds | `desert`, `ice`, `forest`, `ocean`, `lava`, `city`, `gas`, `rock` or `jungle`. Required on a capturable world. A waypoint has no world type: leave it out (one there is ignored). |
+| `blurb` | worlds | One-liner shown on the planet card. Required and non-empty on a capturable world; optional and may be empty on a waypoint. |
 | `seed` | no | 0 to 1. Surface shader seed. |
 | `relief` | no | 0 to 0.6. Surface relief. |
 | `clouds` | no | 0 to 1. Cloud cover. |

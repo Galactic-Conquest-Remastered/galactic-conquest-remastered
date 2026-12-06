@@ -161,7 +161,7 @@ fn build_planet(row: PlanetInput, index: usize, catalog: &MapCatalog, issues: &m
         bonuses: row.bonuses,
         capital: row.capital,
         hero: row.hero,
-        layout: row.layout,
+        layout: Layout { look: if capturable { row.layout.look } else { None }, ..row.layout },
         battle,
         fallback_battle,
     }
@@ -179,7 +179,7 @@ fn check_planet_fields(row: &PlanetInput, path: &str, issues: &mut Vec<Issue>) {
             issues.push(Issue::new(join(path, field), format!("Planet {field} must not be negative")));
         }
     }
-    check_layout(&row.layout, &join(path, "layout"), issues);
+    check_layout(&row.layout, row.capturable.unwrap_or(true), &join(path, "layout"), issues);
     for (index, bonus) in row.bonuses.iter().enumerate() {
         if let Err(message) = bonus.check() {
             issues.push(Issue::new(format!("{path}.bonuses.{index}"), message));
@@ -187,12 +187,15 @@ fn check_planet_fields(row: &PlanetInput, path: &str, issues: &mut Vec<Issue>) {
     }
 }
 
-/// Checks the layout's drawing parameters against their allowed ranges.
-fn check_layout(layout: &Layout, path: &str, issues: &mut Vec<Issue>) {
+/// Checks the layout's drawing parameters against their allowed ranges; a world also needs a look and a blurb.
+fn check_layout(layout: &Layout, capturable: bool, path: &str, issues: &mut Vec<Issue>) {
     if !(layout.radius.is_finite() && layout.radius > 0.0) {
         issues.push(Issue::new(join(path, "radius"), "Planet radius must be positive"));
     }
-    if layout.blurb.is_empty() {
+    if capturable && layout.look.is_none() {
+        issues.push(Issue::new(join(path, "look"), "Planet look is required on a capturable world"));
+    }
+    if capturable && layout.blurb.is_empty() {
         issues.push(Issue::new(join(path, "blurb"), "Planet blurb must not be empty"));
     }
     check_range(layout.seed, 0.0, 1.0, &join(path, "seed"), issues);

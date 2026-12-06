@@ -1,6 +1,6 @@
 // Parks living ships on their planet's flank (side A left, side B right) and gives jumping hulls rim anchors on their lane.
 import type { FleetShipOrderView, GalaxyPlanetView, GalaxyViewState, Side } from "../model/types.js";
-import { planetLift, visualRadius } from "../sceneShared.js";
+import { siteHeight, visualRadius } from "../sceneShared.js";
 import { FleetMotion, type FleetMotionSample } from "./FleetMotion.js";
 import type { JumpEnd } from "./HyperspaceJump.js";
 
@@ -121,12 +121,12 @@ export class ShipLayout {
     return { x: base.x + off.x, z: base.z + off.z, y: base.y };
   }
 
-  /** Hull hover point just above the planet's own midline at a layout sample, with the hull length there. */
+  /** Hull hover point just above the site's own midline at a layout sample, with the hull length there. */
   hover(planet: GalaxyPlanetView, sample: FleetMotionSample): JumpEnd {
     const length = this.shipLength(planet);
     return {
       x: sample.x,
-      y: sample.y + planetLift(planet) + visualRadius(planet) * MID_RISE,
+      y: sample.y + siteHeight(planet) + visualRadius(planet) * MID_RISE,
       z: sample.z,
       length,
     };

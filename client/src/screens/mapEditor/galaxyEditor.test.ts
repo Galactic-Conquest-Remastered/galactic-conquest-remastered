@@ -253,13 +253,30 @@ describe("galaxyDraft", () => {
     const waypoint = draft.planets.find((p) => p.id === extra.id)!;
     expect(waypoint.capturable).toBe(false);
     expect(waypoint.owner).toBeNull();
+    expect(waypoint.look).toBeUndefined();
 
     draft = setPlanetWaypoint(draft, extra.id, false);
     const world = draft.planets.find((p) => p.id === extra.id)!;
     expect(world.capturable).toBe(true);
     expect(world.battle).toBeDefined();
+    expect(world.look).toBe(PLANET_TYPE_PRESETS[0]!.look);
 
     expect(PLANET_TYPE_PRESETS.some((p) => p.id === "waypoint" && !p.capturable)).toBe(true);
+  });
+
+  it("saves a waypoint with no look and no blurb when its description is empty", () => {
+    const blank = createBlankGalaxyDraft();
+    const preset = PLANET_TYPE_PRESETS.find((p) => p.id === "waypoint")!;
+    const waypoint = { ...planetFromPreset(preset, 9, 9, blank.planets), blurb: "" };
+    const draft = { ...blank, planets: [...blank.planets, waypoint], lanes: [...blank.lanes, [blank.planets[0]!.id, waypoint.id] as [string, string]] };
+
+    const saved = serializeGalaxyObject(draft) as { planets: { id: string; layout: Record<string, unknown> }[] };
+    const layout = saved.planets.find((p) => p.id === waypoint.id)!.layout;
+    expect(layout).not.toHaveProperty("look");
+    expect(layout).not.toHaveProperty("blurb");
+    const parsed = GalaxySchemaFactory.safeParseFile(saved);
+    expect(parsed.error?.issues).toBeUndefined();
+    expect(parsed.data?.planets.find((p) => p.id === waypoint.id)?.layout).toMatchObject({ blurb: "" });
   });
 
   it("requires every capturable world to keep a multiplayer-playable mode alongside CO-OP", () => {

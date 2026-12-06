@@ -39,7 +39,8 @@ export type EditorPlanet = {
   x: number;
   z: number;
   radius: number;
-  look: PlanetLook;
+  /** World type; absent on a waypoint, which has none. */
+  look?: PlanetLook;
   blurb: string;
   hero?: string;
   seed?: number;
@@ -639,7 +640,7 @@ export function bf2MapsForLook(look: PlanetPreset["look"]): string[] {
 }
 
 // Picks one random BF2 map of `look` for a generic world, or undefined when none has ground modes.
-export function randomBf2MapForLook(look: PlanetPreset["look"]): string | undefined {
+export function randomBf2MapForLook(look: PlanetLook): string | undefined {
   const pool = bf2MapsForLook(look);
   if (pool.length === 0) return undefined;
   return pool[Math.floor(Math.random() * pool.length)];
@@ -648,7 +649,7 @@ export function randomBf2MapForLook(look: PlanetPreset["look"]): string | undefi
 // Battle spec for a new world: a BF2 planet keeps its own map; a generic world of a type gets a random BF2 map of that type. Modes are equal-weight.
 export function presetBattleSpec(preset: PlanetPreset): EditorBattleSpec | undefined {
   if (!preset.capturable) return undefined;
-  const map = preset.battleMap ?? randomBf2MapForLook(preset.look);
+  const map = preset.battleMap ?? (preset.look ? randomBf2MapForLook(preset.look) : undefined);
   if (map) {
     const opts = uniformBattleOptionsForBf2Map(map);
     if (opts.length > 0) return optionsToBattleSpec(opts);
@@ -756,7 +757,7 @@ export function draftFromDefinition(
       x: p.layout.x,
       z: p.layout.z,
       radius: p.layout.radius,
-      look: p.layout.look,
+      look: p.capturable ? p.layout.look : undefined,
       blurb: p.layout.blurb,
       hero: p.hero,
       seed: p.layout.seed,
@@ -799,7 +800,7 @@ export function planetFromPreset(
     x: round2(x),
     z: round2(z),
     radius: preset.radius,
-    look: preset.look,
+    look: preset.capturable ? preset.look : undefined,
     blurb: preset.blurb,
     hero: preset.hero,
     winMultiplier: preset.capturable ? 0.6 : 0,
@@ -817,7 +818,7 @@ export function applyPresetFields(planet: EditorPlanet, preset: PlanetPreset): E
     capturable: preset.capturable,
     owner: preset.capturable ? planet.owner : null,
     capital: preset.capturable ? planet.capital : undefined,
-    look: preset.look,
+    look: preset.capturable ? preset.look : undefined,
     radius: preset.radius,
     blurb: preset.blurb,
     hero: preset.hero,
@@ -874,13 +875,13 @@ export function isFleetStartPlanet(draft: EditorGalaxyDraft, planetId: string): 
   return Object.values(draft.matchups).some((m) => m.fleetStart?.a === planetId || m.fleetStart?.b === planetId);
 }
 
-// Turns a world into a waypoint (no owner, capital, or matchup overrides) or back into a world with a battle for its type.
+// Turns a world into a waypoint (no owner, capital, type, surface tuning, hero, or matchup overrides) or back into a world of the blank type with a battle.
 export function setPlanetWaypoint(draft: EditorGalaxyDraft, planetId: string, waypoint: boolean): EditorGalaxyDraft {
   const planet = draft.planets.find((p) => p.id === planetId);
   if (!planet || planet.capturable !== waypoint) return draft;
   if (!waypoint) {
-    const typePreset = PLANET_TYPE_PRESETS.find((p) => p.capturable && p.look === planet.look);
-    const battle = planet.battle ?? (typePreset ? presetBattleSpec(typePreset) : undefined);
+    const typePreset = PLANET_TYPE_PRESETS[0]!;
+    const battle = planet.battle ?? presetBattleSpec(typePreset);
     return {
       ...draft,
       planets: draft.planets.map((p) =>
@@ -888,6 +889,7 @@ export function setPlanetWaypoint(draft: EditorGalaxyDraft, planetId: string, wa
           ? {
               ...p,
               capturable: true,
+              look: typePreset.look,
               winMultiplier: p.winMultiplier || 0.6,
               lossMultiplier: p.lossMultiplier || 1,
               battle: battle ?? { kind: "fixed", map: "Tatooine", gamemode: "Galactic Assault" },
@@ -910,7 +912,21 @@ export function setPlanetWaypoint(draft: EditorGalaxyDraft, planetId: string, wa
     matchups,
     planets: draft.planets.map((p) =>
       p.id === planetId
-        ? { ...p, capturable: false, owner: null, capital: undefined, winMultiplier: 0, lossMultiplier: 0 }
+        ? {
+            ...p,
+            capturable: false,
+            owner: null,
+            capital: undefined,
+            look: undefined,
+            hero: undefined,
+            seed: undefined,
+            relief: undefined,
+            clouds: undefined,
+            lights: undefined,
+            tilt: undefined,
+            winMultiplier: 0,
+            lossMultiplier: 0,
+          }
         : p,
     ),
   };
@@ -1220,15 +1236,15 @@ export function serializeGalaxyObject(draft: EditorGalaxyDraft): Record<string, 
       ...(p.capturable ? {} : { capturable: false }),
       ...(p.capturable && p.owner !== null ? { owner: p.owner } : {}),
       ...(p.capturable && p.capital ? { capital: p.capital } : {}),
-      ...(p.hero?.trim() ? { hero: p.hero.trim() } : {}),
+      ...(p.capturable && p.hero?.trim() ? { hero: p.hero.trim() } : {}),
       ...(p.capturable && p.battle ? { battle: toJsonBattle(p.battle) } : {}),
       ...(p.capturable && p.fallbackBattle ? { fallbackBattle: p.fallbackBattle } : {}),
       layout: {
         x: round2(p.x),
         z: round2(p.z),
         radius: round2(p.radius),
-        look: p.look,
-        blurb: p.blurb.trim() || `${p.name} sector.`,
+        ...(p.capturable && p.look ? { look: p.look } : {}),
+        ...(p.capturable ? { blurb: p.blurb.trim() || `${p.name} sector.` } : p.blurb.trim() ? { blurb: p.blurb.trim() } : {}),
         ...(p.seed !== undefined ? { seed: round2(p.seed) } : {}),
         ...(p.relief !== undefined ? { relief: round2(p.relief) } : {}),
         ...(p.clouds !== undefined ? { clouds: round2(p.clouds) } : {}),

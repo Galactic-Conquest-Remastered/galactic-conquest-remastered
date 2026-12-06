@@ -32,7 +32,8 @@ export type GalaxyPlanetView = {
   ownerAfterCapture?: Side | null;
   /** False for hyperlane waypoints (no owner, battle, or capture). */
   capturable: boolean;
-  look: PlanetLook;
+  /** World type; absent on a waypoint, which has none. */
+  look?: PlanetLook;
   x: number;
   z: number;
   y: number;
