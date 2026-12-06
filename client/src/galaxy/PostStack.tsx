@@ -44,12 +44,17 @@ void main() {
 `,
 };
 
+// MSAA samples for the composer's buffers; the canvas's own antialias does not reach them.
+const MSAA_SAMPLES = 4;
+
 // Full-screen Frostbite-style grade after the 3D pass.
 export function PostStack() {
   const { gl, scene, camera, size } = useThree();
   const bloomRef = useRef<InstanceType<typeof UnrealBloomPass> | null>(null);
   const composer = useMemo(() => {
     const c = new EffectComposer(gl);
+    c.renderTarget1.samples = MSAA_SAMPLES;
+    c.renderTarget2.samples = MSAA_SAMPLES;
     c.addPass(new RenderPass(scene, camera));
     const bloom = new UnrealBloomPass(new Vector2(size.width, size.height), 0.38, 0.42, 0.84);
     bloomRef.current = bloom;
