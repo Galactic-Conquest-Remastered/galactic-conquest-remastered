@@ -31,12 +31,21 @@ export type PlanetBake = {
   clouds: CubeTexture;
 };
 
+/** One cube target still to fill, with the bake pass that fills it. */
+type PassTarget = { pass: Pass; target: WebGLCubeRenderTarget };
+
 type Entry = {
   bake: PlanetBake;
   targets: WebGLCubeRenderTarget[];
   refs: number;
   disposeTimer: number | null;
   gl: WebGLRenderer;
+  recipe: PlanetRecipe;
+  seedOff: Vector3;
+  reliefScale: number;
+  passes: PassTarget[];
+  /** Cube faces drawn so far, across all passes; the bake is complete at FACE_COUNT. */
+  drawn: number;
 };
 /** Per-renderer id and context generation; the generation bumps each time the WebGL context is restored. */
 type RendererState = { id: number; generation: number };
@@ -47,6 +56,7 @@ const RELIEF_SIZE = 768;
 const CLOUD_SIZE = 1024;
 const DISPOSE_DELAY_MS = 2000;
 const PASS_INDEX: Record<Pass, number> = { albedo: 0, relief: 1, clouds: 2 };
+const FACE_COUNT = Object.keys(PASS_INDEX).length * 6;
 
 const BAKE_VERT = /* glsl */ `
 void main() {
@@ -198,13 +208,33 @@ export class PlanetBaker {
 
   /** Returns the bake for a recipe and seed at a texture scale (1 = full size), baking it on first use. */
   acquire(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale = 1, reliefOverride?: number): PlanetBake {
+    const entry = this.claim(gl, recipe, seed, scale, reliefOverride);
+    this.drawFaces(entry, FACE_COUNT);
+    return entry.bake;
+  }
+
+  /** Like acquire, but draws nothing yet: advance() fills it a few faces at a time, so no single frame pays the whole bake. */
+  acquireGradual(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale = 1, reliefOverride?: number): PlanetBake {
+    return this.claim(gl, recipe, seed, scale, reliefOverride).bake;
+  }
+
+  /** Draws up to `faces` more cube faces of a gradual bake; true once every face is drawn. */
+  advance(bake: PlanetBake, faces: number): boolean {
+    const entry = this.cache.get(bake.key);
+    if (!entry) return false;
+    this.drawFaces(entry, faces);
+    return entry.drawn === FACE_COUNT;
+  }
+
+  // Finds or creates the cache entry for a bake and takes one use of it.
+  private claim(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale: number, reliefOverride?: number): Entry {
     const relief = reliefOverride ?? recipe.reliefScale;
     // Renderer id and context generation in the key keep a stale release from touching a re-baked entry.
     const state = this.rendererState(gl);
     const key = `${state.id}.${state.generation}:${recipe.id}:${seed.toFixed(6)}:${relief.toFixed(4)}:${scale}`;
     let entry = this.cache.get(key);
     if (!entry) {
-      entry = this.bake(gl, recipe, seed, scale, key, relief);
+      entry = this.createEntry(gl, recipe, seed, scale, key, relief);
       this.cache.set(key, entry);
     }
     if (entry.disposeTimer !== null) {
@@ -212,7 +242,7 @@ export class PlanetBaker {
       entry.disposeTimer = null;
     }
     entry.refs += 1;
-    return entry.bake;
+    return entry;
   }
 
   /** Drops one use; frees the textures shortly after the last user leaves. */
@@ -228,31 +258,30 @@ export class PlanetBaker {
     }, DISPOSE_DELAY_MS);
   }
 
-  // Renders all three cubemaps for one planet.
-  private bake(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale: number, key: string, reliefScale: number): Entry {
-    const seedOff = new Vector3(seed * 13.7, seed * 7.3 + 3.1, seed * 19.1 + 1.7);
-    const albedo = this.renderPass(gl, recipe, "albedo", Math.round(ALBEDO_SIZE * scale), RGBAFormat, seedOff, reliefScale);
-    const relief = this.renderPass(gl, recipe, "relief", Math.round(RELIEF_SIZE * scale), RGBAFormat, seedOff, reliefScale);
-    const clouds = this.renderPass(gl, recipe, "clouds", Math.round(CLOUD_SIZE * scale), RedFormat, seedOff, reliefScale);
+  // Allocates the three cubemaps for one planet; nothing is drawn until drawFaces.
+  private createEntry(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale: number, key: string, reliefScale: number): Entry {
+    const passes: PassTarget[] = [
+      { pass: "albedo", target: this.cubeTarget(gl, Math.round(ALBEDO_SIZE * scale), RGBAFormat) },
+      { pass: "relief", target: this.cubeTarget(gl, Math.round(RELIEF_SIZE * scale), RGBAFormat) },
+      { pass: "clouds", target: this.cubeTarget(gl, Math.round(CLOUD_SIZE * scale), RedFormat) },
+    ];
+    const [albedo, relief, clouds] = passes.map((p) => p.target) as [WebGLCubeRenderTarget, WebGLCubeRenderTarget, WebGLCubeRenderTarget];
     return {
       bake: { key, albedo: albedo.texture, relief: relief.texture, clouds: clouds.texture },
       targets: [albedo, relief, clouds],
       refs: 0,
       disposeTimer: null,
       gl,
+      recipe,
+      seedOff: new Vector3(seed * 13.7, seed * 7.3 + 3.1, seed * 19.1 + 1.7),
+      reliefScale,
+      passes,
+      drawn: 0,
     };
   }
 
-  // Draws one bake pass into each face of a new mipmapped cube target.
-  private renderPass(
-    gl: WebGLRenderer,
-    recipe: PlanetRecipe,
-    pass: Pass,
-    size: number,
-    format: PixelFormat,
-    seedOff: Vector3,
-    reliefScale: number,
-  ): WebGLCubeRenderTarget {
+  // New mipmapped cube target for one bake pass.
+  private cubeTarget(gl: WebGLRenderer, size: number, format: PixelFormat): WebGLCubeRenderTarget {
     const target = new WebGLCubeRenderTarget(size, {
       format,
       type: UnsignedByteType,
@@ -262,22 +291,30 @@ export class PlanetBaker {
       depthBuffer: false,
     });
     target.texture.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
-    const material = this.material(recipe, pass);
-    material.uniforms.uSize.value = size;
-    material.uniforms.uSeedOff.value.copy(seedOff);
-    material.uniforms.uReliefScale.value = reliefScale;
-    this.quad.material = material;
+    return target;
+  }
+
+  // Draws the entry's next cube faces in pass order; a pass builds its mipmaps on its last face.
+  private drawFaces(entry: Entry, faces: number): void {
+    if (entry.drawn >= FACE_COUNT) return;
+    const { gl } = entry;
     const prevTarget = gl.getRenderTarget();
     const prevFace = gl.getActiveCubeFace();
     const prevMip = gl.getActiveMipmapLevel();
-    for (let face = 0; face < 6; face++) {
+    for (let i = 0; i < faces && entry.drawn < FACE_COUNT; i++, entry.drawn++) {
+      const { pass, target } = entry.passes[Math.floor(entry.drawn / 6)]!;
+      const face = entry.drawn % 6;
+      const material = this.material(entry.recipe, pass);
+      material.uniforms.uSize.value = target.width;
+      material.uniforms.uSeedOff.value.copy(entry.seedOff);
+      material.uniforms.uReliefScale.value = entry.reliefScale;
       material.uniforms.uFace.value = face;
+      this.quad.material = material;
       target.texture.generateMipmaps = face === 5;
       gl.setRenderTarget(target, face);
       gl.render(this.scene, this.camera);
     }
     gl.setRenderTarget(prevTarget, prevFace, prevMip);
-    return target;
   }
 
   // Bake material for a recipe pass, compiled once.

@@ -1,5 +1,5 @@
 // One map site: baked planet (or waypoint dot), plus ring, callout, capital indicator, and a hit sphere.
-import { use, useEffect, useMemo, useRef } from "react";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { DoubleSide, MeshBasicMaterial, Vector2, Vector3, type Sprite } from "three";
 import type { GalaxyState, Planet, RouteTier } from "./galaxyData";
@@ -13,6 +13,7 @@ import { BakedPlanet } from "./planets/BakedPlanet";
 import { CheapPlanet } from "./planets/CheapPlanet";
 import { cheapMapPlanets } from "./planets/cheapMapPlanets";
 import { recipeForLook } from "./planets/recipes";
+import { SharpPlanetPicker, screenDiameter } from "./planets/SharpPlanetPicker";
 import {
   BANNER_COMPACT_DIST,
   OWNER_RING_GEOMETRY,
@@ -40,6 +41,10 @@ const HIT_MATERIAL = new MeshBasicMaterial({
 });
 // Map planets are small on screen, so their bakes use a fraction of the lab texture size.
 const MAP_BAKE_SCALE = 0.5;
+// Full lab size for the one planet the camera is close to (SharpPlanetPicker).
+const MAP_SHARP_SCALE = 1;
+// Scratch center for the screen-size check.
+const SHARP_CENTER = new Vector3();
 const USE_CHEAP_PLANETS = cheapMapPlanets();
 // Name scale matches the old callout's 56px line inside the 0.072 sprite.
 const CALLOUT_HEIGHT = 0.03;
@@ -131,9 +136,24 @@ export function PlanetMesh({
     [],
   );
   useEffect(() => () => ownerRing.dispose(), [ownerRing]);
+  const baked = recipe !== null;
+  const [sharp, setSharp] = useState(false);
+  useEffect(() => {
+    if (!baked) return;
+    return () => {
+      SharpPlanetPicker.instance.remove(planet.id);
+      setSharp(false);
+    };
+  }, [baked, planet.id]);
 
   // Planets hold still; only the camera moves.
-  useFrame(({ camera }) => {
+  useFrame(({ camera, size, viewport }) => {
+    if (baked) {
+      SHARP_CENTER.set(planet.x, lift, planet.z);
+      const px = screenDiameter(camera, SHARP_CENTER, r, size.height * viewport.dpr);
+      const want = SharpPlanetPicker.instance.report(planet.id, px);
+      if (want !== sharp) setSharp(want);
+    }
     const k = labelZoomScale(cameraZoom.dist);
     const fade = labelFade(cameraZoom.dist);
     const full = fullRef.current;
@@ -236,6 +256,7 @@ export function PlanetMesh({
               tuning={planet.tuning}
               roll={roll}
               bakeScale={MAP_BAKE_SCALE}
+              sharpScale={sharp ? MAP_SHARP_SCALE : undefined}
               onPointerOver={handleOver}
               onPointerOut={handleOut}
               onClick={handleClick}

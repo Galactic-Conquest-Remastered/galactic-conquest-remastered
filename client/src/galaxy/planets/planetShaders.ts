@@ -30,6 +30,11 @@ uniform float uTime;
 uniform samplerCube uAlbedo;
 uniform samplerCube uRelief;
 uniform samplerCube uClouds;
+// Sharper bake of the same planet, faded in over uSharpMix (0 = only the base bake is read).
+uniform samplerCube uAlbedoSharp;
+uniform samplerCube uReliefSharp;
+uniform samplerCube uCloudsSharp;
+uniform float uSharpMix;
 uniform float uCloudSpin;
 uniform float uCloudHeight;
 uniform float uCloudShadow;
@@ -70,7 +75,21 @@ vec3 cloudDir(vec3 p) {
 
 // Cloud cover at a surface direction.
 float cloudAt(vec3 p) {
-  return texture(uClouds, cloudDir(normalize(p))).r;
+  vec3 d = cloudDir(normalize(p));
+  float c = texture(uClouds, d).r;
+  return uSharpMix > 0.0 ? mix(c, texture(uCloudsSharp, d).r, uSharpMix) : c;
+}
+
+// Baked albedo at a surface direction, crossfaded toward the sharp bake while it fades in.
+vec4 albedoAt(vec3 s) {
+  vec4 a = texture(uAlbedo, s);
+  return uSharpMix > 0.0 ? mix(a, texture(uAlbedoSharp, s), uSharpMix) : a;
+}
+
+// Baked relief at a surface direction, crossfaded toward the sharp bake while it fades in.
+vec4 reliefAt(vec3 s) {
+  vec4 r = texture(uRelief, s);
+  return uSharpMix > 0.0 ? mix(r, texture(uReliefSharp, s), uSharpMix) : r;
 }
 
 // Share of the map sun that reaches a world point past the hulls: soft Vogel-disk taps of the hull shadow map.
@@ -102,10 +121,10 @@ void main() {
   vec3 rd = normalize(vObj - vCamObj);
   vec3 V = -rd;
 
-  vec4 A = texture(uAlbedo, s);
+  vec4 A = albedoAt(s);
   vec3 albedo = A.rgb * A.rgb;
   float water = A.a;
-  vec4 R = texture(uRelief, s);
+  vec4 R = reliefAt(s);
   vec3 n = normalize(R.xyz * 2.0 - 1.0);
   float lights = R.a;
 
@@ -238,6 +257,10 @@ export function createPlanetMaterials(recipe: PlanetRecipe, bake: PlanetBake, de
       uAlbedo: { value: bake.albedo },
       uRelief: { value: bake.relief },
       uClouds: { value: bake.clouds },
+      uAlbedoSharp: { value: bake.albedo },
+      uReliefSharp: { value: bake.relief },
+      uCloudsSharp: { value: bake.clouds },
+      uSharpMix: { value: 0 },
       uCloudSpin: { value: recipe.clouds.spin },
       uCloudHeight: { value: recipe.clouds.height },
       uCloudShadow: { value: recipe.clouds.shadow },
