@@ -130,6 +130,38 @@ vec2 worley(vec3 p) {
   return vec2(sqrt(best), id);
 }
 
+// Worley F2 - F1 (0 on cell borders, rising toward cell centers) and the nearest cell's id.
+vec2 worleyEdge(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  float best = 8.0;
+  float second = 8.0;
+  float id = 0.0;
+  for (int z = -1; z <= LOOP_ONE; z++) {
+    for (int y = -1; y <= LOOP_ONE; y++) {
+      for (int x = -1; x <= LOOP_ONE; x++) {
+        vec3 g = vec3(float(x), float(y), float(z));
+        vec3 r = g + hashGrad(i + g) * 0.5 + 0.5 - f;
+        float d = dot(r, r);
+        if (d < best) {
+          second = best;
+          best = d;
+          id = hashCell(i + g);
+        } else if (d < second) {
+          second = d;
+        }
+      }
+    }
+  }
+  return vec2(sqrt(second) - sqrt(best), id);
+}
+
+// Antialiased line 0..1 where e is under half-width w; a line thinner than a texel fades instead of breaking up.
+float bakeLine(float e, float w) {
+  float aa = max(fwidth(e), 1e-5);
+  return (1.0 - smoothstep(w - aa, w + aa, e)) * min(w / aa, 1.0);
+}
+
 // Rotates v around unit axis k by angle a (Rodrigues).
 vec3 rotateAxis(vec3 v, vec3 k, float a) {
   float c = cos(a);

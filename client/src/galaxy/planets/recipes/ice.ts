@@ -1,4 +1,5 @@
-// Ice world (Hoth-style): planet-wide ice sheet, blue crevasse and meltwater veins, flow streaks, thin haze.
+// Ice world (Hoth-style): ice sheet over dark teal frozen ground with long lakes, teal melt zones with meltwater
+// veins, blue crevasse veins, wind-blown flow streaks, thin haze.
 import type { PlanetRecipe } from "../PlanetRecipe";
 
 const ICE_GLSL = /* glsl */ `
@@ -23,6 +24,29 @@ float blueIce(vec3 s) {
   return clamp((veins + melt) * zone, 0.0, 1.0);
 }
 
+// Distance (p units, along the surface) to the zero line of one low-frequency noise field: long, gently curving arcs.
+float lineaDist(vec3 p, vec3 s, float f, vec3 off) {
+  vec4 n = noised(p * f + off);
+  vec3 g = n.yzw - s * dot(n.yzw, s);
+  return abs(n.x) / max(f * length(g), 1e-4);
+}
+
+// Branching valley network 0..1 (trunks, tributaries near trunks, twigs near tributaries), antialiased.
+float branches(vec3 p, vec3 q, float f, float w) {
+  float a = abs(gnoise(p * f + q * 2.0 + 7.0));
+  float b = abs(gnoise(p * f * 2.3 + q * 3.0 + 19.0));
+  float c = abs(gnoise(p * f * 5.0 + q * 4.0 + 37.0));
+  float trunk = bakeLine(a, w * 2.0);
+  float trib = bakeLine(b, w * 1.4) * smoothstep(0.35, 0.1, a);
+  float twig = bakeLine(c, w) * smoothstep(0.3, 0.08, b) * smoothstep(0.5, 0.2, a);
+  return max(trunk, max(trib * 0.9, twig * 0.7));
+}
+
+// Frozen ground 0..1: broad ragged regions where dark teal tundra shows through thin snow.
+float iceGround(vec3 p, vec3 q) {
+  return smoothstep(-0.12, 0.12, fbm(p * 1.3 + q * 1.5 + 63.0, 5));
+}
+
 // Directional flow lineations across the sheet.
 float iceStreaks(vec3 p, vec3 q) {
   return fbm(vec3(p.x * 6.0, p.y * 38.0, p.z * 6.0) + q * 2.0, 5) + 0.5;
@@ -41,24 +65,41 @@ Terrain planetTerrain(vec3 s) {
   return Terrain(max(h + er.h - blueIce(s) * 0.012, 0.002), er.gully, er.ridge);
 }
 
-// Snow, old grey-blue ice, exposed blue ice.
+// Snow and old grey-blue ice; dark teal frozen ground under streaky wind-blown snow, with long dark lakes;
+// turquoise meltwater veins in the melt zones; exposed blue ice.
 vec4 planetSurface(vec3 s, Terrain terrain) {
-  float h = terrain.h;
   vec3 p = s * 1.1 + uSeedOff;
   vec3 q = iceWarp(p * 0.9);
   vec3 snow = vec3(0.68, 0.76, 0.82);
   vec3 old = vec3(0.46, 0.56, 0.64);
-  vec3 deep = vec3(0.08, 0.32, 0.58);
+  vec3 deep = vec3(0.05, 0.30, 0.42);
   float t = fbm(p * 2.2 + q * 1.4, 5) + 0.5;
+  float streaks = iceStreaks(p, q);
   vec3 col = mix(snow, old, smoothstep(0.55, 0.85, t) * 0.5);
-  col *= 0.9 + 0.12 * iceStreaks(p, q);
+  col *= 0.9 + 0.12 * streaks;
+  // Melt zones: teal glacial ice with turquoise meltwater veins.
   float zone = smoothstep(-0.08, 0.16, fbm(p * 1.5 + q * 1.3 + 21.0, 5));
   float haze = zone * smoothstep(0.4, 0.72, fbm(vec3(p.x, p.y * 2.5, p.z) * 12.0 + q * 4.0, 6) + 0.5);
-  col = mix(col, vec3(0.36, 0.54, 0.70), haze * 0.45);
+  col = mix(col, vec3(0.30, 0.52, 0.58), haze * 0.45);
+  float ground = iceGround(p, q);
+  float melt = zone * (1.0 - ground) * smoothstep(0.2, 0.5, haze + 0.2);
+  col = mix(col, vec3(0.16, 0.58, 0.68), melt * branches(p, q, 9.0, 0.012) * 0.8);
+  // Frozen ground: snow thins toward each region's middle and breaks into wind-aligned streaks.
+  // Rugged hills: eroded detail, with snow lying on the crests and in wind streaks.
+  float hills = erodedFbm(p * 14.0 + q * 2.0, s, 6);
+  float cover = smoothstep(0.45, 0.62, hills * 1.6 + 0.5 + (streaks - 0.5) * 0.6 + (1.0 - ground) * 0.8 - 0.25);
+  vec3 tundra = mix(vec3(0.015, 0.06, 0.075), vec3(0.045, 0.13, 0.15), fbm(p * 7.0 + 77.0, 4) + 0.5);
+  tundra *= 0.75 + 0.5 * smoothstep(-0.2, 0.2, hills) + 0.2 * (fbm(p * 50.0, 3) + 0.5);
+  col = mix(col, tundra, ground * (1.0 - cover));
+  col *= mix(vec3(1.0), vec3(0.86, 0.97, 1.0), ground * cover * 0.6);
+  // Long narrow lakes in the frozen ground.
+  float lakeOn = smoothstep(0.1, 0.2, fbm(p * 3.0 + 200.0, 3)) * smoothstep(0.3, 0.7, ground);
+  float lake = bakeLine(lineaDist(p + q * 0.3, s, 2.2, vec3(41.0, 3.0, 17.0)), 0.005) * lakeOn;
+  col = mix(col, vec3(0.008, 0.025, 0.06), lake);
   float b = blueIce(s);
   col = mix(col, mix(old, deep, smoothstep(0.3, 0.9, b)), b);
   col *= 0.92 + 0.16 * (fbm(p * 45.0, 4) + 0.5);
-  return vec4(col, b * 0.25);
+  return vec4(col, max(b * 0.25, lake * 0.6));
 }
 
 // A few buried outposts.
