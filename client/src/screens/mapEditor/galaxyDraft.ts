@@ -45,6 +45,7 @@ export type EditorPlanet = {
   hero?: string;
   seed?: number;
   relief?: number;
+  erosionColor?: number;
   clouds?: number;
   lights?: number;
   tilt?: number;
@@ -762,6 +763,7 @@ export function draftFromDefinition(
       hero: p.hero,
       seed: p.layout.seed,
       relief: p.layout.relief,
+      erosionColor: p.layout.erosionColor,
       clouds: p.layout.clouds,
       lights: p.layout.lights,
       tilt: p.layout.tilt,
@@ -921,6 +923,7 @@ export function setPlanetWaypoint(draft: EditorGalaxyDraft, planetId: string, wa
             hero: undefined,
             seed: undefined,
             relief: undefined,
+            erosionColor: undefined,
             clouds: undefined,
             lights: undefined,
             tilt: undefined,
@@ -1247,6 +1250,7 @@ export function serializeGalaxyObject(draft: EditorGalaxyDraft): Record<string, 
         ...(p.capturable ? { blurb: p.blurb.trim() || `${p.name} sector.` } : p.blurb.trim() ? { blurb: p.blurb.trim() } : {}),
         ...(p.seed !== undefined ? { seed: round2(p.seed) } : {}),
         ...(p.relief !== undefined ? { relief: round2(p.relief) } : {}),
+        ...(p.erosionColor !== undefined ? { erosionColor: round2(p.erosionColor) } : {}),
         ...(p.clouds !== undefined ? { clouds: round2(p.clouds) } : {}),
         ...(p.lights !== undefined ? { lights: round2(p.lights) } : {}),
         ...(p.tilt !== undefined ? { tilt: round2(p.tilt) } : {}),
@@ -1460,12 +1464,14 @@ export function draftToGalaxyViewState(
       tuning:
         p.seed !== undefined ||
         p.relief !== undefined ||
+        p.erosionColor !== undefined ||
         p.clouds !== undefined ||
         p.lights !== undefined ||
         p.tilt !== undefined
           ? {
               seed: p.seed,
               relief: p.relief,
+              erosionColor: p.erosionColor,
               clouds: p.clouds,
               lights: p.lights,
               tilt: p.tilt,

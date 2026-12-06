@@ -35,6 +35,9 @@ export type PlanetBake = {
 /** One cube target still to fill, with the bake pass that fills it. */
 type PassTarget = { pass: Pass; target: WebGLCubeRenderTarget };
 
+/** Per-planet terrain overrides that change the bake: relief (recipe default when unset) and erosion color (0 when unset). */
+export type BakeTerrain = { relief?: number; erosionColor?: number };
+
 type Entry = {
   bake: PlanetBake;
   targets: WebGLCubeRenderTarget[];
@@ -44,6 +47,7 @@ type Entry = {
   recipe: PlanetRecipe;
   seedOff: Vector3;
   reliefScale: number;
+  erosionColor: number;
   passes: PassTarget[];
   /** Cube faces drawn so far, across all passes; the bake is complete at FACE_COUNT. */
   drawn: number;
@@ -72,6 +76,8 @@ uniform int uFace;
 uniform float uSize;
 uniform vec3 uSeedOff;
 uniform float uReliefScale;
+// How much erosion gullies and ridges tint land color, 0..1 (map editor "Erosion color").
+uniform float uErosionColor;
 uniform float uTerrainTexels;
 const float PI = 3.14159265359;
 ${BAKE_NOISE_GLSL}
@@ -111,10 +117,16 @@ void tangentFrame(vec3 s, out vec3 t1, out vec3 t2) {
 `;
 
 const BAKE_MAIN = /* glsl */ `
+// How much a full-depth gully darkens land albedo at full erosion color.
+const float CREVICE_SHADE = 0.2;
+
 void main() {
   vec3 s = faceDir();
 #if BAKE_PASS == 0
-  vec4 a = planetSurface(s, planetTerrain(s));
+  Terrain t = planetTerrain(s);
+  vec4 a = planetSurface(s, t);
+  // Crevice shading: gully floors on land sit in their own shadow and catch less sky.
+  a.rgb *= 1.0 - CREVICE_SHADE * uErosionColor * t.gully * (1.0 - a.a);
   gl_FragColor = vec4(sqrt(max(a.rgb, 0.0)), a.a);
 #elif BAKE_PASS == 1
   vec3 t1;
@@ -230,15 +242,15 @@ export class PlanetBaker {
   }
 
   /** Returns the bake for a recipe and seed at a texture scale (1 = full size), baking it on first use. */
-  acquire(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale = 1, reliefOverride?: number): PlanetBake {
-    const entry = this.claim(gl, recipe, seed, scale, reliefOverride);
+  acquire(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale = 1, terrain: BakeTerrain = {}): PlanetBake {
+    const entry = this.claim(gl, recipe, seed, scale, terrain);
     this.drawFaces(entry, FACE_COUNT);
     return entry.bake;
   }
 
   /** Like acquire, but draws nothing yet: advance() fills it a few faces at a time, so no single frame pays the whole bake. */
-  acquireGradual(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale = 1, reliefOverride?: number): PlanetBake {
-    return this.claim(gl, recipe, seed, scale, reliefOverride).bake;
+  acquireGradual(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale = 1, terrain: BakeTerrain = {}): PlanetBake {
+    return this.claim(gl, recipe, seed, scale, terrain).bake;
   }
 
   /** Draws up to `faces` more cube faces of a gradual bake; true once every face is drawn. */
@@ -250,14 +262,15 @@ export class PlanetBaker {
   }
 
   // Finds or creates the cache entry for a bake and takes one use of it.
-  private claim(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale: number, reliefOverride?: number): Entry {
-    const relief = reliefOverride ?? recipe.reliefScale;
+  private claim(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale: number, terrain: BakeTerrain): Entry {
+    const relief = terrain.relief ?? recipe.reliefScale;
+    const erosionColor = terrain.erosionColor ?? 0;
     // Renderer id and context generation in the key keep a stale release from touching a re-baked entry.
     const state = this.rendererState(gl);
-    const key = `${state.id}.${state.generation}:${recipe.id}:${seed.toFixed(6)}:${relief.toFixed(4)}:${scale}`;
+    const key = `${state.id}.${state.generation}:${recipe.id}:${seed.toFixed(6)}:${relief.toFixed(4)}:${erosionColor.toFixed(3)}:${scale}`;
     let entry = this.cache.get(key);
     if (!entry) {
-      entry = this.createEntry(gl, recipe, seed, scale, key, relief);
+      entry = this.createEntry(gl, recipe, seed, scale, key, relief, erosionColor);
       this.cache.set(key, entry);
     }
     if (entry.disposeTimer !== null) {
@@ -282,7 +295,15 @@ export class PlanetBaker {
   }
 
   // Allocates the three cubemaps for one planet; nothing is drawn until drawFaces.
-  private createEntry(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale: number, key: string, reliefScale: number): Entry {
+  private createEntry(
+    gl: WebGLRenderer,
+    recipe: PlanetRecipe,
+    seed: number,
+    scale: number,
+    key: string,
+    reliefScale: number,
+    erosionColor: number,
+  ): Entry {
     const passes: PassTarget[] = [
       { pass: "albedo", target: this.cubeTarget(gl, Math.round(ALBEDO_SIZE * scale), RGBAFormat) },
       { pass: "relief", target: this.cubeTarget(gl, Math.round((scale >= 1 ? ALBEDO_SIZE : RELIEF_SIZE) * scale), RGBAFormat) },
@@ -298,6 +319,7 @@ export class PlanetBaker {
       recipe,
       seedOff: new Vector3(seed * 13.7, seed * 7.3 + 3.1, seed * 19.1 + 1.7),
       reliefScale,
+      erosionColor,
       passes,
       drawn: 0,
     };
@@ -332,6 +354,7 @@ export class PlanetBaker {
       material.uniforms.uTerrainTexels.value = entry.passes[0]!.target.width;
       material.uniforms.uSeedOff.value.copy(entry.seedOff);
       material.uniforms.uReliefScale.value = entry.reliefScale;
+      material.uniforms.uErosionColor.value = entry.erosionColor;
       material.uniforms.uFace.value = face;
       this.quad.material = material;
       target.texture.generateMipmaps = face === 5;
@@ -355,6 +378,7 @@ export class PlanetBaker {
         uSize: { value: 1 },
         uSeedOff: { value: new Vector3() },
         uReliefScale: { value: 0 },
+        uErosionColor: { value: 0 },
         uTerrainTexels: { value: 1 },
         uLoopZero: { value: 0 },
       },

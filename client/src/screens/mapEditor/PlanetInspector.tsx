@@ -260,12 +260,14 @@ export function PlanetInspector(props: PlanetInspectorProps) {
   );
   const curSeed = planet.seed ?? defaultSeed;
   const curRelief = planet.relief ?? recipe?.reliefScale ?? 0;
+  const curErosionColor = planet.erosionColor ?? 0;
   const curClouds = planet.clouds ?? recipe?.clouds.opacity ?? 0.72;
   const curLights = planet.lights ?? recipe?.lights.power ?? 0;
   const curTilt = planet.tilt ?? recipe?.axisTilt ?? 0;
   const hasCustomSurface =
     planet.seed !== undefined ||
     planet.relief !== undefined ||
+    planet.erosionColor !== undefined ||
     planet.clouds !== undefined ||
     planet.lights !== undefined ||
     planet.tilt !== undefined;
@@ -545,6 +547,18 @@ export function PlanetInspector(props: PlanetInspectorProps) {
               />
             </div>
             <div className="me-row">
+              <span>Erosion color</span>
+              <MeSlider
+                min={0}
+                max={1}
+                step={0.05}
+                value={curErosionColor}
+                label={`${Math.round(curErosionColor * 100)}%`}
+                ariaLabel="Erosion color"
+                onChange={(erosionColor) => onUpdate(planet.id, { erosionColor })}
+              />
+            </div>
+            <div className="me-row">
               <span>Clouds</span>
               <MeSlider
                 min={0}
@@ -591,6 +605,7 @@ export function PlanetInspector(props: PlanetInspectorProps) {
                     onUpdate(planet.id, {
                       seed: undefined,
                       relief: undefined,
+                      erosionColor: undefined,
                       clouds: undefined,
                       lights: undefined,
                       tilt: undefined,

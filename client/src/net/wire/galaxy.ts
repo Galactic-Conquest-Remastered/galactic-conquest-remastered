@@ -16,6 +16,7 @@ export const LayoutSchema = z.object({
   blurb: z.string(),
   seed: z.number().optional(),
   relief: z.number().optional(),
+  erosionColor: z.number().optional(),
   clouds: z.number().optional(),
   lights: z.number().optional(),
   tilt: z.number().optional(),

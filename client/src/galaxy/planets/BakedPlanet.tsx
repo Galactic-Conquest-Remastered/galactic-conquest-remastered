@@ -78,19 +78,22 @@ export function BakedPlanet({
   }, [gl, recipe, generation]);
 
   const ready = compiled?.recipe === recipe && compiled.generation === generation;
+  const relief = tuning?.relief;
+  const erosionColor = tuning?.erosionColor;
+  const terrain = useMemo(() => ({ relief, erosionColor }), [relief, erosionColor]);
   useLayoutEffect(() => {
     if (!ready) return;
-    const next = PlanetBaker.instance.acquire(gl, recipe, seed, bakeScale, tuning?.relief);
+    const next = PlanetBaker.instance.acquire(gl, recipe, seed, bakeScale, terrain);
     setBake(next);
     return () => {
       PlanetBaker.instance.release(next);
       setBake(null);
     };
-  }, [gl, recipe, ready, generation, seed, bakeScale, tuning?.relief]);
+  }, [gl, recipe, ready, generation, seed, bakeScale, terrain]);
 
   const blend = useMemo(
-    () => (bake ? new SharpBlend(gl, recipe, seed, tuning?.relief, bake) : null),
-    [gl, recipe, seed, tuning?.relief, bake],
+    () => (bake ? new SharpBlend(gl, recipe, seed, terrain, bake) : null),
+    [gl, recipe, seed, terrain, bake],
   );
   useEffect(() => () => blend?.dispose(), [blend]);
 

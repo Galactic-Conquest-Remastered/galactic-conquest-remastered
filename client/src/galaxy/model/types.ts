@@ -18,6 +18,8 @@ export type RouteTier = "order" | "lean" | "open";
 export type PlanetTuning = {
   seed?: number;
   relief?: number;
+  /** How much erosion channels and ridges tint the land color, 0 to 1. */
+  erosionColor?: number;
   clouds?: number;
   lights?: number;
   tilt?: number;

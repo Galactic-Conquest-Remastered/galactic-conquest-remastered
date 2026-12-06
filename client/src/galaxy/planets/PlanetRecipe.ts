@@ -8,7 +8,7 @@ export type PlanetRecipe = {
    * `vec4 planetSurface(vec3 s, Terrain terrain)` (linear albedo, water mask),
    * `float planetLights(vec3 s, Terrain terrain)` (night lights 0..1),
    * `float planetClouds(vec3 s)` (cloud cover 0..1).
-   * `uSeedOff`, `PI`, the bake noise library, `erosionFilter` and `erosionMaxFreq()` are in scope.
+   * `uSeedOff`, `uErosionColor` (how much gullies and ridges may tint color, 0..1), `PI`, the bake noise library, `erosionFilter` and `erosionMaxFreq()` are in scope.
    */
   bakeGlsl: string;
   /** Normal-map strength of the baked height. */

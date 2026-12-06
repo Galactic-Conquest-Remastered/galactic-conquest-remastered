@@ -92,7 +92,7 @@ export class GalaxyViewMapper {
   /** One planet for the scene and the planet card. */
   private planet(galaxy: Galaxy, def: Planet, row: PlanetView): GalaxyPlanetView {
     const { layout } = def;
-    const tuned = [layout.seed, layout.relief, layout.clouds, layout.lights, layout.tilt].some((value) => value !== undefined);
+    const tuned = [layout.seed, layout.relief, layout.erosionColor, layout.clouds, layout.lights, layout.tilt].some((value) => value !== undefined);
     return {
       id: def.id,
       name: def.name,
@@ -111,7 +111,7 @@ export class GalaxyViewMapper {
       blurb: layout.blurb,
       hero: def.hero,
       tuning: tuned
-        ? { seed: layout.seed, relief: layout.relief, clouds: layout.clouds, lights: layout.lights, tilt: layout.tilt }
+        ? { seed: layout.seed, relief: layout.relief, erosionColor: layout.erosionColor, clouds: layout.clouds, lights: layout.lights, tilt: layout.tilt }
         : undefined,
       isCapital: row.isCapital,
       contested: row.contested,

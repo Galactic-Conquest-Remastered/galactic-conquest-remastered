@@ -200,6 +200,7 @@ fn check_layout(layout: &Layout, capturable: bool, path: &str, issues: &mut Vec<
     }
     check_range(layout.seed, 0.0, 1.0, &join(path, "seed"), issues);
     check_range(layout.relief, 0.0, 0.6, &join(path, "relief"), issues);
+    check_range(layout.erosion_color, 0.0, 1.0, &join(path, "erosionColor"), issues);
     check_range(layout.clouds, 0.0, 1.0, &join(path, "clouds"), issues);
     check_range(layout.lights, 0.0, 3.0, &join(path, "lights"), issues);
     check_range(layout.tilt, -1.6, 1.6, &join(path, "tilt"), issues);

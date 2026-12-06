@@ -50,7 +50,8 @@ vec4 planetSurface(vec3 s, Terrain terrain) {
   float h = terrain.h;
   vec3 p = s * 1.1 + uSeedOff;
   float lat = abs(s.y);
-  float temp = 1.0 - pow(lat, 2.2) * 1.15 - max(h, 0.0) * 0.6 + fbm(p * 3.0 + 11.0, 4) * 0.15;
+  // Ridges run colder than the valleys between them, so snow follows the crests.
+  float temp = 1.0 - pow(lat, 2.2) * 1.15 - max(h, 0.0) * 0.6 + fbm(p * 3.0 + 11.0, 4) * 0.15 - terrain.ridge * 0.12 * uErosionColor;
   if (h < 0.0) {
     float depth = -h;
     vec3 col = mix(vec3(0.003, 0.013, 0.034), vec3(0.010, 0.055, 0.075), exp(-depth * 14.0));
@@ -74,7 +75,7 @@ vec4 planetSurface(vec3 s, Terrain terrain) {
   // spurs dry out. Kept to a few octaves so it reads as landforms, not speckle.
   float fine = erodedFbm(p * 12.0 + 5.0, s, 4);
   vec3 dw = vec3(fbm(p * 3.0 + 60.0, 3), fbm(p * 3.0 + 70.0, 3), fbm(p * 3.0 + 80.0, 3));
-  float drain = pow(1.0 - abs(gnoise(p * 7.0 + dw * 1.5)), 14.0) * smoothstep(0.02, 0.0, max(h - 0.2, 0.0));
+  float drain = pow(1.0 - abs(gnoise(p * 7.0 + dw * 1.5)), 14.0) * smoothstep(0.02, 0.0, terrain.ridge * 0.1 + max(h - 0.2, 0.0));
   moist += -fine * 0.25 + drain * 0.3;
   // Muted, real-world biome colors: olive forest, grassland, tan steppe and desert, brown cold uplands.
   vec3 forest = vec3(0.030, 0.054, 0.022);
@@ -94,6 +95,9 @@ vec4 planetSurface(vec3 s, Terrain terrain) {
   col = mix(col, swamp, smoothstep(0.85, 1.15, moist) * smoothstep(0.08, 0.02, h));
   col = mix(col, tundra, smoothstep(0.42, 0.25, temp));
   col = mix(col, rock, smoothstep(0.28, 0.5, h) * 0.85);
+  // Bare rock on crests, denser forest along the gullies where run-off collects.
+  col = mix(col, rock, terrain.ridge * smoothstep(0.06, 0.2, h) * 0.7 * uErosionColor);
+  col = mix(col, forest * 0.85, terrain.gully * 0.5 * uErosionColor);
   // Valleys sit a little darker, spurs a little lighter and browner.
   col *= 1.0 - 0.1 * clamp(-fine * 2.0, 0.0, 1.0);
   col = mix(col, upland * 1.2, clamp(fine * 2.0, 0.0, 1.0) * 0.12);

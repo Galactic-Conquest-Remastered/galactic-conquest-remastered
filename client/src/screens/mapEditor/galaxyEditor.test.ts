@@ -141,13 +141,14 @@ describe("galaxyDraft", () => {
       ...draft,
       planets: draft.planets.map((p, i) =>
         i === 0
-          ? { ...p, seed: 0.73, relief: 0.28, clouds: 0.15, lights: 1.4, tilt: -0.45 }
+          ? { ...p, seed: 0.73, relief: 0.28, erosionColor: 0.65, clouds: 0.15, lights: 1.4, tilt: -0.45 }
           : p,
       ),
     };
     const parsed = GalaxySchemaFactory.parseFile(serializeGalaxyObject(draft));
     expect(parsed.planets[0]?.layout.seed).toBe(0.73);
     expect(parsed.planets[0]?.layout.relief).toBe(0.28);
+    expect(parsed.planets[0]?.layout.erosionColor).toBe(0.65);
     expect(parsed.planets[0]?.layout.clouds).toBe(0.15);
     expect(parsed.planets[0]?.layout.lights).toBe(1.4);
     expect(parsed.planets[0]?.layout.tilt).toBe(-0.45);
@@ -157,6 +158,7 @@ describe("galaxyDraft", () => {
     expect(view.planets[0]?.tuning).toEqual({
       seed: 0.73,
       relief: 0.28,
+      erosionColor: 0.65,
       clouds: 0.15,
       lights: 1.4,
       tilt: -0.45,

@@ -41,6 +41,7 @@ export const PlanetLayoutSchema = z.object({
   blurb: z.string().default(""),
   seed: z.number().min(0).max(1).optional(),
   relief: z.number().min(0).max(0.6).optional(),
+  erosionColor: z.number().min(0).max(1).optional(),
   clouds: z.number().min(0).max(1).optional(),
   lights: z.number().min(0).max(3).optional(),
   tilt: z.number().min(-1.6).max(1.6).optional(),

@@ -72,6 +72,7 @@ An old `kind` field is ignored. A file that still has `battleReward` or `lossRew
 | `blurb` | worlds | One-liner shown on the planet card. Required and non-empty on a capturable world; optional and may be empty on a waypoint. |
 | `seed` | no | 0 to 1. Surface shader seed. |
 | `relief` | no | 0 to 0.6. Surface relief. |
+| `erosionColor` | no | 0 to 1. How much erosion channels and ridges tint the land color. Leave out for 0. |
 | `clouds` | no | 0 to 1. Cloud cover. |
 | `lights` | no | 0 to 3. City lights. |
 | `tilt` | no | -1.6 to 1.6. Axial tilt in radians. |

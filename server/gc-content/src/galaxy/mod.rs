@@ -110,6 +110,9 @@ pub struct Layout {
     /// Surface relief, 0 to 0.6.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relief: Option<f64>,
+    /// How much erosion channels and ridges tint the land color, 0 to 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub erosion_color: Option<f64>,
     /// Cloud cover, 0 to 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clouds: Option<f64>,

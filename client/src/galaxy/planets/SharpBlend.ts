@@ -1,6 +1,6 @@
 // Swaps a planet's surface between its base bake and sharper bakes, drawing each a face per frame and crossfading it in.
 import type { WebGLRenderer } from "three";
-import { PlanetBaker, type PlanetBake } from "./PlanetBaker";
+import { PlanetBaker, type BakeTerrain, type PlanetBake } from "./PlanetBaker";
 import type { PlanetRecipe } from "./PlanetRecipe";
 import type { PlanetMaterials } from "./planetShaders";
 
@@ -24,7 +24,7 @@ export class SharpBlend {
     private readonly gl: WebGLRenderer,
     private readonly recipe: PlanetRecipe,
     private readonly seed: number,
-    private readonly relief: number | undefined,
+    private readonly terrain: BakeTerrain,
     private readonly base: PlanetBake,
   ) {
     this.shown = base;
@@ -40,7 +40,7 @@ export class SharpBlend {
       return;
     }
     if (scale === this.shownScale) return;
-    this.incoming = PlanetBaker.instance.acquireGradual(this.gl, this.recipe, this.seed, scale, this.relief);
+    this.incoming = PlanetBaker.instance.acquireGradual(this.gl, this.recipe, this.seed, scale, this.terrain);
     this.incomingScale = scale;
     this.fadeStart = null;
   }
