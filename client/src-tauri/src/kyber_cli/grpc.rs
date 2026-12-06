@@ -344,4 +344,17 @@ mod tests {
         assert!(!request.proximity_chat);
         assert_eq!(request.password, "match-secret");
     }
+
+    // Live: joins the game parked on GC_LIVE_JOIN_PORT to Kyber server GC_LIVE_SERVER_ID (password GC_LIVE_PASSWORD),
+    // with the token from `kyber_cli get_token` output saved in the file GC_LIVE_TOKEN_LOG.
+    #[test]
+    #[ignore]
+    fn live_join_running_joins_a_parked_game() {
+        let var = |name: &str| std::env::var(name).unwrap_or_else(|_| panic!("{name} is not set"));
+        let port: u16 = var("GC_LIVE_JOIN_PORT").parse().expect("port");
+        let log = std::fs::read_to_string(var("GC_LIVE_TOKEN_LOG")).expect("token log");
+        let token = super::super::auth::parse_kyber_token(&log).expect("no Kyber token in the log");
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        join_running(port, &var("GC_LIVE_SERVER_ID"), &var("GC_LIVE_PASSWORD"), &token).expect("join");
+    }
 }

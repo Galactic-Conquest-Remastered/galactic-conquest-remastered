@@ -38,6 +38,7 @@ export class GcMaster {
     private readonly dataDir: string,
     readonly ready: GcMasterReady,
     private readonly config: Record<string, unknown>,
+    private readonly env: Record<string, string>,
   ) {}
 
   /** True when the binary is built; e2e suites skip otherwise. */
@@ -45,25 +46,28 @@ export class GcMaster {
     return existsSync(GC_MASTER_BIN);
   }
 
-  /** Spawns gc-master with `config` (its dataDir is replaced by a fresh temp dir) piped on stdin. */
-  static async start(config: Record<string, unknown>): Promise<GcMaster> {
+  /** Spawns gc-master with `config` (its dataDir is replaced by a fresh temp dir) piped on stdin and `env` added to its environment. */
+  static async start(config: Record<string, unknown>, env: Record<string, string> = {}): Promise<GcMaster> {
     const dataDir = mkdtempSync(join(tmpdir(), "gc-master-e2e-"));
     const withDir = { ...config, dataDir };
-    const { child, ready } = await GcMaster.spawnWith(withDir);
-    return new GcMaster(child, dataDir, ready, withDir);
+    const { child, ready } = await GcMaster.spawnWith(withDir, env);
+    return new GcMaster(child, dataDir, ready, withDir, env);
   }
 
   /** Kills the process without a graceful close and starts it again on the same port and data dir. */
   async restart(): Promise<void> {
     await this.kill();
     const server = { ...(this.config.server as Record<string, unknown>), port: this.ready.port };
-    const { child } = await GcMaster.spawnWith({ ...this.config, server });
+    const { child } = await GcMaster.spawnWith({ ...this.config, server }, this.env);
     this.child = child;
   }
 
   /** Spawns the binary with `config` on stdin, which stays open as the desktop shell keeps it, and waits for its ready line. */
-  private static async spawnWith(config: Record<string, unknown>): Promise<{ child: ChildProcess; ready: GcMasterReady }> {
-    const child = spawn(GC_MASTER_BIN, ["--config", "-"], { cwd: ROOT, stdio: ["pipe", "pipe", "inherit"] });
+  private static async spawnWith(
+    config: Record<string, unknown>,
+    env: Record<string, string>,
+  ): Promise<{ child: ChildProcess; ready: GcMasterReady }> {
+    const child = spawn(GC_MASTER_BIN, ["--config", "-"], { cwd: ROOT, stdio: ["pipe", "pipe", "inherit"], env: { ...process.env, ...env } });
     child.stdin!.write(JSON.stringify(config));
     return { child, ready: await GcMaster.readyLine(child) };
   }

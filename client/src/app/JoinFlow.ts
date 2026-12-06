@@ -5,6 +5,7 @@ import { CampaignTransport, DisabledTlsProxy } from "../net/CampaignTransport.js
 import { ConquestSession } from "../net/ConquestSession.js";
 import { HostClaim } from "../net/HostClaim.js";
 import { SeatVault } from "../net/SeatVault.js";
+import { appLog } from "./AppLog.js";
 import { JoinProbe } from "./JoinProbe.js";
 import { ListenHost } from "./ListenHost.js";
 import { SessionCatalog } from "./SessionCatalog.js";
@@ -67,11 +68,15 @@ export class JoinFlow {
   async connect(input: JoinInput): Promise<Result<JoinResult, string>> {
     ListenHost.instance.clear();
     const resolved = await this.transport().resolve(input.joinCode.trim());
-    if (resolved.isErr) return Result.err(resolved.error);
+    if (resolved.isErr) {
+      appLog("warn", "join", `join code not usable: ${resolved.error}`);
+      return Result.err(resolved.error);
+    }
     const endpoint = resolved.value;
 
     const reachable = await JoinProbe.instance.isReachable(endpoint.origin);
     if (!reachable) {
+      appLog("warn", "join", "the campaign server did not answer the join check; see the proxy and eos lines");
       return Result.err("Could not reach that campaign server.");
     }
 

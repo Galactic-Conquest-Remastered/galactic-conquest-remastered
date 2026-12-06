@@ -20,6 +20,10 @@ use tokio_rustls::TlsConnector;
 /// enough that an IPv6 address a router firewall drops falls back to the next address before players give up.
 const CONNECT_WITHIN: Duration = Duration::from_secs(4);
 
+/// How long the master may take to answer the TLS handshake. An EOS stream that never reaches the host
+/// otherwise waits forever; this is longer than the join check's own wait, so it only ends dead tunnels.
+const HANDSHAKE_WITHIN: Duration = Duration::from_secs(20);
+
 /// One address a master listens on.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 pub struct Endpoint {
@@ -46,6 +50,16 @@ enum Target {
     Tcp { endpoints: Arc<[Endpoint]>, preferred: Arc<AtomicUsize> },
     /// A master behind the host with this EOS id.
     Eos { peer: String },
+}
+
+impl Target {
+    /// Names the route for the app log without any address: `direct`, or `eos <first id characters>`.
+    fn label(&self) -> String {
+        match self {
+            Target::Tcp { .. } => "direct".to_string(),
+            Target::Eos { peer } => format!("eos {}", peer.get(..8).unwrap_or(peer)),
+        }
+    }
 }
 
 /// SHA-256 pin of a server certificate.
@@ -175,10 +189,13 @@ pub async fn open_any(endpoints: Vec<Endpoint>, fingerprint: &str) -> Result<Str
 }
 
 /// Starts or reuses a loopback proxy to the master behind EOS host `peer` and returns its HTTP origin.
+///
+/// Errors when this PC's clock is too far off for EOS to carry data.
 pub async fn open_eos(peer: &str, fingerprint: &str) -> Result<String, String> {
     if !crate::eos::is_product_user_id(peer) {
         return Err("The join code's host id is not a valid EOS id".into());
     }
+    crate::eos::check_clock().await?;
     open_target(Target::Eos { peer: peer.to_ascii_lowercase() }, fingerprint).await
 }
 
@@ -381,7 +398,9 @@ async fn accept_loop(
                 let config = config.clone();
                 let gate = Arc::clone(&gate);
                 tokio::spawn(async move {
-                    let _ = tunnel(stream, &target, config, &gate).await;
+                    if let Err(error) = tunnel(stream, &target, config, &gate).await {
+                        crate::app_log::warn("proxy", &format!("{}: {error}", target.label()));
+                    }
                 });
             }
         }
@@ -447,10 +466,10 @@ async fn pinned<S: AsyncRead + AsyncWrite + Unpin>(
     name: ServerName<'static>,
     config: Arc<ClientConfig>,
 ) -> Result<(), String> {
-    let tls = TlsConnector::from(config)
-        .connect(name, io)
+    let tls = timeout(HANDSHAKE_WITHIN, TlsConnector::from(config).connect(name, io))
         .await
-        .map_err(|error| format!("Certificate pin failed: {error}"))?;
+        .map_err(|_| format!("No TLS answer from the campaign server within {} s", HANDSHAKE_WITHIN.as_secs()))?
+        .map_err(|error| format!("TLS handshake or certificate pin failed: {error}"))?;
     let (client_read, mut client_write) = client.into_split();
     let (mut tls_read, tls_write) = tokio::io::split(tls);
     let up = forward_requests(client_read, tls_write, opened.gate, opened.buffer, opened.first);

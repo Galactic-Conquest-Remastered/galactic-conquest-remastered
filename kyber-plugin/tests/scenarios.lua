@@ -359,4 +359,26 @@ function Scenarios.late_joiner_seating(env, files)
     tick(env, 2)
 end
 
+-- Joins before anyone spawns: Twin shares the listen host's account (so Kyber reports it local too) and is seated from
+-- the roster at join; Eve is not on the roster and has no team until the engine places her a second later.
+function Scenarios.joins_before_spawn(env, files)
+    local config = baseConfig()
+    files["gc-config"] = function()
+        return config
+    end
+    local ada = env:addPlayer({ name = "Ada", playerId = 42, team = 1, isBot = false, isAlive = false, isLocal = true, activeKit = kit("Kits/Death") })
+    env.load()
+    env:fire("Level:Loaded", "Levels/MP/Endor/Endor", "Mode1")
+    env:fire("ServerPlayer:Joined", ada)
+    tick(env, 3)
+    local twin = env:addPlayer({ name = "Twin", playerId = 42, team = 0, isBot = false, isAlive = false, isLocal = true, activeKit = kit("Kits/Death") })
+    env:fire("ServerPlayer:Joined", twin)
+    local eve = env:addPlayer({ name = "Eve", playerId = 77, team = 0, isBot = false, isAlive = false, activeKit = kit("Kits/Death") })
+    env:fire("ServerPlayer:Joined", eve)
+    tick(env, 3)
+    env:record("-- engine places Eve")
+    eve.team = 1
+    tick(env, 2.5)
+end
+
 return Scenarios

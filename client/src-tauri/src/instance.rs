@@ -121,6 +121,13 @@ impl Profile {
         !matches!(self, Self::Test { game: Game::Off, .. })
     }
 
+    /// Debug builds: a test instance signs in to EOS as its own player, in the Device ID slot named after it.
+    #[cfg(debug_assertions)]
+    pub fn eos_slot(&self) -> Option<crate::eos::slot::Name> {
+        let Self::Test { name, .. } = self else { return None };
+        crate::eos::slot::Name::try_from(name.0.as_str()).ok()
+    }
+
     /// The profile as the web page sees it.
     pub fn view(&self) -> ProfileView {
         match self {
@@ -177,5 +184,12 @@ mod tests {
         assert!(Profile::Main.ensure_game_allowed().is_ok());
         assert!(!off.signs_in_to_kyber());
         assert!(Profile::Main.signs_in_to_kyber());
+    }
+
+    #[test]
+    fn test_instances_get_their_own_eos_slot() {
+        let test = Profile::Test { name: Name::try_from("dev-2").unwrap(), game: Game::On, display_name: None };
+        assert_eq!(test.eos_slot(), Some(crate::eos::slot::Name::try_from("dev-2").unwrap()));
+        assert_eq!(Profile::Main.eos_slot(), None);
     }
 }

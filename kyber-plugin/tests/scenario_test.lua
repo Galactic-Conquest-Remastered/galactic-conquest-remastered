@@ -52,7 +52,7 @@ local function events(trace)
     return out
 end
 
-T.test("scenario: joins get star levels, revoked unlocks, and their own side's counts only", function()
+T.test("scenario: joins get star levels, revoked unlocks, and their own side's counts only, before any spawn", function()
     local trace = run("full_match")
     local ada = linesWith(trace, "chat Ada ")
     T.eq(ada[1], "chat Ada GCS1|2:1")
@@ -61,6 +61,28 @@ T.test("scenario: joins get star levels, revoked unlocks, and their own side's c
     T.eq(ada[4], "chat Ada GCR1|Kits/Death:2:2|Kits/Death-AP:2:2|Kits/Vader:1:1|Kits/ATST:0:0|Kits/ATST:L|Kits/Arc:0:0|Kits/Arc:L")
     T.eq(linesWith(trace, "chat Bob GCR1|")[1], "chat Bob GCR1|Kits/Trooper:3:3|Kits/Luke:1:1|Kits/Arc:0:0|Kits/Arc:L")
     T.eq(linesWith(trace, "chat Bot1 "), {})
+    T.eq(linesWith(trace, "chat Cal GCR1|")[1], "chat Cal GCR1|Kits/Death:1:2|Kits/Death-AP:1:2|Kits/Vader:1:1|Kits/ATST:0:0|Kits/ATST:L|Kits/Arc:0:0|Kits/Arc:L",
+        "a client that joined but never spawned gets its limits; Kyber.dll holds them until its event stream is up")
+end)
+
+T.test("scenario: a joiner gets its limits from its join, or within one resync once the engine gives it a team", function()
+    local trace = run("joins_before_spawn")
+    local full = "GCR1|Kits/Death:2:2|Kits/Death-AP:2:2|Kits/Vader:1:1|Kits/ATST:0:0|Kits/ATST:L|Kits/Arc:0:0|Kits/Arc:L"
+    T.eq(linesWith(trace, "chat Twin GCR1|")[1], "chat Twin " .. full, "a joiner on the host's account is not mistaken for the host")
+    local placed
+    for index, line in ipairs(trace) do
+        if line == "-- engine places Eve" then
+            placed = index
+        end
+    end
+    T.ok(placed ~= nil, "scenario marker missing")
+    for index, line in ipairs(trace) do
+        if string.sub(line, 1, 9) == "chat Eve " then
+            T.ok(index > placed, "Eve got a line before she had a side: " .. line)
+        end
+    end
+    T.eq(linesWith(trace, "chat Eve GCS1|")[1], "chat Eve GCS1|2:1")
+    T.eq(linesWith(trace, "chat Eve GCR1|")[1], "chat Eve " .. full)
 end)
 
 T.test("scenario: the listen host's own client gets both teams' revoked unlocks tagged by team, never the any list", function()
@@ -76,6 +98,7 @@ end)
 
 T.test("scenario: counted spawns send partial updates, and exhaustion swaps dead holders to the fallback", function()
     local trace = run("full_match")
+    -- Ada's first two are full snapshots: on her join and in the first periodic resend.
     local ada = linesWith(trace, "chat Ada GCR1|Kits/Death:")
     T.eq(ada[3], "chat Ada GCR1|Kits/Death:1:2|Kits/Death-AP:1:2")
     T.eq(ada[4], "chat Ada GCR1|Kits/Death:0:2|Kits/Death-AP:0:2")

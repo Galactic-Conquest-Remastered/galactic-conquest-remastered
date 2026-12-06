@@ -36,6 +36,8 @@ pub const RELIABLE_ORDERED: i32 = 2;
 pub const FORCE_RELAYS: i32 = 2;
 /// `EOS_LC_ALL_CATEGORIES`.
 pub const LOG_ALL_CATEGORIES: i32 = 0x7fff_ffff;
+/// `EOS_LOG_Error`; lower values (`Fatal`) are worse.
+pub const LOG_ERROR: i32 = 200;
 /// `EOS_LOG_Warning`.
 pub const LOG_WARNING: i32 = 300;
 /// `EOS_P2P_SOCKETID_SOCKETNAME_SIZE`.
@@ -200,7 +202,8 @@ pub struct ReceivePacketOptions {
     pub RequestedChannel: *const u8,
 }
 
-/// `EOS_P2P_AddNotifyPeerConnectionRequestOptions` and `..ConnectionClosedOptions` (API 1).
+/// `EOS_P2P_AddNotifyPeerConnectionRequestOptions`, `..ConnectionClosedOptions` and `..ConnectionEstablishedOptions`
+/// (API 1; one layout).
 #[repr(C)]
 pub struct AddNotifyPeerOptions {
     pub ApiVersion: i32,
@@ -215,6 +218,67 @@ pub struct IncomingConnectionRequestInfo {
     pub LocalUserId: ProductUserId,
     pub RemoteUserId: ProductUserId,
     pub SocketId: *const SocketId,
+}
+
+/// `EOS_P2P_OnPeerConnectionEstablishedInfo`.
+#[repr(C)]
+pub struct PeerConnectionEstablishedInfo {
+    pub ClientData: *mut c_void,
+    pub LocalUserId: ProductUserId,
+    pub RemoteUserId: ProductUserId,
+    pub SocketId: *const SocketId,
+    /// `EOS_EConnectionEstablishedType`: 0 new, 1 reconnection.
+    pub ConnectionType: i32,
+    /// `EOS_ENetworkConnectionType`: 0 none, 1 direct, 2 relayed.
+    pub NetworkType: i32,
+}
+
+/// Name of an `EOS_EConnectionClosedReason` (SDK 1.20 `eos_p2p_types.h`), for the app log.
+pub fn closed_reason_name(reason: i32) -> &'static str {
+    match reason {
+        0 => "Unknown",
+        1 => "ClosedByLocalUser",
+        2 => "ClosedByPeer",
+        3 => "TimedOut",
+        4 => "TooManyConnections",
+        5 => "InvalidMessage",
+        6 => "InvalidData",
+        7 => "ConnectionFailed",
+        8 => "ConnectionClosed",
+        9 => "NegotiationFailed",
+        10 => "UnexpectedError",
+        11 => "ConnectionIgnored",
+        _ => "unlisted",
+    }
+}
+
+/// Name of an `EOS_ENetworkConnectionType`, for the app log.
+/// `EOS_P2P_OnQueryNATTypeCompleteInfo`.
+#[repr(C)]
+pub struct QueryNatTypeInfo {
+    pub ResultCode: EResult,
+    pub ClientData: *mut c_void,
+    pub NATType: i32,
+}
+
+/// The name of an `EOS_ENATType` value, for the app log.
+pub fn nat_type_name(nat: i32) -> &'static str {
+    match nat {
+        0 => "unknown",
+        1 => "open",
+        2 => "moderate",
+        3 => "strict",
+        _ => "unlisted",
+    }
+}
+
+pub fn network_type_name(network: i32) -> &'static str {
+    match network {
+        0 => "no connection",
+        1 => "direct",
+        2 => "relayed",
+        _ => "unlisted",
+    }
 }
 
 /// `EOS_P2P_OnRemoteConnectionClosedInfo`.
@@ -402,6 +466,8 @@ pub type CreateUserCallback = unsafe extern "C" fn(*const CreateUserCallbackInfo
 pub type AuthExpirationCallback = unsafe extern "C" fn(*const AuthExpirationCallbackInfo);
 pub type ConnectionRequestCallback = unsafe extern "C" fn(*const IncomingConnectionRequestInfo);
 pub type ConnectionClosedCallback = unsafe extern "C" fn(*const RemoteConnectionClosedInfo);
+pub type ConnectionEstablishedCallback = unsafe extern "C" fn(*const PeerConnectionEstablishedInfo);
+pub type QueryNatTypeCallback = unsafe extern "C" fn(*const QueryNatTypeInfo);
 
 /// The loaded DLL and the functions this app calls; the pointers live as long as the library.
 pub struct Api {
@@ -441,8 +507,11 @@ pub struct Api {
         unsafe extern "C" fn(Handle, *const AddNotifyPeerOptions, *mut c_void, ConnectionRequestCallback) -> NotificationId,
     pub P2P_AddNotifyPeerConnectionClosed:
         unsafe extern "C" fn(Handle, *const AddNotifyPeerOptions, *mut c_void, ConnectionClosedCallback) -> NotificationId,
+    pub P2P_AddNotifyPeerConnectionEstablished:
+        unsafe extern "C" fn(Handle, *const AddNotifyPeerOptions, *mut c_void, ConnectionEstablishedCallback) -> NotificationId,
     pub P2P_AcceptConnection: unsafe extern "C" fn(Handle, *const PeerConnectionOptions) -> EResult,
     pub P2P_SetRelayControl: unsafe extern "C" fn(Handle, *const SetRelayControlOptions) -> EResult,
+    pub P2P_QueryNATType: unsafe extern "C" fn(Handle, *const VersionOnly, *mut c_void, QueryNatTypeCallback),
     pub P2P_SetPacketQueueSize: unsafe extern "C" fn(Handle, *const SetPacketQueueSizeOptions) -> EResult,
     pub Platform_GetLobbyInterface: unsafe extern "C" fn(Handle) -> Handle,
     pub Lobby_CreateLobby: unsafe extern "C" fn(Handle, *const CreateLobbyOptions, *mut c_void, LobbyCallback),
@@ -501,8 +570,10 @@ impl Api {
             P2P_ReceivePacket: function!("EOS_P2P_ReceivePacket"),
             P2P_AddNotifyPeerConnectionRequest: function!("EOS_P2P_AddNotifyPeerConnectionRequest"),
             P2P_AddNotifyPeerConnectionClosed: function!("EOS_P2P_AddNotifyPeerConnectionClosed"),
+            P2P_AddNotifyPeerConnectionEstablished: function!("EOS_P2P_AddNotifyPeerConnectionEstablished"),
             P2P_AcceptConnection: function!("EOS_P2P_AcceptConnection"),
             P2P_SetRelayControl: function!("EOS_P2P_SetRelayControl"),
+            P2P_QueryNATType: function!("EOS_P2P_QueryNATType"),
             P2P_SetPacketQueueSize: function!("EOS_P2P_SetPacketQueueSize"),
             Platform_GetLobbyInterface: function!("EOS_Platform_GetLobbyInterface"),
             Lobby_CreateLobby: function!("EOS_Lobby_CreateLobby"),

@@ -12,7 +12,9 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "test": "vitest run",
-    "test:net": "vitest run src/net src/galaxy/model"
+    "test:net": "vitest run src/net src/galaxy/model",
+    "test:battle": "node ../scripts/build/headless-battle.mjs",
+    "test:eos": "node ../scripts/build/eos-relay.mjs"
   },
   "dependencies": {
     "zod": "^4.1.12",

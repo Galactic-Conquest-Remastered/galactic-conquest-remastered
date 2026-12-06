@@ -12,7 +12,7 @@ local function fakeLink()
     return link
 end
 
--- Runs body with fake Kyber globals, a relay over a fake link, and three players; globals are restored after.
+-- Runs body with fake Kyber globals, a relay over a fake link, and three spawned (ready) players; globals are restored after.
 local function withRelay(body)
     local saved = { print = print, getenv = os.getenv, searchers = package.searchers, PlayerManager = PlayerManager, Console = Console }
     local env = FakeKyber.new()
@@ -28,7 +28,11 @@ local function withRelay(body)
         bot = env:addPlayer({ name = "Bot", team = 2, isBot = true }),
     }
     local link = fakeLink()
-    local ok, err = pcall(body, ChatRelay.new(link, Delivery.new()), link, players, env)
+    local delivery = Delivery.new()
+    for _, player in ipairs({ players.host, players.rebel, players.imperial }) do
+        delivery:markReady(player)
+    end
+    local ok, err = pcall(body, ChatRelay.new(link, delivery), link, players, env, delivery)
     print, os.getenv, package.searchers = saved.print, saved.getenv, saved.searchers
     PlayerManager, Console = saved.PlayerManager, saved.Console
     if not ok then
@@ -92,6 +96,18 @@ T.test("chat relay: a reconnected link starts its replay over instead of doublin
         relay:receive({ { t = "show", lines = { "Han: one" }, replay = true } })
         relay:onSpawned(players.rebel)
         T.eq(env.trace, { "chat Wedge Han: one" })
+    end)
+end)
+
+T.test("chat relay: a client still loading in gets no admin chat, and its first spawn replays what it missed", function()
+    withRelay(function(relay, _, players, env, delivery)
+        delivery:forget(players.rebel)
+        relay:receive({ { t = "show", team = 1, lines = { "Han: hold Hoth" }, replay = false } })
+        T.eq(env.trace, { "PushLocalChat Han: hold Hoth" }, "nothing goes to the loading client")
+        T.eq(delivery:markReady(players.rebel), true, "first spawn")
+        T.eq(delivery:markReady(players.rebel), false, "later spawns")
+        relay:onSpawned(players.rebel)
+        T.eq(env.trace, { "PushLocalChat Han: hold Hoth", "chat Wedge Han: hold Hoth" })
     end)
 end)
 

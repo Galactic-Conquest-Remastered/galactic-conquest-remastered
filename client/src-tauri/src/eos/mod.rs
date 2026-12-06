@@ -4,17 +4,25 @@
 //! host's EOS id and runs the pinned TLS proxy over the stream. See `designs/self-hosting.md`.
 
 pub mod bridge;
+mod clock;
 mod credentials;
+#[cfg(debug_assertions)]
+pub mod fault;
 #[cfg(windows)]
 mod ffi;
 pub mod frame;
+#[cfg(all(windows, debug_assertions))]
+mod imports;
 pub mod listing;
 #[cfg(windows)]
 mod lobby;
 pub mod router;
+#[cfg(debug_assertions)]
+pub mod slot;
 #[cfg(windows)]
 mod worker;
 
+pub use clock::check as check_clock;
 pub use listing::{ListedCampaign, Listing};
 
 use std::path::PathBuf;
@@ -29,6 +37,12 @@ use tokio::io::DuplexStream;
 const DLL_NAME: &str = "EOSSDK-Win64-Shipping.dll";
 
 static RESOURCE_DIR: OnceLock<PathBuf> = OnceLock::new();
+/// Debug builds: the Device ID slot this process signs in with; unset uses the Windows user's own Device ID.
+#[cfg(debug_assertions)]
+static DEVICE_SLOT: OnceLock<slot::Name> = OnceLock::new();
+/// Debug builds: a fault live tests switch on, so this process plays a PC whose network or clock is off.
+#[cfg(debug_assertions)]
+static FAULT: OnceLock<fault::Kind> = OnceLock::new();
 #[cfg(windows)]
 static COMMANDS: Mutex<Option<std::sync::mpsc::Sender<worker::Command>>> = Mutex::new(None);
 #[cfg(windows)]
@@ -48,6 +62,26 @@ pub fn set_resource_dir(dir: Option<PathBuf>) {
     if let Some(dir) = dir {
         let _ = RESOURCE_DIR.set(dir);
     }
+}
+
+/// Debug builds: signs this process in with its own Device ID in `slot`, a separate EOS player; set before EOS starts.
+#[cfg(debug_assertions)]
+pub fn set_device_slot(slot: slot::Name) {
+    let _ = DEVICE_SLOT.set(slot);
+}
+
+/// Debug builds: switches on fault `kind` for this process's EOS; set before EOS starts.
+///
+/// A clock fault takes hold at once, as on a PC whose clock is wrong from the start; it is applied again when EOS
+/// starts, so the SDK DLL loaded then reads the same wrong clock.
+#[cfg(debug_assertions)]
+pub fn set_fault(kind: fault::Kind) -> Result<(), String> {
+    let _ = FAULT.set(kind);
+    #[cfg(windows)]
+    if let fault::Kind::ClockShift(_) = kind {
+        fault::inject(DLL_NAME, kind)?;
+    }
+    Ok(())
 }
 
 /// Reports whether EOS can run, without starting it.
@@ -84,9 +118,12 @@ fn dll_path() -> Option<PathBuf> {
 }
 
 /// Accepts EOS streams to gc-master on `port`; returns this player's EOS id for the join code.
+///
+/// Errors when this PC's clock is too far off for EOS to carry data (see `clock`).
 pub async fn host_open(port: u16) -> Result<String, String> {
     #[cfg(windows)]
     {
+        clock::check().await?;
         let (reply, answer) = tokio::sync::oneshot::channel();
         send(worker::Command::HostOpen { port, reply }).await?;
         answer.await.map_err(|_| "EOS stopped".to_string())?
@@ -202,6 +239,14 @@ async fn send(command: worker::Command) -> Result<(), String> {
     if lock().is_none() {
         let (credentials, dll) = prerequisites()?;
         let api = ffi::Api::load(&dll)?;
+        #[cfg(debug_assertions)]
+        if let Some(slot) = DEVICE_SLOT.get() {
+            slot::redirect(DLL_NAME, slot)?;
+        }
+        #[cfg(debug_assertions)]
+        if let Some(&kind) = FAULT.get() {
+            fault::inject(DLL_NAME, kind)?;
+        }
         let spawned = worker::spawn_async(api, credentials, tokio::runtime::Handle::current()).await?;
         *lock() = Some(spawned);
     }

@@ -13,6 +13,8 @@ pub mod kyber_cli;
 mod master_server;
 mod mods;
 mod plain_path;
+#[doc(hidden)]
+pub mod rig;
 mod saves;
 mod tls_proxy;
 
@@ -385,6 +387,10 @@ fn shutdown_session() {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let profile = instance::Profile::from_env().expect("invalid test instance settings");
+    #[cfg(debug_assertions)]
+    if let Some(slot) = profile.eos_slot() {
+        eos::set_device_slot(slot);
+    }
     let mut context = tauri::generate_context!();
     profile.apply(context.config_mut());
     let app = tauri::Builder::default()

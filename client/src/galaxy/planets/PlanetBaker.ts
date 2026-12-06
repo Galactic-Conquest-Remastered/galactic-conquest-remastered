@@ -111,16 +111,10 @@ void tangentFrame(vec3 s, out vec3 t1, out vec3 t2) {
 `;
 
 const BAKE_MAIN = /* glsl */ `
-// How much a full-depth gully darkens land albedo.
-const float CREVICE_SHADE = 0.2;
-
 void main() {
   vec3 s = faceDir();
 #if BAKE_PASS == 0
-  Terrain t = planetTerrain(s);
-  vec4 a = planetSurface(s, t);
-  // Crevice shading: gully floors on land sit in their own shadow and catch less sky.
-  a.rgb *= 1.0 - CREVICE_SHADE * t.gully * (1.0 - a.a);
+  vec4 a = planetSurface(s, planetTerrain(s));
   gl_FragColor = vec4(sqrt(max(a.rgb, 0.0)), a.a);
 #elif BAKE_PASS == 1
   vec3 t1;

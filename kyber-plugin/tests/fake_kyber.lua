@@ -33,6 +33,11 @@ local function newPlayer(env, fields)
     for key, value in pairs(fields) do
         player[key] = value
     end
+    -- Kyber's per-client handle (the engine player's address): one per player added.
+    env.nextHandle = (env.nextHandle or 4096) + 8
+    if player.handle == nil then
+        player.handle = env.nextHandle
+    end
     local label = tostring(fields.name)
     -- ServerPlayer methods; each records its call under the player name.
     function player:SendChatMessage(line)

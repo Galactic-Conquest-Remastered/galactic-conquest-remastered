@@ -64,7 +64,9 @@ enum Event {
     UserCreated { result: EResult, user: ProductUserId },
     AuthExpired,
     ConnectionRequest(Option<String>),
-    ConnectionClosed(Option<String>),
+    ConnectionClosed { peer: Option<String>, reason: i32 },
+    ConnectionEstablished { peer: Option<String>, reconnection: bool, network: i32 },
+    NatType { result: EResult, nat: i32 },
     LobbyCreated { result: EResult, id: Option<String> },
     LobbyUpdated(EResult),
     SearchFound(EResult),
@@ -134,7 +136,27 @@ unsafe extern "C" fn on_connection_request(info: *const ffi::IncomingConnectionR
 unsafe extern "C" fn on_connection_closed(info: *const ffi::RemoteConnectionClosedInfo) {
     let info = unsafe { &*info };
     let sink = unsafe { sink(info.ClientData) };
-    sink.push(Event::ConnectionClosed(sink.id_text(info.RemoteUserId)));
+    sink.push(Event::ConnectionClosed { peer: sink.id_text(info.RemoteUserId), reason: info.Reason });
+}
+
+unsafe extern "C" fn on_connection_established(info: *const ffi::PeerConnectionEstablishedInfo) {
+    let info = unsafe { &*info };
+    let sink = unsafe { sink(info.ClientData) };
+    sink.push(Event::ConnectionEstablished {
+        peer: sink.id_text(info.RemoteUserId),
+        reconnection: info.ConnectionType == 1,
+        network: info.NetworkType,
+    });
+}
+
+unsafe extern "C" fn on_nat_type(info: *const ffi::QueryNatTypeInfo) {
+    let info = unsafe { &*info };
+    unsafe { sink(info.ClientData) }.push(Event::NatType { result: info.ResultCode, nat: info.NATType });
+}
+
+/// A peer id cut to its first characters: enough to tell peers apart in the log.
+fn short_id(peer: &str) -> &str {
+    peer.get(..8).unwrap_or(peer)
 }
 
 /// A lobby id from a lobby callback, read while it is valid.
@@ -156,7 +178,7 @@ pub(super) unsafe extern "C" fn on_lobby_updated(info: *const ffi::LobbyCallback
 pub(super) unsafe extern "C" fn on_lobby_destroyed(info: *const ffi::LobbyCallbackInfo) {
     let info = unsafe { &*info };
     if info.ResultCode != ffi::SUCCESS {
-        eprintln!("[eos] destroying the campaign listing failed: code {}", info.ResultCode);
+        crate::app_log::warn("eos", &format!("destroying the campaign listing failed: code {}", info.ResultCode));
     }
 }
 
@@ -165,6 +187,7 @@ pub(super) unsafe extern "C" fn on_search_found(info: *const ffi::FindCallbackIn
     unsafe { sink(info.ClientData) }.push(Event::SearchFound(info.ResultCode));
 }
 
+/// Writes the SDK's own warnings and errors to the app log, where installed builds keep them.
 unsafe extern "C" fn on_log(message: *const ffi::LogMessage) {
     let message = unsafe { &*message };
     let text = |pointer: *const std::ffi::c_char| {
@@ -174,7 +197,12 @@ unsafe extern "C" fn on_log(message: *const ffi::LogMessage) {
             unsafe { CStr::from_ptr(pointer) }.to_string_lossy().into_owned()
         }
     };
-    eprintln!("[eos] {}: {}", text(message.Category), text(message.Message));
+    let line = format!("{}: {}", text(message.Category), text(message.Message));
+    if message.Level <= ffi::LOG_ERROR {
+        crate::app_log::error("eos-sdk", &line);
+    } else {
+        crate::app_log::warn("eos-sdk", &line);
+    }
 }
 
 /// Sign-in progress.
@@ -402,6 +430,9 @@ impl Worker {
             Command::ListingPublish { listing, reply } => Waiting::ListingPublish { listing, reply },
             Command::ListingSearch { reply } => Waiting::ListingSearch { reply },
             Command::HostClose => {
+                if self.host_port.is_some() {
+                    crate::app_log::info("eos", "hosting stopped");
+                }
                 self.host_port = None;
                 for (peer, frame) in self.router.set_hosting(false) {
                     self.send(&peer, &frame);
@@ -435,6 +466,7 @@ impl Worker {
     fn perform(&mut self, user: ProductUserId, waiting: Waiting) {
         match waiting {
             Waiting::HostOpen { port, reply } => {
+                crate::app_log::info("eos", &format!("hosting: accepting connections for port {port}"));
                 self.host_port = Some(port);
                 self.router.set_hosting(true);
                 let id = self.api.user_id_text(user).ok_or_else(|| "EOS returned an invalid player id".to_string());
@@ -471,6 +503,9 @@ impl Worker {
         let id = unsafe { (self.api.ProductUserId_FromString)(text.as_ptr()) };
         if id.is_null() {
             return Err("The join code's host id is not a valid EOS id".into());
+        }
+        if !self.peers.contains_key(peer) {
+            crate::app_log::info("eos", &format!("dialing host {}", short_id(peer)));
         }
         self.peers.insert(peer.to_owned(), id);
         Ok(self.router.dial(peer))
@@ -521,8 +556,31 @@ impl Worker {
                 Event::UserCreated { result, .. } => self.login_failed(result),
                 Event::AuthExpired => self.login_with_device_id(),
                 Event::ConnectionRequest(Some(peer)) => self.accept_connection(&peer),
-                Event::ConnectionClosed(Some(peer)) => self.router.peer_closed(&peer),
-                Event::ConnectionRequest(None) | Event::ConnectionClosed(None) => {}
+                Event::ConnectionClosed { peer: Some(peer), reason } => {
+                    let name = ffi::closed_reason_name(reason);
+                    crate::app_log::warn("eos", &format!("connection with {} closed: {name} ({reason})", short_id(&peer)));
+                    self.router.peer_closed(&peer);
+                }
+                Event::ConnectionEstablished { peer: Some(peer), reconnection, network } => {
+                    let kind = if reconnection { "reconnected" } else { "connected" };
+                    let route = ffi::network_type_name(network);
+                    crate::app_log::info("eos", &format!("{kind} with {} ({route})", short_id(&peer)));
+                }
+                Event::NatType { result, nat } if result == ffi::SUCCESS && nat != 0 => {
+                    crate::app_log::info("eos", &format!("network check: NAT {}", ffi::nat_type_name(nat)));
+                }
+                Event::NatType { result, .. } => {
+                    let reason = if result == ffi::SUCCESS { "unknown NAT".to_string() } else { self.api.result_text(result) };
+                    crate::app_log::warn(
+                        "eos",
+                        &format!("network check failed ({reason}): this PC may not reach Epic's relays, so EOS hosting and joining can fail"),
+                    );
+                }
+                Event::ConnectionRequest(None)
+                | Event::ConnectionClosed { peer: None, .. }
+                | Event::ConnectionEstablished { peer: None, .. } => {
+                    crate::app_log::warn("eos", "a connection event came with an unreadable peer id");
+                }
                 Event::LobbyCreated { result, id } => {
                     if let Login::Ready(user) = self.login {
                         let data = self.client_data();
@@ -587,25 +645,42 @@ impl Worker {
         unsafe {
             (self.api.P2P_AddNotifyPeerConnectionRequest)(self.p2p, &peers, data, on_connection_request);
             (self.api.P2P_AddNotifyPeerConnectionClosed)(self.p2p, &peers, data, on_connection_closed);
+            (self.api.P2P_AddNotifyPeerConnectionEstablished)(self.p2p, &peers, data, on_connection_established);
         }
+        self.check_network();
+    }
+
+    /// Asks Epic's NAT check what this PC's network allows; its answer shows in the log whether EOS P2P can work here.
+    fn check_network(&mut self) {
+        let options = ffi::VersionOnly { ApiVersion: 1 };
+        // SAFETY: the options live for the call; the sink outlives the platform.
+        unsafe { (self.api.P2P_QueryNATType)(self.p2p, &options, self.client_data(), on_nat_type) };
     }
 
     /// Accepts a peer's connection while hosting; otherwise it is left unanswered.
     fn accept_connection(&mut self, peer: &str) {
+        let short = short_id(peer);
         let Login::Ready(user) = self.login else { return };
         if !self.router.hosting() {
+            crate::app_log::warn("eos", &format!("connection request from {short} ignored: not hosting"));
             return;
         }
         let Ok(text) = c_string(peer) else { return };
         // SAFETY: `text` is a NUL-terminated id string.
         let remote = unsafe { (self.api.ProductUserId_FromString)(text.as_ptr()) };
         if remote.is_null() {
+            crate::app_log::warn("eos", &format!("connection request from {short} ignored: invalid peer id"));
             return;
         }
         self.peers.insert(peer.to_owned(), remote);
         let options = ffi::PeerConnectionOptions { ApiVersion: 1, LocalUserId: user, RemoteUserId: remote, SocketId: &self.socket };
         // SAFETY: the options live for the call.
-        unsafe { (self.api.P2P_AcceptConnection)(self.p2p, &options) };
+        let result = unsafe { (self.api.P2P_AcceptConnection)(self.p2p, &options) };
+        if result == ffi::SUCCESS {
+            crate::app_log::info("eos", &format!("accepted a connection from {short}"));
+        } else {
+            crate::app_log::warn("eos", &format!("accepting {short} failed: {}", self.api.result_text(result)));
+        }
     }
 
     /// Reads waiting packets into the router; true when any arrived.
@@ -687,7 +762,10 @@ fn send_packet(
     peer: &str,
     packet: &[u8],
 ) -> Sent {
-    let Some(&remote) = peers.get(peer) else { return Sent::Failed };
+    let Some(&remote) = peers.get(peer) else {
+        crate::app_log::warn("eos", &format!("send to {} failed: unknown peer", short_id(peer)));
+        return Sent::Failed;
+    };
     let options = ffi::SendPacketOptions {
         ApiVersion: 3,
         LocalUserId: user,
@@ -704,6 +782,9 @@ fn send_packet(
     match unsafe { (api.P2P_SendPacket)(p2p, &options) } {
         ffi::SUCCESS => Sent::Queued,
         ffi::LIMIT_EXCEEDED => Sent::Full,
-        _ => Sent::Failed,
+        result => {
+            crate::app_log::warn("eos", &format!("send to {} failed: {}", short_id(peer), api.result_text(result)));
+            Sent::Failed
+        }
     }
 }

@@ -73,7 +73,8 @@ pub fn pipe(ends: StreamEnds) -> DuplexStream {
 pub async fn serve_host(ends: StreamEnds, port: u16, peer: String) {
     match connect_from(peer_loopback(&peer), port).await {
         Ok(stream) => pump(stream, ends).await,
-        Err(_) => {
+        Err(error) => {
+            crate::app_log::warn("eos", &format!("could not reach the local campaign server on port {port}: {error}"));
             let _ = ends.to_peer.send(Outbound::Reset).await;
         }
     }

@@ -20,12 +20,15 @@ const usage = `Usage: npm run dev:instance -- [name] [--no-mods] [--no-game] [--
   name        Instance name (a-z, 0-9, -). Default "b". Each name keeps its own profile.
   --no-mods   Start with an empty mods folder and no collections (default: copy Kyber's mods and the main
               dev profile's collections).
-  --no-game   Never start Battlefront from this instance (one PC can run only one game).
-  --fresh     Wipe this instance's profile first (localStorage, saved sessions, logs, everything).
+  --no-game   Never start Battlefront from this instance. Without it the instance runs its own game next to
+              the main app's: its Kyber logs and settings go to its own APPDATA (<profile>/roaming).
+  --fresh     Wipe this instance's profile first (localStorage, saved sessions, logs, everything) and its EOS
+              Device ID, so it signs in as a new EOS player.
   --display-name NAME
               Show exactly NAME instead of the EA persona as your name (A-Z, a-z, 0-9, _ . -, at most 24).
               Use it to stay anonymous in recordings.
-  --as USER   Run the instance as another local Windows user: its own EOS identity and EA sign-in.
+  --as USER   Run the instance as another local Windows user, for its own EA sign-in. EOS needs no second
+              user: every instance already signs in as its own EOS player (the Device ID slot named after it).
               Windows asks for that user's password. The user needs read access to this repo, and
               "main dev profile" above means that user's own normal profile.`;
 
@@ -156,7 +159,9 @@ async function ensureVite() {
 // Builds the debug client into the instance target folder.
 function buildClient() {
   // A resource file dated in the future makes cargo rebuild (and relink, which fails while an instance runs) every time.
-  for (const path of clampFutureMtimes(join(tauriDir, "resources"))) console.log(`[dev-instance] reset future file time: ${path}`);
+  for (const dir of [join(tauriDir, "resources"), join(clientDir, "game-assets")]) {
+    for (const path of clampFutureMtimes(dir)) console.log(`[dev-instance] reset future file time: ${path}`);
+  }
   console.log("[dev-instance] building the client (the first build takes a few minutes)");
   const result = spawnSync("cargo build", {
     cwd: tauriDir, stdio: "inherit", shell: true, env: { ...process.env, CARGO_TARGET_DIR: targetDir },
@@ -165,11 +170,17 @@ function buildClient() {
   return join(targetDir, "debug", "client.exe");
 }
 
-// Environment for the instance: its name, game switch, own temp folder, and its own mods folder.
+// Environment for the instance: its name, game switch, own temp folder, own mods folder, and (game on) own APPDATA.
 function instanceEnv(options, instance) {
   const temp = join(instance, "tmp");
   mkdirSync(temp, { recursive: true });
   const env = { ...process.env, GC_INSTANCE: options.name, TEMP: temp, TMP: temp };
+  // Kyber's module log (which the shell watches for Ingame and crashes) and kyber_cli's files follow %APPDATA%;
+  // the EA sign-in, WebView2 and Tauri's folders use known-folder paths and stay put.
+  if (options.game) {
+    env.APPDATA = join(instance, "roaming");
+    mkdirSync(env.APPDATA, { recursive: true });
+  }
   delete env.GC_DATA_DIR;
   env.GC_MODS_DIR = join(instance, "mods");
   if (!options.game) env.GC_INSTANCE_NO_GAME = "1";
@@ -242,13 +253,27 @@ async function clientReadyHere(options) {
 }
 
 // Prepares the profile, then runs the instance until its window closes.
+// Deletes the instance's EOS Device ID entries (`eos-sdk:<product>:<n>:slot-<name>`) from Credential Manager.
+function forgetEosSlot(name) {
+  const listed = spawnSync("cmdkey", ["/list"], { encoding: "utf8" }).stdout ?? "";
+  const suffix = `:slot-${name}`;
+  for (const match of listed.matchAll(/Target:\s*(\S*target=eos-sdk:\S+)/g)) {
+    if (!match[1].endsWith(suffix)) continue;
+    const deleted = spawnSync("cmdkey", [`/delete:${match[1]}`], { encoding: "utf8" });
+    console.log(`[dev-instance] ${deleted.status === 0 ? "removed" : "could not remove"} EOS Device ID ${match[1]}`);
+  }
+}
+
 async function main() {
   const options = parseArgs(process.argv.slice(2));
   if (options.asUser && !options.inner) return launchAsUser(options);
   const mainProfile = profileDir(baseIdentifier);
   const instance = profileDir(`${baseIdentifier}.dev-${options.name}`);
   ensureNotRunning(options.name, instance);
-  if (options.fresh) rmSync(instance, { recursive: true, force: true });
+  if (options.fresh) {
+    rmSync(instance, { recursive: true, force: true });
+    forgetEosSlot(options.name);
+  }
   mkdirSync(instance, { recursive: true });
   prepareMods(mainProfile, instance, options.mods);
   const { vite, exe } = await clientReadyHere(options);

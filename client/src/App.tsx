@@ -1280,7 +1280,8 @@ function App() {
         {connectionError && !joinOpen && (
           <NoticeDialog
             aur="Connection"
-            title={connectionError}
+            title="Could not connect"
+            detail={connectionError}
             onClose={() => setConnectionError(null)}
           />
         )}

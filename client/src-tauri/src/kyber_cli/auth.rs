@@ -49,6 +49,16 @@ struct Running {
     child: Child,
 }
 
+/// Lines of get_token output the app log keeps when sign-in fails; a Dart stack ends with an uninformative line.
+const FAILURE_LINES: usize = 60;
+
+/// The last `count` non-empty lines of `log`.
+fn last_lines(log: &str, count: usize) -> String {
+    let lines: Vec<&str> = log.lines().filter(|line| !line.trim().is_empty()).collect();
+    lines[lines.len().saturating_sub(count)..].join("
+")
+}
+
 // Ensures EA and Kyber auth via get_token (browser login when needed).
 pub fn ensure_auth() -> Result<KyberIdentity, KyberError> {
     let cli = cli_path()?;
@@ -93,7 +103,8 @@ pub fn ensure_auth() -> Result<KyberIdentity, KyberError> {
     let tail = if status.success() {
         String::new()
     } else {
-        format!("; last line: {}", redact_text(log.trim().lines().last().unwrap_or_default(), &token))
+        format!("; last lines:
+{}", redact_text(&last_lines(&log, FAILURE_LINES), &token))
     };
     crate::app_log::info(
         "kyber",

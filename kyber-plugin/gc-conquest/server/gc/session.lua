@@ -11,6 +11,7 @@ local LobbyControl = require("gc/lobby_control")
 local Match = require("gc/match")
 local MatchConfig = require("gc/match_config")
 local PlayerView = require("gc/player_view")
+local ScoreLimit = require("gc/score_limit")
 local UnlockMask = require("gc/unlock_mask")
 
 local Session = {}
@@ -205,6 +206,7 @@ function Session:onLevelLoaded(level, mode)
         self.levelName = level
     end
     self.modeName = type(mode) == "string" and mode or ""
+    self.delivery:forgetAll()
     self:reloadConfig()
     local match = self.match
     match.onLevel = true
@@ -271,8 +273,10 @@ function Session:onTick(dt)
     Http.pump(4)
 end
 
--- ServerPlayer:Joined: seats the player on their side's team, masks unlocks, records them, and sends their snapshot.
+-- ServerPlayer:Joined: seats the player on their side's team, masks unlocks, records them, and sends their limits
+-- snapshot, which Kyber.dll holds until their client's event stream is up, so it lands before their first deploy.
 function Session:onJoined(player)
+    self.delivery:forget(player)
     if not self.active then
         return
     end
@@ -293,6 +297,7 @@ end
 
 -- ServerPlayer:Disconnect: records the final stats and forgets the player's last sent side.
 function Session:onDisconnect(player)
+    self.delivery:forget(player)
     if not self.active then
         return
     end
@@ -307,7 +312,8 @@ function Session:onDisconnect(player)
     self.chat:forget(player)
 end
 
--- ServerPlayer:Spawned: logs the kit for id discovery, refreshes the human's client state, and counts the spawn.
+-- ServerPlayer:Spawned: logs the kit for id discovery, marks the human's client ready for chat, refreshes their star
+-- levels and unlocks, and counts the spawn.
 function Session:onSpawned(player)
     local match = self.match
     local okName, who = pcall(function()
@@ -315,6 +321,9 @@ function Session:onSpawned(player)
     end)
     print("GC_KIT team=" .. tostring(player.team) .. " player=" .. tostring(okName and who or "?") .. " kit=" .. tostring(match.kitReader:read(player))
         .. " bp=" .. tostring(PlayerView.number(player, "battlepoints", 0)))
+    if not PlayerView.isBot(player) then
+        self.delivery:markReady(player)
+    end
     if not self.active then
         return
     end
@@ -378,6 +387,7 @@ function Session:listen()
     EventManager.Listen("Level:Complete", function(declared)
         self:onLevelComplete(declared)
     end)
+    ScoreLimit.install(EventManager)
 end
 
 return Session

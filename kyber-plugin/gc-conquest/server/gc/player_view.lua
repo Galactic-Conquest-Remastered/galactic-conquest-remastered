@@ -74,6 +74,16 @@ function PlayerView.trackKey(player)
     return "name:" .. persona
 end
 
+-- Key for one game client while it is in the server: the engine player's handle, so two clients on one account stay
+-- apart; the account key when Kyber gives no handle.
+function PlayerView.clientKey(player)
+    local handle = PlayerView.number(player, "handle", nil)
+    if handle ~= nil then
+        return string.format("handle:%.0f", handle)
+    end
+    return PlayerView.trackKey(player)
+end
+
 -- Every player PlayerManager knows, or nil when the list is unavailable.
 function PlayerView.all()
     if PlayerManager == nil then

@@ -122,6 +122,12 @@ pub fn leave_battle() -> Result<(), String> {
     }
 }
 
+// Runs one console line on the running Battlefront's injected module (Kyber's RunCommand); for tests and diagnostics.
+pub fn run_console(line: &str) -> Result<(), String> {
+    let port = join::interface_port().ok_or_else(|| "No Battlefront with a known Kyber interface port is running.".to_string())?;
+    grpc::run_command(port, line)
+}
+
 // Appends one line to the temp leave log so a stuck battle exit can be diagnosed after the fact.
 fn log_leave(message: &str) {
     use std::io::Write;

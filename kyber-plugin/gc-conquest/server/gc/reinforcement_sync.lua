@@ -46,17 +46,17 @@ function ReinforcementSync:sendStarLevels(player)
     if team1 == nil then
         return
     end
-    self.delivery:chat(player, Wire.starLine(team1, team2))
+    self.delivery:data(player, Wire.starLine(team1, team2))
 end
 
--- Sends a player's revoked unlock bits for their side as GCU1 lines over admin chat.
+-- Sends a player's revoked unlock bits for their side as GCU1 lines.
 function ReinforcementSync:sendRevokedUnlocks(player)
     if not self.config:hasRevokedUnlocks() then
         return
     end
     local side = self.config:sideForTeam(PlayerView.team(player, nil))
     for _, line in ipairs(self.delivery:nextUnlockLines(self.config:revokedUnlocksFor(side) or {})) do
-        self.delivery:chat(player, line)
+        self.delivery:data(player, line)
     end
 end
 
@@ -71,23 +71,24 @@ function ReinforcementSync:pushRevokedUnlocksLocal()
     end
 end
 
--- Sends a human player their side's star levels, revoked unlocks, and full GCR1 snapshot.
+-- Sends a human player their side's star levels, revoked unlocks, and full GCR1 snapshot. Sends nothing while the
+-- player has no side yet (a joiner the engine has not put on a team); resyncSides sends it once the side is known.
 function ReinforcementSync:sendFull(player)
     if player == nil or PlayerView.isBot(player) then
         return
     end
-    self:sendStarLevels(player)
-    self:sendRevokedUnlocks(player)
     local side = self.config:sideForTeam(PlayerView.team(player, nil))
     if side == nil then
         return
     end
+    self:sendStarLevels(player)
+    self:sendRevokedUnlocks(player)
+    self.lastSentSide[PlayerView.clientKey(player)] = side
     local lines = self:sideLines(side, nil)
     if lines[1] == nil then
         return
     end
     self.delivery:sendGcr(player, lines)
-    self.lastSentSide[PlayerView.trackKey(player)] = side
 end
 
 -- Sends changed GCR1 entries to every human on one side and to the local store.
@@ -100,7 +101,7 @@ function ReinforcementSync:broadcastSide(side, itemIdFilter)
     for _, player in ipairs(PlayerView.humans()) do
         if self.config:sideForTeam(PlayerView.team(player, nil)) == side then
             self.delivery:sendGcr(player, lines)
-            self.lastSentSide[PlayerView.trackKey(player)] = side
+            self.lastSentSide[PlayerView.clientKey(player)] = side
         end
     end
 end
@@ -120,7 +121,7 @@ end
 function ReinforcementSync:resyncSides()
     for _, player in ipairs(PlayerView.humans()) do
         local side = self.config:sideForTeam(PlayerView.team(player, nil))
-        if side ~= nil and self.lastSentSide[PlayerView.trackKey(player)] ~= side then
+        if side ~= nil and self.lastSentSide[PlayerView.clientKey(player)] ~= side then
             self:sendFull(player)
         end
     end
@@ -128,7 +129,7 @@ end
 
 -- Forgets the last side sent to a player (on disconnect).
 function ReinforcementSync:forget(player)
-    self.lastSentSide[PlayerView.trackKey(player)] = nil
+    self.lastSentSide[PlayerView.clientKey(player)] = nil
 end
 
 return ReinforcementSync
