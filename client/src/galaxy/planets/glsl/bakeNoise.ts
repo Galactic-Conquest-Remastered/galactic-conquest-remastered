@@ -1,4 +1,4 @@
-// Bake-time GLSL noise: PCG-hashed gradient noise with derivatives, fbm, eroded fbm, worley, axis rotation.
+// Bake-time GLSL noise: PCG-hashed gradient noise with derivatives, fbm (also with gradient), eroded fbm, worley, axis rotation.
 // Loop bounds read uLoopZero (always 0) so ANGLE's D3D compiler keeps real loops; unrolled call sites took ~1 min per recipe to compile.
 export const BAKE_NOISE_GLSL = /* glsl */ `
 uniform int uLoopZero;
@@ -71,6 +71,21 @@ float fbm(vec3 p, int octaves) {
   for (int i = 0; i < octaves + uLoopZero; i++) {
     s += a * gnoise(p);
     p = p * 2.03 + vec3(1.7, 9.2, 3.1);
+    a *= 0.5;
+  }
+  return s;
+}
+
+// fbm with its gradient in p (yzw); same octaves as fbm, so fbmd(p, n).x == fbm(p, n).
+vec4 fbmd(vec3 p, int octaves) {
+  vec4 s = vec4(0.0);
+  float a = 0.5;
+  float f = 1.0;
+  for (int i = 0; i < octaves + uLoopZero; i++) {
+    vec4 n = noised(p);
+    s += a * vec4(n.x, n.yzw * f);
+    p = p * 2.03 + vec3(1.7, 9.2, 3.1);
+    f *= 2.03;
     a *= 0.5;
   }
   return s;

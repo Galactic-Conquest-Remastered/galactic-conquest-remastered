@@ -26,14 +26,22 @@ float planetHeight(vec3 s) {
   return h + isle * (0.18 + erodedFbm(p * 30.0, s, 5) * 0.05);
 }
 
+// Terrain without run-off erosion: height only.
+Terrain planetTerrain(vec3 s) {
+  return Terrain(planetHeight(s), 0.0, 0.0);
+}
+
 // Water by depth with reef shallows and polar sea ice; islands are green with rocky peaks.
-vec4 planetSurface(vec3 s, float h) {
+vec4 planetSurface(vec3 s, Terrain terrain) {
+  float h = terrain.h;
   vec3 p = s * 1.1 + uSeedOff;
   float temp = 1.0 - pow(abs(s.y), 2.2) * 1.1 + fbm(p * 3.0 + 11.0, 4) * 0.12;
   if (h < 0.0) {
     float depth = -h;
     vec3 col = mix(vec3(0.003, 0.012, 0.036), vec3(0.008, 0.045, 0.085), exp(-depth * 10.0));
+    // Light turquoise over reefs and sandy shallows.
     col = mix(col, vec3(0.03, 0.13, 0.13), exp(-depth * 90.0));
+    col = mix(col, vec3(0.06, 0.25, 0.22), exp(-depth * 300.0) * 0.85);
     float ice = smoothstep(0.08, 0.0, temp + fbm(p * 6.0, 4) * 0.1);
     col = mix(col, vec3(0.55, 0.60, 0.64), ice);
     return vec4(col, 1.0 - ice);
@@ -47,7 +55,8 @@ vec4 planetSurface(vec3 s, float h) {
 }
 
 // Floating-city and island lights, very sparse.
-float planetLights(vec3 s, float h) {
+float planetLights(vec3 s, Terrain terrain) {
+  float h = terrain.h;
   vec3 p = s * 1.1 + uSeedOff;
   vec2 c = worley(p * 50.0);
   float town = smoothstep(0.2, 0.0, c.x) * step(0.9, c.y);
@@ -77,7 +86,7 @@ export const OCEAN: PlanetRecipe = {
     mieDepth: 0.04,
     mieG: 0.76,
   },
-  clouds: { spin: 0, height: 0.008, shadow: 0.55, bump: 0.003, opacity: 0.22 },
+  clouds: { spin: 0, height: 0.008, shadow: 0.55, bump: 0.001, opacity: 0.22 },
   ocean: { roughness: 0.34 },
   lights: { hex: "#ffc080", power: 0.9 },
   sunPower: 4,

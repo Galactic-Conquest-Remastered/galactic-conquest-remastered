@@ -32,17 +32,21 @@ float lavaField(vec3 s) {
 }
 
 // Elevation: eroded basalt highlands, volcano cones with sunken calderas, lava sitting low.
-float planetHeight(vec3 s) {
+Terrain planetTerrain(vec3 s) {
   vec3 p = s * 1.1 + uSeedOff;
   vec3 q = lavaWarp(p * 0.9);
   float ero = erodedFbm(p * 3.0 + q, s, 8);
   vec2 v = volcano(p);
-  float h = 0.06 + fbm(p * 1.3 + q, 5) * 0.1 + ero * 0.18 + v.x * 0.12 - v.y * 0.05;
-  return max(h - lavaField(s) * 0.01, 0.002);
+  vec4 shield = fbmd(p * 1.3 + q, 5);
+  float h = 0.06 + shield.x * 0.1 + ero * 0.18 + v.x * 0.12 - v.y * 0.05;
+  // Ash gullies down the shield slopes.
+  Erosion er = erosionFilter(s, shield.yzw * (1.1 * 1.3 * 0.25), 12.0, 0.007, erosionMaxFreq(), 0.35);
+  return Terrain(max(h + er.h - lavaField(s) * 0.01, 0.002), er.gully, er.ridge);
 }
 
 // Basalt, ash plains, oxidized crust, sulfur flecks; molten areas read dark red in daylight.
-vec4 planetSurface(vec3 s, float h) {
+vec4 planetSurface(vec3 s, Terrain terrain) {
+  float h = terrain.h;
   vec3 p = s * 1.1 + uSeedOff;
   vec3 q = lavaWarp(p * 0.9);
   vec3 basalt = vec3(0.035, 0.027, 0.024);
@@ -60,7 +64,8 @@ vec4 planetSurface(vec3 s, float h) {
 }
 
 // Lava emission with uneven heat.
-float planetLights(vec3 s, float h) {
+float planetLights(vec3 s, Terrain terrain) {
+  float h = terrain.h;
   vec3 p = s * 1.1 + uSeedOff;
   return clamp(lavaField(s) * (0.55 + 0.45 * (fbm(p * 5.0 + 60.0, 4) + 0.5)), 0.0, 1.0);
 }
@@ -87,7 +92,7 @@ export const VOLCANIC: PlanetRecipe = {
     mieDepth: 0.05,
     mieG: 0.72,
   },
-  clouds: { spin: 0, height: 0.007, shadow: 0.45, bump: 0.003 },
+  clouds: { spin: 0, height: 0.007, shadow: 0.45, bump: 0.001 },
   ocean: { roughness: 0.5 },
   lights: { hex: "#ff2a08", power: 1.5, day: 0.85 },
   sunPower: 4,

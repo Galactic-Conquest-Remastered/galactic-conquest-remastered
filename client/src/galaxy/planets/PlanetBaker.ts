@@ -18,6 +18,7 @@ import {
   type WebGLRenderer,
 } from "three";
 import { BAKE_NOISE_GLSL } from "./glsl/bakeNoise";
+import { EROSION_GLSL } from "./glsl/erosion";
 import type { PlanetRecipe } from "./PlanetRecipe";
 
 /** Cubemaps for one planet. */
@@ -71,8 +72,23 @@ uniform int uFace;
 uniform float uSize;
 uniform vec3 uSeedOff;
 uniform float uReliefScale;
+uniform float uTerrainTexels;
 const float PI = 3.14159265359;
 ${BAKE_NOISE_GLSL}
+${EROSION_GLSL}
+
+/** A recipe's terrain at one direction: height (sea level 0, land above), gully depth and ridge height 0..1. */
+struct Terrain {
+  float h;
+  float gully;
+  float ridge;
+};
+
+// Finest erosion stripes (per radian) this bake can hold: one stripe spans at least three albedo texels.
+// Every pass of one bake uses the albedo size, so color and normals see the same terrain.
+float erosionMaxFreq() {
+  return uTerrainTexels * 0.21;
+}
 
 // Unit direction for this texel of the current cube face (GL cube map convention). Texels are spread
 // equal-angle (tan warp), so a face's center is as sharp as its corners; planetShaders.ts reads with eacDir.
@@ -95,26 +111,36 @@ void tangentFrame(vec3 s, out vec3 t1, out vec3 t2) {
 `;
 
 const BAKE_MAIN = /* glsl */ `
+// How much a full-depth gully darkens land albedo.
+const float CREVICE_SHADE = 0.2;
+
 void main() {
   vec3 s = faceDir();
 #if BAKE_PASS == 0
-  float h = planetHeight(s);
-  vec4 a = planetSurface(s, h);
+  Terrain t = planetTerrain(s);
+  vec4 a = planetSurface(s, t);
+  // Crevice shading: gully floors on land sit in their own shadow and catch less sky.
+  a.rgb *= 1.0 - CREVICE_SHADE * t.gully * (1.0 - a.a);
   gl_FragColor = vec4(sqrt(max(a.rgb, 0.0)), a.a);
 #elif BAKE_PASS == 1
   vec3 t1;
   vec3 t2;
   tangentFrame(s, t1, t2);
   float e = 3.0 / uSize;
-  // One planetHeight call site in a real loop; three inlined copies compile far slower on D3D.
+  // One planetTerrain call site in a real loop; three inlined copies compile far slower on D3D.
   vec3 taps[3] = vec3[3](s, normalize(s + t1 * e), normalize(s + t2 * e));
   float h[3];
-  for (int i = 0; i < 3 + uLoopZero; i++) h[i] = planetHeight(taps[i]);
+  Terrain t0;
+  for (int i = 0; i < 3 + uLoopZero; i++) {
+    Terrain t = planetTerrain(taps[i]);
+    h[i] = t.h;
+    if (i == 0) t0 = t;
+  }
   float h0 = max(h[0], 0.0);
   float h1 = max(h[1], 0.0);
   float h2 = max(h[2], 0.0);
   vec3 n = normalize(s - uReliefScale * ((h1 - h0) * t1 + (h2 - h0) * t2) / e);
-  gl_FragColor = vec4(n * 0.5 + 0.5, planetLights(s, h[0]));
+  gl_FragColor = vec4(n * 0.5 + 0.5, planetLights(s, t0));
 #else
   gl_FragColor = vec4(planetClouds(s), 0.0, 0.0, 1.0);
 #endif
@@ -309,6 +335,7 @@ export class PlanetBaker {
       const face = entry.drawn % 6;
       const material = this.material(entry.recipe, pass);
       material.uniforms.uSize.value = target.width;
+      material.uniforms.uTerrainTexels.value = entry.passes[0]!.target.width;
       material.uniforms.uSeedOff.value.copy(entry.seedOff);
       material.uniforms.uReliefScale.value = entry.reliefScale;
       material.uniforms.uFace.value = face;
@@ -334,6 +361,7 @@ export class PlanetBaker {
         uSize: { value: 1 },
         uSeedOff: { value: new Vector3() },
         uReliefScale: { value: 0 },
+        uTerrainTexels: { value: 1 },
         uLoopZero: { value: 0 },
       },
       depthTest: false,

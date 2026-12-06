@@ -46,7 +46,7 @@ function renderOneThumbnail(gl: WebGLRenderer, look: PlanetLook, target: WebGLRe
   const recipe = recipeForLook(look);
   const seed = recipe.defaultSeed ?? SEED;
   const bake = PlanetBaker.instance.acquire(gl, recipe, seed, 0.25);
-  const materials = createPlanetMaterials(recipe, bake);
+  const materials = createPlanetMaterials(gl, recipe, bake);
   const surfGeo = new SphereGeometry(1, 64, 48);
   const haloGeo = new SphereGeometry(recipe.atmosphere.top, 48, 32);
 

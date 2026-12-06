@@ -81,8 +81,14 @@ float planetHeight(vec3 s) {
   return 0.02 + fbm(p * 40.0, 4) * 0.012 + fbm(p * 6.0, 3) * 0.01;
 }
 
+// Terrain without run-off erosion: height only.
+Terrain planetTerrain(vec3 s) {
+  return Terrain(planetHeight(s), 0.0, 0.0);
+}
+
 // Dense sprawl albedo (linear): dark umber districts with soft block grain, bold gold ring networks that read from far away.
-vec4 planetSurface(vec3 s, float h) {
+vec4 planetSurface(vec3 s, Terrain terrain) {
+  float h = terrain.h;
   vec3 p = s * 1.1 + uSeedOff;
   vec3 umber = vec3(0.075, 0.052, 0.04);
   vec3 rust = vec3(0.13, 0.075, 0.05);
@@ -102,7 +108,8 @@ vec4 planetSurface(vec3 s, float h) {
 }
 
 // Night glow: faint haze and sparse specks clustered by district, the ring pattern only a dim trace.
-float planetLights(vec3 s, float h) {
+float planetLights(vec3 s, Terrain terrain) {
+  float h = terrain.h;
   vec3 p = s * 1.1 + uSeedOff;
   float density = smoothstep(0.35, 0.75, fbm(p * 3.0 + 40.0, 4) + 0.5);
   vec2 c = worley(p * 90.0);
@@ -135,7 +142,7 @@ export const CITY: PlanetRecipe = {
     mieDepth: 0.06,
     mieG: 0.74,
   },
-  clouds: { spin: 0, height: 0.008, shadow: 0.5, bump: 0.003, opacity: 0.62 },
+  clouds: { spin: 0, height: 0.008, shadow: 0.5, bump: 0.001, opacity: 0.62 },
   ocean: { roughness: 0.5 },
   // Gold networks glow on the day side too, like Coruscant seen from orbit.
   lights: { hex: "#ff8f3a", power: 0.85, day: 0.2 },

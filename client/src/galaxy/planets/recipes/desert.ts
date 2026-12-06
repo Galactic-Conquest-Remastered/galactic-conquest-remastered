@@ -12,11 +12,12 @@ vec3 desertWarp(vec3 p) {
     fbm(p + vec3(9.1, 3.4, 6.6), 4));
 }
 
-// Elevation: basins with dune fields, eroded rust highlands, mesas, canyons, craters.
-float planetHeight(vec3 s) {
+// Elevation: basins with dune fields, eroded rust highlands with dry washes, mesas, canyons, craters.
+Terrain planetTerrain(vec3 s) {
   vec3 p = s * 1.1 + uSeedOff;
   vec3 q = desertWarp(p * 0.7);
-  float cont = fbm(p * 1.2 + q, 5);
+  vec4 contD = fbmd(p * 1.2 + q, 5);
+  float cont = contD.x;
   float high = smoothstep(-0.06, 0.2, cont);
   float ero = erodedFbm(p * 3.5 + q, s, 8);
   float h = 0.04 + cont * 0.12 + high * (0.1 + ero * 0.35);
@@ -29,11 +30,14 @@ float planetHeight(vec3 s) {
   float ch = 1.0 - abs(gnoise(p * 2.6 + q * 1.8));
   h -= smoothstep(0.9, 0.99, ch) * high * 0.045;
   h += craterField(p, 4.0, 0.05, 0.04) + craterField(p, 14.0, 0.07, 0.014);
-  return max(h, 0.002);
+  // Dry washes cut by flash floods, only on the highlands; the dune basins stay smooth.
+  Erosion er = erosionFilter(s, contD.yzw * (1.1 * 1.2 * 0.35), 12.0, 0.01, erosionMaxFreq(), 0.4);
+  return Terrain(max(h + er.h * high, 0.002), er.gully * high, er.ridge * high);
 }
 
 // Desert albedo (linear): pale pink-tan plains, sharp-edged rust blotches, brown patches, fine drainage veins.
-vec4 planetSurface(vec3 s, float h) {
+vec4 planetSurface(vec3 s, Terrain terrain) {
+  float h = terrain.h;
   vec3 p = s * 1.1 + uSeedOff;
   vec3 q = desertWarp(p * 0.7);
   vec3 sand = vec3(0.53, 0.345, 0.225);
@@ -56,7 +60,8 @@ vec4 planetSurface(vec3 s, float h) {
 }
 
 // Sparse outposts on the flats.
-float planetLights(vec3 s, float h) {
+float planetLights(vec3 s, Terrain terrain) {
+  float h = terrain.h;
   vec3 p = s * 1.1 + uSeedOff;
   float settle = smoothstep(0.09, 0.04, h) * smoothstep(0.8, 0.4, abs(s.y)) * smoothstep(0.1, 0.4, fbm(p * 3.0 + 40.0, 4));
   vec2 c = worley(p * 70.0);
@@ -88,7 +93,7 @@ export const DESERT: PlanetRecipe = {
     mieG: 0.72,
   },
   // Default cloud cover 22% (user 2026-11-20).
-  clouds: { spin: 0, height: 0.006, shadow: 0.35, bump: 0.002, opacity: 0.22 },
+  clouds: { spin: 0, height: 0.006, shadow: 0.35, bump: 0.0007, opacity: 0.22 },
   ocean: { roughness: 0.5 },
   lights: { hex: "#ffb060", power: 0.35 },
   sunPower: 4,

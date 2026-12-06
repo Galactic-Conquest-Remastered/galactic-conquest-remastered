@@ -35,13 +35,15 @@ float earthClouds(vec3 s, float coverBias, int cyclones, float swirl) {
     - 0.2 * exp(-pow((alat - 0.42) / 0.16, 2.0))
     + 0.14 * exp(-pow((alat - 0.95) / 0.22, 2.0));
   float puff = fbm(w * 9.0 + q * 2.0, 6);
-  float d = base + weather * 0.55 + zone + cyc * 0.25 + coverBias + puff * 0.22;
-  float dens = smoothstep(0.04, 0.16, d) * (0.82 + 0.18 * smoothstep(0.1, 0.4, d));
+  // Fine detail stretched along the winds frays the deck edges into wisps instead of round puffs.
+  float fray = fbm(vec3(w.x * 14.0, w.y * 34.0, w.z * 14.0) + q * 4.0, 5);
+  float d = base + weather * 0.55 + zone + cyc * 0.25 + coverBias + puff * 0.12 + fray * 0.12;
+  float dens = smoothstep(0.02, 0.22, d) * (0.82 + 0.18 * smoothstep(0.1, 0.4, d));
   dens *= 0.74 + 0.52 * clamp(fbm(w * 22.0 + q * 3.0, 4) + 0.5, 0.0, 1.0) * 0.5;
   vec2 cell = worley(w * 48.0 + q * 4.0);
   float field = smoothstep(0.0, 0.25, fbm(w * 4.0 + 50.0, 4)) * smoothstep(-0.14, 0.02, d) * smoothstep(0.16, 0.05, d);
   float popcorn = smoothstep(0.55, 0.0, cell.x) * cell.y * field;
-  dens = max(dens, popcorn * 0.45);
+  dens = max(dens, popcorn * 0.28);
   float streak = fbm(vec3(p.x * 5.0, p.y * 18.0, p.z * 5.0) + q * 1.5, 6);
   dens = max(dens, smoothstep(0.1, 0.4, streak) * 0.35 * smoothstep(0.1, 0.4, alat + weather));
   return clamp(dens * eye, 0.0, 1.0);

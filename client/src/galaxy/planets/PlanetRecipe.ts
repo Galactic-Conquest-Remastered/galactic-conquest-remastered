@@ -4,11 +4,11 @@ export type PlanetRecipe = {
   id: string;
   /**
    * GLSL that defines, for a unit direction s:
-   * `float planetHeight(vec3 s)` (sea level 0, land above),
-   * `vec4 planetSurface(vec3 s, float h)` (linear albedo, water mask),
-   * `float planetLights(vec3 s, float h)` (night lights 0..1),
+   * `Terrain planetTerrain(vec3 s)` (height with sea level 0 and land above, gully depth and ridge height 0..1),
+   * `vec4 planetSurface(vec3 s, Terrain terrain)` (linear albedo, water mask),
+   * `float planetLights(vec3 s, Terrain terrain)` (night lights 0..1),
    * `float planetClouds(vec3 s)` (cloud cover 0..1).
-   * `uSeedOff`, `PI`, and the bake noise library are in scope.
+   * `uSeedOff`, `PI`, the bake noise library, `erosionFilter` and `erosionMaxFreq()` are in scope.
    */
   bakeGlsl: string;
   /** Normal-map strength of the baked height. */

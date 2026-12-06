@@ -1,9 +1,10 @@
 // Runtime materials for baked planets: lit surface with aerial perspective, and the limb halo shell.
-import { AdditiveBlending, Color, LinearSRGBColorSpace, ShaderMaterial, Vector3 } from "three";
+import { AdditiveBlending, BackSide, Color, LinearSRGBColorSpace, ShaderMaterial, Vector3, type WebGLRenderer } from "three";
 import { NOISE_GLSL } from "../shaders/noise";
 import { sharedUniforms } from "../sceneShared";
 import { ShipShadows } from "../scene/ShipShadows";
 import { ATMOSPHERE_GLSL } from "./glsl/atmosphere";
+import { MultiScatterTable } from "./MultiScatterTable";
 import type { PlanetBake } from "./PlanetBaker";
 import type { PlanetTuning } from "../model/types.js";
 import type { PlanetRecipe } from "./PlanetRecipe";
@@ -116,6 +117,13 @@ float hullSunLight(vec3 world, float spin) {
   return lit / 16.0;
 }
 
+// GGX normal distribution for a roughness.
+float ggxD(float ndh, float rough) {
+  float a2 = pow(rough, 4.0);
+  float dd = ndh * ndh * (a2 - 1.0) + 1.0;
+  return a2 / (PI * dd * dd);
+}
+
 // Tangent frame around a unit direction.
 void tangentFrame(vec3 s, out vec3 t1, out vec3 t2) {
   vec3 up = abs(s.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
@@ -165,9 +173,8 @@ void main() {
   float ndh = max(dot(s, H), 0.0);
   float vdh = max(dot(V, H), 0.0);
   float a = uWaterRough * uWaterRough;
-  float a2 = a * a;
-  float dd = ndh * ndh * (a2 - 1.0) + 1.0;
-  float D = a2 / (PI * dd * dd);
+  // Sharp sun glint over a wide soft sheen, as wind-roughened open sea shows from orbit.
+  float D = mix(ggxD(ndh, uWaterRough), ggxD(ndh, min(uWaterRough * 2.2, 0.75)), 0.45);
   float k = a * 0.5;
   float G = nl / (nl * (1.0 - k) + k) * ndv / (ndv * (1.0 - k) + k);
   float F = 0.02 + 0.98 * pow(1.0 - vdh, 5.0);
@@ -178,7 +185,11 @@ void main() {
 
   vec3 sunC = sunAt(s * (1.0 + uCloudHeight), L);
   float cl = clamp(dot(nc, L) * 0.8 + 0.2, 0.0, 1.0) * smoothstep(-0.12, 0.06, mu);
-  vec3 cloud = 0.9 / PI * sunC * cl + uSunPower * sky * 0.35;
+  // Cloud tops near the terminator catch the low, reddened sun; toward the limb the view crosses more of each
+  // cloud, so they read brighter.
+  vec3 dusk = mix(vec3(1.0, 0.6, 0.48), vec3(1.0), smoothstep(0.0, 0.3, mu));
+  cl *= 1.0 + 0.3 * pow(1.0 - ndv, 3.0);
+  vec3 cloud = 0.9 / PI * sunC * dusk * cl + uSunPower * sky * 0.35;
   // Thin cloud is see-through; even the densest decks leave some surface showing.
   float cloudAlpha = pow(c, 1.35) * uCloudOpacity;
   col = mix(col, cloud, cloudAlpha);
@@ -199,7 +210,9 @@ void main() {
 
   vec2 tA = raySphere(ro, rd, uAtmoTop);
   vec3 trans;
-  vec3 scat = inscatter(ro, rd, max(tA.x, 0.0), length(vObj - ro), L, ign(gl_FragCoord.xy), trans);
+  // Multiple scattering only near the limb: over the open disk it would haze the surface blue.
+  float msLimb = MS_STRENGTH * pow(1.0 - ndv, 4.0);
+  vec3 scat = inscatter(ro, rd, max(tA.x, 0.0), length(vObj - ro), L, ign(gl_FragCoord.xy), msLimb, trans);
   gl_FragColor = vec4(present(col * trans + scat), 1.0);
   if (uDebug == 1) gl_FragColor = vec4(A.rgb, 1.0);
   if (uDebug == 2) gl_FragColor = vec4(vec3(c), 1.0);
@@ -215,33 +228,41 @@ varying vec3 vSunObj;
 
 ${ATMOSPHERE_GLSL}
 
+// Strength (per unit Rayleigh depth) and planet-unit width of the bright line on the limb.
+const float LIMB_LINE = 0.35;
+const float LIMB_LINE_WIDTH = 0.004;
+
 void main() {
   vec3 ro = vCamObj;
   vec3 rd = normalize(vObj - vCamObj);
   vec3 L = normalize(vSunObj);
   float b = length(ro + rd * dot(-ro, rd));
-  float px = max(fwidth(b), 1e-4) * 1.5;
-  float cover = smoothstep(1.0 - px, 1.0 + px, b);
-  if (cover <= 0.0) discard;
   vec2 tA = raySphere(ro, rd, uAtmoTop);
   if (tA.y <= 0.0) discard;
-  float t1 = b < 1.0 ? raySphere(ro, rd, 1.0).x : tA.y;
+  // Drawn on the shell's back faces, so the depth test hides it on every sample the surface covers and the
+  // surface's own antialiased edge is the only seam. Rays inside the disk only reach the edge samples the surface
+  // misses, so they take the full grazing path like the sky just outside, instead of a dim half path.
+  float t1 = tA.y;
   vec3 trans;
-  vec3 scat = inscatter(ro, rd, max(tA.x, 0.0), t1, L, ign(gl_FragCoord.xy), trans);
-  gl_FragColor = vec4(present(scat) * cover, 1.0);
+  vec3 scat = inscatter(ro, rd, max(tA.x, 0.0), t1, L, ign(gl_FragCoord.xy), MS_STRENGTH, trans);
+  // Thin crisp line hugging the lit limb: the dense bottom of the air seen edge-on, in the air's own color.
+  vec3 close = ro + rd * dot(-ro, rd);
+  float lit = smoothstep(-0.2, 0.3, dot(close / max(b, 1e-4), L));
+  scat += uSunPower * LIMB_LINE * (uBetaR * uHr) * exp(-max(b - 1.0, 0.0) / LIMB_LINE_WIDTH) * lit;
+  gl_FragColor = vec4(present(scat), 1.0);
 }
 `;
 
 /** Surface and halo materials for one baked planet. */
 export type PlanetMaterials = { surface: ShaderMaterial; halo: ShaderMaterial };
 
-// Atmosphere uniforms derived from a recipe; shared by both materials.
-function atmosphereUniforms(recipe: PlanetRecipe) {
+// Atmosphere uniforms derived from a recipe, with its multiple-scattering table; shared by both materials.
+function atmosphereUniforms(gl: WebGLRenderer, recipe: PlanetRecipe) {
   const a = recipe.atmosphere;
   const [r, g, b] = a.rayleighDepth;
   // Neutral white for noon sunlight after the zenith path, normalized to green.
   const white = new Vector3(Math.exp(r - g), 1, Math.exp(b - g));
-  return {
+  const uniforms = {
     uWhiteBalance: { value: white },
     uAtmoTop: { value: a.top },
     uHr: { value: a.rayleighHeight },
@@ -252,11 +273,18 @@ function atmosphereUniforms(recipe: PlanetRecipe) {
     uSunPower: { value: recipe.sunPower },
     uExposure: { value: recipe.exposure },
   };
+  return { ...uniforms, uMultiScatter: { value: MultiScatterTable.instance.texture(gl, recipe, uniforms) } };
 }
 
 /** Builds the runtime materials for a recipe and its bake; debugLayer 1-4 shows a raw baked layer. */
-export function createPlanetMaterials(recipe: PlanetRecipe, bake: PlanetBake, debugLayer = 0, tuning?: PlanetTuning): PlanetMaterials {
-  const atmo = atmosphereUniforms(recipe);
+export function createPlanetMaterials(
+  gl: WebGLRenderer,
+  recipe: PlanetRecipe,
+  bake: PlanetBake,
+  debugLayer = 0,
+  tuning?: PlanetTuning,
+): PlanetMaterials {
+  const atmo = atmosphereUniforms(gl, recipe);
   const surface = new ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: SURFACE_FRAG,
@@ -295,6 +323,7 @@ export function createPlanetMaterials(recipe: PlanetRecipe, bake: PlanetBake, de
     uniforms: { uSunDir: sharedUniforms.uSunDir, ...atmo },
     transparent: true,
     depthWrite: false,
+    side: BackSide,
     blending: AdditiveBlending,
   });
   return { surface, halo };

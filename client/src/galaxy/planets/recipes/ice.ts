@@ -29,17 +29,21 @@ float iceStreaks(vec3 p, vec3 q) {
 }
 
 // Elevation: broad ice domes, soft pressure ridges, flow lineations, crevasse cuts.
-float planetHeight(vec3 s) {
+Terrain planetTerrain(vec3 s) {
   vec3 p = s * 1.1 + uSeedOff;
   vec3 q = iceWarp(p * 0.9);
-  float h = 0.06 + fbm(p * 1.2 + q, 5) * 0.08 + erodedFbm(p * 4.0 + q, s, 6) * 0.05;
+  vec4 sheet = fbmd(p * 1.2 + q, 5);
+  float h = 0.06 + sheet.x * 0.08 + erodedFbm(p * 4.0 + q, s, 6) * 0.05;
   h += pow(1.0 - abs(gnoise(p * 5.0 + q * 2.0)), 3.0) * 0.008;
   h += (iceStreaks(p, q) - 0.5) * 0.012;
-  return max(h - blueIce(s) * 0.012, 0.002);
+  // Shallow glacial troughs down the ice sheet's slopes.
+  Erosion er = erosionFilter(s, sheet.yzw * (1.1 * 1.2 * 0.08), 10.0, 0.004, erosionMaxFreq(), 0.3);
+  return Terrain(max(h + er.h - blueIce(s) * 0.012, 0.002), er.gully, er.ridge);
 }
 
 // Snow, old grey-blue ice, exposed blue ice.
-vec4 planetSurface(vec3 s, float h) {
+vec4 planetSurface(vec3 s, Terrain terrain) {
+  float h = terrain.h;
   vec3 p = s * 1.1 + uSeedOff;
   vec3 q = iceWarp(p * 0.9);
   vec3 snow = vec3(0.68, 0.76, 0.82);
@@ -58,7 +62,8 @@ vec4 planetSurface(vec3 s, float h) {
 }
 
 // A few buried outposts.
-float planetLights(vec3 s, float h) {
+float planetLights(vec3 s, Terrain terrain) {
+  float h = terrain.h;
   vec3 p = s * 1.1 + uSeedOff;
   vec2 c = worley(p * 60.0);
   return clamp(smoothstep(0.2, 0.0, c.x) * step(0.93, c.y) * smoothstep(0.85, 0.4, abs(s.y)), 0.0, 1.0);
@@ -86,7 +91,7 @@ export const ICE: PlanetRecipe = {
     mieDepth: 0.03,
     mieG: 0.76,
   },
-  clouds: { spin: 0, height: 0.006, shadow: 0.3, bump: 0.002 },
+  clouds: { spin: 0, height: 0.006, shadow: 0.3, bump: 0.0007 },
   ocean: { roughness: 0.3 },
   lights: { hex: "#cfe4ff", power: 0.25 },
   sunPower: 4,

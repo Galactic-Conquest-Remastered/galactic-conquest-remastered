@@ -1,4 +1,4 @@
-// Runtime GLSL for baked planets: Rayleigh/Mie single scattering in planet units, filmic tonemap, dither.
+// Runtime GLSL for baked planets: Rayleigh/Mie single plus tabled multiple scattering in planet units, filmic tonemap, dither.
 export const ATMOSPHERE_GLSL = /* glsl */ `
 uniform float uAtmoTop;
 uniform float uHr;
@@ -9,8 +9,15 @@ uniform float uMieG;
 uniform float uSunPower;
 uniform float uExposure;
 uniform vec3 uWhiteBalance;
+// Multiple-scattering table (MultiScatterTable.ts): light per unit scattering, by sun angle (x) and height (y).
+uniform sampler2D uMultiScatter;
 
 const float PI = 3.14159265359;
+// Must match MULTI_SCATTER_SIZE in MultiScatterTable.ts.
+const float MS_TABLE_SIZE = 32.0;
+// Share of the tabled multiple scattering drawn at the limb. Map atmospheres are far thicker than Earth's for
+// their look, so the full physical amount would wash the disk out; callers fade it toward the disk center.
+const float MS_STRENGTH = 0.25;
 
 // Near and far hits of a ray with a sphere at the origin; misses return (1e9, -1e9).
 vec2 raySphere(vec3 ro, vec3 rd, float r) {
@@ -54,17 +61,26 @@ vec3 sunAt(vec3 p, vec3 l) {
   return uSunPower * extinction(sunDepth(p, l)) * planetShadow(p, l);
 }
 
-// Single scattering along ro + rd * [t0, t1]; writes the view transmittance.
-vec3 inscatter(vec3 ro, vec3 rd, float t0, float t1, vec3 l, float jitter, out vec3 trans) {
+// Light scattered more than once at p, per unit scattering and unit sun; reaches past the terminator.
+vec3 multiScatter(vec3 p, vec3 l) {
+  float r = length(p);
+  vec2 uv = vec2(dot(p / r, l) * 0.5 + 0.5, clamp((r - 1.0) / (uAtmoTop - 1.0), 0.0, 1.0));
+  return texture(uMultiScatter, (uv * (MS_TABLE_SIZE - 1.0) + 0.5) / MS_TABLE_SIZE).rgb;
+}
+
+// Single plus multiple scattering along ro + rd * [t0, t1], the multiple part scaled by ms; writes the view transmittance.
+vec3 inscatter(vec3 ro, vec3 rd, float t0, float t1, vec3 l, float jitter, float ms, out vec3 trans) {
   const int N = 14;
   float ds = max(t1 - t0, 0.0) / float(N);
   vec2 odView = vec2(0.0);
   vec3 sumR = vec3(0.0);
   vec3 sumM = vec3(0.0);
+  vec3 sumMs = vec3(0.0);
   for (int i = 0; i < N; i++) {
     vec3 p = ro + rd * (t0 + ds * (float(i) + jitter));
     vec2 d = atmoDensity(p) * ds;
     odView += d;
+    sumMs += extinction(odView) * (uBetaR * d.x + vec3(uBetaM * d.y)) * multiScatter(p, l);
     float sh = planetShadow(p, l);
     if (sh > 0.0) {
       vec3 t = extinction(odView + sunDepth(p, l)) * sh;
@@ -78,7 +94,7 @@ vec3 inscatter(vec3 ro, vec3 rd, float t0, float t1, vec3 l, float jitter, out v
   float g = uMieG;
   float g2 = g * g;
   float pm = 3.0 / (8.0 * PI) * ((1.0 - g2) * (1.0 + mu * mu)) / ((2.0 + g2) * pow(1.0 + g2 - 2.0 * g * mu, 1.5));
-  return uSunPower * (sumR * uBetaR * pr + sumM * uBetaM * pm);
+  return uSunPower * (sumR * uBetaR * pr + sumM * uBetaM * pm + sumMs * ms);
 }
 
 // Interleaved gradient noise in 0..1 for per-pixel jitter and dither.

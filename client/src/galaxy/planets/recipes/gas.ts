@@ -7,8 +7,14 @@ float planetHeight(vec3 s) {
   return 0.05;
 }
 
+// Terrain without run-off erosion: height only.
+Terrain planetTerrain(vec3 s) {
+  return Terrain(planetHeight(s), 0.0, 0.0);
+}
+
 // Cloud-top colour: fbm bands on a noise-warped latitude, jet shear that tilts eddies into streaks, small vortices.
-vec4 planetSurface(vec3 s, float h) {
+vec4 planetSurface(vec3 s, Terrain terrain) {
+  float h = terrain.h;
   vec3 p = s;
   for (int i = 0; i < 5 + uLoopZero; i++) {
     vec3 hc = hashGrad(vec3(float(i), 7.0, 1.0) + floor(uSeedOff * 5.0));
@@ -41,7 +47,8 @@ vec4 planetSurface(vec3 s, float h) {
 }
 
 // No emission.
-float planetLights(vec3 s, float h) {
+float planetLights(vec3 s, Terrain terrain) {
+  float h = terrain.h;
   return 0.0;
 }
 

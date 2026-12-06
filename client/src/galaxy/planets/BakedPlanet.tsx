@@ -92,8 +92,8 @@ export function BakedPlanet({
   useEffect(() => () => blend?.dispose(), [blend]);
 
   const materials = useMemo(
-    () => (bake ? createPlanetMaterials(recipe, bake, debugLayer, tuning) : null),
-    [recipe, bake, debugLayer, tuning?.clouds, tuning?.lights],
+    () => (bake ? createPlanetMaterials(gl, recipe, bake, debugLayer, tuning) : null),
+    [gl, recipe, bake, debugLayer, tuning?.clouds, tuning?.lights],
   );
   useEffect(
     () => () => {
