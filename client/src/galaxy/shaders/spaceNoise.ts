@@ -99,12 +99,21 @@ vec3 starLayer(vec2 p, float cell, float density, float px) {
   return starTint(hash21(id + 9.4)) * (core + skirt) * vis * mix(0.2, 1.0, b * b);
 }
 
-// Soft blob per cell, kept only where density allows.
+// Per-knot look: x is its size (0.8-1, as a share of the full blob), y its opacity (0.6-1). Spread evenly, so every
+// knot stays but the field reads somewhat sparser.
+vec2 knotVariety(vec2 id) {
+  float bright = hash21(id + 19.3);
+  float size = mix(0.8, 1.0, mix(bright, hash21(id + 23.1), 0.4));
+  return vec2(size, mix(0.6, 1.0, bright));
+}
+
+// Soft blob per cell, kept only where density allows; each blob has its own size and opacity.
 float knots(vec2 p, float cell, float density) {
   vec2 g = p / cell;
   vec2 id = floor(g);
   vec2 pos = vec2(hash21(id + 2.7), hash21(id + 5.9)) * 0.6 + 0.2;
   float d = length(fract(g) - pos);
-  return exp(-d * d * 40.0) * step(hash21(id + 11.0), density);
+  vec2 look = knotVariety(id);
+  return exp(-d * d * 40.0 / (look.x * look.x)) * look.y * step(hash21(id + 11.0), density);
 }
 `;

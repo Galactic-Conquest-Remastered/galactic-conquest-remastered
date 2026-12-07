@@ -9,7 +9,7 @@ import type { EditorBox, GalaxyEditorTool } from "../../galaxy/EditorLayer";
 import { GalaxyScene } from "../../galaxy/GalaxyScene";
 import { MAP_SPREAD } from "../../galaxy/model/presentation.js";
 import type { GalaxyViewState } from "../../galaxy/model/types.js";
-import { BfButton, BfDialog, useDialogClose } from "../../ui/BfDialog";
+import { BfButton, BfDialog, PauseDialog, useDialogClose } from "../../ui/BfDialog";
 import { FlagIcon, GearIcon, PlusIcon } from "../../ui/icons";
 import { playClickSound, playHoverSound } from "../../ui/sounds";
 import "../LobbyScreen.css";
@@ -46,6 +46,7 @@ import { GalaxySettingsDialog } from "./GalaxySettingsDialog";
 import "./MapEditor.css";
 import { OwnershipPanel, type PaintOwner } from "./OwnershipPanel";
 import { PlanetInspector } from "./PlanetInspector";
+import { SettingsScreen } from "../SettingsScreen";
 import type { PlanetPreset } from "./planetPresets";
 
 type BattleTarget =
@@ -96,6 +97,9 @@ export function MapEditorWorkspace({ initial, savedId, onExit, onReady }: Worksp
   const [dragBox, setDragBox] = useState<EditorBox | null>(null);
   const [battle, setBattle] = useState<BattleTarget>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  // Escape with nothing else to back out of opens the pause menu (Settings / Quit); its Settings covers the editor.
+  const [pauseOpen, setPauseOpen] = useState(false);
+  const [appSettingsOpen, setAppSettingsOpen] = useState(false);
   const [capitalError, setCapitalError] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -280,10 +284,12 @@ export function MapEditorWorkspace({ initial, savedId, onExit, onReady }: Worksp
   );
 
   useEffect(() => {
-    // Delete removes the selection; Escape exits Settings/Link/Add or clears selection.
+    // Delete removes the selection; Escape exits Settings/Link/Add, clears selection, or else opens the pause menu.
     function onKey(event: KeyboardEvent) {
       const tag = (event.target as HTMLElement | null)?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      // The pause menu and its Settings handle their own keys.
+      if (pauseOpen || appSettingsOpen) return;
       // Ctrl/Cmd+Z undoes; Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y redoes. Not while a dialog is open.
       const mod = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
@@ -295,18 +301,23 @@ export function MapEditorWorkspace({ initial, savedId, onExit, onReady }: Worksp
       }
       if (event.key === "Delete" && selectedId && !settingsOpen) deletePlanet(selectedId);
       if (event.key === "Escape") {
+        // The editor owns Escape: App's root-menu Escape (quit prompt) must not also fire.
+        event.stopPropagation();
         if (settingsOpen) setSettingsOpen(false);
         else if (tool !== "select") {
           setTool("select");
           setLinkFrom(null);
         } else if (selectedId) {
           setSelectedId(null);
+        } else if (!battle && !leaveOpen && !capitalError) {
+          setPauseOpen(true);
         }
       }
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [settingsOpen, selectedId, tool, deletePlanet, undo, redo, battle, leaveOpen]);
+    // On the document's bubble pass: after dialogs and dropdowns that take Escape first, before App's window listener.
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [settingsOpen, selectedId, tool, deletePlanet, undo, redo, battle, leaveOpen, capitalError, pauseOpen, appSettingsOpen]);
 
   // Saves a custom galaxy in place; a built-in is never changed, so its edit is saved as a new custom galaxy
   // that this session then keeps editing.
@@ -661,6 +672,22 @@ export function MapEditorWorkspace({ initial, savedId, onExit, onReady }: Worksp
         />
       ) : null}
 
+      {pauseOpen ? (
+        <PauseDialog
+          onSettings={() => {
+            setPauseOpen(false);
+            setAppSettingsOpen(true);
+          }}
+          onQuit={() => {
+            setPauseOpen(false);
+            requestExit();
+          }}
+          onCancel={() => setPauseOpen(false)}
+        />
+      ) : null}
+      {appSettingsOpen ? (
+        <SettingsScreen overlay crumbs={["Map editor"]} onBack={() => setAppSettingsOpen(false)} />
+      ) : null}
       {leaveOpen ? <LeaveDialog onStay={() => setLeaveOpen(false)} onLeave={exit} /> : null}
       {capitalError ? (
         <CapitalConflictDialog message={capitalError} onClose={() => setCapitalError(null)} />

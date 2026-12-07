@@ -133,8 +133,9 @@ vec3 knotStars(vec2 qs, float cell, float density, float pxs, float fadeFrom, fl
   vec2 id = floor(g);
   vec2 pos = vec2(hash21(id + 2.7), hash21(id + 5.9)) * 0.6 + 0.2;
   float d = length(fract(g) - pos);
-  // Same cell, position and keep rule as knots(), with a wider skirt so the cluster has a halo of members.
-  float mask = exp(-d * d * 18.0) * step(hash21(id + 11.0), density);
+  // Same cell, position, keep rule, size and opacity as knots(), with a wider skirt so the cluster has a halo of members.
+  vec2 look = knotVariety(id);
+  float mask = exp(-d * d * 18.0 / (look.x * look.x)) * look.y * step(hash21(id + 11.0), density);
   if (mask < 0.002) return vec3(0.0);
   float onScreen = 0.16 * cell / pxs;
   float resolve = smoothstep(fadeFrom * 0.6, fadeTo, onScreen);
@@ -191,10 +192,10 @@ void main() {
   col += armCol * armLight * armEnv * 0.9 * haze;
   col += vec3(0.6, 0.74, 1.0) * g.debris * (0.3 + 1.2 * clouds) * 0.38 * haze;
 
-  // Young blue clusters and pink star-forming knots ride the arm crests; both soften away up close. Kept sparse:
-  // from afar each knot is a soft dot, and many of them make the map noisy.
-  float youngBig = 0.14 * g.arms;
-  float youngSmall = 0.12 * g.arms;
+  // Young blue clusters and pink star-forming knots ride the arm crests; both soften away up close. From afar each knot
+  // is a soft dot; knotVariety keeps most of them small and faint so the field does not read as noise.
+  float youngBig = 0.34 * g.arms;
+  float youngSmall = 0.3 * g.arms;
   float young = farKnot(knots(qs + 1.7, 1.2, youngBig), qs, 1.2, pxs, 3.0, 9.0)
     + farKnot(knots(qs - 4.1, 0.55, youngSmall), qs, 0.55, pxs, 3.0, 9.0) * 0.7;
   col += vec3(0.7, 0.82, 1.0) * young * 0.5 * armEnv;
@@ -226,7 +227,7 @@ void main() {
     cs = mix(cs, dot(cs, vec3(0.33)) * vec3(1.0, 0.9, 0.72), 0.6);
     col += cs * (0.6 + 1.4 * coreDen);
     // A few tight bright clusters in the core: glow from afar, resolving into their stars up close.
-    float clusterDen = 0.18 * coreDen * (0.4 + 0.6 * g.groups);
+    float clusterDen = 0.45 * coreDen * (0.4 + 0.6 * g.groups);
     col += vec3(1.0, 0.9, 0.74) * farKnot(knots(qs + 8.3, 1.6, clusterDen), qs, 1.6, pxs, 3.0, 9.0) * 0.45;
     col += knotStars(qs + 8.3, 1.6, clusterDen, pxs, 3.0, 9.0) * vec3(1.25, 1.05, 0.8);
   }
