@@ -1,5 +1,5 @@
 // Procedural spiral galaxy under the planet network, with faint region names.
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   CustomBlending,
@@ -14,6 +14,7 @@ import {
   Vector2,
   type Group,
 } from "three";
+import { highDefGalaxy } from "../app/highDefGalaxy";
 import { GALAXY_FRAG, GALAXY_VERT } from "./shaders/galaxy";
 import { MAP_SPREAD } from "./model/presentation.js";
 import { noRaycast, sharedUniforms } from "./sceneShared";
@@ -131,11 +132,14 @@ export function GalaxyBackdrop({
   const k = radius / GALAXY_RADIUS;
   // The plane is 1.5x the galaxy scale so the shader's rim fade reaches zero inside it; at 1x its square edge showed as a hard line.
   const geometry = useMemo(() => new PlaneGeometry(size * 1.5, size * 1.5).rotateX(-Math.PI / 2), [size]);
+  const highDef = useSyncExternalStore(highDefGalaxy.subscribe, highDefGalaxy.get);
   const material = useMemo(
     () =>
       new ShaderMaterial({
         vertexShader: GALAXY_VERT,
         fragmentShader: GALAXY_FRAG,
+        // High def galaxy setting: the detailed core.
+        defines: highDef ? { HD_GALAXY: "" } : {},
         uniforms: {
           uTime: sharedUniforms.uTime,
           uSpin: { value: GALAXY_SPIN },
@@ -150,7 +154,7 @@ export function GalaxyBackdrop({
         transparent: true,
         depthWrite: false,
       }),
-    [],
+    [highDef],
   );
   const groupRef = useRef<Group>(null);
 

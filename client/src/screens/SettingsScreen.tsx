@@ -26,6 +26,7 @@ import {
   setHighFidelityPlanets,
   subscribeHighFidelityPlanets,
 } from "../app/highFidelityPlanets.js";
+import { highDefGalaxy } from "../app/highDefGalaxy.js";
 import { getPlayerDisplayName } from "../campaigns.js";
 import { StageViewport } from "../StageViewport.js";
 import { UserRoundIcon } from "../ui/icons.js";
@@ -72,6 +73,11 @@ const HELP: Record<string, { title: string; body: string; facts: [string, string
   highFidelityPlanets: {
     title: "High fidelity planets",
     body: "Draws a sharper surface on the planet the camera is close to, and the soft blue haze toward each planet's edge. Off keeps every planet at map detail without the haze, and skips that GPU work every frame and while zooming in.",
+    facts: [["Default", "On"]],
+  },
+  highDefGalaxy: {
+    title: "High def galaxy",
+    body: "Draws the galaxy's core with a dense crowd of stars, dust lanes spiraling into the center, and a white-gold glow. Off keeps a plain soft core and skips that GPU work every frame.",
     facts: [["Default", "On"]],
   },
   autoMaximize: {
@@ -158,6 +164,7 @@ export function SettingsScreen({ crumbs = [], overlay = false, onBack }: Setting
   const gameWindow = useGameWindowSettings();
   const windowMode = useSyncExternalStore(subscribeWindowMode, getWindowMode);
   const highFidelityPlanets = useSyncExternalStore(subscribeHighFidelityPlanets, getHighFidelityPlanets);
+  const highDef = useSyncExternalStore(highDefGalaxy.subscribe, highDefGalaxy.get);
   const [group, setGroup] = useState<GroupId>("audio");
   const [focus, setFocus] = useState("masterVolume");
   const help = HELP[focus] ?? HELP.masterVolume;
@@ -244,6 +251,9 @@ export function SettingsScreen({ crumbs = [], overlay = false, onBack }: Setting
                     onChange={(v) => setHighFidelityPlanets(v === "on")}
                   />
                 </SettingRow>
+                <SettingRow id="highDefGalaxy" label={HELP.highDefGalaxy.title} focus={focus} onFocus={setFocus}>
+                  <Segment value={highDef ? "on" : "off"} options={OFF_ON_OPTIONS} onChange={(v) => highDefGalaxy.set(v === "on")} />
+                </SettingRow>
               </>
             ) : (
               <>
@@ -293,6 +303,7 @@ export function SettingsScreen({ crumbs = [], overlay = false, onBack }: Setting
               setWindowMode(DEFAULT_WINDOW_MODE);
               FrameRateSetting.instance.set(DEFAULT_FRAME_RATE_LIMIT);
               setHighFidelityPlanets(DEFAULT_HIGH_FIDELITY_PLANETS);
+              highDefGalaxy.set(highDefGalaxy.defaultValue);
             }}
           >
             Reset to defaults

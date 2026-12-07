@@ -1,4 +1,6 @@
-// Procedural loose multi-arm spiral under the map: creamy core, dusty inner spirals, broken blue star-cloud arms, rim fragments; its alpha dims what lies behind the disk in the same pass.
+// Procedural loose multi-arm spiral under the map: creamy core, dusty inner spirals, broken blue star-cloud arms, rim fragments;
+// its alpha dims what lies behind the disk in the same pass. With HD_GALAXY defined (High def galaxy setting) the core gets a
+// dense clumped star crowd, tight dust spirals and patches, a white-gold nucleus and pink knots.
 import { SPACE_NOISE_GLSL } from "./spaceNoise";
 
 export const GALAXY_VERT = /* glsl */ `
@@ -37,6 +39,7 @@ struct GalaxyField {
   float halo;
   float dust;
   float debris;
+  float groups;
 };
 
 // Samples core, arms, dust and rim debris at this fragment, in galaxy-relative units so a larger map keeps the same look.
@@ -87,7 +90,11 @@ GalaxyField galaxyField() {
   // Big creamy core: a soft bulge and a wide warm halo, only a hint of a bar.
   vec2 bq = mat2(0.8, 0.6, -0.6, 0.8) * n;
   float bar = exp(-pow(length(bq / vec2(0.07, 0.04)), 1.6)) * 0.25;
+#ifdef HD_GALAXY
+  g.bulge = exp(-pow(r / 0.034, 1.0)) * 1.15 + bar;
+#else
   g.bulge = exp(-pow(r / 0.045, 1.05)) + bar;
+#endif
   g.coreHalo = exp(-r / 0.11);
   g.disk = exp(-r / 0.2);
   g.halo = exp(-r / 0.36) * smoothstep(0.7, 0.3, r);
@@ -103,6 +110,20 @@ GalaxyField galaxyField() {
   float laneC = pow(0.5 + 0.5 * cos(phaseC + 0.4), 30.0) * 0.7 * smoothstep(0.1, 0.2, r);
   float lanes = max(max(laneA, laneB), laneC) * (0.3 + 1.0 * filament);
   g.dust = clamp(lanes * smoothstep(0.02, 0.07, r) * smoothstep(0.42, 0.14, r), 0.0, 1.0);
+
+  // Star groups mottle the core's glow and stars; an even 0.5 leaves the glow smooth.
+  g.groups = 0.5;
+#ifdef HD_GALAXY
+  // Core dust (M51, Milky Way center): tight spirals winding into the nucleus plus ragged patches and filaments.
+  if (r < 0.12) {
+    float laneD = pow(0.5 + 0.5 * cos(2.0 * theta - 4.5 * lr + 0.9), 4.0);
+    float patches = smoothstep(0.5, 0.78, fbm(g.qs + 23.0, 0.3, g.pxs));
+    float coreDust = (laneD * (0.3 + 0.9 * filament) + patches * 0.5) * smoothstep(0.012, 0.035, r) * smoothstep(0.12, 0.045, r);
+    g.dust = clamp(max(g.dust, coreDust), 0.0, 1.0);
+  }
+  // Star groups: the core's stars and glow clump into crowds instead of spreading evenly.
+  if (r < 0.24) g.groups = smoothstep(0.32, 0.78, fbm(g.qs + 211.0, 0.4, g.pxs));
+#endif
   return g;
 }
 
@@ -154,25 +175,62 @@ void main() {
   float haze = mix(1.0, 0.52, near);
   float coreHaze = mix(1.0, 0.72, near);
 
+#ifdef HD_GALAXY
+  // White-gold nucleus warming to amber in the bulge.
+  vec3 coreCol = mix(vec3(1.0, 0.97, 0.9), vec3(1.0, 0.74, 0.46), smoothstep(0.0, 0.1, r));
+#else
   vec3 coreCol = mix(vec3(1.0, 0.95, 0.86), vec3(1.0, 0.76, 0.56), smoothstep(0.0, 0.12, r));
+#endif
   vec3 diskCol = vec3(0.6, 0.64, 0.74);
   // Arms are beige near the core and blue-white star clouds further out.
   vec3 armCol = mix(vec3(0.95, 0.82, 0.68), vec3(0.62, 0.76, 1.0), smoothstep(0.07, 0.22, r));
-  vec3 col = coreCol * (g.bulge * 1.0 + g.coreHalo * 0.32) * coreHaze;
+  // The halo glow is mottled by the star groups, so the bulge reads as a crowd rather than a smooth haze.
+  vec3 col = coreCol * (g.bulge * 1.0 + g.coreHalo * 0.32 * (0.55 + 0.9 * g.groups)) * coreHaze;
   col += diskCol * g.disk * 0.1 * (0.6 + 0.8 * g.fine) * haze;
   col += vec3(0.5, 0.56, 0.7) * g.halo * 0.03;
   col += armCol * armLight * armEnv * 0.9 * haze;
   col += vec3(0.6, 0.74, 1.0) * g.debris * (0.3 + 1.2 * clouds) * 0.38 * haze;
 
-  // Young blue clusters and pink star-forming knots ride the arm crests; both soften away up close.
-  float young = farKnot(knots(qs + 1.7, 1.2, 0.34 * g.arms), qs, 1.2, pxs, 3.0, 9.0)
-    + farKnot(knots(qs - 4.1, 0.55, 0.3 * g.arms), qs, 0.55, pxs, 3.0, 9.0) * 0.7;
+  // Young blue clusters and pink star-forming knots ride the arm crests; both soften away up close. Kept sparse:
+  // from afar each knot is a soft dot, and many of them make the map noisy.
+  float youngBig = 0.14 * g.arms;
+  float youngSmall = 0.12 * g.arms;
+  float young = farKnot(knots(qs + 1.7, 1.2, youngBig), qs, 1.2, pxs, 3.0, 9.0)
+    + farKnot(knots(qs - 4.1, 0.55, youngSmall), qs, 0.55, pxs, 3.0, 9.0) * 0.7;
   col += vec3(0.7, 0.82, 1.0) * young * 0.5 * armEnv;
   // As those blobs fade, the same spots resolve into star clusters instead of vanishing.
-  col += (knotStars(qs + 1.7, 1.2, 0.34 * g.arms, pxs, 3.0, 9.0)
-    + knotStars(qs - 4.1, 0.55, 0.3 * g.arms, pxs, 3.0, 9.0) * 0.8) * 1.4;
+  col += (knotStars(qs + 1.7, 1.2, youngBig, pxs, 3.0, 9.0)
+    + knotStars(qs - 4.1, 0.55, youngSmall, pxs, 3.0, 9.0) * 0.8) * 1.4;
   float hii = farKnot(knots(qs + 3.0, 4.2, 0.16 * g.armMask), qs, 4.2, pxs, 18.0, 60.0);
   col += vec3(1.0, 0.4, 0.55) * hii * 0.18 * armEnv;
+
+#ifdef HD_GALAXY
+  // Around the core: pink star-forming knots and faint red gas on the inner spirals (M51).
+  float ring = smoothstep(0.035, 0.065, r) * smoothstep(0.14, 0.09, r);
+  if (ring > 0.0) {
+    float pink = farKnot(knots(qs - 7.7, 0.9, 0.06 * ring * (0.3 + g.arms)), qs, 0.9, pxs, 3.0, 12.0);
+    col += vec3(1.0, 0.36, 0.5) * pink * 0.4;
+    float gas = smoothstep(0.5, 0.8, fbm(qs + 300.0, 0.09, pxs));
+    col += vec3(0.85, 0.28, 0.32) * gas * ring * 0.1 * haze;
+  }
+
+  // Core star crowd: dense yellow-white stars clumped in groups, thickest at the nucleus, thinning outward and hidden by dust.
+  float coreDen = clamp(g.bulge * 1.1 + g.coreHalo * 0.7, 0.0, 1.0) * smoothstep(0.24, 0.12, r);
+  if (coreDen > 0.0) {
+    float den = coreDen * (0.2 + 0.8 * g.groups) * (1.0 - g.dust * 0.85);
+    vec3 cs = starLayer(qs + 101.0, 0.06, den, pxs)
+      + starLayer(qs - 143.0, 0.12, den, pxs) * 1.1
+      + starLayer(qs + 177.0, 0.25, den * 0.9, pxs) * 1.25
+      + starLayer(qs - 59.0, 0.55, den * 0.7, pxs) * 1.4
+      + starLayer(qs + 233.0, 1.2, den * 0.5, pxs) * 1.6;
+    cs = mix(cs, dot(cs, vec3(0.33)) * vec3(1.0, 0.9, 0.72), 0.6);
+    col += cs * (0.6 + 1.4 * coreDen);
+    // A few tight bright clusters in the core: glow from afar, resolving into their stars up close.
+    float clusterDen = 0.18 * coreDen * (0.4 + 0.6 * g.groups);
+    col += vec3(1.0, 0.9, 0.74) * farKnot(knots(qs + 8.3, 1.6, clusterDen), qs, 1.6, pxs, 3.0, 9.0) * 0.45;
+    col += knotStars(qs + 8.3, 1.6, clusterDen, pxs, 3.0, 9.0) * vec3(1.25, 1.05, 0.8);
+  }
+#endif
 
   // Up close the arm clouds resolve into their own stars: dense pixel points stippled by the same clump pattern and tinted
   // like the arm, so the arms keep their shape as the haze sinks instead of reading as plain background sky.
@@ -202,7 +260,11 @@ void main() {
   col += s * 0.6 * (1.0 - g.dust * 0.7);
 
   float lum = dot(col, vec3(0.3, 0.55, 0.15));
+#ifdef HD_GALAXY
+  col = mix(vec3(lum), col, 1.12) * uExposure;
+#else
   col = mix(vec3(lum), col, 1.05) * uExposure;
+#endif
 
   col *= smoothstep(0.72, 0.52, r);
   // Alpha is the disk's opacity: with premultiplied blending (dst * (1 - a) + col) the same pass dims far stars and gas behind it.
