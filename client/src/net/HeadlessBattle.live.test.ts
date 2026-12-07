@@ -3,7 +3,7 @@
 // own Battlefront with our Kyber.dll and plugin, and one campaign whose battles cover the joiner leaving after a battle
 // ends and joining the next from the menu, leaving mid-battle, and going silent so the host times it out. Opt in with
 // GC_LIVE_BATTLE=1 (`npm run test:battle`, `npm run test:battle -- -t "<case name>"` for one case); it needs EA sign-in
-// and two games on this PC.
+// and two games on this PC. GC_JOINER_RELAUNCH=1 leaves the joiner without a parked game, so it joins through kyber_cli.
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -371,12 +371,15 @@ async function openCampaign(rigs: BattleRig[], sessions: ConquestSession[], star
   // Both PCs park Battlefront on entering the map. One after the other: the rigs share LOCALAPPDATA, so parking
   // both at once races on staging the plugin into the same folder, which two real PCs never do.
   const hostGame = await hostRig.park(mods);
-  const joinerGame = await joinerRig.park(mods);
+  const joinerGame = JOINER_RELAUNCH ? "none (joins through kyber_cli)" : await joinerRig.park(mods);
   note(`parked games: host pid ${hostGame}, joiner pid ${joinerGame}`);
   const campaign = { hostRig, joinerRig, rigs: [hostRig, joinerRig], host, joiner, mods };
   checkGames(campaign.rigs);
   return campaign;
 }
+
+/** True when the joiner parks no game (GC_JOINER_RELAUNCH=1), so its battle join relaunches Battlefront through `kyber_cli start_game --server-id`. */
+const JOINER_RELAUNCH = process.env.GC_JOINER_RELAUNCH === "1";
 
 const enabled = process.env.GC_LIVE_BATTLE === "1" && GcMaster.available() && BattleRig.available();
 

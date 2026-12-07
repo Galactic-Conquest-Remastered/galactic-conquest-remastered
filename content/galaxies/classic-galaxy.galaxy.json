@@ -28,7 +28,9 @@
         "z": -9.7,
         "radius": 0.6,
         "look": "city",
-        "blurb": "Planet-wide city at the heart of the Core."
+        "blurb": "Planet-wide city at the heart of the Core.",
+        "relief": 0.08,
+        "lights": 1.1
       },
       "bonuses": [
         {
@@ -58,6 +60,22 @@
           "itemId": "obi-wan",
           "factions": [
             "galactic-republic"
+          ]
+        },
+        {
+          "type": "grant",
+          "itemId": "rebel-rocket-trooper",
+          "qty": 20,
+          "factions": [
+            "rebel-alliance"
+          ]
+        },
+        {
+          "type": "grant",
+          "itemId": "resistance-jump-trooper",
+          "qty": 15,
+          "factions": [
+            "resistance"
           ]
         }
       ],
@@ -102,13 +120,18 @@
         "z": 17.46,
         "radius": 0.5,
         "look": "jungle",
-        "blurb": "Remote swamp world shrouded in mist and the dark side's echo."
+        "blurb": "Remote swamp world shrouded in mist and the dark side's echo.",
+        "seed": 0.53,
+        "relief": 0.02,
+        "erosionColor": 0.85,
+        "clouds": 0.3,
+        "lights": 2.5
       },
       "bonuses": [
         {
-          "type": "grant",
+          "type": "shop-discount",
           "itemId": "yoda",
-          "qty": 1,
+          "percent": 30,
           "factions": [
             "galactic-republic",
             "rebel-alliance"
@@ -147,7 +170,9 @@
         "z": -11.54,
         "radius": 0.5,
         "look": "forest",
-        "blurb": "Forest moon of tall redwoods, home to the Ewoks."
+        "blurb": "Forest moon of tall redwoods, home to the Ewoks.",
+        "relief": 0.07,
+        "erosionColor": 0.4
       },
       "bonuses": [
         {
@@ -165,6 +190,14 @@
           "factions": [
             "rebel-alliance"
           ]
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "resistance-jump-trooper",
+          "percent": 15,
+          "factions": [
+            "resistance"
+          ]
         }
       ],
       "winMultiplier": 2,
@@ -173,6 +206,7 @@
     {
       "id": "felucia",
       "name": "Felucia",
+      "owner": "a",
       "battle": {
         "options": [
           {
@@ -241,6 +275,14 @@
           "factions": [
             "galactic-empire"
           ]
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "first-order-at-st",
+          "percent": 15,
+          "factions": [
+            "first-order"
+          ]
         }
       ],
       "winMultiplier": 2,
@@ -278,7 +320,8 @@
         "z": 0.85,
         "radius": 0.5,
         "look": "jungle",
-        "blurb": "Wookiee homeworld of giant wroshyr trees."
+        "blurb": "Wookiee homeworld of giant wroshyr trees.",
+        "lights": 2.1
       },
       "bonuses": [
         {
@@ -327,6 +370,22 @@
           "factions": [
             "separatist-alliance"
           ]
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "first-order-sith-trooper",
+          "percent": 20,
+          "factions": [
+            "first-order"
+          ]
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "resistance-spy",
+          "percent": 30,
+          "factions": [
+            "resistance"
+          ]
         }
       ],
       "winMultiplier": 1,
@@ -340,12 +399,7 @@
         "options": [
           {
             "map": "Death Star II",
-            "gamemode": "Galactic Assault",
-            "weight": 0.25
-          },
-          {
-            "map": "Death Star II",
-            "gamemode": "Supremacy",
+            "gamemode": "Strike",
             "weight": 0.25
           },
           {
@@ -355,7 +409,12 @@
           },
           {
             "map": "Death Star II",
-            "gamemode": "Strike",
+            "gamemode": "Supremacy",
+            "weight": 0.25
+          },
+          {
+            "map": "Death Star II",
+            "gamemode": "Galactic Assault",
             "weight": 0.25
           }
         ]
@@ -365,21 +424,31 @@
         "z": 11.73,
         "radius": 0.5,
         "look": "lava",
-        "blurb": "Lava world of volcanoes and rivers of magma."
+        "blurb": "Lava world of volcanoes and rivers of magma.",
+        "relief": 0.27,
+        "erosionColor": 0.7,
+        "lights": 0.35
       },
       "bonuses": [
         {
-          "type": "grant",
-          "itemId": "vader",
-          "qty": 1,
+          "type": "unlock",
+          "itemId": "empire-at-st",
           "factions": [
             "galactic-empire"
           ]
         },
         {
           "type": "unlock",
-          "itemId": "empire-at-st",
+          "itemId": "vader",
           "factions": [
+            "galactic-empire"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "emperor",
+          "factions": [
+            "first-order",
             "galactic-empire"
           ]
         }
@@ -425,9 +494,11 @@
         "radius": 0.5,
         "look": "forest",
         "blurb": "Frozen world of crystal cities and Muun banks.",
-        "seed": 0.59,
-        "clouds": 0.06,
-        "lights": 0.8,
+        "seed": 0.45,
+        "relief": 0.03,
+        "erosionColor": 1,
+        "clouds": 0.12,
+        "lights": 1.1,
         "tilt": 0.6
       },
       "bonuses": [
@@ -438,6 +509,14 @@
           "factions": [
             "rebel-alliance"
           ]
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "cis-rocket-trooper",
+          "percent": 20,
+          "factions": [
+            "separatist-alliance"
+          ]
         }
       ],
       "winMultiplier": 1,
@@ -446,6 +525,7 @@
     {
       "id": "naboo",
       "name": "Naboo",
+      "owner": "b",
       "battle": {
         "options": [
           {
@@ -475,14 +555,29 @@
         "z": 13.02,
         "radius": 0.5,
         "look": "forest",
-        "blurb": "Forest and city world of lakes and palaces."
+        "blurb": "Forest and city world of lakes and palaces.",
+        "relief": 0.04,
+        "erosionColor": 0.6,
+        "lights": 2.5
       },
+      "bonuses": [
+        {
+          "type": "battle-income",
+          "percent": 25,
+          "factions": [
+            "galactic-empire",
+            "galactic-republic",
+            "first-order"
+          ]
+        }
+      ],
       "winMultiplier": 1,
       "lossMultiplier": 1
     },
     {
       "id": "polis-massa",
       "name": "Polis Massa",
+      "owner": "a",
       "battle": {
         "options": [
           {
@@ -583,8 +678,25 @@
           ]
         },
         {
-          "type": "shipyard",
-          "percent": 20
+          "type": "unlock",
+          "itemId": "resistance-gunner",
+          "factions": [
+            "resistance"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "rey",
+          "factions": [
+            "resistance"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "anakin",
+          "factions": [
+            "galactic-republic"
+          ]
         }
       ],
       "winMultiplier": 1,
@@ -593,6 +705,7 @@
     {
       "id": "utapau",
       "name": "Utapau",
+      "owner": "b",
       "battle": {
         "options": [
           {
@@ -682,10 +795,14 @@
           "type": "battle-income",
           "percent": 25,
           "factions": [
-            "rebel-alliance",
-            "galactic-republic",
-            "resistance"
+            "galactic-empire",
+            "first-order",
+            "separatist-alliance"
           ]
+        },
+        {
+          "type": "shipyard",
+          "percent": 20
         }
       ],
       "winMultiplier": 1.2,
@@ -836,16 +953,51 @@
     },
     {
       "id": "star18",
-      "name": "Mygeeto Junction",
-      "capturable": false,
-      "layout": {
-        "x": 4.32,
-        "z": -20.17,
-        "radius": 0.5,
-        "blurb": "Hyperspace junction."
+      "name": "Ajan kloss",
+      "owner": "a",
+      "battle": {
+        "options": [
+          {
+            "map": "Kamino",
+            "gamemode": "Galactic Assault",
+            "weight": 0.25
+          },
+          {
+            "map": "Kamino",
+            "gamemode": "Supremacy",
+            "weight": 0.25
+          },
+          {
+            "map": "Kamino",
+            "gamemode": "Blast",
+            "weight": 0.25
+          },
+          {
+            "map": "Kamino",
+            "gamemode": "Strike",
+            "weight": 0.25
+          }
+        ]
       },
-      "winMultiplier": 0,
-      "lossMultiplier": 0
+      "layout": {
+        "x": 4.03,
+        "z": -18.77,
+        "radius": 0.5,
+        "look": "jungle",
+        "blurb": "A lush, humid jungle moon"
+      },
+      "bonuses": [
+        {
+          "type": "recruitment-center",
+          "itemId": "resistance-jump-trooper",
+          "amount": 2,
+          "factions": [
+            "resistance"
+          ]
+        }
+      ],
+      "winMultiplier": 0.6,
+      "lossMultiplier": 1
     },
     {
       "id": "star20",
@@ -871,7 +1023,7 @@
         "x": 35.55,
         "z": -15.49,
         "radius": 0.6,
-        "look": "forest",
+        "look": "jungle",
         "blurb": "Tropical island archipelago with a hidden citadel vault."
       },
       "bonuses": [
@@ -889,6 +1041,21 @@
           "factions": [
             "rebel-alliance"
           ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "first-order-jet-trooper",
+          "factions": [
+            "first-order"
+          ]
+        },
+        {
+          "type": "grant",
+          "itemId": "republic-arc-trooper",
+          "qty": 10,
+          "factions": [
+            "galactic-republic"
+          ]
         }
       ],
       "winMultiplier": 0.6,
@@ -897,6 +1064,7 @@
     {
       "id": "geonosis",
       "name": "Geonosis",
+      "owner": "a",
       "battle": {
         "options": [
           {
@@ -921,7 +1089,8 @@
         "z": 19.45,
         "radius": 0.6,
         "look": "desert",
-        "blurb": "Red desert spires hiding subterranean Separatist droid foundries."
+        "blurb": "Red desert spires hiding subterranean Separatist droid foundries.",
+        "relief": 0.19
       },
       "bonuses": [
         {
@@ -939,6 +1108,10 @@
           "factions": [
             "separatist-alliance"
           ]
+        },
+        {
+          "type": "shipyard",
+          "percent": 20
         }
       ],
       "winMultiplier": 0.6,
@@ -1104,8 +1277,68 @@
     ]
   ],
   "fleetStart": {
-    "a": "hoth",
-    "b": "endor"
+    "a": "dagobah",
+    "b": "coruscant"
+  },
+  "matchups": {
+    "galactic-republic@separatist-alliance": {
+      "planets": {
+        "coruscant": {
+          "owner": "a"
+        },
+        "dagobah": {
+          "owner": "b"
+        },
+        "endor": {
+          "owner": "a",
+          "capital": "a"
+        },
+        "felucia": {
+          "owner": "b"
+        },
+        "hoth": {
+          "owner": "b",
+          "capital": "b"
+        },
+        "kashyyyk": {
+          "owner": null
+        },
+        "mustafar": {
+          "owner": "a"
+        },
+        "mygeeto": {
+          "owner": null
+        },
+        "naboo": {
+          "owner": "a"
+        },
+        "polis-massa": {
+          "owner": "b"
+        },
+        "tatooine": {
+          "owner": null
+        },
+        "utapau": {
+          "owner": "a"
+        },
+        "yavin": {
+          "owner": "b"
+        },
+        "star18": {
+          "owner": "b"
+        },
+        "scarif": {
+          "owner": null
+        },
+        "geonosis": {
+          "owner": "b"
+        }
+      },
+      "fleetStart": {
+        "a": "coruscant",
+        "b": "dagobah"
+      }
+    }
   },
   "spaceBattle": {
     "map": "Fondor",
