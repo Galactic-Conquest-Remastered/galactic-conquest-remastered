@@ -85,6 +85,24 @@ T.test("scenario: a joiner gets its limits from its join, or within one resync o
     T.eq(linesWith(trace, "chat Eve GCR1|")[1], "chat Eve " .. full)
 end)
 
+T.test("scenario: a player who stays connected across a level change gets the next battle's seat, mask and limits", function()
+    local trace = run("stays_across_level_change")
+    local marker
+    for index, line in ipairs(trace) do
+        if line == "-- next battle" then
+            marker = index
+        end
+    end
+    T.ok(marker ~= nil, "scenario marker missing")
+    local after = {}
+    for index = marker + 1, #trace do
+        after[#after + 1] = trace[index]
+    end
+    T.ok(#linesWith(after, "SetTeam Bob 1") > 0, "Bob is seated on side b's new team")
+    T.ok(#linesWith(after, "SetRevokedUnlocks Bob") > 0, "Bob gets the next battle's unlock mask")
+    T.ok(#linesWith(after, "chat Bob GCR1|") > 0, "Bob gets the next battle's limits")
+end)
+
 T.test("scenario: the listen host's own client gets both teams' revoked unlocks tagged by team, never the any list", function()
     local trace = run("full_match")
     local pushed = linesWith(trace, "PushReinforcements GCU1|")

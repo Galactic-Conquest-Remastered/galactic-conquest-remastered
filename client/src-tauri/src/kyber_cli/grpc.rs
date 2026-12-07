@@ -261,6 +261,21 @@ pub(super) fn poll_registered_id(port: u16) -> Option<String> {
     })
 }
 
+// The server a joined client is connected to, from one GetInfo; None when it is not connected, hosts, or the port is down.
+pub(super) fn joined_server_id(port: u16) -> Option<String> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .ok()?;
+    runtime.block_on(async {
+        let channel = module_channel(port, Duration::from_secs(2)).await.ok()?;
+        match get_info(&channel).await.ok()?.body {
+            Some(interface::common_state::Body::Client(client)) if !client.server_id.trim().is_empty() => Some(client.server_id.trim().to_string()),
+            _ => None,
+        }
+    })
+}
+
 // Unary Client.JoinServer on the module's localhost port.
 async fn signal_game(port: u16, call: &JoinCall) -> Result<(), String> {
     let channel = module_channel(port, Duration::from_secs(5)).await?;

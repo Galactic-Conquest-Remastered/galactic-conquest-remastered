@@ -219,6 +219,10 @@ function Session:onLevelLoaded(level, mode)
         self.lobby:fillBots(match)
         self.lobby:logFillSummary(match)
     end
+    -- Players who stayed connected through the host's level change get no ServerPlayer:Joined: set them up now.
+    for _, player in ipairs(PlayerView.humans()) do
+        self:setUpPlayer(player)
+    end
 end
 
 -- Server:UpdatePre: advances time and runs the periodic sync, AI, lobby, snapshot, and transport work.
@@ -273,14 +277,24 @@ function Session:onTick(dt)
     Http.pump(4)
 end
 
--- ServerPlayer:Joined: seats the player on their side's team, masks unlocks, records them, and sends their limits
--- snapshot, which Kyber.dll holds until their client's event stream is up, so it lands before their first deploy.
+-- ServerPlayer:Joined: forgets the client's old chat readiness and sets the player up for the match.
 function Session:onJoined(player)
     self.delivery:forget(player)
+    self:setUpPlayer(player)
+end
+
+-- Seats a human on their side's team, masks unlocks, records them, and sends their limits snapshot, which Kyber.dll
+-- holds until their client's event stream is up, so it lands before their first deploy. Once per client per match.
+function Session:setUpPlayer(player)
     if not self.active then
         return
     end
     local match = self.match
+    local key = PlayerView.clientKey(player)
+    if match.setUp[key] then
+        return
+    end
+    match.setUp[key] = true
     LobbyControl.seatOnSide(match.config, player)
     self.unlockMask:apply(match.config, player)
     match.roster:remember(player, nil)
@@ -302,6 +316,7 @@ function Session:onDisconnect(player)
         return
     end
     local match = self.match
+    match.setUp[PlayerView.clientKey(player)] = nil
     match.roster:remember(player, nil)
     local limitsTeam = match.botLimits:onGone(player)
     if limitsTeam ~= nil then

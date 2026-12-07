@@ -187,6 +187,11 @@ pub fn join_match(
     let raw_mods = raw_mods_for(mods).map_err(|message| join_error(&message))?;
     let port = interface_port();
     let open = port.map(port_open).unwrap_or(false);
+    // A game still in this server from the last battle was carried to the new map by the host's level change.
+    if open && super::parked_with(mods) && port.and_then(grpc::joined_server_id).as_deref() == Some(server_id.trim()) {
+        log_join(&format!("server {server_id}: the running game is already in it, nothing to join"));
+        return Ok(None);
+    }
     let token = super::auth::cached_token().or_else(|| {
         if open {
             super::auth::ensure_auth()

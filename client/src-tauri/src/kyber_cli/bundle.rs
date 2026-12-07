@@ -21,7 +21,13 @@ pub(super) fn resource_dir() -> Option<&'static Path> {
 // Directory that holds kyber_cli and the files it loads. Debug builds prefer the repo's fresh build; an
 // installed build has only its bundled copy. Whichever has kyber_cli wins, else the preferred one is reported.
 pub(super) fn bundle_dir() -> PathBuf {
-    let repo = crate::dev_paths::repo_root().map(|root| root.join("third_party").join("kyber-cli"));
+    // GC_KYBER_CLI_DIR (debug builds) runs another checkout's kyber_cli: Maxima's service is registered to one path,
+    // and a copy at any other path reinstalls it, which needs an administrator prompt.
+    #[cfg(debug_assertions)]
+    if let Some(dir) = std::env::var_os("GC_KYBER_CLI_DIR").filter(|dir| !dir.is_empty()) {
+        return PathBuf::from(dir);
+    }
+    let repo =crate::dev_paths::repo_root().map(|root| root.join("third_party").join("kyber-cli"));
     let bundled = resource_dir().map(|dir| dir.join("kyber-cli"));
     let order: Vec<PathBuf> = repo.into_iter().chain(bundled).collect();
     let has_cli = |dir: &PathBuf| dir.join(cli_file_name()).is_file();

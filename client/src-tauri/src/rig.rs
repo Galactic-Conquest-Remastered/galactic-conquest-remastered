@@ -35,7 +35,9 @@ pub fn sign_in() -> Result<String, String> {
 
 /// Starts a parked Battlefront with `mods`, as the map's pre-warm does; returns the game pid.
 pub fn park(mods: &[ModIdentity]) -> Result<u32, String> {
-    if !crate::mods::can_load_menu(mods.iter().map(|entry| entry.name.as_str())) {
+    // GC_PARK_ANYWAY=1 parks them anyway, to retry a menu boot of mods known to crash it.
+    let anyway = std::env::var("GC_PARK_ANYWAY").is_ok_and(|value| value == "1");
+    if !anyway && !crate::mods::can_load_menu(mods.iter().map(|entry| entry.name.as_str())) {
         return Err("These mods cannot load the menu, so the app would not park a game.".to_string());
     }
     let _boot_guard = crate::kyber_cli::lock_boot();
@@ -53,7 +55,7 @@ pub fn join(server_id: &str, password: &str, mods: &[ModIdentity]) -> Result<Opt
     crate::kyber_cli::join_match(server_id, password, mods, |_| Ok(())).map_err(|error| error.message)
 }
 
-/// Leaves the battle as the map does when a battle ends.
+/// Leaves the battle as the map does when a battle ends or the player leaves it.
 pub fn leave() -> Result<(), String> {
     crate::kyber_cli::leave_battle()
 }

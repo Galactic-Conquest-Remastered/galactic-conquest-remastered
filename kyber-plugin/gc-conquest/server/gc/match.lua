@@ -42,6 +42,8 @@ function Match.new(config, delivery, unlockMask, pendingInitialSync)
         nextFillSummary = 0,
         pendingInitialSync = pendingInitialSync,
         reported = false,
+        -- Clients set up for this match (seat, mask, limits), by PlayerView.clientKey.
+        setUp = {},
         fallbackMissingLogged = { a = false, b = false },
         setAssetFailLogged = {},
     }, Match)
