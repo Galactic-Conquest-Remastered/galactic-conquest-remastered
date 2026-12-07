@@ -2,7 +2,7 @@
 import { use, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { DoubleSide, MeshBasicMaterial, Vector2, Vector3, type Sprite } from "three";
-import type { GalaxyState, Planet, RouteTier } from "./galaxyData";
+import type { GalaxyState, Planet, RouteTier, Side } from "./galaxyData";
 import { SPRITE_ASSETS, calloutSprite, emblemSprite, ringMaterial, voteBadgeSprite } from "./planetSprites";
 import { BattleRing } from "./BattleRing";
 import { WaypointBody } from "./SiteBodies";
@@ -60,6 +60,8 @@ const TITLE_NDC = new Vector3();
 type PlanetMeshProps = {
   planet: Planet;
   factions?: GalaxyState["factions"];
+  /** Side whose territory this site counts as for lanes; tints a waypoint's name. */
+  territory?: Side | null;
   onOver: (id: string) => void;
   onOut: (id: string) => void;
   onPick: (id: string) => void;
@@ -72,6 +74,7 @@ type PlanetMeshProps = {
 export function PlanetMesh({
   planet,
   factions,
+  territory = null,
   onOver,
   onOut,
   onPick,
@@ -93,8 +96,12 @@ export function PlanetMesh({
   const toRef = useRef<Sprite>(null);
   const emblemRef = useRef<Sprite>(null);
   const voteRef = useRef<Sprite>(null);
-  const ownerFactionId = planet.owner ? factions?.[planet.owner]?.id : undefined;
-  const callout = useMemo(() => calloutSprite(planet, ownerFactionId), [ownerFactionId, planet]);
+  const labelSide = planet.capturable ? planet.owner : territory;
+  const ownerFactionId = labelSide ? factions?.[labelSide]?.id : undefined;
+  const callout = useMemo(
+    () => calloutSprite(planet, ownerFactionId, planet.capturable ? null : labelSide),
+    [ownerFactionId, planet, labelSide],
+  );
   const emblem = useMemo(
     () => (planet.capturable && planet.owner !== null ? emblemSprite(planet.owner, assets, ownerFactionId) : null),
     [planet.capturable, planet.owner, ownerFactionId, assets],

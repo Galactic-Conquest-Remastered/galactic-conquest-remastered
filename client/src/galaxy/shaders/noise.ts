@@ -1,5 +1,7 @@
 // Shared GLSL noise: 3D simplex, fbm, hashes and worley cells.
 export const NOISE_GLSL = /* glsl */ `
+// mod289, permute, taylorInvSqrt and snoise: webgl-noise (Ian McEwan, Ashima Arts), https://github.com/stegu/webgl-noise.
+// Copyright (C) 2011 Ashima Arts; Copyright (C) 2011-2016 Stefan Gustavson. MIT License; full text in THIRD-PARTY-NOTICES.md.
 vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
 vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
 vec4 permute(vec4 x) { return mod289(((x * 34.0) + 1.0) * x); }

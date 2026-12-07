@@ -14,6 +14,7 @@ export {
   destinationChoices,
   neighborsOf,
   planetById,
+  territoryOwners,
   voteCards,
   voteCounts,
 } from "./model/galaxyHelpers.js";

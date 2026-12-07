@@ -5,6 +5,7 @@ import type {
   GalaxyViewState,
   RouteTier,
   ShipVotesView,
+  Side,
 } from "./types.js";
 
 /** Planets one lane away from a world. */
@@ -15,6 +16,55 @@ export function neighborsOf(state: GalaxyViewState, planetId: string): string[] 
     else if (b === planetId) ids.push(a);
   }
   return ids;
+}
+
+/**
+ * Owner each site counts as for lane territory. Planets give their own owner. A run of
+ * linked waypoints takes the owner shared by every planet it touches (at least two); else null.
+ */
+export function territoryOwners(state: GalaxyViewState): Map<string, Side | null> {
+  const byId = new Map(state.planets.map((planet) => [planet.id, planet]));
+  const owners = new Map<string, Side | null>();
+  for (const planet of state.planets) {
+    if (planet.capturable) owners.set(planet.id, planet.owner);
+  }
+  for (const start of state.planets) {
+    if (owners.has(start.id)) continue;
+    const run = waypointRun(state, byId, start.id);
+    const shared = sharedOwner([...run.planets].map((id) => byId.get(id)?.owner ?? null));
+    for (const id of run.waypoints) owners.set(id, shared);
+  }
+  return owners;
+}
+
+// Waypoints linked to a start waypoint, and the planets that run touches.
+function waypointRun(
+  state: GalaxyViewState,
+  byId: ReadonlyMap<string, GalaxyViewState["planets"][number]>,
+  startId: string,
+): { waypoints: Set<string>; planets: Set<string> } {
+  const waypoints = new Set([startId]);
+  const planets = new Set<string>();
+  const queue = [startId];
+  while (queue.length > 0) {
+    for (const next of neighborsOf(state, queue.pop()!)) {
+      const site = byId.get(next);
+      if (!site) continue;
+      if (site.capturable) planets.add(next);
+      else if (!waypoints.has(next)) {
+        waypoints.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return { waypoints, planets };
+}
+
+// The one owner all of at least two planets share, or null.
+function sharedOwner(owners: (Side | null)[]): Side | null {
+  if (owners.length < 2) return null;
+  const first = owners[0];
+  return owners.every((owner) => owner === first) ? first : null;
 }
 
 /** Looks up a planet row by id. */

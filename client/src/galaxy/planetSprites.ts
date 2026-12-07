@@ -138,8 +138,11 @@ function drawHex(
 
 // Name label to the right of a site: white or owner-tinted title, black contrast shadow, short underline.
 // A capital adds a small tracked "CAPITAL" line under the rule, like a BF2 card's name, rule, stat line.
-export function calloutSprite(planet: Planet, ownerFactionId?: string | null): CalloutSprite {
-  if (!planet.capturable) return waypointSprite(planet.name);
+// A waypoint's name takes the side whose territory it sits in (`waypointSide`), else the muted grey.
+export function calloutSprite(planet: Planet, ownerFactionId?: string | null, waypointSide: Side | null = null): CalloutSprite {
+  if (!planet.capturable) {
+    return waypointSprite(planet.name, waypointSide === null ? WAYPOINT_NAME : labelHex(waypointSide, ownerFactionId));
+  }
   const name = planet.name.toUpperCase();
   const isCap = Boolean(planet.isCapital);
   const key = `${planet.owner ?? "neutral"}:${ownerFactionId ?? ""}:${name}:${isCap ? "cap" : "std"}:ink`;
@@ -219,9 +222,9 @@ export function emblemSprite(owner: Side, assets: SpriteAssets, ownerFactionId?:
 }
 
 // Name only, smaller and muted, for a non-capturable waypoint.
-function waypointSprite(rawName: string): CalloutSprite {
+function waypointSprite(rawName: string, fill: string): CalloutSprite {
   const name = rawName.toUpperCase();
-  const key = `waypoint:${name}`;
+  const key = `waypoint:${fill}:${name}`;
   const hit = calloutCache.get(key);
   if (hit) return hit;
 
@@ -238,7 +241,7 @@ function waypointSprite(rawName: string): CalloutSprite {
   ctx.shadowColor = "rgba(0,0,0,0.95)";
   ctx.shadowBlur = 8;
   ctx.textBaseline = "middle";
-  ctx.fillStyle = WAYPOINT_NAME;
+  ctx.fillStyle = fill;
   ctx.fillText(name, 14, canvas.height / 2);
 
   const sprite = { material: spriteMaterial(canvas, true), aspect: canvas.width / canvas.height };

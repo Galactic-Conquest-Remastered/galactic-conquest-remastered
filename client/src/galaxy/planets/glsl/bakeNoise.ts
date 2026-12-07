@@ -2,6 +2,8 @@
 // Loop bounds read uLoopZero (always 0) so ANGLE's D3D compiler keeps real loops; unrolled call sites took ~1 min per recipe to compile.
 export const BAKE_NOISE_GLSL = /* glsl */ `
 uniform int uLoopZero;
+// Extra fbm octaves for offline renders; 0 on the live map.
+uniform int uOctaveBoost;
 #define LOOP_ONE (1 + uLoopZero)
 
 // PCG 3D integer hash (Jarzynski & Olano 2020).
@@ -23,7 +25,8 @@ float hashCell(vec3 i) {
   return float(pcg3d(uvec3(ivec3(i) + 2097152)).x) / 4294967295.0;
 }
 
-// Gradient noise value plus analytic gradient (Inigo Quilez).
+// Gradient noise value plus analytic gradient, after Inigo Quilez, https://www.shadertoy.com/view/4dffRH.
+// Copyright (c) 2017 Inigo Quilez. MIT License; full text in THIRD-PARTY-NOTICES.md.
 vec4 noised(vec3 x) {
   vec3 i = floor(x);
   vec3 f = fract(x);
@@ -68,7 +71,7 @@ float gnoise(vec3 x) {
 float fbm(vec3 p, int octaves) {
   float s = 0.0;
   float a = 0.5;
-  for (int i = 0; i < octaves + uLoopZero; i++) {
+  for (int i = 0; i < octaves + uLoopZero + uOctaveBoost; i++) {
     s += a * gnoise(p);
     p = p * 2.03 + vec3(1.7, 9.2, 3.1);
     a *= 0.5;
@@ -81,7 +84,7 @@ vec4 fbmd(vec3 p, int octaves) {
   vec4 s = vec4(0.0);
   float a = 0.5;
   float f = 1.0;
-  for (int i = 0; i < octaves + uLoopZero; i++) {
+  for (int i = 0; i < octaves + uLoopZero + uOctaveBoost; i++) {
     vec4 n = noised(p);
     s += a * vec4(n.x, n.yzw * f);
     p = p * 2.03 + vec3(1.7, 9.2, 3.1);
@@ -97,7 +100,7 @@ float erodedFbm(vec3 p, vec3 s, int octaves) {
   float b = 0.5;
   float f = 1.0;
   vec3 d = vec3(0.0);
-  for (int i = 0; i < octaves + uLoopZero; i++) {
+  for (int i = 0; i < octaves + uLoopZero + uOctaveBoost; i++) {
     vec4 n = noised(p * f + float(i) * vec3(1.7, 9.2, 3.1));
     vec3 g = n.yzw - s * dot(n.yzw, s);
     d += g;

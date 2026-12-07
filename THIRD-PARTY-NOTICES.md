@@ -34,6 +34,19 @@ Online lobbies and peer-to-peer play use the Epic Online Services SDK (`EOSSDK-W
 
 `licenses\dependencies.txt` lists the Rust and npm packages in the app and campaign server, with their licenses.
 
+## Shader code
+
+The galaxy map's shaders include code from these projects, under the MIT license below:
+
+- 3D simplex noise (`client/src/galaxy/shaders/noise.ts`), from webgl-noise (https://github.com/stegu/webgl-noise). Copyright (C) 2011 by Ashima Arts (Simplex noise). Copyright (C) 2011-2016 by Stefan Gustavson (Classic noise and others).
+- 3D gradient noise with analytic derivatives (`noised` in `client/src/galaxy/planets/glsl/bakeNoise.ts`), after Inigo Quilez's "Gradient Noise 3D, Derivatives" (https://www.shadertoy.com/view/4dffRH, https://iquilezles.org/articles/gradientnoise). Copyright © 2017 Inigo Quilez.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
 ## Fonts
 
 The app loads its fonts from the web at startup; they are not in the installer.

@@ -11,7 +11,7 @@ import {
   SpriteMaterial,
   type Sprite,
 } from "three";
-import { planetById, type GalaxyState, type Lane, type Planet } from "./galaxyData";
+import { planetById, type GalaxyState, type Lane, type Planet, type Side } from "./galaxyData";
 import { LANE_FRAG, LANE_VERT } from "./shaders/laneShader";
 import { FleetInteraction } from "./scene/FleetInteraction.js";
 import { GlowTexture } from "./scene/GlowTexture.js";
@@ -30,6 +30,8 @@ import {
 
 export type LaneTier = "commander" | "advisory";
 export type LaneMark = { lane: Lane; tier: LaneTier };
+/** Side each site counts as for lane tint (`territoryOwners`). */
+type TerritoryOwners = ReadonlyMap<string, Side | null>;
 
 const LANE_WIDTH = 0.12;
 const DEFAULT_STRENGTH = 0.22;
@@ -167,26 +169,24 @@ function geometryFromQuads(quads: Quad[]): BufferGeometry {
   return geo;
 }
 
-// Lane tint from who owns its ends: side color, white when one end is owned, grey when neutral.
-function territoryColor(a: Planet, b: Planet, factions: GalaxyState["factions"]): Color {
-  const ownerA = a.capturable ? a.owner : null;
-  const ownerB = b.capturable ? b.owner : null;
+// Lane tint from the territory owners of its ends: side color, white when one end is owned, grey when neutral.
+function territoryColor(ownerA: Side | null, ownerB: Side | null, factions: GalaxyState["factions"]): Color {
   if (ownerA !== null && ownerA === ownerB) return rawColor(labelHex(ownerA, factions[ownerA].id));
   return ownerA !== null || ownerB !== null ? WHITE : GREY;
 }
 
 // Default lanes skip any hop that an order or an in-flight move is covering.
-function buildDefaultGeometry(state: GalaxyState, hidden: ReadonlySet<string>): BufferGeometry {
+function buildDefaultGeometry(state: GalaxyState, owners: TerritoryOwners, hidden: ReadonlySet<string>): BufferGeometry {
   const quads: Quad[] = [];
   for (const raw of state.lanes) {
     if (hidden.has(laneKey(raw[0], raw[1]))) continue;
     const a = planetById(state, raw[0]);
     const b = planetById(state, raw[1]);
     if (!a || !b) continue;
-    const ownerA = a.capturable ? a.owner : null;
-    const ownerB = b.capturable ? b.owner : null;
+    const ownerA = owners.get(a.id) ?? null;
+    const ownerB = owners.get(b.id) ?? null;
     const owned = ownerA !== null || ownerB !== null;
-    const territory = territoryColor(a, b, state.factions);
+    const territory = territoryColor(ownerA, ownerB, state.factions);
     const q = laneQuad(a, b, owned ? OWNED_WIDTH : LANE_WIDTH, territory, owned ? OWNED_STRENGTH : DEFAULT_STRENGTH, 0);
     if (q) quads.push(q);
   }
@@ -196,6 +196,7 @@ function buildDefaultGeometry(state: GalaxyState, hidden: ReadonlySet<string>): 
 // Overlay for a committed or in-flight hop. Replaces the default lane under it. In-flight hops skip the orbs (the hyperspace bolt runs there).
 function buildOverlayGeometry(
   state: GalaxyState,
+  owners: TerritoryOwners,
   hops: { lane: Lane; tier: LaneTier; inFlight?: boolean }[],
 ): { geo: BufferGeometry; orbs: Quad[] } {
   const quads: Quad[] = [];
@@ -209,7 +210,7 @@ function buildOverlayGeometry(
     const b = planetById(state, hop.lane[1]);
     if (!a || !b) continue;
     const style = PATH_STYLE[hop.tier];
-    const color = territoryColor(a, b, state.factions).clone().lerp(WHITE, style.tint);
+    const color = territoryColor(owners.get(a.id) ?? null, owners.get(b.id) ?? null, state.factions).clone().lerp(WHITE, style.tint);
     const q = laneQuad(a, b, style.width, color, style.strength, 0);
     if (!q) continue;
     quads.push(q);
@@ -261,7 +262,7 @@ function placeOrb(sprite: Sprite | null, quad: Quad, u: number): void {
 }
 
 // Renders default lanes, then the order/flight overlay and its traveling orbs.
-export function Lanes({ state, marks = [] }: { state: GalaxyState; marks?: LaneMark[] }) {
+export function Lanes({ state, owners, marks = [] }: { state: GalaxyState; owners: TerritoryOwners; marks?: LaneMark[] }) {
   const [, setGate] = useState(0);
   useEffect(() => MotionGate.instance.subscribe(() => setGate((n) => n + 1)), []);
   // Clear title masks first; planet sprites refill them, then this uploads.
@@ -289,8 +290,8 @@ export function Lanes({ state, marks = [] }: { state: GalaxyState; marks?: LaneM
   }, [marks, flightHops]);
 
   const hops = useMemo(() => [...flightHops, ...marks], [marks, flightHops]);
-  const defaultGeo = useMemo(() => buildDefaultGeometry(state, hidden), [state, hidden]);
-  const overlay = useMemo(() => buildOverlayGeometry(state, hops), [state, hops]);
+  const defaultGeo = useMemo(() => buildDefaultGeometry(state, owners, hidden), [state, owners, hidden]);
+  const overlay = useMemo(() => buildOverlayGeometry(state, owners, hops), [state, owners, hops]);
 
   useEffect(
     () => () => {

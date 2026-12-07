@@ -36,7 +36,8 @@ export type PlanetBake = {
 type PassTarget = { pass: Pass; target: WebGLCubeRenderTarget };
 
 /** Per-planet terrain overrides that change the bake: relief (recipe default when unset) and erosion color (0 when unset). */
-export type BakeTerrain = { relief?: number; erosionColor?: number };
+/** octaveBoost: extra fbm octaves for offline renders (card art); the live map leaves it at 0. */
+export type BakeTerrain = { relief?: number; erosionColor?: number; octaveBoost?: number };
 
 type Entry = {
   bake: PlanetBake;
@@ -48,6 +49,7 @@ type Entry = {
   seedOff: Vector3;
   reliefScale: number;
   erosionColor: number;
+  octaveBoost: number;
   passes: PassTarget[];
   /** Cube faces drawn so far, across all passes; the bake is complete at FACE_COUNT. */
   drawn: number;
@@ -265,12 +267,13 @@ export class PlanetBaker {
   private claim(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale: number, terrain: BakeTerrain): Entry {
     const relief = terrain.relief ?? recipe.reliefScale;
     const erosionColor = terrain.erosionColor ?? 0;
+    const octaveBoost = terrain.octaveBoost ?? 0;
     // Renderer id and context generation in the key keep a stale release from touching a re-baked entry.
     const state = this.rendererState(gl);
-    const key = `${state.id}.${state.generation}:${recipe.id}:${seed.toFixed(6)}:${relief.toFixed(4)}:${erosionColor.toFixed(3)}:${scale}`;
+    const key = `${state.id}.${state.generation}:${recipe.id}:${seed.toFixed(6)}:${relief.toFixed(4)}:${erosionColor.toFixed(3)}:${scale}:${octaveBoost}`;
     let entry = this.cache.get(key);
     if (!entry) {
-      entry = this.createEntry(gl, recipe, seed, scale, key, relief, erosionColor);
+      entry = this.createEntry(gl, recipe, seed, scale, key, relief, erosionColor, octaveBoost);
       this.cache.set(key, entry);
     }
     if (entry.disposeTimer !== null) {
@@ -303,6 +306,7 @@ export class PlanetBaker {
     key: string,
     reliefScale: number,
     erosionColor: number,
+    octaveBoost: number,
   ): Entry {
     const passes: PassTarget[] = [
       { pass: "albedo", target: this.cubeTarget(gl, Math.round(ALBEDO_SIZE * scale), RGBAFormat) },
@@ -320,6 +324,7 @@ export class PlanetBaker {
       seedOff: new Vector3(seed * 13.7, seed * 7.3 + 3.1, seed * 19.1 + 1.7),
       reliefScale,
       erosionColor,
+      octaveBoost,
       passes,
       drawn: 0,
     };
@@ -355,6 +360,7 @@ export class PlanetBaker {
       material.uniforms.uSeedOff.value.copy(entry.seedOff);
       material.uniforms.uReliefScale.value = entry.reliefScale;
       material.uniforms.uErosionColor.value = entry.erosionColor;
+      material.uniforms.uOctaveBoost.value = entry.octaveBoost;
       material.uniforms.uFace.value = face;
       this.quad.material = material;
       target.texture.generateMipmaps = face === 5;
@@ -381,6 +387,7 @@ export class PlanetBaker {
         uErosionColor: { value: 0 },
         uTerrainTexels: { value: 1 },
         uLoopZero: { value: 0 },
+        uOctaveBoost: { value: 0 },
       },
       depthTest: false,
       depthWrite: false,

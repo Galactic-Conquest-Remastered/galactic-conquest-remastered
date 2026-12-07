@@ -7,7 +7,7 @@ import { Fleets } from "./Fleets";
 import { HyperspaceFx } from "./HyperspaceFx";
 import { ShipDestroyFx } from "./ShipDestroyFx";
 import { PlanetCaptureFx } from "./PlanetCaptureFx";
-import { planetById, type GalaxyState, type RouteTier } from "./galaxyData";
+import { planetById, territoryOwners, type GalaxyState, type RouteTier } from "./galaxyData";
 import { Lanes, type LaneMark } from "./Lanes";
 import { PlanetMesh } from "./PlanetMesh";
 import { BakeReadiness } from "./planets/BakeReadiness";
@@ -199,6 +199,8 @@ function GalaxyContents({
     () => GalaxySceneBounds.instance.networkBounds(state.planets),
     [state.planets],
   );
+  // Side each site counts as for lane tint and waypoint names.
+  const owners = useMemo(() => territoryOwners(state), [state]);
   const pinnedNetworkRef = useRef(liveNetwork);
   if (!editor) pinnedNetworkRef.current = liveNetwork;
   const network = editor ? pinnedNetworkRef.current : liveNetwork;
@@ -276,6 +278,7 @@ function GalaxyContents({
             key={p.id}
             planet={p}
             factions={state.factions}
+            territory={owners.get(p.id) ?? null}
             onOver={handleOver}
             onOut={handleOut}
             onPick={onSelect}
@@ -287,7 +290,7 @@ function GalaxyContents({
         {/* Inside the planets' Suspense: it mounts with them, so their bake holds count before its first frame. */}
         <SceneReady onReady={onReady} />
       </Suspense>
-      <Lanes state={state} marks={marks} />
+      <Lanes state={state} owners={owners} marks={marks} />
       {editor ? <EditorLayer editor={editor} hoveredId={hoveredId} selectedId={selectedId} planetHoverRef={planetHoverRef} suppressMissRef={suppressMissRef} state={state} /> : null}
       <PickPulse
         planet={pickFlash ? state.planets.find((p) => p.id === pickFlash.planetId) : undefined}
