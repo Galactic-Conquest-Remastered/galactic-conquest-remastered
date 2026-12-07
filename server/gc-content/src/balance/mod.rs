@@ -368,7 +368,7 @@ impl Default for PackScaling {
     /// Schema defaults.
     fn default() -> Self {
         Self {
-            reinforcements: PackFormula { base: 4.0, per_player: 0.4 },
+            reinforcements: PackFormula { base: 8.0, per_player: 0.4 },
             vehicles: PackFormula { base: 2.0, per_player: 0.15 },
             bots: BotPacks::default(),
         }

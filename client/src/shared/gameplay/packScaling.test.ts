@@ -31,11 +31,11 @@ describe("PackScaling", () => {
   });
 
   it("sizes reinforcements and vehicles as base + per player, rounded, while keeping heroes at 1", () => {
-    // Defaults: reinforcements 4 + 0.4n, vehicles 2 + 0.15n.
-    expect(scaling.packSizeForCategory("reinforcements", 1, DEFAULT_GAMEPLAY)).toBe(4);
-    expect(scaling.packSizeForCategory("reinforcements", 6, DEFAULT_GAMEPLAY)).toBe(6);
-    expect(scaling.packSizeForCategory("reinforcements", 13, DEFAULT_GAMEPLAY)).toBe(9);
-    expect(scaling.packSizeForCategory("reinforcements", 25, DEFAULT_GAMEPLAY)).toBe(14);
+    // Defaults: reinforcements 8 + 0.4n, vehicles 2 + 0.15n.
+    expect(scaling.packSizeForCategory("reinforcements", 1, DEFAULT_GAMEPLAY)).toBe(8);
+    expect(scaling.packSizeForCategory("reinforcements", 6, DEFAULT_GAMEPLAY)).toBe(10);
+    expect(scaling.packSizeForCategory("reinforcements", 13, DEFAULT_GAMEPLAY)).toBe(13);
+    expect(scaling.packSizeForCategory("reinforcements", 25, DEFAULT_GAMEPLAY)).toBe(18);
     expect(scaling.packSizeForCategory("vehicles", 1, DEFAULT_GAMEPLAY)).toBe(2);
     expect(scaling.packSizeForCategory("vehicles", 21, DEFAULT_GAMEPLAY)).toBe(5);
 

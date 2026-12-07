@@ -205,7 +205,7 @@
         },
         "packScaling": {
           "reinforcements": {
-            "base": 4.0,
+            "base": 8.0,
             "perPlayer": 0.4
           },
           "vehicles": {
@@ -1505,7 +1505,7 @@
           "myVote": false,
           "lockPlanet": null,
           "unlockMode": false,
-          "packSize": 5,
+          "packSize": 9,
           "botOwned": 0,
           "botPackSize": 10,
           "botBoughtThisRound": 0,
@@ -1525,7 +1525,7 @@
           "myVote": false,
           "lockPlanet": null,
           "unlockMode": false,
-          "packSize": 5,
+          "packSize": 9,
           "botOwned": 0,
           "botPackSize": 10,
           "botBoughtThisRound": 0,
@@ -1545,7 +1545,7 @@
           "myVote": false,
           "lockPlanet": "Naboo",
           "unlockMode": false,
-          "packSize": 5,
+          "packSize": 9,
           "botOwned": 0,
           "botPackSize": 10,
           "botBoughtThisRound": 0,

@@ -79,7 +79,7 @@ The ladders' labels and the rank each star-unlock rung grants live in `shop-rule
 - `count`: each purchase adds a pack of spawns to the side's budget.
 - `unlock`: one purchase unlocks the item for the whole side, with unlimited spawns afterwards. It is priced from `unlockCosts` and `unlockCategoryDefaults`; count mode is priced from `itemCosts` and `categoryDefaults`.
 - Heroes and unlock-mode items always add exactly 1.
-- A pack is `base + perPlayer x players on a side`, rounded and kept between 1 and 64. `base` is 0 to 64 and `perPlayer` 0 to 16. Defaults: reinforcements `{ "base": 4, "perPlayer": 0.4 }`, vehicles `{ "base": 2, "perPlayer": 0.15 }`.
+- A pack is `base + perPlayer x players on a side`, rounded and kept between 1 and 64. `base` is 0 to 64 and `perPlayer` 0 to 16. Defaults: reinforcements `{ "base": 8, "perPlayer": 0.4 }`, vehicles `{ "base": 2, "perPlayer": 0.15 }`.
 - `bots` is a flat pack, default `{ "reinforcements": 10, "vehicles": 4 }`, each 1 to 64. It's what one purchase adds to a human side's bots, or to an AI side's stock.
 
 ### `loadout`

@@ -203,7 +203,7 @@
         },
         "packScaling": {
           "reinforcements": {
-            "base": 4.0,
+            "base": 8.0,
             "perPlayer": 0.4
           },
           "vehicles": {

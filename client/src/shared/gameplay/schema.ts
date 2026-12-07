@@ -137,7 +137,7 @@ export const BotPacksSchema = z.object({
 export type BotPacks = z.infer<typeof BotPacksSchema>;
 
 export const DEFAULT_PACK_SCALING: PackScalingConfig = {
-  reinforcements: { base: 4, perPlayer: 0.4 },
+  reinforcements: { base: 8, perPlayer: 0.4 },
   vehicles: { base: 2, perPlayer: 0.15 },
   bots: { reinforcements: 10, vehicles: 4 },
 };

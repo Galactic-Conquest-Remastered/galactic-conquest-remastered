@@ -151,10 +151,10 @@ fn conquer_credits_are_the_conquer_percent_of_the_win_reward_with_faction_layers
 #[test]
 fn pack_sizes_follow_base_plus_per_player_but_never_heroes() {
     let balance = Balance::shipped();
-    assert_eq!(balance.pack_size("reinforcements", 1), 4);
-    assert_eq!(balance.pack_size("reinforcements", 6), 6);
-    assert_eq!(balance.pack_size("reinforcements", 13), 9);
-    assert_eq!(balance.pack_size("reinforcements", 25), 14);
+    assert_eq!(balance.pack_size("reinforcements", 1), 8);
+    assert_eq!(balance.pack_size("reinforcements", 6), 10);
+    assert_eq!(balance.pack_size("reinforcements", 13), 13);
+    assert_eq!(balance.pack_size("reinforcements", 25), 18);
     assert_eq!(balance.pack_size("vehicles", 1), 2);
     assert_eq!(balance.pack_size("vehicles", 21), 5);
     assert_eq!(balance.pack_size("heroes", 25), 1);
@@ -187,7 +187,7 @@ fn a_pack_patch_merges_one_field_and_drops_the_old_tier_list() {
 fn unlock_mode_categories_get_one_spawn() {
     let balance = with(&json!({ "modes": { "vehicle": "unlock" } }));
     assert_eq!(balance.pack_size("vehicles", 20), 1);
-    assert_eq!(balance.pack_size("reinforcements", 20), 12);
+    assert_eq!(balance.pack_size("reinforcements", 20), 16);
 }
 
 #[test]

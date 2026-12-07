@@ -2,17 +2,23 @@
 import type { PlanetLook } from "../model/types.js";
 import { gameAsset } from "../../ui/gameAssets";
 
-const city = gameAsset("planet-cards/city.webp");
-const desert = gameAsset("planet-cards/desert.webp");
-const forest = gameAsset("planet-cards/forest.webp");
-const gas = gameAsset("planet-cards/gas.webp");
-const ice = gameAsset("planet-cards/ice.webp");
-const jungle = gameAsset("planet-cards/jungle.webp");
-const lava = gameAsset("planet-cards/lava.webp");
-const ocean = gameAsset("planet-cards/ocean.webp");
-const rock = gameAsset("planet-cards/rock.webp");
+// Bump when a planet-cards file changes: replaced files keep their URL, so an open app would show the cached image.
+const ART_REV = "2026-12-06b";
 
-/** Hero art for the planet card, one BF2 front-end planet render per look (sources in `SOURCES.md`). */
+// URL of one look's card art.
+const art = (look: PlanetLook): string => `${gameAsset(`planet-cards/${look}.webp`)}?v=${ART_REV}`;
+
+const city = art("city");
+const desert = art("desert");
+const forest = art("forest");
+const gas = art("gas");
+const ice = art("ice");
+const jungle = art("jungle");
+const lava = art("lava");
+const ocean = art("ocean");
+const rock = art("rock");
+
+/** Hero art for the planet card: a 3840x1875 offline render of our own planet shader per look. */
 export const PLANET_CARD_ART: Readonly<Record<PlanetLook, string>> = {
   city,
   desert,

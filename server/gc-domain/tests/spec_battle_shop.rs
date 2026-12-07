@@ -539,7 +539,7 @@ fn the_commander_buys_a_count_unit_the_treasury_drops_by_its_price_and_the_pool_
     buy(&mut d, Side::A, "rebel-rocket-trooper").unwrap();
     buy(&mut d, Side::A, "rebel-rocket-trooper").unwrap();
     assert_eq!(d.credits(Side::A), before - 2 * price);
-    assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 8);
+    assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 16);
 }
 
 #[test]
@@ -744,7 +744,7 @@ fn bots_filling_the_lobby_never_count_toward_pack_size() {
     buy(&mut multi, Side::A, "rebel-rocket-trooper").unwrap();
     assert_eq!(
         pool(&multi, Side::A, "rebel-rocket-trooper"),
-        4,
+        8,
         "a 1v1 multiplayer pack is sized for one player"
     );
     let mut single = Driver::started(&Options {
@@ -756,13 +756,13 @@ fn bots_filling_the_lobby_never_count_toward_pack_size() {
     buy(&mut single, Side::A, "rebel-rocket-trooper").unwrap();
     assert_eq!(
         pool(&single, Side::A, "rebel-rocket-trooper"),
-        4,
+        8,
         "a singleplayer pack is sized for one player"
     );
 }
 
 #[test]
-fn with_six_players_per_side_a_reinforcement_pack_holds_six_and_a_hero_stays_one() {
+fn with_six_players_per_side_a_reinforcement_pack_holds_ten_and_a_hero_stays_one() {
     let seats = (0..12)
         .map(|id| seat(id, if id % 2 == 0 { Side::A } else { Side::B }))
         .collect();
@@ -784,7 +784,7 @@ fn with_six_players_per_side_a_reinforcement_pack_holds_six_and_a_hero_stays_one
             pool(&d, Side::A, "rebel-rocket-trooper"),
             pool(&d, Side::A, "leia")
         ),
-        (6, 1)
+        (10, 1)
     );
 }
 
@@ -1001,7 +1001,7 @@ fn consumed_stock_is_debited_but_never_below_zero() {
     buy(&mut d, Side::A, "rebel-rocket-trooper").unwrap();
     orbit_at_bcap(&mut d);
     let mut used = PerSide::<std::collections::BTreeMap<String, u32>>::default();
-    used[Side::A].insert("rebel-rocket-trooper".into(), 5);
+    used[Side::A].insert("rebel-rocket-trooper".into(), 9);
     d.ok(
         0,
         Command::ReportBattle {
@@ -1117,9 +1117,9 @@ fn a_trade_hub_pays_its_owner_every_turn() {
 fn a_recruitment_center_adds_its_amount_to_every_pack_of_its_unit() {
     let mut d = yard();
     buy(&mut d, Side::A, "rebel-rocket-trooper").unwrap();
-    assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 6);
+    assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 10);
     buy(&mut d, Side::A, "rebel-rocket-trooper").unwrap();
-    assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 12);
+    assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 20);
 }
 
 #[test]
@@ -1266,10 +1266,10 @@ fn bot_pool(d: &Driver, side: Side, item: &str) -> u32 {
 fn a_human_side_buy_adds_the_players_pack_and_the_bot_pack_to_two_quotas() {
     let mut d = started(json!({ "gameplay": { "startingUnits": 5, "packScaling": { "bots": { "reinforcements": 7 } } } }));
     buy(&mut d, Side::A, "rebel-rocket-trooper").unwrap();
-    assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 4, "the players' pack");
+    assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 8, "the players' pack");
     assert_eq!(bot_pool(&d, Side::A, "rebel-rocket-trooper"), 7, "the bot pack");
     let row = d.campaign.economy(Side::A).progress("rebel-rocket-trooper");
-    assert_eq!((row.bought_this_round, row.bot_bought_this_round), (4, 7), "both counted for this round");
+    assert_eq!((row.bought_this_round, row.bot_bought_this_round), (8, 7), "both counted for this round");
 }
 
 #[test]
@@ -1312,6 +1312,6 @@ fn bot_quota_that_died_is_debited_from_the_bot_quota_only() {
     let mut bot_used = PerSide::<std::collections::BTreeMap<String, u32>>::default();
     bot_used[Side::A].insert("rebel-rocket-trooper".into(), 6);
     d.ok(0, Command::ReportBattle { winner: Side::A, report: Report { used, bot_used, ..Report::default() } });
-    assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 3);
+    assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 7);
     assert_eq!(bot_pool(&d, Side::A, "rebel-rocket-trooper"), 4);
 }

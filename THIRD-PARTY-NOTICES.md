@@ -40,6 +40,7 @@ The galaxy map's shaders include code from these projects, under the MIT license
 
 - 3D simplex noise (`client/src/galaxy/shaders/noise.ts`), from webgl-noise (https://github.com/stegu/webgl-noise). Copyright (C) 2011 by Ashima Arts (Simplex noise). Copyright (C) 2011-2016 by Stefan Gustavson (Classic noise and others).
 - 3D gradient noise with analytic derivatives (`noised` in `client/src/galaxy/planets/glsl/bakeNoise.ts`), after Inigo Quilez's "Gradient Noise 3D, Derivatives" (https://www.shadertoy.com/view/4dffRH, https://iquilezles.org/articles/gradientnoise). Copyright © 2017 Inigo Quilez.
+- Card art weather by cloud type and spiral storm bands (`stormSpirals` and `weatherClouds` in `client/src/galaxy/planets/glsl/earthClouds.ts`), after the cloud painter and `stormCover` in Mundi (https://github.com/billdbrown/mundi). Copyright (c) 2026 Bill Brown.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 

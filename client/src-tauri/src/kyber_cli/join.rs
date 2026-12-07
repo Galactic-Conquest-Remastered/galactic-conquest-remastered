@@ -2,16 +2,26 @@
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::process::Command;
 use std::sync::Mutex;
-use std::time::Duration;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use crate::mods::{raw_mods_for, ModIdentity};
 
 use super::grpc;
+use super::module_log::JoinWait;
 use super::wrapper;
 use super::{KyberError, KyberErrorCode, StartGameOptions};
 
 // Patched Kyber.dll Client.JoinServer copies joinToken and transitions the running game.
 const LIVE_JOIN_APPLIES_TOKEN: bool = true;
+// Times a join into the running game is sent when Kyber's server lookup fails.
+const JOIN_ATTEMPTS: u32 = 3;
+// Pause before a join is sent again after a failed lookup.
+const JOIN_RETRY_DELAY: Duration = Duration::from_secs(2);
+// How long the running game has to log its join outcome after the request.
+const JOIN_START_TIMEOUT: Duration = Duration::from_secs(60);
+// What the player reads when every lookup failed.
+const LOOKUP_FAILED: &str = "Kyber could not find the battle's server, so Battlefront did not join it. Try joining again.";
 
 static INTERFACE_PORT: Mutex<Option<u16>> = Mutex::new(None);
 
@@ -187,26 +197,70 @@ pub fn join_match(
         }
     });
     let route = choose_join_path(open, token.is_some(), LIVE_JOIN_APPLIES_TOKEN);
-    if route == JoinRoute::RunningGame && super::parked_with(mods) {
+    let parked = super::parked_with(mods);
+    log_join(&format!(
+        "server {server_id}: route {route:?} (interface open {open}, token {}, parked with these mods {parked})",
+        token.is_some()
+    ));
+    if route == JoinRoute::RunningGame && parked {
         if let (Some(port), Some(token)) = (port, token) {
-            let joined = super::module_log::wait_until_loaded(port, super::MENU_LOAD_TIMEOUT)
-                .and_then(|()| grpc::join_running(port, server_id, password, &token));
-            match joined {
+            match join_parked(port, server_id, password, &token) {
                 Ok(()) => return Ok(None),
                 Err(message) => {
                     let safe = redact_secrets(&message, &[password, token.as_str()]);
                     if port_open(port) {
+                        log_join(&format!("server {server_id}: join into the running game failed: {safe}"));
                         return Err(join_error(&safe));
                     }
+                    log_join(&format!("server {server_id}: the running game closed ({safe}); relaunching"));
                 }
             }
         }
     }
     crate::game_session::retire();
-    let pid = relaunch(server_id, password, raw_mods)?;
+    log_join(&format!("server {server_id}: relaunching Battlefront through kyber_cli"));
+    let pid = relaunch(server_id, password, raw_mods).inspect_err(|error| {
+        log_join(&format!("server {server_id}: relaunch failed: {}", error.message));
+    })?;
+    log_join(&format!("server {server_id}: relaunched Battlefront, pid {pid}"));
     super::remember_parked_mods(mods);
     on_game(pid).map_err(|message| join_error(&message))?;
     Ok(Some(pid))
+}
+
+// Joins the parked game on `port`: waits for its menu, sends the join, and waits for the module to start it. Kyber
+// answers the request before it looks the server up, and that lookup can fail on a network blip, so a failed lookup
+// is sent again up to JOIN_ATTEMPTS times before it becomes an error the player sees.
+fn join_parked(port: u16, server_id: &str, password: &str, token: &str) -> Result<(), String> {
+    let waited = Instant::now();
+    super::module_log::wait_until_loaded(port, super::MENU_LOAD_TIMEOUT)?;
+    log_join(&format!("server {server_id}: the running game's menu was ready after {} ms", waited.elapsed().as_millis()));
+    for attempt in 1..=JOIN_ATTEMPTS {
+        super::module_log::expect_join();
+        grpc::join_running(port, server_id, password, token)?;
+        match super::module_log::wait_for_join(server_id, port, JOIN_START_TIMEOUT)? {
+            JoinWait::Started => {
+                log_join(&format!("server {server_id}: the running game started joining (attempt {attempt})"));
+                return Ok(());
+            }
+            JoinWait::Unwatched => {
+                log_join(&format!("server {server_id}: join sent to a game this app did not launch; its outcome is not followed"));
+                return Ok(());
+            }
+            JoinWait::LookupFailed => {
+                log_join(&format!("server {server_id}: Kyber's server lookup failed (attempt {attempt} of {JOIN_ATTEMPTS})"));
+            }
+        }
+        if attempt < JOIN_ATTEMPTS {
+            thread::sleep(JOIN_RETRY_DELAY);
+        }
+    }
+    Err(LOOKUP_FAILED.to_string())
+}
+
+// Writes one join step to app.log. Callers pass no password or token.
+fn log_join(message: &str) {
+    crate::app_log::info("join", message);
 }
 
 // Starts Battlefront again with --server-id. Password goes out through the child env only.

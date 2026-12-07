@@ -39,7 +39,10 @@ uniform float uSharpMix;
 uniform float uCloudSpin;
 uniform float uCloudHeight;
 uniform float uCloudShadow;
+uniform float uCloudSelfShadow;
 uniform float uCloudBump;
+uniform float uCloudBumpStep;
+uniform float uCloudSolidity;
 uniform float uCloudOpacity;
 uniform float uWaterRough;
 uniform vec3 uLightsColor;
@@ -155,14 +158,15 @@ void main() {
   vec3 t1;
   vec3 t2;
   tangentFrame(s, t1, t2);
-  float e = 0.0035;
+  float e = uCloudBumpStep;
   float c = cloudAt(s);
   float c1 = cloudAt(s + t1 * e);
   float c2 = cloudAt(s + t2 * e);
   vec3 nc = normalize(s - uCloudBump * ((c1 - c) * t1 + (c2 - c) * t2) / e);
   float mu = dot(s, L);
   vec3 lt = L - s * mu;
-  float shade = 1.0 - uCloudShadow * cloudAt(s + lt * (uCloudHeight / max(mu, 0.25)));
+  float sunward = cloudAt(s + lt * (uCloudHeight / max(mu, 0.25)));
+  float shade = 1.0 - uCloudShadow * sunward;
 
   vec3 sunG = sunAt(s * 1.002, L);
   vec3 nn = normalize(mix(n, s, water));
@@ -189,9 +193,22 @@ void main() {
   // cloud, so they read brighter.
   vec3 dusk = mix(vec3(1.0, 0.6, 0.48), vec3(1.0), smoothstep(0.0, 0.3, mu));
   cl *= 1.0 + 0.3 * pow(1.0 - ndv, 3.0);
+  if (uCloudSelfShadow > 0.0) {
+    // Cover doubles as cloud-top height. March from this top toward the sun: cloud that stands above the ray
+    // on the way shades it, nearer cloud harder.
+    float run = uCloudHeight * (1.0 - c) / max(mu, 0.2);
+    float occluded = 0.0;
+    for (int i = 1; i <= 10; i++) {
+      float t = float(i) / 10.0;
+      float above = cloudAt(s + lt * (run * t)) - (c + (1.0 - c) * t);
+      occluded = max(occluded, smoothstep(0.0, 0.15, above) * (1.0 - 0.4 * t));
+    }
+    // Low cloud between the tops sees less sky.
+    cl *= (1.0 - uCloudSelfShadow * occluded) * (0.72 + 0.28 * smoothstep(0.3, 0.9, c));
+  }
   vec3 cloud = 0.9 / PI * sunC * dusk * cl + uSunPower * sky * 0.35;
   // Thin cloud is see-through; even the densest decks leave some surface showing.
-  float cloudAlpha = pow(c, 1.35) * uCloudOpacity;
+  float cloudAlpha = min(pow(c, 1.35) * uCloudSolidity, 1.0) * uCloudOpacity;
   col = mix(col, cloud, cloudAlpha);
 
   // Hulls block the same sun the globe uses (shadow map), plus soft ambient occlusion right under each hull.
@@ -312,7 +329,10 @@ export function createPlanetMaterials(
       uCloudSpin: { value: recipe.clouds.spin },
       uCloudHeight: { value: recipe.clouds.height },
       uCloudShadow: { value: recipe.clouds.shadow },
+      uCloudSelfShadow: { value: recipe.clouds.selfShadow ?? 0 },
       uCloudBump: { value: recipe.clouds.bump },
+      uCloudBumpStep: { value: recipe.clouds.bumpStep ?? 0.0035 },
+      uCloudSolidity: { value: recipe.clouds.solidity ?? 1 },
       uCloudOpacity: { value: tuning?.clouds ?? recipe.clouds.opacity ?? 0.72 },
       uWaterRough: { value: recipe.ocean.roughness },
       uLightsColor: { value: new Color().setStyle(recipe.lights.hex, LinearSRGBColorSpace) },

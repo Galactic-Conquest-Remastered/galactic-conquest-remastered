@@ -23,8 +23,21 @@ export type PlanetRecipe = {
     mieDepth: number;
     mieG: number;
   };
-  /** `opacity` is the alpha of the densest cloud (default 0.72). */
-  clouds: { spin: number; height: number; shadow: number; bump: number; opacity?: number };
+  /**
+   * `opacity` is the alpha of the densest cloud (default 0.72). `selfShadow` darkens cloud that taller cloud
+   * shades from the sun (default 0), `bumpStep` is the sample spacing of the cloud relief in radians (default
+   * 0.0035), and `solidity` is how fast cover turns opaque (default 1). Card art renders set the last three.
+   */
+  clouds: {
+    spin: number;
+    height: number;
+    shadow: number;
+    bump: number;
+    opacity?: number;
+    selfShadow?: number;
+    bumpStep?: number;
+    solidity?: number;
+  };
   ocean: { roughness: number };
   /** Baked emission; `day` is the share still visible in full sun (0 for city lights, near 1 for lava). */
   lights: { hex: string; power: number; day?: number };
