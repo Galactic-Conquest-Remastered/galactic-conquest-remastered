@@ -381,4 +381,29 @@ function Scenarios.joins_before_spawn(env, files)
     tick(env, 2.5)
 end
 
+-- Two battles on one server: Bob stays connected when the host's server changes level for the next battle, so
+-- Kyber fires no ServerPlayer:Joined for him there.
+function Scenarios.stays_across_level_change(env, files)
+    local config = baseConfig()
+    files["gc-config"] = function()
+        return config
+    end
+    local ada = env:addPlayer({ name = "Ada", playerId = 42, team = 1, isBot = false, isAlive = false, isLocal = true, activeKit = kit("Kits/Death") })
+    local bob = env:addPlayer({ name = "Bob", playerId = 55, team = 2, isBot = false, isAlive = false, activeKit = kit("Kits/Trooper") })
+    env.load()
+    env:fire("Level:Loaded", "Levels/MP/Endor/Endor", "Mode1")
+    env:fire("ServerPlayer:Joined", ada)
+    env:fire("ServerPlayer:Joined", bob)
+    tick(env, 3)
+    env:fire("Level:Complete", 1)
+    tick(env, 3)
+    local next = baseConfig()
+    next.matchKey = "match:hoth:ground:2:0"
+    next.teams = { ["1"] = "b", ["2"] = "a" }
+    config = next
+    env:record("-- next battle")
+    env:fire("Level:Loaded", "Levels/MP/Hoth/Hoth", "Mode1")
+    tick(env, 0.5)
+end
+
 return Scenarios

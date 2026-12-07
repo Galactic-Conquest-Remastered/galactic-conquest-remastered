@@ -126,13 +126,9 @@ pub fn start_listen(start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), 
     let has_plugin = start.plugin_dir.is_some();
     if let Some(port) = join::interface_port() {
         if join::port_open(port) && super::parked_with(&start.mods) {
-            let outcome = if super::parked_can_load_menu() {
-                let server_id = module_log::wait_until_loaded(port, MENU_LOAD_TIMEOUT)
-                    .and_then(|()| grpc::host_server(port, listen_spec(&start)))
-                    .map_err(|error| redact_start_error(&crash_or(error, port), &password))?;
-                super::remember_hosted(super::HostedServer { password: password.clone(), max_players });
-                Some(ListenOutcome { server_id, password: None })
-            } else {
+            let can_load_menu = super::parked_can_load_menu();
+            // A game still hosting the last battle's server moves it to this map; one at the menu starts a server.
+            let switched = if !can_load_menu || grpc::poll_registered_id(port).is_some() {
                 match switch_level(port, &start) {
                     Ok(outcome) => outcome,
                     // The switch took the game down: boot it afresh for this battle below.
@@ -142,6 +138,25 @@ pub fn start_listen(start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), 
                     }
                     Err(error) => return Err(redact_start_error(&error, &password)),
                 }
+            } else {
+                None
+            };
+            let outcome = match switched {
+                Some(outcome) => Some(outcome),
+                None if can_load_menu && join::port_open(port) => {
+                    let server_id = module_log::wait_until_loaded(port, MENU_LOAD_TIMEOUT)
+                        .and_then(|()| grpc::host_server(port, listen_spec(&start)))
+                        .map_err(|error| redact_start_error(&crash_or(error, port), &password))?;
+                    super::remember_hosted(super::HostedServer {
+                        password: password.clone(),
+                        max_players,
+                        map: start.map.clone(),
+                        mode: start.mode.clone(),
+                        holding: false,
+                    });
+                    Some(ListenOutcome { server_id, password: None })
+                }
+                None => None,
             };
             if let Some(outcome) = outcome {
                 if !has_plugin {
@@ -159,6 +174,7 @@ pub fn start_listen(start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), 
     let raw_mods = raw_mods_for(&start.mods).map_err(|error| redact_start_error(&error, &password))?;
     let mods = start.mods.clone();
     crate::game_session::retire();
+    let level = (start.map.clone(), start.mode.clone());
     let hosted = wrapper::start_hosted(&HostedLaunch {
         name: start.name,
         map: start.map,
@@ -171,7 +187,7 @@ pub fn start_listen(start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), 
     })
     .map_err(|error| redact_start_error(&error.message, &password))?;
     super::remember_parked_mods(&mods);
-    super::remember_hosted(super::HostedServer { password: password.clone(), max_players });
+    super::remember_hosted(super::HostedServer { password: password.clone(), max_players, map: level.0, mode: level.1, holding: false });
     on_game(hosted.pid)?;
     let port = join::interface_port().ok_or_else(|| "Kyber interface port was not reserved.".to_string())?;
     if !has_plugin {
@@ -183,14 +199,17 @@ pub fn start_listen(start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), 
     })
 }
 
-// Moves the running server of a game whose mods cannot load the menu to the battle's map with Kyber.LoadLevel,
-// which never passes through the menu (StartServer would). The server keeps its id, name, password, and player cap,
-// so None when this battle needs another cap: the caller then boots Battlefront afresh.
+// Moves the running server (the last battle's, or one whose mods cannot load the menu) to the battle's map with
+// Kyber.LoadLevel, which never passes through the menu (StartServer would). The server keeps its id, name, password,
+// and player cap, so None when this battle needs another cap or this shell did not start it: the caller then starts
+// a server from the menu or boots Battlefront afresh.
 fn switch_level(port: u16, start: &ListenStart) -> Result<Option<ListenOutcome>, String> {
     let Some(hosted) = super::hosted_server().filter(|hosted| hosted.max_players == start.max_players) else {
         return Ok(None);
     };
     let command = load_level_command(&start.map, &start.mode)?;
+    // The server stops holding before the battle's map loads, so the hold's watcher does not reload over it.
+    super::remember_hosted(super::HostedServer { map: start.map.clone(), mode: start.mode.clone(), holding: false, ..hosted.clone() });
     module_log::wait_until_loaded(port, MENU_LOAD_TIMEOUT)?;
     module_log::expect_level_change();
     grpc::run_command(port, &command)?;

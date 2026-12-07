@@ -1,9 +1,17 @@
 // @vitest-environment node
 // Live, headless two-PC battles: a real gc-master hosted over Direct, two rigs running the shell's real code and their
-// own Battlefront with our Kyber.dll and plugin, and one campaign whose battles cover the joiner leaving after a battle
-// ends and joining the next from the menu, leaving mid-battle, and going silent so the host times it out. Opt in with
-// GC_LIVE_BATTLE=1 (`npm run test:battle`, `npm run test:battle -- -t "<case name>"` for one case); it needs EA sign-in
-// and two games on this PC.
+// own Battlefront with our Kyber.dll and plugin, and one campaign whose battles cover back-to-back battles with both
+// games going to the menu after each (staying in the host's server when they cannot load it), leaving mid-battle, and
+// going silent so the host times it out. Opt
+// in with GC_LIVE_BATTLE=1 (`npm run test:battle`, `npm run test:battle -- -t "<case name>"` for one case); set
+// GC_BATTLE_ROUNDS for more back-to-back battles (default 2), GC_MENU_WAIT_ROUNDS (say "5,12,18") for the battles
+// after which both games wait GC_MENU_WAIT_SECONDS (default 240) at the menu, and GC_BATTLE_MODS=bfplus to play
+// Battlefront+, whose games cannot load the menu. GC_LEVEL_CHURN=<n> runs only a crash repro instead: one battle whose map the host
+// reloads n times with the joiner in it (switches such as GC_KITLIM=0 reach both games through the environment); with
+// GC_CHURN_AFTER_ROUND_END=1 each reload waits for the round to end and then GC_CHURN_EOR_SECONDS (default 5) on the
+// end-of-round screen; GC_CHURN_RELOAD_ON_GAME_END=1 instead reloads the map as soon as the server logs its game ended
+// (as stock Kyber loads the next rotation map) and waits GC_CHURN_EOR_SECONDS there. It
+// needs EA sign-in and two games on this PC.
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -34,10 +42,34 @@ const IOI_MODS = [
   { name: "IOI - Instant Online Improvements V7.02", version: "7.02", fileSize: 35_310_482 },
   { name: "IOI CompatibilityPatch-20250605", version: "1", fileSize: 4_676_110 },
 ];
+/** Battlefront+ 11.1.02a, the pack whose games cannot load the menu and so boot straight into each battle (must be in the mods folder). */
+const BFPLUS_MODS = [{ name: "Battlefront Plus", version: "11.1.02a", fileSize: 4_782_587_810 }];
+/** The campaign's mods: IOI, or Battlefront+ with GC_BATTLE_MODS=bfplus. */
+const CAMPAIGN_MODS = process.env.GC_BATTLE_MODS === "bfplus" ? BFPLUS_MODS : IOI_MODS;
+/** True when the campaign's games cannot load the menu: nothing is parked, and a game leaving a battle stays on its server. */
+const MENU_LESS = CAMPAIGN_MODS === BFPLUS_MODS;
+/** Map reloads the crash repro runs (GC_LEVEL_CHURN); 0 runs the regular cases instead. */
+const LEVEL_CHURN = Math.max(0, Number(process.env.GC_LEVEL_CHURN) || 0);
+/** True when each repro reload waits for the round's end-of-round screen (GC_CHURN_AFTER_ROUND_END=1). */
+const CHURN_AFTER_ROUND_END = process.env.GC_CHURN_AFTER_ROUND_END === "1";
+/** How long the repro stays on the end-of-round screen before a reload (GC_CHURN_EOR_SECONDS, default 5). */
+const CHURN_EOR_MS = 1000 * (Number(process.env.GC_CHURN_EOR_SECONDS) || 5);
+/** True when the repro reloads the map at once when the game ends, before waiting (GC_CHURN_RELOAD_ON_GAME_END=1). */
+const CHURN_RELOAD_ON_GAME_END = process.env.GC_CHURN_RELOAD_ON_GAME_END === "1";
+/** The host's Kyber log line when its server's round is over (ServerLevelCompletedMessage). */
+const HOST_GAME_ENDED_LINE = "[Server] Game ended, moving to next level";
+/** The joiner's Kyber log text when its game loads a level's end-of-round screen. */
+const EOR_LINE = "/EOR (";
+/** The host's Kyber log line once its server finished loading a level. */
+const HOST_LEVEL_LOADED_LINE = "Server level loaded";
+/** How long both games stay in each reloaded level before the next reload, so the joiner reaches its spawn screen. */
+const CHURN_DWELL_MS = 20_000;
 /** How often the watch loop checks the games. */
 const WATCH_EVERY_MS = 5_000;
-/** The joiner's Kyber log line when it starts joining a server. */
-const JOINING_LINE = "[Client] Joining server";
+/** The joiner's Kyber log text when it starts joining server `serverId` (a boot's own "Joining server authenticated as" line must not match). */
+function joiningLine(serverId: string): string {
+  return `[Client] Joining server ${serverId} at `;
+}
 /** The joiner's Kyber log line once its client is in a level. */
 const INGAME_LINE = "Client state changed to Ingame";
 /** The joiner's Kyber log line when its client takes a GCR1 reinforcement-limit line off the event stream. */
@@ -48,7 +80,7 @@ const MENU_LINE = "Starting server Levels/FrontEnd/FrontEnd";
 const HOST_JOINED_LINE = "has authenticated and joined the server";
 /** The host's Kyber log line when a player's connection ends for any reason (a leave or a timeout). */
 const HOST_LEFT_LINE = "left the server";
-/** The host's Kyber log line when its battle server stops and its game returns to the menu. */
+/** The host's Kyber log line when its battle server stops and its game returns to the menu; a battle's end must not. */
 const HOST_STOPPED_LINE = "Leaving active match and returning to FrontEnd";
 /** How long the joiner plays before it leaves or goes silent mid-battle. */
 const IN_BATTLE_MS = 20_000;
@@ -58,6 +90,12 @@ const SETTLE_MS = 45_000;
 const LIMITS_WAIT_MS = 20_000;
 /** Longest wait for the host to drop a joiner that went silent; the engine's own timeout is not checked here. */
 const HOST_TIMEOUT_WAIT_MS = 10 * MINUTE;
+/** How many battles the back-to-back case plays, from GC_BATTLE_ROUNDS (default 2). */
+const BACK_TO_BACK_ROUNDS = Math.max(2, Number(process.env.GC_BATTLE_ROUNDS) || 2);
+/** The back-to-back battles after which both games wait long at the menu, from GC_MENU_WAIT_ROUNDS (say "5,12,18"). */
+const MENU_WAIT_ROUNDS = new Set((process.env.GC_MENU_WAIT_ROUNDS ?? "").split(",").map(Number).filter((round) => round > 0));
+/** How long those waits are, from GC_MENU_WAIT_SECONDS (default 240). */
+const MENU_WAIT_MS = 1000 * (Number(process.env.GC_MENU_WAIT_SECONDS) || 240);
 
 /** Prints a timestamped progress line. */
 function note(message: string): void {
@@ -106,18 +144,18 @@ async function openSeat(origin: string, matchID: string, name: string, joinCode:
 }
 
 /**
- * Next hop and distance from `from` toward the nearest side-B planet, by breadth-first search over the lanes. Planets
- * holding a side-B ship are skipped: a ship-against-ship fight is always Supremacy, which the 10-kill Blast limit cannot end.
+ * Next hop and distance from `from` toward the nearest planet of side `enemy`, by breadth-first search over the lanes.
+ * Planets holding an `enemy` ship are skipped: a ship-against-ship fight is always Supremacy, which the 10-kill Blast limit cannot end.
  */
-function stepTowardEnemy(view: CampaignView, from: string): { next: string; hops: number } | null {
+function stepTowardEnemy(view: CampaignView, from: string, enemy: "a" | "b"): { next: string; hops: number } | null {
   const owner = new Map(view.planets.map((planet) => [planet.id, planet.owner]));
-  const guarded = new Set(view.fleets.b.ships.filter((ship) => !ship.destroyed && ship.planet).map((ship) => ship.planet!));
+  const guarded = new Set(view.fleets[enemy].ships.filter((ship) => !ship.destroyed && ship.planet).map((ship) => ship.planet!));
   const first = new Map<string, string>();
   const queue: Array<{ at: string; hops: number }> = [{ at: from, hops: 0 }];
   const seen = new Set([from, ...guarded]);
   while (queue.length > 0) {
     const { at, hops } = queue.shift()!;
-    if (hops > 0 && owner.get(at) === "b") return { next: first.get(at)!, hops };
+    if (hops > 0 && owner.get(at) === enemy) return { next: first.get(at)!, hops };
     for (const [a, b] of view.galaxy.lanes) {
       const other = a === at ? b : b === at ? a : null;
       if (!other || seen.has(other)) continue;
@@ -129,22 +167,30 @@ function stepTowardEnemy(view: CampaignView, from: string): { next: string; hops
   return null;
 }
 
-/** Moves side A's ship nearest to side B one lane per turn, both sides ending their turns, until a battle starts. */
+/**
+ * Moves the attacking side's ship nearest to the other side one lane per turn, both sides ending their turns, until a
+ * battle starts. The side holding fewer worlds attacks (side A, the host's, on a tie), so a long run of battles
+ * swings worlds back and forth instead of ending the campaign.
+ */
 async function attack(host: ConquestSession, joiner: ConquestSession, guard: () => void): Promise<void> {
   for (let turn = 0; turn < 12; turn++) {
     const view = host.getSnapshot().view!;
     if (view.battle.kind !== "idle" && view.battle.kind !== "ended") return;
-    const moves = view.fleets.a.ships
+    const worlds = (side: "a" | "b") => view.planets.filter((planet) => planet.owner === side).length;
+    const side = worlds("b") < worlds("a") ? "b" : "a";
+    const enemy = side === "a" ? "b" : "a";
+    const [mover, waiter] = side === "a" ? [host, joiner] : [joiner, host];
+    const moves = view.fleets[side].ships
       .filter((ship) => !ship.destroyed && ship.planet)
-      .map((ship) => ({ ship, step: stepTowardEnemy(view, ship.planet!) }))
+      .map((ship) => ({ ship, step: stepTowardEnemy(view, ship.planet!, enemy) }))
       .filter((move): move is { ship: (typeof move)["ship"]; step: { next: string; hops: number } } => move.step !== null)
       .sort((left, right) => left.step.hops - right.step.hops);
     const move = moves[0];
-    if (!move) throw new Error("Side A has no ship that can reach a side-B planet");
-    note(`turn ${view.turn}: ship ${move.ship.id} ${move.ship.planet} -> ${move.step.next} (${move.step.hops} lane(s) from side B)`);
-    await host.commands.setOrder(move.ship.id, move.step.next);
-    await host.commands.confirmTurn();
-    await joiner.commands.skipTurn();
+    if (!move) throw new Error(`Side ${side.toUpperCase()} has no ship that can reach a side-${enemy.toUpperCase()} planet`);
+    note(`turn ${view.turn}: side ${side.toUpperCase()} ship ${move.ship.id} ${move.ship.planet} -> ${move.step.next} (${move.step.hops} lane(s) from side ${enemy.toUpperCase()})`);
+    await mover.commands.setOrder(move.ship.id, move.step.next);
+    await mover.commands.confirmTurn();
+    await waiter.commands.skipTurn();
     await waitFor(
       () => {
         const next = host.getSnapshot().view;
@@ -180,8 +226,8 @@ function checkGames(rigs: BattleRig[]): void {
   }
 }
 
-/** Blast's kill target for the test battle (stock 100), set through the plugin's GC_BLAST_SCORE_LIMIT switch on the host's game. */
-const BLAST_SCORE_LIMIT = "10";
+/** Blast's kill target for the test battle (stock 100), set through the plugin's GC_BLAST_SCORE_LIMIT switch on the host's game; the crash repro keeps its battle from ending. */
+const BLAST_SCORE_LIMIT = LEVEL_CHURN === 0 ? "10" : CHURN_AFTER_ROUND_END ? "3" : "1000";
 
 /** Id of the test galaxy: the classic galaxy with every world fought as Blast on Death Star II. */
 const BLAST_GALAXY_ID = "headless-blast";
@@ -209,7 +255,15 @@ type Campaign = {
   host: ConquestSession;
   joiner: ConquestSession;
   mods: ModIdentity[];
+  /** True while the joiner's game is still in the host's server from the last battle, which a level change carries along. */
+  joinerStays: boolean;
 };
+
+/** Where both games' Kyber logs stood at some point, as text lengths. */
+type LogMarks = { joinerMark: number; hostMark: number };
+
+/** A ready battle: the history count before it, and where both Kyber logs stood before the host's level change. */
+type ReadyBattle = LogMarks & { historyBefore: number };
 
 /** Throws when a game of the campaign's rigs exited or logged a crash. */
 function guardGames(campaign: Campaign): () => void {
@@ -222,9 +276,10 @@ function battleOver(campaign: Campaign, historyBefore: number): boolean {
   return battle?.kind === "ended" || (battle?.historyCount ?? 0) > historyBefore;
 }
 
-/** Waits for the planning phase, then attacks until a battle server is ready; returns the history count before the battle. */
-async function startBattle(campaign: Campaign): Promise<number> {
+/** Waits for the planning phase, then attacks until a battle server is ready. */
+async function startBattle(campaign: Campaign): Promise<ReadyBattle> {
   const guard = guardGames(campaign);
+  const marks = logMarks(campaign);
   await waitFor(
     () => {
       const view = campaign.host.getSnapshot().view;
@@ -242,24 +297,31 @@ async function startBattle(campaign: Campaign): Promise<number> {
   const battle = campaign.joiner.getSnapshot().view!.battle;
   if (battle.kind === "failed") throw new Error(`battle server failed: ${battle.kyberError ?? "no reason"}`);
   note(`battle ${historyBefore + 1} ready: ${battle.map} ${battle.mode} on ${battle.planet}`);
-  return historyBefore;
+  return { historyBefore, ...marks };
 }
 
-/** Joins the ready battle from the joiner's game as the map does; returns where both Kyber logs stood before the join. */
-async function joinBattle(campaign: Campaign): Promise<{ joinerMark: number; hostMark: number }> {
+/**
+ * Joins the ready battle from the joiner's game as the map does. A joiner from the menu joins the host's server; one
+ * still in it from the last battle is carried to the new level, so its join is skipped.
+ */
+async function joinBattle(campaign: Campaign, battle: ReadyBattle): Promise<void> {
   const guard = guardGames(campaign);
-  const hostMark = campaign.hostRig.logText().length;
-  const joinerMark = campaign.joinerRig.logText().length;
+  const { joinerMark, hostMark } = battle;
   const ticket = await BattleJoinTicket.fetch(campaign.joiner.seat()!);
   if (ticket.isErr) throw ticket.error;
   await campaign.joinerRig.join(ticket.value.serverId, ticket.value.password, campaign.mods);
-  await waitFor(() => campaign.joinerRig.logHasSince(joinerMark, JOINING_LINE, INGAME_LINE), "the joiner in the host's level", 10 * MINUTE, guard);
-  await waitFor(() => campaign.hostRig.logHasSince(hostMark, HOST_JOINED_LINE), "the host to accept the joiner", MINUTE, guard);
+  if (campaign.joinerStays) {
+    await waitFor(() => campaign.joinerRig.logHasSince(joinerMark, INGAME_LINE), "the staying joiner in the host's new level", 10 * MINUTE, guard);
+    expect(campaign.joinerRig.logHasSince(joinerMark, joiningLine(ticket.value.serverId)), "the staying joiner joined again").toBe(false);
+  } else {
+    const joining = joiningLine(ticket.value.serverId);
+    await waitFor(() => campaign.joinerRig.logHasSince(joinerMark, joining, INGAME_LINE), "the joiner in the host's level", 10 * MINUTE, guard);
+    await waitFor(() => campaign.hostRig.logHasSince(hostMark, HOST_JOINED_LINE), "the host to accept the joiner", MINUTE, guard);
+  }
   // The client enforces the limits itself, so they must be there before the player picks a kit on the deploy screen.
   const ingameAt = Date.now();
   await waitFor(() => campaign.joinerRig.logHasSince(joinerMark, LIMITS_LINE), "the joiner's limits after loading in", LIMITS_WAIT_MS, guard);
   note(`joiner is in the host's server; its limits arrived ${Math.round((Date.now() - ingameAt) / 1000)} s after loading in`);
-  return { joinerMark, hostMark };
 }
 
 /** Waits for gc-master to record the battle's result, failing on a crash or a failed battle; returns the ended view. */
@@ -287,7 +349,44 @@ async function leaveToMenu(campaign: Campaign): Promise<void> {
   const mark = campaign.joinerRig.logText().length;
   await campaign.joinerRig.call("leave", {}, 2 * MINUTE);
   await waitFor(() => campaign.joinerRig.logHasSince(mark, MENU_LINE, INGAME_LINE), "the joiner's game back at the menu", 3 * MINUTE, guardGames(campaign));
+  campaign.joinerStays = false;
   note("joiner's game is back at the menu");
+}
+
+/** Has the host reload `map` in `mode` and waits until its server and the joiner are in the new level. */
+async function reloadMap(campaign: Campaign, map: string, mode: string, label: string): Promise<void> {
+  const marks = logMarks(campaign);
+  await campaign.hostRig.call("console", { line: `Kyber.LoadLevel ${map} ${mode}` });
+  await waitFor(
+    () => campaign.hostRig.logHasSince(marks.hostMark, HOST_LEVEL_LOADED_LINE) && campaign.joinerRig.logHasSince(marks.joinerMark, INGAME_LINE),
+    label,
+    3 * MINUTE,
+    guardGames(campaign),
+  );
+}
+
+/** Where both Kyber logs stand now. */
+function logMarks(campaign: Campaign): LogMarks {
+  return { joinerMark: campaign.joinerRig.logText().length, hostMark: campaign.hostRig.logText().length };
+}
+
+/** Fails when, since `marks`, the host's game went to the menu, the joiner's did, or the host dropped the joiner. */
+function expectStayed(campaign: Campaign, marks: LogMarks, when: string): void {
+  expect(campaign.hostRig.logHasSince(marks.hostMark, HOST_STOPPED_LINE), `the host's game went to the menu ${when}`).toBe(false);
+  expect(campaign.joinerRig.logHasSince(marks.joinerMark, MENU_LINE), `the joiner's game went to the menu ${when}`).toBe(false);
+  expect(campaign.hostRig.logHasSince(marks.hostMark, HOST_LEFT_LINE), `the host dropped the joiner ${when}`).toBe(false);
+}
+
+/** Leaves a battle that is over as the map does, for games whose mods cannot load the menu: they stay in the host's server. */
+async function stayOnServer(campaign: Campaign): Promise<void> {
+  await campaign.joinerRig.call("leave", {}, MINUTE);
+  campaign.joinerStays = true;
+}
+
+/** Waits until the host's game, sent by gc-master's stop, left its battle server for the menu since `hostMark`. */
+async function waitForHostAtMenu(campaign: Campaign, hostMark: number): Promise<void> {
+  await waitFor(() => campaign.hostRig.logHasSince(hostMark, HOST_STOPPED_LINE), "the host's game back at the menu", 3 * MINUTE, guardGames(campaign));
+  note("host's game is back at the menu");
 }
 
 /** Keeps watching both games for `ms`, failing on a crash or an exit. */
@@ -298,7 +397,7 @@ async function watchGames(campaign: Campaign, ms: number, label: string): Promis
 }
 
 /** Lets the joiner play for `IN_BATTLE_MS`, then fails if the battle already ended, since a mid-battle case needs it running. */
-async function playMidBattle(campaign: Campaign, historyBefore: number): Promise<void> {
+async function playMidBattle(campaign: Campaign, { historyBefore }: ReadyBattle): Promise<void> {
   await watchGames(campaign, IN_BATTLE_MS, "the joiner to play");
   if (battleOver(campaign, historyBefore)) throw new Error("The battle ended before the mid-battle step; raise BLAST_SCORE_LIMIT");
 }
@@ -324,7 +423,7 @@ async function openCampaign(rigs: BattleRig[], sessions: ConquestSession[], star
     name: "Headless battle",
     galaxyId: BLAST_GALAXY_ID,
     botFillCapacity: true,
-    mods: IOI_MODS,
+    mods: CAMPAIGN_MODS,
   });
   const draft = { ...settings, network: { mode: "direct" as const, port } };
   const config = HostLaunchConfigBuilder.instance.build({ draft, bootstrapToken: BOOTSTRAP, network: draft.network });
@@ -370,10 +469,14 @@ async function openCampaign(rigs: BattleRig[], sessions: ConquestSession[], star
 
   // Both PCs park Battlefront on entering the map. One after the other: the rigs share LOCALAPPDATA, so parking
   // both at once races on staging the plugin into the same folder, which two real PCs never do.
-  const hostGame = await hostRig.park(mods);
-  const joinerGame = await joinerRig.park(mods);
-  note(`parked games: host pid ${hostGame}, joiner pid ${joinerGame}`);
-  const campaign = { hostRig, joinerRig, rigs: [hostRig, joinerRig], host, joiner, mods };
+  if (MENU_LESS) {
+    note("these mods cannot load the menu: no game is parked, the first battle boots both");
+  } else {
+    const hostGame = await hostRig.park(mods);
+    const joinerGame = await joinerRig.park(mods);
+    note(`parked games: host pid ${hostGame}, joiner pid ${joinerGame}`);
+  }
+  const campaign = { hostRig, joinerRig, rigs: [hostRig, joinerRig], host, joiner, mods, joinerStays: false };
   checkGames(campaign.rigs);
   return campaign;
 }
@@ -403,46 +506,85 @@ describe.skipIf(!enabled)("Headless two-PC battles over Direct (live)", () => {
     return campaign;
   }
 
-  it("plays two battles back to back, the joiner leaving after each and joining the next from the menu", { timeout: 60 * MINUTE }, async () => {
+  it.runIf(LEVEL_CHURN > 0)("survives repeated map reloads with the joiner in the match", { timeout: (2 * LEVEL_CHURN + 20) * MINUTE }, async () => {
     const run = live();
-    for (const round of [1, 2]) {
-      const historyBefore = await startBattle(run);
-      const { joinerMark } = await joinBattle(run);
-      const ended = await waitForBattleEnd(run, historyBefore);
-      // The joiner leaves as the map does; the host's game is sent back to the menu by gc-master's stop.
-      await leaveToMenu(run);
-      await watchGames(run, SETTLE_MS, "games to settle after the battle");
-      expect(ended.battle.historyCount, `battle ${round} recorded`).toBeGreaterThan(historyBefore);
-      // A remote player sees the campaign's limits only when these lines reach their client, in every battle it joins.
-      expect(run.joinerRig.logHasSince(joinerMark, LIMITS_LINE), `the joiner's client got its limits in battle ${round}`).toBe(true);
-      note(`battle ${round}: both games survived the battle and the joiner's leave`);
+    const battle = await startBattle(run);
+    await joinBattle(run, battle);
+    const { map, mode } = run.joiner.getSnapshot().view!.battle;
+    if (!map || !mode) throw new Error("The ready battle has no map or mode");
+    for (let reload = 1; reload <= LEVEL_CHURN; reload++) {
+      const marks = logMarks(run);
+      if (CHURN_AFTER_ROUND_END) {
+        await waitFor(() => run.joinerRig.logHasSince(marks.joinerMark, EOR_LINE), `round end before reload ${reload}`, 10 * MINUTE, guardGames(run));
+        if (CHURN_RELOAD_ON_GAME_END) {
+          await waitFor(() => run.hostRig.logHasSince(marks.hostMark, HOST_GAME_ENDED_LINE), `game end before reload ${reload}`, 5 * MINUTE, guardGames(run));
+          await reloadMap(run, map, mode, `the stock-style reload after game end ${reload}`);
+        }
+        await watchGames(run, CHURN_EOR_MS, `the wait before reload ${reload}`);
+      }
+      await reloadMap(run, map, mode, `map reload ${reload}`);
+      await watchGames(run, CHURN_DWELL_MS, `both games in reload ${reload}`);
+      note(`map reload ${reload} of ${LEVEL_CHURN}: both games survived`);
     }
   });
 
-  it("leaves mid-battle, and the host plays the battle on to its end", { timeout: 40 * MINUTE }, async () => {
+  it.skipIf(LEVEL_CHURN > 0)("plays battles back to back, both games going to the menu after each (staying on the server when they cannot load it)", { timeout: (25 * BACK_TO_BACK_ROUNDS + 10) * MINUTE + MENU_WAIT_ROUNDS.size * MENU_WAIT_MS }, async () => {
     const run = live();
-    const historyBefore = await startBattle(run);
-    const { hostMark } = await joinBattle(run);
-    await playMidBattle(run, historyBefore);
-    const leftAt = Date.now();
-    await leaveToMenu(run);
-    await waitFor(() => run.hostRig.logHasSince(hostMark, HOST_JOINED_LINE, HOST_LEFT_LINE), "the host to drop the joiner", 2 * MINUTE, guardGames(run));
-    note(`host dropped the joiner ${Math.round((Date.now() - leftAt) / 1000)} s after its leave`);
-    const ended = await waitForBattleEnd(run, historyBefore);
-    await watchGames(run, SETTLE_MS, "games to settle after the battle");
-    expect(ended.battle.historyCount).toBeGreaterThan(historyBefore);
+    let joined: LogMarks | undefined;
+    for (let round = 1; round <= BACK_TO_BACK_ROUNDS; round++) {
+      const battle = await startBattle(run);
+      await joinBattle(run, battle);
+      // Games that cannot load the menu ran the last battle's end, the host's level change and this join on the server.
+      if (MENU_LESS && joined) expectStayed(run, joined, `between battles ${round - 1} and ${round}`);
+      joined = logMarks(run);
+      const ended = await waitForBattleEnd(run, battle.historyBefore);
+      // The battle is over: the joiner leaves as the map does, and gc-master's stop sends the host's game to the menu.
+      if (MENU_LESS) {
+        await stayOnServer(run);
+      } else {
+        await leaveToMenu(run);
+        await waitForHostAtMenu(run, joined.hostMark);
+      }
+      await watchGames(run, SETTLE_MS, "games to settle after the battle");
+      expect(ended.battle.historyCount, `battle ${round} recorded`).toBeGreaterThan(battle.historyBefore);
+      // A remote player sees the campaign's limits only when these lines reach their client, in every battle it plays.
+      expect(run.joinerRig.logHasSince(battle.joinerMark, LIMITS_LINE), `the joiner's client got its limits in battle ${round}`).toBe(true);
+      note(`battle ${round}: both games survived the battle and the return to the menu`);
+      if (MENU_WAIT_ROUNDS.has(round)) await watchGames(run, MENU_WAIT_MS, `a long wait at the menu after battle ${round}`);
+    }
+    if (MENU_LESS) expectStayed(run, joined!, `after battle ${BACK_TO_BACK_ROUNDS}`);
   });
 
-  it("times out a joiner whose game stops answering, and the host plays the battle on to its end", { timeout: 40 * MINUTE }, async () => {
+  // A game whose mods cannot load the menu has no menu to leave to: the shell keeps it on its server.
+  it.skipIf(MENU_LESS || LEVEL_CHURN > 0)("leaves mid-battle, and the host plays the battle on to its end", { timeout: 40 * MINUTE }, async () => {
     const run = live();
-    const historyBefore = await startBattle(run);
-    const { hostMark } = await joinBattle(run);
-    await playMidBattle(run, historyBefore);
+    const battle = await startBattle(run);
+    await joinBattle(run, battle);
+    await playMidBattle(run, battle);
+    const leftAt = Date.now();
+    const leaveMark = run.hostRig.logText().length;
+    await leaveToMenu(run);
+    await waitFor(() => run.hostRig.logHasSince(leaveMark, HOST_LEFT_LINE), "the host to drop the joiner", 2 * MINUTE, guardGames(run));
+    note(`host dropped the joiner ${Math.round((Date.now() - leftAt) / 1000)} s after its leave`);
+    const ended = await waitForBattleEnd(run, battle.historyBefore);
+    await watchGames(run, SETTLE_MS, "games to settle after the battle");
+    expect(ended.battle.historyCount).toBeGreaterThan(battle.historyBefore);
+  });
+
+  it.skipIf(LEVEL_CHURN > 0)("times out a joiner whose game stops answering, and the host plays the battle on to its end", { timeout: 40 * MINUTE }, async () => {
+    const run = live();
+    const battle = await startBattle(run);
+    const { historyBefore, hostMark } = battle;
+    await joinBattle(run, battle);
+    // A joiner still in the host's server from the last battle never logs a fresh join on the host, so the drop is
+    // looked for after it is in.
+    const joinedMark = run.hostRig.logText().length;
+    await playMidBattle(run, battle);
     const silent = run.joinerRig.liveGames();
     for (const pid of silent) run.joinerRig.freezeGame(pid);
     const frozenAt = Date.now();
     note(`froze the joiner's game (pid ${silent.join(", ")}); waiting for the host to time it out`);
-    await waitFor(() => run.hostRig.logHasSince(hostMark, HOST_JOINED_LINE, HOST_LEFT_LINE), "the host to time out the silent joiner", HOST_TIMEOUT_WAIT_MS, () => {
+    await waitFor(() => run.hostRig.logHasSince(joinedMark, HOST_LEFT_LINE), "the host to time out the silent joiner", HOST_TIMEOUT_WAIT_MS, () => {
       checkGames(run.rigs);
       if (battleOver(run, historyBefore) || run.hostRig.logHasSince(hostMark, HOST_STOPPED_LINE)) {
         throw new Error("The battle ended before the host timed out the joiner; raise BLAST_SCORE_LIMIT so the battle outlasts the timeout");
