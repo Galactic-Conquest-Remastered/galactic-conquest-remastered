@@ -2,12 +2,16 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ShippedCatalog, type ShippedGalaxyOption } from "../../app/ShippedCatalog";
 import { BfButton, BfDialog, useDialogClose } from "../../ui/BfDialog";
+import { MatchStartBar } from "../../ui/MatchStartBar";
 import { ScrollFadeBox } from "../../ui/ScrollFadeBox";
 import { playClickSound, playHoverSound } from "../../ui/sounds";
 import { DEFAULT_GALAXY_ID } from "@shared/galaxy/defaults.js";
 import { builtInTarget, deleteBuiltIn, makeBuiltIn } from "./devBuiltIns";
 import { createBlankGalaxyDraft, draftFromDefinition, type EditorGalaxyDraft } from "./galaxyDraft";
 import "./MapEditor.css";
+
+/** Length of the workspace's me-ws-in fade (MapEditor.css). */
+const WORKSPACE_FADE_MS = 450;
 import { MapEditorWorkspace } from "./MapEditorWorkspace";
 
 type MapEditorScreenProps = {
@@ -40,6 +44,9 @@ export function MapEditorScreen({ decode = false }: MapEditorScreenProps) {
   const [doomedBuiltIn, setDoomedBuiltIn] = useState<ShippedGalaxyOption | null>(null);
   const [promoting, setPromoting] = useState<ShippedGalaxyOption | null>(null);
   const [restoring, setRestoring] = useState(false);
+  // True from opening a galaxy until its workspace is ready; the list shows the loading bar meanwhile.
+  const [loading, setLoading] = useState(false);
+  const loadingTimer = useRef<number | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [devError, setDevError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -57,6 +64,8 @@ export function MapEditorScreen({ decode = false }: MapEditorScreenProps) {
     playClickSound("soft");
     counter.current += 1;
     setSession({ draft, key: counter.current, savedId });
+    window.clearTimeout(loadingTimer.current);
+    setLoading(true);
   }
 
   // Imports a .galaxy.json from disk and opens it.
@@ -177,9 +186,17 @@ export function MapEditorScreen({ decode = false }: MapEditorScreenProps) {
           key={session.key}
           initial={session.draft}
           savedId={session.savedId}
-          onExit={() => setSession(null)}
+          onExit={() => {
+            setSession(null);
+            setLoading(false);
+          }}
+          // The bar stays until the workspace's fade-in (me-ws-in) has covered it.
+          onReady={() => {
+            loadingTimer.current = window.setTimeout(() => setLoading(false), WORKSPACE_FADE_MS);
+          }}
         />
       ) : null}
+      {loading ? <MatchStartBar secondsLeft={null} message="Loading planets…" /> : null}
       {import.meta.env.DEV && restoring ? (
         <RestoreDialog names={copies.map((g) => g.name)} onClose={() => setRestoring(false)} />
       ) : null}

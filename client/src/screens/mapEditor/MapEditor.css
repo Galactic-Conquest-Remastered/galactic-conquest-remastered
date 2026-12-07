@@ -124,7 +124,7 @@
   inset: 0;
   z-index: 60;
   background: #000;
-  animation: me-ws-in 260ms ease-out both;
+  animation: me-ws-in 450ms ease-out both;
 }
 
 .me-ws.is-closing {
@@ -139,16 +139,10 @@
   inset: 0;
 }
 
-.me-ws-cover {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: #000;
-  pointer-events: none;
-  transition: opacity 420ms ease-out;
-}
-
-.me-ws-cover.is-off {
+/* Invisible while its planets bake (the galaxy list shows a loading bar); still takes clicks so the list is locked.
+   Dropping the class plays me-ws-in. */
+.me-ws.is-loading {
+  animation: none;
   opacity: 0;
 }
 
@@ -171,7 +165,7 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 320ms ease-out 120ms;
+  transition: opacity 320ms ease-out 200ms;
   user-select: none;
 }
 

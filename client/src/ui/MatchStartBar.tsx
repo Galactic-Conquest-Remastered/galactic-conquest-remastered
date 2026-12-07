@@ -4,8 +4,8 @@ import { DotRing } from "./DotRing";
 import { playClickSound, playHoverSound } from "./sounds";
 import "./MatchStartBar.css";
 
-/** Breadcrumb rows of the menus the bar can appear over. */
-const CRUMB_SELECTOR = ".cs-crumb, .hs-crumb, .lb-crumb, .rm-crumb";
+/** Breadcrumb rows of the menus the bar can appear over; the map editor's galaxy list has its heading instead. */
+const CRUMB_SELECTOR = ".cs-crumb, .hs-crumb, .lb-crumb, .rm-crumb, .me-home-bar h2";
 /** Space between the crumb's right hairline and the status text. */
 const CRUMB_GAP = 28;
 /** The ring is the tallest part of the cluster. */

@@ -75,10 +75,12 @@ type WorkspaceProps = {
   /** Catalog id this draft was opened from; null for a galaxy not saved yet. */
   savedId: string | null;
   onExit: () => void;
+  /** Called once the scene has every planet baked and painted; until then the workspace stays invisible. */
+  onReady?: () => void;
 };
 
 // Hosts the 3D editor scene, right context/settings drawer, bottom-right Settings & + buttons, and Exit/Save footer.
-export function MapEditorWorkspace({ initial, savedId, onExit }: WorkspaceProps) {
+export function MapEditorWorkspace({ initial, savedId, onExit, onReady }: WorkspaceProps) {
   // Catalog entry this session writes to; a changed galaxy id moves the entry instead of leaving a copy behind.
   const savedIdRef = useRef(savedId);
   const { draft, setDraft, undo, redo, canUndo, canRedo } = useDraftHistory(initial);
@@ -383,7 +385,7 @@ export function MapEditorWorkspace({ initial, savedId, onExit }: WorkspaceProps)
               : "Incomplete";
 
   const node = (
-    <div className={`me-ws${closing ? " is-closing" : ""}`}>
+    <div className={`me-ws${closing ? " is-closing" : ready ? "" : " is-loading"}`}>
       <div className="me-ws-scene">
         <GalaxyScene
           active
@@ -392,7 +394,10 @@ export function MapEditorWorkspace({ initial, savedId, onExit }: WorkspaceProps)
           hoveredId={hoveredId}
           onSelect={handlePick}
           onHover={setHoveredId}
-          onReady={() => setReady(true)}
+          onReady={() => {
+            setReady(true);
+            onReady?.();
+          }}
           editor={{
             tool: settingsOpen ? "select" : tool,
             linkFromId: linkFrom,
@@ -415,7 +420,6 @@ export function MapEditorWorkspace({ initial, savedId, onExit }: WorkspaceProps)
           />
         ) : null}
       </div>
-      <div className={`me-ws-cover${ready ? " is-off" : ""}`} />
 
       <div className="me-ws-hud">
         <StageViewport>

@@ -10,6 +10,7 @@ import { PlanetCaptureFx } from "./PlanetCaptureFx";
 import { planetById, type GalaxyState, type RouteTier } from "./galaxyData";
 import { Lanes, type LaneMark } from "./Lanes";
 import { PlanetMesh } from "./PlanetMesh";
+import { BakeReadiness } from "./planets/BakeReadiness";
 import { laneHeight, sharedUniforms, visualRadius } from "./sceneShared";
 import type { FleetShipOrderView, Side } from "./model/types.js";
 import { AnchorTracker, DestinationBlockView, FleetBadgeView, MoveButtonView, PurchaseFleetBadgeView, ShipDiamondView } from "./scene/MoveButton.js";
@@ -81,6 +82,8 @@ export type GalaxySceneProps = {
 type ShipMarker = { key: string; side: Side; fleetId: string; hex: string };
 
 const MAX_FRAME_DT = 1 / 30;
+/** Longest SceneReady waits for planet bakes before reporting ready anyway. */
+const READY_MAX_MS = 20_000;
 
 /** Stable DOM ref for one map overlay, created once per id. */
 function overlayRef(
@@ -111,14 +114,22 @@ function FpsProbe() {
   return null;
 }
 
-// Reports the first painted frame so the lobby can wait out shader compile.
+// Reports ready once every planet's bake is done and has painted, so loaders can wait out shader compile and bakes.
+// Gives up waiting on bakes after READY_MAX_MS so a stalled bake cannot hold a loader forever.
 function SceneReady({ onReady }: { onReady?: () => void }) {
+  const gl = useThree((s) => s.gl);
   const sent = useRef(false);
   const frames = useRef(0);
+  const waited = useRef(0);
   const cb = useRef(onReady);
   cb.current = onReady;
-  useFrame(() => {
+  useFrame((_, dt) => {
     if (sent.current || !cb.current) return;
+    waited.current += dt;
+    if (BakeReadiness.instance.pending(gl) > 0 && waited.current * 1000 < READY_MAX_MS) {
+      frames.current = 0;
+      return;
+    }
     frames.current += 1;
     if (frames.current < 2) return;
     sent.current = true;
@@ -168,6 +179,7 @@ function GalaxyContents({
   holdBattleFocus = false,
   markers,
   markerRefs,
+  onReady,
 }: GalaxySceneProps & {
   buttonRef: RefObject<HTMLDivElement | null>;
   badgeRefs: Map<string, RefObject<HTMLDivElement | null>>;
@@ -272,6 +284,8 @@ function GalaxyContents({
             selected={selected?.id === p.id}
           />
         ))}
+        {/* Inside the planets' Suspense: it mounts with them, so their bake holds count before its first frame. */}
+        <SceneReady onReady={onReady} />
       </Suspense>
       <Lanes state={state} marks={marks} />
       {editor ? <EditorLayer editor={editor} hoveredId={hoveredId} selectedId={selectedId} planetHoverRef={planetHoverRef} suppressMissRef={suppressMissRef} state={state} /> : null}
@@ -476,7 +490,6 @@ export function GalaxyScene(props: GalaxySceneProps) {
       }}
     >
       <color attach="background" args={["#000000"]} />
-      <SceneReady onReady={props.onReady} />
       <GalaxyContents
         {...props}
         buttonRef={buttonRef}

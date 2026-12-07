@@ -1,9 +1,11 @@
 // Baked-cubemap planet body: lit surface plus the atmosphere halo shell, in planet units.
-import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { SphereGeometry } from "three";
 import type { PlanetTuning } from "../model/types.js";
 import { noRaycast } from "../sceneShared";
+import { BakeQueue } from "./BakeQueue";
+import { BakeReadiness } from "./BakeReadiness";
 import { PlanetBaker, type PlanetBake } from "./PlanetBaker";
 import type { PlanetRecipe } from "./PlanetRecipe";
 import { createPlanetMaterials } from "./planetShaders";
@@ -81,11 +83,26 @@ export function BakedPlanet({
   const relief = tuning?.relief;
   const erosionColor = tuning?.erosionColor;
   const terrain = useMemo(() => ({ relief, erosionColor }), [relief, erosionColor]);
+  // The first bake is drawn a few passes per frame through BakeQueue; once a bake has been on screen, a re-bake
+  // (an editor slider, a new seed) is drawn at once so edits show without a gap.
+  const shown = useRef(false);
   useLayoutEffect(() => {
     if (!ready) return;
-    const next = PlanetBaker.instance.acquire(gl, recipe, seed, bakeScale, terrain);
-    setBake(next);
+    if (shown.current) {
+      const next = PlanetBaker.instance.acquire(gl, recipe, seed, bakeScale, terrain);
+      setBake(next);
+      return () => {
+        PlanetBaker.instance.release(next);
+        setBake(null);
+      };
+    }
+    const next = PlanetBaker.instance.acquireGradual(gl, recipe, seed, bakeScale, terrain);
+    const cancel = BakeQueue.instance.add(gl, next, () => {
+      shown.current = true;
+      setBake(next);
+    });
     return () => {
+      cancel();
       PlanetBaker.instance.release(next);
       setBake(null);
     };
@@ -108,9 +125,12 @@ export function BakedPlanet({
     },
     [materials],
   );
+  // Holds the scene's reveal while this planet has nothing to draw; a layout effect, so it counts before any frame.
+  useLayoutEffect(() => (materials ? undefined : BakeReadiness.instance.hold(gl)), [gl, materials]);
 
-  // Draws a wanted sharp bake a face at a time and crossfades the surface to it.
-  useFrame(() => {
+  // Pumps the first-bake queue, then draws a wanted sharp bake a face at a time and crossfades the surface to it.
+  useFrame((state) => {
+    BakeQueue.instance.pump(gl, state.clock.elapsedTime);
     if (!materials || !blend) return;
     blend.want(sharpScale !== undefined && sharpScale > bakeScale ? sharpScale : undefined);
     blend.frame(materials);

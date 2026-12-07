@@ -64,6 +64,8 @@ type LobbyScreenProps = {
   covered?: boolean;
   /** True while the app wipes from the lobby to the map; the lobby can no longer be left. */
   entering?: boolean;
+  /** True while the hidden map loads and bakes its planets, and through the wipe to black; shows the loading bar. */
+  loadingMap?: boolean;
 };
 
 const SIDES: Side[] = ["a", "b"];
@@ -86,6 +88,7 @@ export function LobbyScreen({
   onJoinMatch,
   covered = false,
   entering = false,
+  loadingMap = false,
 }: LobbyScreenProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const { backThen } = useCardTransit();
@@ -356,9 +359,10 @@ export function LobbyScreen({
           onCancel={cancelLaunchCountdown}
         />
       )}
-      {launching && (
+      {launching && !loadingMap && (
         <MatchStartBar secondsLeft={null} message="Opening the map…" />
       )}
+      {loadingMap && launchSec === null && <MatchStartBar secondsLeft={null} message="Loading planets…" />}
 
       <div className="menu-chrome">
         <div className="lb-prof menu-enter-fade" style={{ animationDelay: "0ms" }}>

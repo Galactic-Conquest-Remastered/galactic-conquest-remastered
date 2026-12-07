@@ -174,7 +174,9 @@ function isRootMenu(phase: AppPhase): phase is Extract<AppPhase, { kind: "hub" |
 type HandoffMode = "cover" | "hold" | "reveal";
 
 const HANDOFF_HOLD_MS = 450;
-const HANDOFF_READY_FALLBACK_MS = 8000;
+const HANDOFF_READY_FALLBACK_MS = 20_000;
+/** Status shown on the top bar while the map loads and bakes its planets, before the wipe. */
+const LOADING_MAP_MESSAGE = "Loading planets…";
 const HANDOFF_ANIM_FALLBACK_MS = 1600;
 
 const PREVIEW = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("screen") : null;
@@ -287,6 +289,9 @@ function App() {
   const [warmScene, setWarmScene] = useState(false);
   const [handoff, setHandoff] = useState<HandoffMode | null>(null);
   const [sceneReady, setSceneReady] = useState(false);
+  // True from a match entry until the hidden map is ready; the wipe waits for it, the menu shows a loading bar.
+  const [loadingMap, setLoadingMap] = useState(false);
+  const loadingFallback = useRef<number | null>(null);
   const [holdReleased, setHoldReleased] = useState(false);
   const handoffRef = useRef<HandoffMode | null>(null);
   const pendingMatch = useRef<MatchPhase | null>(null);
@@ -598,19 +603,32 @@ function App() {
   }, []);
 
   // Starts the wipe. The map phase is applied only once the screen is black.
-  const beginHandoff = useCallback(
-    (match: MatchPhase) => {
-      pendingMatch.current = match;
-      setWarmScene(true);
-      if (handoffRef.current) return;
-      handoffRef.current = "cover";
-      setHoldReleased(false);
-      setHandoff("cover");
-      if (coverFallback.current !== null) window.clearTimeout(coverFallback.current);
-      coverFallback.current = window.setTimeout(finishCover, HANDOFF_ANIM_FALLBACK_MS);
-    },
-    [finishCover],
-  );
+  const startCover = useCallback(() => {
+    if (handoffRef.current) return;
+    handoffRef.current = "cover";
+    setHoldReleased(false);
+    setHandoff("cover");
+    if (coverFallback.current !== null) window.clearTimeout(coverFallback.current);
+    coverFallback.current = window.setTimeout(finishCover, HANDOFF_ANIM_FALLBACK_MS);
+  }, [finishCover]);
+
+  // Enters a match: mounts the hidden map, and wipes once it reports ready (planets baked) or the fallback passes.
+  const beginHandoff = useCallback((match: MatchPhase) => {
+    pendingMatch.current = match;
+    setWarmScene(true);
+    if (handoffRef.current) return;
+    setLoadingMap(true);
+    if (loadingFallback.current !== null) window.clearTimeout(loadingFallback.current);
+    loadingFallback.current = window.setTimeout(() => setSceneReady(true), HANDOFF_READY_FALLBACK_MS);
+  }, []);
+
+  useEffect(() => {
+    if (!loadingMap || !sceneReady) return;
+    if (loadingFallback.current !== null) window.clearTimeout(loadingFallback.current);
+    loadingFallback.current = null;
+    setLoadingMap(false);
+    startCover();
+  }, [loadingMap, sceneReady, startCover]);
 
   const onSceneReady = useCallback(() => setSceneReady(true), []);
 
@@ -620,7 +638,8 @@ function App() {
       setWarmScene(true);
       return;
     }
-    if (handoffRef.current) return;
+    // A match entry (loading or wiping) keeps the map.
+    if (handoffRef.current || pendingMatch.current) return;
     setWarmScene(false);
   }, []);
 
@@ -685,11 +704,14 @@ function App() {
     if (coverFallback.current !== null) window.clearTimeout(coverFallback.current);
     if (holdTimer.current !== null) window.clearTimeout(holdTimer.current);
     if (readyFallback.current !== null) window.clearTimeout(readyFallback.current);
+    if (loadingFallback.current !== null) window.clearTimeout(loadingFallback.current);
     coverFallback.current = null;
     holdTimer.current = null;
     readyFallback.current = null;
+    loadingFallback.current = null;
     handoffRef.current = null;
     pendingMatch.current = null;
+    setLoadingMap(false);
     setHandoff(null);
     setWarmScene(false);
     setHoldReleased(false);
@@ -1156,7 +1178,8 @@ function App() {
         startWithRoster={PREVIEW === "roster"}
         onLaunch={(skipGame) => launchFromLobby("host", hostCampaignName, lobbyJoinCode, skipGame)}
         onWarmScene={warmLobbyScene}
-        entering={handoff !== null}
+        entering={handoff !== null || loadingMap}
+        loadingMap={loadingMap || handoff === "cover"}
         onLeave={() => {
           if (phase.resume) {
             leaveLoadedCampaign(phase.resume, phase.singleplayer);
@@ -1210,7 +1233,8 @@ function App() {
           beginHandoff({ kind: "match", role: "joiner", campaignName: phase.campaignName, gameId: phase.gameId })
         }
         onWarmScene={warmLobbyScene}
-        entering={handoff !== null}
+        entering={handoff !== null || loadingMap}
+        loadingMap={loadingMap || handoff === "cover"}
         onLeave={() => {
           void leaveActiveCampaign(conquestSession, sessionMeta, clearSession, leaving);
           clearHandoff();
@@ -1299,6 +1323,10 @@ function App() {
               }
             />
           )}
+        {/* A match entry from a menu without its own bar (a reconnect, a direct join) still shows the map loading. */}
+        {(loadingMap || handoff === "cover") && phase.kind !== "host-lobby" && phase.kind !== "join-lobby" && (
+          <MatchStartBar secondsLeft={null} message={LOADING_MAP_MESSAGE} />
+        )}
         {/* The hub only starts a host for a singleplayer Resume, which has no menu to show the start bar on. */}
         {hostBoot && phase.kind === "hub" && (
           <LoadingDialog aur="Resume campaign" title="Loading match" onCancel={cancelHostBoot} />
