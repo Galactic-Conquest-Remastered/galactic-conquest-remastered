@@ -15,7 +15,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetWindowPlacement, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, IsIconic,
     IsWindow, IsWindowVisible, KillTimer, MSG, PostThreadMessageW, SW_RESTORE, SW_SHOW,
     SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE, SetForegroundWindow, SetTimer, SetWindowPlacement,
-    ShowWindow, ShowWindowAsync, WINDOWPLACEMENT, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+    SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SW_MINIMIZE, SetWindowPos, ShowWindow, ShowWindowAsync, WINDOWPLACEMENT,
+    WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
     WM_QUIT, WM_TIMER, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
 };
 
@@ -33,6 +34,8 @@ enum Intent {
     ParkOnce,
     // Bring the real game window forward once.
     PresentOnce,
+    // Minimize the game once after a battle and hand the foreground to our window.
+    HandOffOnce,
 }
 
 // One Win32 change, or nothing.
@@ -41,6 +44,7 @@ enum WindowAction {
     None,
     Minimize,
     Raise,
+    HandOff,
 }
 
 // Which top-level window a hwnd is.
@@ -76,6 +80,8 @@ struct Tracking {
     intent: Intent,
     // Hwnd the current intent was already applied to. Zero if not yet.
     applied_to: isize,
+    // Our main window, which a hand-off gives the foreground to. Zero until a hand-off asks.
+    map: isize,
 }
 
 static TRACKING: Mutex<Option<Tracking>> = Mutex::new(None);
@@ -91,6 +97,7 @@ pub fn start(pid: u32, on_front: FrontListener) -> Result<(), String> {
         thread_id: 0,
         intent: Intent::Watch,
         applied_to: 0,
+        map: 0,
     });
     let thread_id = spawn_tracker(pid)?;
     if let Some(tracking) = lock().as_mut() {
@@ -108,6 +115,15 @@ pub fn present() {
 // Minimizes the game window once so our window can sit in front.
 pub fn resume_park() {
     set_intent(Intent::ParkOnce);
+    sync();
+}
+
+// After a battle: minimizes the game once and lets Windows give the foreground to `map`, our main window.
+pub fn hand_off(map: isize) {
+    if let Some(tracking) = lock().as_mut() {
+        tracking.map = map;
+    }
+    set_intent(Intent::HandOffOnce);
     sync();
 }
 
@@ -290,18 +306,19 @@ fn release_park_if_user_restored(hwnd: HWND) {
 
 // Applies the pending one-shot, if the real game window is ready.
 fn sync() {
-    let Some((game, intent)) = next_action() else {
+    let Some((game, intent, map)) = next_action() else {
         return;
     };
     match intent {
         Intent::ParkOnce => minimize_without_activation(game),
         Intent::PresentOnce => raise(game),
+        Intent::HandOffOnce => hand_off_to(game, map as HWND),
         Intent::Watch => {}
     }
 }
 
-// Claims the pending action for the current game hwnd, or waits for that hwnd.
-fn next_action() -> Option<(HWND, Intent)> {
+// Claims the pending action for the current game hwnd, or waits for that hwnd; also returns our main window.
+fn next_action() -> Option<(HWND, Intent, isize)> {
     let mut guard = lock();
     let tracking = guard.as_mut()?;
     let game = refresh_game(tracking);
@@ -314,7 +331,7 @@ fn next_action() -> Option<(HWND, Intent)> {
         return None;
     }
     tracking.applied_to = game as isize;
-    Some((game, tracking.intent))
+    Some((game, tracking.intent, tracking.map))
 }
 
 // Keeps the live game hwnd, or searches again when it is gone or still a splash.
@@ -338,6 +355,24 @@ fn minimize_without_activation(game: HWND) {
     unsafe {
         ShowWindowAsync(game, SW_SHOWMINNOACTIVE);
     }
+}
+
+// Minimizes the game after a battle. While the game holds the foreground, Windows refuses our own focus request, so
+// the game is minimized normally with our window placed right under it: Windows then activates our window. A game the
+// player already left is minimized without activation, so the app they moved to keeps the foreground.
+fn hand_off_to(game: HWND, map: HWND) {
+    let game_active = unsafe { GetForegroundWindow() == game && IsIconic(game) == 0 };
+    match hand_off_kind(game_active, !map.is_null()) {
+        HandOffKind::PassForeground => unsafe {
+            SetWindowPos(map, game, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            ShowWindowAsync(game, SW_MINIMIZE);
+        },
+        HandOffKind::Quiet => minimize_without_activation(game),
+    }
+    crate::app_log::info(
+        "bf2",
+        if game_active { "minimized Battlefront and handed the foreground to the map" } else { "minimized Battlefront; it was not in front" },
+    );
 }
 
 // Restores the game once. Does not retry, and does not grab foreground from another app.
@@ -573,7 +608,7 @@ fn choose_game(windows: &[WindowFacts]) -> Option<usize> {
     best
 }
 
-// Minimize or raise once. An applied intent, and Watch, do nothing.
+// Minimize, raise or hand off once. An applied intent, and Watch, do nothing.
 fn plan_action(intent: Intent, has_game: bool, already_applied: bool) -> WindowAction {
     if !has_game || already_applied {
         return WindowAction::None;
@@ -582,12 +617,31 @@ fn plan_action(intent: Intent, has_game: bool, already_applied: bool) -> WindowA
         Intent::Watch => WindowAction::None,
         Intent::ParkOnce => WindowAction::Minimize,
         Intent::PresentOnce => WindowAction::Raise,
+        Intent::HandOffOnce => WindowAction::HandOff,
     }
 }
 
-// A restored parked window is left alone. Presenting is not cancelled by that.
+// How the after-battle minimize treats the foreground.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum HandOffKind {
+    // A normal minimize, which activates our window placed under the game.
+    PassForeground,
+    // A minimize that leaves the foreground where it is.
+    Quiet,
+}
+
+// Passes the foreground only when the game holds it and our window is known; never takes it from another app.
+fn hand_off_kind(game_active: bool, has_map: bool) -> HandOffKind {
+    if game_active && has_map {
+        HandOffKind::PassForeground
+    } else {
+        HandOffKind::Quiet
+    }
+}
+
+// A restored parked or handed-off window is left alone. Presenting is not cancelled by that.
 fn intent_after_user_restore(intent: Intent, applied_to_restored: bool) -> Intent {
-    if intent == Intent::ParkOnce && applied_to_restored {
+    if matches!(intent, Intent::ParkOnce | Intent::HandOffOnce) && applied_to_restored {
         Intent::Watch
     } else {
         intent
@@ -644,6 +698,23 @@ mod tests {
         );
     }
 
+    // The after-battle hand-off fires once per hwnd, like a park.
+    #[test]
+    fn hand_off_is_one_shot() {
+        assert_eq!(plan_action(Intent::HandOffOnce, true, false), WindowAction::HandOff);
+        assert_eq!(plan_action(Intent::HandOffOnce, true, true), WindowAction::None);
+        assert_eq!(plan_action(Intent::HandOffOnce, false, false), WindowAction::None);
+    }
+
+    // Only a game in front passes the foreground to the map; a game the player left keeps the quiet minimize.
+    #[test]
+    fn hand_off_passes_the_foreground_only_from_an_active_game() {
+        assert_eq!(hand_off_kind(true, true), HandOffKind::PassForeground);
+        assert_eq!(hand_off_kind(false, true), HandOffKind::Quiet);
+        assert_eq!(hand_off_kind(true, false), HandOffKind::Quiet);
+        assert_eq!(hand_off_kind(false, false), HandOffKind::Quiet);
+    }
+
     // The user opening a parked game cancels any further minimize.
     #[test]
     fn user_restore_releases_a_park_and_leaves_present() {
@@ -660,6 +731,10 @@ mod tests {
             Intent::PresentOnce
         );
         assert_eq!(intent_after_user_restore(Intent::Watch, true), Intent::Watch);
+        assert_eq!(
+            intent_after_user_restore(Intent::HandOffOnce, true),
+            Intent::Watch
+        );
     }
 
     // Only the game's own, non-minimized foreground window counts as in front.

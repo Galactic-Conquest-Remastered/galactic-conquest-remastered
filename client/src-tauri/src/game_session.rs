@@ -5,8 +5,8 @@ use std::thread;
 use tauri::{AppHandle, Emitter};
 use windows_sys::Win32::Foundation::CloseHandle;
 use windows_sys::Win32::System::Threading::{
-    INFINITE, OpenProcess, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE, TerminateProcess,
-    WaitForSingleObject,
+    GetExitCodeProcess, INFINITE, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
+    PROCESS_TERMINATE, TerminateProcess, WaitForSingleObject,
 };
 
 use crate::bf2_window;
@@ -136,9 +136,10 @@ fn end(app: &AppHandle, pid: Option<u32>) {
     let _ = app.emit_to("main", CLOSED_EVENT, ());
 }
 
-// Waits on its own process handle so the session handle can be closed independently.
+// Waits on its own process handle so the session handle can be closed independently; logs the exit code, so a crash
+// (an NTSTATUS such as 0xC0000005) tells apart from a normal quit or our own kill (code 1).
 fn spawn_watcher(app: AppHandle, pid: u32) -> Result<(), String> {
-    let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, pid) };
+    let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
     if handle.is_null() {
         return Err(format!("Could not watch the Battlefront process ({pid})."));
     }
@@ -146,7 +147,11 @@ fn spawn_watcher(app: AppHandle, pid: u32) -> Result<(), String> {
     thread::spawn(move || {
         unsafe {
             WaitForSingleObject(handle as _, INFINITE);
+            let mut code = 0u32;
+            let read = GetExitCodeProcess(handle as _, &mut code) != 0;
             CloseHandle(handle as _);
+            let code = if read { format!("{code:#010X}") } else { "unknown".to_string() };
+            crate::app_log::info("bf2", &format!("Battlefront exited (pid {pid}, exit code {code})"));
         }
         end(&app, Some(pid));
     });

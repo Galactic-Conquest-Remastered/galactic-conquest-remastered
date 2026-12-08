@@ -240,6 +240,12 @@ fn level_loaded() -> Option<bool> {
     Some(watching.state.as_deref() == Some(LOADED_STATE))
 }
 
+/// True when the game this app launched has finished loading its current level; false while it loads or when this
+/// app is not watching it.
+pub fn is_level_loaded() -> bool {
+    level_loaded() == Some(true)
+}
+
 /// Waits until the running game has finished loading its current level (the menu) before it is asked to host or
 /// join: a request that lands mid-load can crash Battlefront. Fails when the game closes or `timeout` passes; a game
 /// this app did not launch is not watched and passes at once.

@@ -100,7 +100,7 @@ pub fn is_interface_open() -> bool {
 // a player leaving it), and stops any bot fill still feeding that server. A host's server stops, so its next battle
 // starts a new one. A game whose mods cannot load the menu stays on its server instead (the menu would crash it); the
 // next battle moves that server to its map with Kyber.LoadLevel, and a host that stays reloads its map at once
-// (`hold_on_server`). A game that is not running has nothing to leave.
+// (`hold_on_server`). A game that is not running, or sits at the menu, has nothing to leave.
 pub fn leave_battle() -> Result<(), String> {
     bots::begin();
     let Some(port) = join::interface_port() else {
@@ -116,11 +116,20 @@ pub fn leave_battle() -> Result<(), String> {
         hold_on_server(port);
         return Ok(());
     }
+    // A game already at the menu ignores the leave, so the level change it would announce never comes and the next
+    // join or host start would wait out the menu timeout. A game still loading a battle reports no server yet, but
+    // Kyber applies the leave once the level is in.
+    let hosting = hosted().is_some();
+    let at_menu = is_at_menu(hosting, grpc::client_server_id(port), module_log::is_level_loaded());
     match grpc::leave_server(port) {
         Ok(()) => {
             *hosted() = None;
-            module_log::expect_level_change();
-            log_leave(&format!("Kyber.LeaveServer sent on port {port}"));
+            if at_menu {
+                log_leave(&format!("Kyber.LeaveServer sent on port {port}; the game was already at the menu"));
+            } else {
+                module_log::expect_level_change();
+                log_leave(&format!("Kyber.LeaveServer sent on port {port}"));
+            }
             Ok(())
         }
         Err(error) => {
@@ -128,6 +137,12 @@ pub fn leave_battle() -> Result<(), String> {
             Err(format!("Battlefront did not leave the battle server: {error}"))
         }
     }
+}
+
+// True when the game sits at the menu: it hosts nothing, the module answered that it is joined to no server, and its
+// current level has finished loading (a game still loading a battle reports no server yet).
+fn is_at_menu(hosting: bool, joined: Result<Option<String>, String>, level_loaded: bool) -> bool {
+    !hosting && matches!(joined, Ok(None)) && level_loaded
 }
 
 // Reloads the map of the server this game hosts, once per battle, so the server waits for the next battle in a live
@@ -332,6 +347,21 @@ pub fn load_setup() -> KyberSetupReport {
             code: Some(error.code_name().to_string()),
             message: Some(error.message),
         },
+    }
+}
+
+#[cfg(test)]
+mod leave_tests {
+    use super::*;
+
+    #[test]
+    // Only a loaded game that hosts nothing and is joined to nothing counts as at the menu.
+    fn only_a_loaded_game_outside_any_server_is_at_the_menu() {
+        assert!(is_at_menu(false, Ok(None), true), "a game at the menu was not seen there");
+        assert!(!is_at_menu(false, Ok(Some("server".into())), true), "a joined game was seen at the menu");
+        assert!(!is_at_menu(true, Ok(None), true), "a hosting game was seen at the menu");
+        assert!(!is_at_menu(false, Ok(None), false), "a game still loading a battle was seen at the menu");
+        assert!(!is_at_menu(false, Err("no answer".into()), true), "a game that did not answer was seen at the menu");
     }
 }
 

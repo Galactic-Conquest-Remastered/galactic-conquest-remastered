@@ -135,7 +135,7 @@ async fn kyber_join_server(
 }
 
 // Leaves any active Kyber match (a game whose mods cannot load the menu stays on its server). With
-// `minimize_game`, also minimizes Battlefront once and focuses our window.
+// `minimize_game`, also minimizes Battlefront once and hands the foreground to our window.
 #[tauri::command]
 async fn show_main_window(app: tauri::AppHandle, minimize_game: bool) -> Result<(), String> {
     if let Err(error) = run_blocking(kyber_cli::leave_battle).await {
@@ -144,12 +144,12 @@ async fn show_main_window(app: tauri::AppHandle, minimize_game: bool) -> Result<
     if !minimize_game {
         return Ok(());
     }
-    resume_park();
     let window = app
         .get_webview_window("main")
         .ok_or_else(|| "The main window is not open.".to_string())?;
     window.unminimize().map_err(|error| error.to_string())?;
     window.show().map_err(|error| error.to_string())?;
+    hand_off_game(&window);
     window.set_focus().map_err(|error| error.to_string())?;
     Ok(())
 }
@@ -361,6 +361,19 @@ fn resume_park() {
 // Non-Windows builds have nothing parked.
 #[cfg(not(windows))]
 fn resume_park() {}
+
+// Minimizes Battlefront once after a battle so Windows gives the foreground to `window`; without its hwnd, parks quietly.
+#[cfg(windows)]
+fn hand_off_game(window: &tauri::WebviewWindow) {
+    match window.hwnd() {
+        Ok(hwnd) => bf2_window::hand_off(hwnd.0 as isize),
+        Err(_) => bf2_window::resume_park(),
+    }
+}
+
+// Non-Windows builds have no game window to hand off from.
+#[cfg(not(windows))]
+fn hand_off_game(_window: &tauri::WebviewWindow) {}
 
 // Kills the running session, if any.
 #[cfg(windows)]

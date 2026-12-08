@@ -263,16 +263,22 @@ pub(super) fn poll_registered_id(port: u16) -> Option<String> {
 
 // The server a joined client is connected to, from one GetInfo; None when it is not connected, hosts, or the port is down.
 pub(super) fn joined_server_id(port: u16) -> Option<String> {
+    client_server_id(port).ok().flatten()
+}
+
+// The server a joined client is connected to, from one GetInfo: None when it is not connected or hosts; an error when
+// the module did not answer.
+pub(super) fn client_server_id(port: u16) -> Result<Option<String>, String> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-        .ok()?;
+        .map_err(|error| error.to_string())?;
     runtime.block_on(async {
-        let channel = module_channel(port, Duration::from_secs(2)).await.ok()?;
-        match get_info(&channel).await.ok()?.body {
+        let channel = module_channel(port, Duration::from_secs(2)).await?;
+        Ok(match get_info(&channel).await?.body {
             Some(interface::common_state::Body::Client(client)) if !client.server_id.trim().is_empty() => Some(client.server_id.trim().to_string()),
             _ => None,
-        }
+        })
     })
 }
 

@@ -110,7 +110,7 @@ export class TauriKyberLauncher extends KyberLauncherPort {
     }
   }
 
-  /** Leaves the match and, when asked, parks the game and focuses the main webview. */
+  /** Leaves the match and, when asked, minimizes the game and hands the foreground to the main webview. */
   async showMainWindow(minimizeGame = true): Promise<Result<void, Error>> {
     try {
       await invoke("show_main_window", { minimizeGame });
