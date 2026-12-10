@@ -169,9 +169,9 @@ float planetLights(vec3 s, Terrain terrain) {
 }
 
 // Wind-dragged ash streaks in patches.
-// The shared weather model with light cover.
+// The shared weather model with light cover and no ocean cell decks.
 float planetClouds(vec3 s) {
-  return weatherClouds(s, 0.1, 3);
+  return weatherClouds(s, 0.1, 3, 0.0);
 }
 `;
 

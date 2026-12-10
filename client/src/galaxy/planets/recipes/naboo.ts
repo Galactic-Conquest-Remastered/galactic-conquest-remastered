@@ -140,7 +140,7 @@ float planetLights(vec3 s, Terrain terrain) {
 
 // Weather by cloud type at this world's cover.
 float planetClouds(vec3 s) {
-  return weatherClouds(s, COVER_BIAS, 5);
+  return weatherClouds(s, COVER_BIAS, 5, 1.0);
 }
 `;
 }

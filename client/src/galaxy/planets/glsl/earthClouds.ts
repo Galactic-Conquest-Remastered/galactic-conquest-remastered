@@ -120,7 +120,8 @@ float stormSpirals(vec3 s, int cyclones) {
 // subtropics, trade-wind cumulus, polar overcast and cirrus. Curl flow winds the fronts first. Worley-fbm then
 // erodes the cover (the Perlin-Worley remap of Schneider's Nubis clouds): thin cloud breaks into separate puffs,
 // cores stay solid with cauliflower tops. The result is cover and height in one: thicker cloud stands taller.
-float weatherClouds(vec3 s, float coverBias, int cyclones) {
+// decks scales the stratocumulus cell sheets, which belong over cool ocean: 0 on worlds without one.
+float weatherClouds(vec3 s, float coverBias, int cyclones, float decks) {
   float cyc;
   float eye;
   vec3 p = cycloneWarp(s, cyclones, 5.0, cyc, eye);
@@ -154,13 +155,16 @@ float weatherClouds(vec3 s, float coverBias, int cyclones) {
   float storms = exp(-off * off) * smoothstep(0.0, 0.25, clump + 0.1) * smoothstep(-0.15, 0.35, towers);
 
   // Stratocumulus: sheets of small closed cells (bright centres, dark rims) over cool subtropical water.
+  float strato = 0.0;
   float zone = smoothstep(8.0, 16.0, alat) * (1.0 - smoothstep(32.0, 42.0, alat));
-  float cool = smoothstep(-0.1, 0.3, fbm(s * 1.3 + o + 60.0, 3) * 2.0);
-  float sheet = smoothstep(-0.2, 0.25, fbm(s * 2.5 + o + 3.0, 3) * 2.0 + 0.4 * cool - 0.05);
-  vec3 cellAt = s + (fbm(s * 40.0 + o, 3) + 0.5) * 0.004;
-  // Broad soft cells: a deck of fine hard ones reads as grain from orbit.
-  float cells = 0.65 + 0.35 * (cellDeck(cellAt * 70.0 + o, 0.45, 70.0) * 0.7 + cellDeck(cellAt * 160.0 + o, 0.4, 160.0) * 0.3);
-  float strato = zone * (0.25 + 0.75 * cool) * sheet * cells * 0.7;
+  if (decks > 0.0 && zone > 0.0) {
+    float cool = smoothstep(-0.1, 0.3, fbm(s * 1.3 + o + 60.0, 3) * 2.0);
+    float sheet = smoothstep(-0.2, 0.25, fbm(s * 2.5 + o + 3.0, 3) * 2.0 + 0.4 * cool - 0.05);
+    vec3 cellAt = s + (fbm(s * 40.0 + o, 3) + 0.5) * 0.004;
+    // Broad soft cells: a deck of fine hard ones reads as grain from orbit.
+    float cells = 0.65 + 0.35 * (cellDeck(cellAt * 70.0 + o, 0.45, 70.0) * 0.7 + cellDeck(cellAt * 160.0 + o, 0.4, 160.0) * 0.3);
+    strato = zone * (0.25 + 0.75 * cool) * sheet * cells * 0.7 * decks;
+  }
 
   float polar = smoothstep(62.0, 80.0, alat) * smoothstep(-0.3, 0.2, fbm(s * 3.0 + o + 33.0, 4) * 2.0) * 0.8;
   float cover = 1.0 - (1.0 - fronts) * (1.0 - storms) * (1.0 - strato) * (1.0 - polar);

@@ -113,9 +113,9 @@ float planetLights(vec3 s, Terrain terrain) {
 }
 
 // Thin wind-blown haze and ice-crystal streaks.
-// Cold air: the shared weather model with moderate cover.
+// Cold air: the shared weather model with moderate cover and no ocean cell decks.
 float planetClouds(vec3 s) {
-  return weatherClouds(s, 0.2, 4);
+  return weatherClouds(s, 0.2, 4, 0.0);
 }
 `;
 

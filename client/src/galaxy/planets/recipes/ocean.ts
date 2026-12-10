@@ -85,7 +85,7 @@ float planetLights(vec3 s, Terrain terrain) {
 
 // Open-ocean weather: fronts, spiral storms, cell decks, cumulus fields and cirrus.
 float planetClouds(vec3 s) {
-  return weatherClouds(s, 0.45, 7);
+  return weatherClouds(s, 0.45, 7, 1.0);
 }
 `;
 

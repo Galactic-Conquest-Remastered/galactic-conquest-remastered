@@ -71,9 +71,9 @@ float planetLights(vec3 s, Terrain terrain) {
 }
 
 // Wind-streaked cloud masses: dense bright banks with ragged streaky edges, clear gaps between.
-// Dry air: the shared weather model with little cover and few storms.
+// Dry air: the shared weather model with little cover, few storms and no ocean cell decks.
 float planetClouds(vec3 s) {
-  return weatherClouds(s, 0.0, 2);
+  return weatherClouds(s, 0.0, 2, 0.0);
 }
 `;
 
