@@ -1,5 +1,5 @@
 // Builds gc-master and the battle rig, then runs a live headless two-PC battle test: client/src/net/HeadlessBattle.live.test.ts,
-// or with `--suite limits` first, client/src/net/BattleLimits.live.test.ts (`--suite faults`: JoinFaults.live.test.ts, `--suite eos-battle`: EosBattle.live.test.ts, `--suite after-battle`: AfterBattle.live.test.ts, `--suite lag`: KyberLag.live.test.ts).
+// or with `--suite limits` first, client/src/net/BattleLimits.live.test.ts (`--suite faults`: JoinFaults.live.test.ts, `--suite eos-battle`: EosBattle.live.test.ts, `--suite after-battle`: AfterBattle.live.test.ts, `--suite lag`: KyberLag.live.test.ts, `--suite sample`: GameUpdateSample.live.test.ts).
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { clampFutureMtimes } from "./mtime.mjs";
@@ -29,6 +29,7 @@ const SUITES = {
   "eos-battle": "src/net/EosBattle.live.test.ts",
   "after-battle": "src/net/AfterBattle.live.test.ts",
   lag: "src/net/KyberLag.live.test.ts",
+  sample: "src/net/GameUpdateSample.live.test.ts",
 };
 const args = process.argv.slice(2);
 const suite = args[0] === "--suite" ? args.splice(0, 2)[1] : "battle";

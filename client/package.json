@@ -19,7 +19,8 @@
     "test:faults": "node ../scripts/build/headless-battle.mjs --suite faults",
     "test:eos-battle": "node ../scripts/build/headless-battle.mjs --suite eos-battle",
     "test:after-battle": "node ../scripts/build/headless-battle.mjs --suite after-battle",
-    "test:lag": "node ../scripts/build/headless-battle.mjs --suite lag"
+    "test:lag": "node ../scripts/build/headless-battle.mjs --suite lag",
+    "test:sample": "node ../scripts/build/headless-battle.mjs --suite sample"
   },
   "dependencies": {
     "zod": "^4.1.12",
