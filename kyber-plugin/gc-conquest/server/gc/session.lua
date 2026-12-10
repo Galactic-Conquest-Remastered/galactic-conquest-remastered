@@ -182,6 +182,7 @@ function Session:reportMatchEnd(declared)
     end
     match.reported = true
     local body = match:endBody(self.levelName, self.modeName, declared)
+    print("gc-conquest: match end used=" .. Json.encode({ stock = body.reinforcementsUsed, bots = body.botReinforcementsUsed }))
     Http.enqueue(Json.encode(body))
     Http.pump(200)
     if self.link ~= nil and self.link.mode == "listen" then

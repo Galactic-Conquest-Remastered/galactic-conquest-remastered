@@ -45,6 +45,7 @@ enum Command {
     EosPublish { listing: Listing },
     EosUnpublish,
     EosSearch,
+    HandOff { pid: u32 },
 }
 
 /// The command line: where to log, and the optional EOS slot and Kyber skip.
@@ -131,6 +132,9 @@ fn run(command: Command) -> Result<Value, String> {
         }
         Command::EosSearch => tauri::async_runtime::block_on(rig::eos_search())
             .and_then(|found| serde_json::to_value(found).map_err(|error| error.to_string())),
+        Command::HandOff { pid } => {
+            rig::check_hand_off(pid).and_then(|report| serde_json::to_value(report).map_err(|error| error.to_string()))
+        }
     }
 }
 

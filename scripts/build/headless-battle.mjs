@@ -1,4 +1,5 @@
-// Builds gc-master and the battle rig, then runs the live headless two-PC battle test (client/src/net/HeadlessBattle.live.test.ts).
+// Builds gc-master and the battle rig, then runs a live headless two-PC battle test: client/src/net/HeadlessBattle.live.test.ts,
+// or with `--suite limits` first, client/src/net/BattleLimits.live.test.ts (`--suite faults`: JoinFaults.live.test.ts, `--suite eos-battle`: EosBattle.live.test.ts, `--suite after-battle`: AfterBattle.live.test.ts, `--suite lag`: KyberLag.live.test.ts).
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { clampFutureMtimes } from "./mtime.mjs";
@@ -20,4 +21,19 @@ for (const dir of [join(tauriDir, "src"), join(tauriDir, "resources"), join(clie
 }
 run("cargo build -p gc-master", root);
 run("cargo build --example battle_rig", tauriDir);
-run(`npx vitest run src/net/HeadlessBattle.live.test.ts ${process.argv.slice(2).join(" ")}`, clientDir, { GC_LIVE_BATTLE: "1" });
+// The test file each suite runs.
+const SUITES = {
+  battle: "src/net/HeadlessBattle.live.test.ts",
+  limits: "src/net/BattleLimits.live.test.ts",
+  faults: "src/net/JoinFaults.live.test.ts",
+  "eos-battle": "src/net/EosBattle.live.test.ts",
+  "after-battle": "src/net/AfterBattle.live.test.ts",
+  lag: "src/net/KyberLag.live.test.ts",
+};
+const args = process.argv.slice(2);
+const suite = args[0] === "--suite" ? args.splice(0, 2)[1] : "battle";
+if (!SUITES[suite]) {
+  console.error(`[headless-battle] unknown suite ${suite}; known: ${Object.keys(SUITES).join(", ")}`);
+  process.exit(1);
+}
+run(`npx vitest run ${SUITES[suite]} ${args.join(" ")}`, clientDir, { GC_LIVE_BATTLE: "1" });

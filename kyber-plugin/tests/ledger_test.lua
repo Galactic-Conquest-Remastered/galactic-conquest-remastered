@@ -33,6 +33,13 @@ T.test("ledger: only deaths are consumed, capped at spawns", function()
     T.eq(used, { a = { death = 1, vader = 0 }, b = { luke = 0 } })
 end)
 
+T.test("ledger: recordDeath reports whether it counted the death", function()
+    local ledger = Ledger.new({ a = { death = 1, luke = 0 }, b = {} })
+    T.eq(ledger:recordDeath("a", "death"), true)
+    T.eq(ledger:recordDeath("a", "luke"), false)
+    T.eq(ledger:recordDeath("b", "death"), false)
+end)
+
 T.test("ledger: force zero sets both counts on every side that budgets the item", function()
     local ledger = Ledger.new({ a = { trooper = 4 }, b = { trooper = 2, luke = 1 } })
     T.eq(ledger:forceZero("trooper"), { "a", "b" })

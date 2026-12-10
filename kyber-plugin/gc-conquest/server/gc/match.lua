@@ -170,7 +170,11 @@ function Match:countKitDeath(victim)
     if side == nil or itemId == nil then
         return
     end
-    self:spendingLedger(side, row.isBot):recordDeath(side, itemId)
+    local ledger = self:spendingLedger(side, row.isBot)
+    if ledger:recordDeath(side, itemId) then
+        local pool = ledger == self.botLedger and " pool=bots" or ""
+        print("gc-conquest: kit death " .. tostring(itemId) .. " side=" .. tostring(side) .. " bot=" .. tostring(row.isBot == true) .. pool)
+    end
 end
 
 -- Refreshes every player's roster row and re-applies unlock masks after team changes.

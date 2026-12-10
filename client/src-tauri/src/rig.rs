@@ -2,6 +2,11 @@
 //! battle-host, pinned-proxy and EOS relay code, without a window, so a test can stand in for one PC.
 use std::path::Path;
 
+#[cfg(windows)]
+mod hand_off;
+#[cfg(windows)]
+pub use hand_off::HandOffReport;
+
 pub use crate::eos::{ListedCampaign, Listing};
 pub use crate::kyber_cli::ShellHost;
 pub use crate::mods::ModIdentity;
@@ -58,6 +63,12 @@ pub fn join(server_id: &str, password: &str, mods: &[ModIdentity]) -> Result<Opt
 /// Leaves the battle as the map does when a battle ends or the player leaves it.
 pub fn leave() -> Result<(), String> {
     crate::kyber_cli::leave_battle()
+}
+
+/// Runs the app's after-battle hand-off on Battlefront `pid` against stand-in windows; reports where the foreground went.
+#[cfg(windows)]
+pub fn check_hand_off(pid: u32) -> Result<HandOffReport, String> {
+    hand_off::check(pid)
 }
 
 /// Runs one console line on this rig's running Battlefront, through Kyber's RunCommand.

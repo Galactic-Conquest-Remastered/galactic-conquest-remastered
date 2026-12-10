@@ -34,6 +34,11 @@ export type RigShell = { url: string; token: string; pluginDir: string };
 /** A reply waiting for its line. */
 type Pending = { done: (value: unknown) => void; fail: (error: Error) => void };
 
+/** Where the foreground settled after one after-battle hand-off, as the rig reads it. */
+export type HandOffOutcome = { gameWasInFront: boolean; gameMinimized: boolean; foreground: "map" | "other" | "game" | "elsewhere" };
+/** The hand-off from a game in front, and from a game behind another app. */
+export type HandOffReport = { fromFront: HandOffOutcome; fromBehind: HandOffOutcome };
+
 /** One running rig process: a PC with its own APPDATA, so its kyber_cli and game logs stay apart. */
 export class BattleRig {
   private nextId = 1;
@@ -110,6 +115,11 @@ export class BattleRig {
   async join(serverId: string, password: string, mods: ModIdentity[]): Promise<void> {
     const pid = await this.call<number | null>("join", { serverId, password, mods }, 600_000);
     if (pid !== null) this.games.add(pid);
+  }
+
+  /** Runs the app's after-battle hand-off on game `pid` against stand-in map and other-app windows (takes the desktop's foreground). */
+  handOff(pid: number): Promise<HandOffReport> {
+    return this.call<HandOffReport>("handOff", { pid }, 120_000);
   }
 
   /** Games of this rig that are no longer running. */

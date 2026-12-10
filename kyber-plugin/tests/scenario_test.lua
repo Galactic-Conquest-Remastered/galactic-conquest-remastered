@@ -153,6 +153,12 @@ T.test("scenario: match end reports once per level with deaths-only consumption"
     T.ok(#linesWith(trace, "socket connect 127.0.0.1:4200") == 1, "second level uses the reloaded ingest port")
 end)
 
+T.test("scenario: a hero who dies is spent; a hero alive at the round's end is not", function()
+    local bodies = events(run("hero_survives_round"))
+    T.eq(#bodies, 1)
+    T.eq(bodies[1].reinforcementsUsed, { a = { vader = 1 }, b = { luke = 0 } })
+end)
+
 T.test("scenario: a hold suppresses bots until enough humans join; dev knobs apply", function()
     local trace = run("hold_and_dev_knobs")
     T.ok(#linesWith(trace, "print gc-conquest: holding for players 2/2") == 0)

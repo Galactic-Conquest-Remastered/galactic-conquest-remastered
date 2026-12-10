@@ -160,6 +160,32 @@ function Scenarios.bot_pools(env, files)
     tick(env, 2)
 end
 
+-- Heroes held to the round's end: Ada's Vader dies and is spent; Bob's Luke is alive when the level completes and is kept.
+function Scenarios.hero_survives_round(env, files)
+    local config = baseConfig()
+    config.budget = { a = { vader = 1 }, b = { luke = 1 } }
+    files["gc-config"] = function()
+        return config
+    end
+    local ada = env:addPlayer({ name = "Ada", playerId = 42, team = 1, isBot = false, isAlive = false, isLocal = true, activeKit = kit("Kits/Vader") })
+    local bob = env:addPlayer({ name = "Bob", playerId = 7, team = 2, isBot = false, isAlive = false, activeKit = kit("Kits/Luke") })
+    env.load()
+    env:fire("Level:Loaded", "Levels/MP/Endor/Endor", "Mode1")
+    env:fire("ServerPlayer:Joined", ada)
+    env:fire("ServerPlayer:Joined", bob)
+    tick(env, 2)
+    ada.isAlive = true
+    env:fire("ServerPlayer:Spawned", ada)
+    bob.isAlive = true
+    env:fire("ServerPlayer:Spawned", bob)
+    tick(env, 2)
+    ada.isAlive = false
+    env:fire("ServerPlayer:Killed", ada, bob, nil)
+    tick(env, 2)
+    env:fire("Level:Complete")
+    tick(env, 2)
+end
+
 -- A held lobby with dev knobs: hold, forced team, forced zero, fake humans, live overrides, IOI, and a tie.
 function Scenarios.hold_and_dev_knobs(env, files)
     local config = baseConfig()

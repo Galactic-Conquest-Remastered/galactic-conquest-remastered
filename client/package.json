@@ -14,7 +14,12 @@
     "test": "vitest run",
     "test:net": "vitest run src/net src/galaxy/model",
     "test:battle": "node ../scripts/build/headless-battle.mjs",
-    "test:eos": "node ../scripts/build/eos-relay.mjs"
+    "test:eos": "node ../scripts/build/eos-relay.mjs",
+    "test:limits": "node ../scripts/build/headless-battle.mjs --suite limits",
+    "test:faults": "node ../scripts/build/headless-battle.mjs --suite faults",
+    "test:eos-battle": "node ../scripts/build/headless-battle.mjs --suite eos-battle",
+    "test:after-battle": "node ../scripts/build/headless-battle.mjs --suite after-battle",
+    "test:lag": "node ../scripts/build/headless-battle.mjs --suite lag"
   },
   "dependencies": {
     "zod": "^4.1.12",

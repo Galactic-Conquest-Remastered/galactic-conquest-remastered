@@ -80,13 +80,14 @@ function Ledger:consume(side, itemId)
     return left - 1
 end
 
--- Records a death of a limited kit whose start count is positive.
+-- Records a death of a limited kit whose start count is positive; returns whether it was recorded.
 function Ledger:recordDeath(side, itemId)
     local start = self.initial[side][itemId]
     if type(start) ~= "number" or start <= 0 then
-        return
+        return false
     end
     self.deaths[side][itemId] = (self.deaths[side][itemId] or 0) + 1
+    return true
 end
 
 -- Calls visit(side, itemId) for every budgeted item whose remaining count is at or below zero.
