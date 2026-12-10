@@ -1,13 +1,13 @@
 // Saved galaxies never take a built-in id: identical copies are dropped or shared, edited ones become customs.
 import { describe, expect, it } from "vitest";
 import { GalaxySchemaFactory, type NormalizedGalaxyDefinition } from "@shared/galaxy/schema.js";
-import large from "@content/galaxies/full-galaxy-large.galaxy.json";
+import large from "@content/test/galaxies/full-galaxy-large.galaxy.json";
 import { asUserCopy, builtInIdOfCopy, isBuiltInCopyId, sameGalaxyContent } from "./galaxyCopies.js";
 
-/** The shipped Large, parsed the way the catalog parses it. */
+/** The Large test fixture (once a built-in), parsed the way the catalog parses it. */
 function shippedLarge(): NormalizedGalaxyDefinition {
   const parsed = GalaxySchemaFactory.safeParseFile(large);
-  if (!parsed.success) throw new Error("shipped Large does not parse");
+  if (!parsed.success) throw new Error("Large fixture does not parse");
   return parsed.data;
 }
 

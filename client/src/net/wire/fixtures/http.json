@@ -239,6 +239,13 @@
       },
       {
         "builtin": true,
+        "id": "classic-expanded",
+        "name": "Classic Expanded",
+        "planetCount": 35,
+        "supportsCapitals": true
+      },
+      {
+        "builtin": true,
         "id": "classic-galaxy",
         "name": "Classic",
         "planetCount": 28,

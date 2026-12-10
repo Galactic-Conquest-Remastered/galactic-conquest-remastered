@@ -44,6 +44,8 @@ export type MockSessionOptions = {
   chatDemo?: boolean;
   /** Loops a commander buy and a turn end with battle and trade income, for the credits ledger preview. */
   creditsDemo?: boolean;
+  /** Flies the viewer side's first ship over a lane every loop, for the ship motion preview. */
+  moveDemo?: boolean;
 };
 
 /** Delay before the order preview lands, so the first snapshot seeds the notice diff. */
@@ -52,6 +54,9 @@ const ORDER_DEMO_MS = 1500;
 const CREDITS_BUY_MS = 1500;
 const CREDITS_TURN_MS = 6000;
 const CREDITS_LOOP_MS = 13000;
+/** Move preview: first move after load, then one move each way per loop (room for orbit, turn, wind-up, jump and arrival). */
+const MOVE_DEMO_FIRST_MS = 2000;
+const MOVE_DEMO_LOOP_MS = 16000;
 /** Ballot length of the closing-election preview. */
 const BALLOT_DEMO_MS = 5000;
 
@@ -108,6 +113,7 @@ export class MockConquestSession extends ConquestSessionPort {
     if (options.inactionDemo) window.setTimeout(() => session.timeOutIdleTurn(), ORDER_DEMO_MS);
     if (options.chatDemo) window.setTimeout(() => session.postOthersLine(), ORDER_DEMO_MS);
     if (options.creditsDemo) session.loopCreditsDemo(0);
+    if (options.moveDemo) window.setTimeout(() => session.loopMoveDemo(), MOVE_DEMO_FIRST_MS);
     if (options.election === "closing") window.setTimeout(() => void session.closeBallot(), BALLOT_DEMO_MS);
     return session;
   }
@@ -220,6 +226,26 @@ export class MockConquestSession extends ConquestSessionPort {
     const now = ServerClock.instance.nowMs();
     const next = change({ ...view, serverTime: now, treasury: { ...view.treasury, [side]: (view.treasury[side] ?? 0) + delta } });
     this.store.update({ view: next, version, events: snapshot.events.append(version, events, playbackMs, now) });
+  }
+
+  /** Resolves a turn that moves the viewer side's first ship over a lane (to an own world when it can), then schedules the next. */
+  private loopMoveDemo(): void {
+    window.setTimeout(() => this.loopMoveDemo(), MOVE_DEMO_LOOP_MS);
+    const view = this.store.getSnapshot().view;
+    const side = view?.you?.side;
+    if (!view || !side) return;
+    const fleet = view.fleets[side];
+    const from = fleet.ships[0]?.planet;
+    if (!from) return;
+    const neighbors = view.galaxy.lanes.filter((pair) => pair.includes(from)).map((pair) => pair.find((id) => id !== from)!);
+    const owned = neighbors.filter((id) => view.planets.find((planet) => planet.id === id)?.owner === side);
+    const to = owned[0] ?? neighbors[0];
+    if (!to) return;
+    const ships = fleet.ships.map((row, index) => (index === 0 ? { ...row, planet: to, order: null } : row));
+    this.store.update({
+      view: { ...view, turn: view.turn + 1, serverTime: ServerClock.instance.nowMs(), fleets: { ...view.fleets, [side]: { ...fleet, ships } } },
+      version: this.store.getSnapshot().version + 1,
+    });
   }
 
   /** Gives the viewer side's first ship a move order to a lane neighbor, as its commander would. */

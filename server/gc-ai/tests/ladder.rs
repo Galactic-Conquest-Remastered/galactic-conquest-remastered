@@ -13,7 +13,7 @@ use gc_domain::BotDifficulty;
 
 /// The shipped 20-planet galaxy under the default win rule.
 const CLASSIC: Setup = Setup { galaxy: "classic", win: "all-planets" };
-/// The shipped 53-planet Large galaxy.
+/// The 57-world Large galaxy, a test-only fixture since it stopped shipping.
 const FULL_GALAXY_LARGE: Setup = Setup { galaxy: "full-galaxy-large", win: "all-planets" };
 /// The classic galaxy under the capital rule.
 const CLASSIC_CAPITAL: Setup = Setup { galaxy: "classic", win: "capital" };

@@ -1,5 +1,5 @@
 //! Loads the real shipped galaxies, factions, and catalogs through the public API.
-//! Test-only galaxy fixtures (classic, duel) come from `content/test/galaxies`, never from the shipped list.
+//! Test-only galaxy fixtures (classic, duel, and the unshipped Large, Medium and Small) come from `content/test/galaxies`, never from the shipped list.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -64,7 +64,7 @@ fn with_test_galaxies(user_galaxies: Vec<TextFile>) -> Content {
 fn every_shipped_galaxy_and_faction_loads() {
     let content = shipped();
     let galaxies: Vec<&str> = content.galaxies().map(|entry| entry.value.id().as_str()).collect();
-    assert_eq!(galaxies, ["classic-galaxy", "full-galaxy-large", "full-galaxy-medium", "full-galaxy-small"]);
+    assert_eq!(galaxies, ["classic-expanded", "classic-galaxy"], "Large, Medium and Small are test-only fixtures, not shipped");
     assert_eq!(content.factions().count(), 6);
     assert_eq!(content.skipped(), &[]);
 }
@@ -102,22 +102,48 @@ fn shipped_reinforcement_and_vehicle_ids_are_unique_across_factions() {
 }
 
 #[test]
-fn the_shipped_large_galaxy_has_its_planets_and_the_stock_worlds() {
+fn classic_expanded_has_every_stock_world_and_no_dead_ends() {
     let content = shipped();
-    let galaxy = content.galaxy("full-galaxy-large").unwrap();
-    assert_eq!(galaxy.name(), "Large");
-    assert_eq!(galaxy.planets().len(), 57);
-    for stock in ["endor", "kashyyyk", "geonosis", "felucia", "bespin", "kessel", "ajan-kloss", "ilum"] {
-        assert!(galaxy.planet(stock).is_some(), "missing {stock}");
+    let galaxy = content.galaxy("classic-expanded").unwrap();
+    for stock in [
+        "hoth", "tatooine", "endor", "yavin", "bespin", "kessel", "naboo", "kashyyyk", "kamino", "scarif", "geonosis", "felucia", "jakku",
+        "takodana", "crait", "ajan-kloss", "starkiller-base", "mustafar", "coruscant",
+    ] {
+        let world = galaxy.planet(stock).unwrap_or_else(|| panic!("missing {stock}"));
+        assert!(world.capturable(), "{stock} is capturable");
     }
-    for neutral in ["dagobah", "trandosha", "hapes", "dathomir", "mon-cala"] {
-        let world = galaxy.planet(neutral).unwrap_or_else(|| panic!("missing {neutral}"));
-        assert!(world.capturable(), "{neutral} is capturable");
-        assert_eq!(world.owner(), None, "{neutral} starts neutral");
+    for gone in ["death-star-ii", "fondor", "ryloth", "dqar"] {
+        assert!(galaxy.planet(gone).is_none(), "{gone} is not a ground world");
     }
-    let yavin = galaxy.planet("yavin").unwrap();
-    assert!(yavin.capturable());
-    assert_eq!(yavin.owner(), Some(gc_content::Side::A));
+    assert!(galaxy.supports_capitals());
+    for (a, b) in galaxy.lanes() {
+        let world = |id: &str| galaxy.planet(id).unwrap().capturable();
+        assert!(!(world(a.as_str()) && world(b.as_str())), "lane {a}-{b} joins two worlds without a junction");
+    }
+    for planet in galaxy.planets() {
+        if !planet.capturable() {
+            let worlds = galaxy.neighbors(planet.id().as_str()).into_iter().filter(|id| galaxy.planet(id.as_str()).unwrap().capturable()).count();
+            assert!(worlds >= 2, "junction {} joins fewer than two worlds", planet.id());
+        }
+        let id = planet.id().as_str();
+        let neighbors = galaxy.neighbors(id);
+        assert!(neighbors.len() >= 2, "{id} is a dead end");
+        // Without any one lane, every site must still reach every other (no bridge, so no backtracking).
+        let sites: Vec<&str> = galaxy.planets().iter().map(|p| p.id().as_str()).collect();
+        for (a, b) in galaxy.lanes() {
+            let mut seen = std::collections::BTreeSet::from([sites[0]]);
+            let mut stack = vec![sites[0]];
+            while let Some(at) = stack.pop() {
+                for next in galaxy.neighbors(at) {
+                    let cut = (at == a.as_str() && next.as_str() == b.as_str()) || (at == b.as_str() && next.as_str() == a.as_str());
+                    if !cut && seen.insert(next.as_str()) {
+                        stack.push(next.as_str());
+                    }
+                }
+            }
+            assert_eq!(seen.len(), sites.len(), "lane {a}-{b} is a bridge");
+        }
+    }
 }
 
 #[test]
@@ -173,7 +199,7 @@ fn the_republic_sells_wookiee_warriors_and_gets_the_rebel_wookiee_planet_bonuses
         };
         item == Some(id) && bonus.factions().is_some_and(|list| list.iter().any(|slug| slug.as_str() == faction))
     };
-    for galaxy in ["classic-galaxy", "full-galaxy-large", "full-galaxy-medium", "full-galaxy-small"] {
+    for galaxy in ["classic-expanded", "classic-galaxy"] {
         for planet in content.galaxy(galaxy).unwrap().planets() {
             let rebel_rows = planet.bonuses().iter().filter(|bonus| scoped(bonus, "rebel-alliance", "rebel-wookiee-warrior")).count();
             let republic_rows = planet.bonuses().iter().filter(|bonus| scoped(bonus, "galactic-republic", "republic-wookiee-warrior")).count();

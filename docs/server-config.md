@@ -84,7 +84,7 @@ Unknown keys here are ignored without a warning, so check spelling.
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `name` | `New campaign` | Display name. |
-| `galaxyId` | `full-galaxy-large` | The galaxy to play. Must be a built-in or user galaxy; see [Galaxy config](galaxy-config.md). |
+| `galaxyId` | `classic-galaxy` | The galaxy to play. Must be a built-in or user galaxy; see [Galaxy config](galaxy-config.md). |
 | `factions.a`, `factions.b` | `rebel-alliance`, `galactic-empire` | Faction on each side. Must exist, and must differ. |
 | `winCondition` | `all-planets` | `all-planets` (own every capturable world) or `capital` (own the enemy capital; the galaxy needs a capital for both sides). |
 | `maxPlayers` | `40` | Most players, an even number from 2 to 40. |

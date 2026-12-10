@@ -17,7 +17,7 @@
   "auth": {},
   "campaign": {
     "name": "Dedicated Campaign",
-    "galaxyId": "full-galaxy-large",
+    "galaxyId": "classic-galaxy",
     "factions": {
       "a": "rebel-alliance",
       "b": "galactic-empire"

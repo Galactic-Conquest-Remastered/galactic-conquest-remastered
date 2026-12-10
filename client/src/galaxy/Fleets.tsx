@@ -16,13 +16,15 @@ import { ShipInstances } from "./ShipModels";
 const TURN_FOCUS_DIST = 28;
 /** Duration (s) of a newly bought fleet fade-in during planning. */
 const BUY_FADE_SEC = 0.65;
+/** Orbit speed-up over the original 1.6 rad/s tuning (user, 2026-12-09: 15% faster); every orbit takes 1/ORBIT_PACE of its old time. */
+const ORBIT_PACE = 1.15;
 /** Orbit speed of a departing hull circling from its flank to its lane anchor, in radians per second. */
-const ORBIT_RAD_PER_SEC = 1.6;
+const ORBIT_RAD_PER_SEC = 1.6 * ORBIT_PACE;
 /** Shortest orbit, so a small arc still reads as a deliberate move. */
-const ORBIT_MIN_SEC = 0.5;
-/** Peak smoothstep acceleration of an orbit, in slot radii per second squared. It stretches short arcs (often the
- * arrival from the lane's drop-out point) so they ease in as gently as a long departure orbit instead of dashing. */
-const ORBIT_ACCEL_RAD_PER_SEC2 = 4.8;
+const ORBIT_MIN_SEC = 0.5 / ORBIT_PACE;
+/** Peak smoothstep acceleration of an orbit, in slot radii per second squared, scaled by pace squared. It stretches
+ * short arcs (often the arrival from the lane's drop-out point) so they ease in as gently as a long departure orbit. */
+const ORBIT_ACCEL_RAD_PER_SEC2 = 4.8 * ORBIT_PACE * ORBIT_PACE;
 /** Share of the orbit spent swinging the nose from its rest heading onto the orbit tangent. */
 const NOSE_IN = 0.3;
 

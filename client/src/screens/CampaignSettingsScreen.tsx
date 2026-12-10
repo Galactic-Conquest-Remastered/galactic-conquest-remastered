@@ -86,17 +86,18 @@ function formatTurnTimer(seconds: number): string {
   if (secs === 0) return `${mins} min`;
   return `${mins}m ${secs}s`;
 }
+// Stepper order (user 2026-12-09): Off, Fill to mode, Balance teams, Fill to max.
 const BOT_FILL_OPTIONS = [
   { id: "off", label: "Off", botFillTeams: false, botFillCapacity: false, battleSize: undefined },
-  { id: "balance", label: "Balance teams", botFillTeams: true, botFillCapacity: false, battleSize: undefined },
   { id: "mode", label: "Fill to mode", botFillTeams: false, botFillCapacity: true, battleSize: "vanilla" },
+  { id: "balance", label: "Balance teams", botFillTeams: true, botFillCapacity: false, battleSize: undefined },
   { id: "max", label: "Fill to max", botFillTeams: false, botFillCapacity: true, battleSize: "custom" },
 ] as const;
 
 // Index of the bot fill option the settings hold.
 function botFillIndexOf(settings: { botFillTeams: boolean; botFillCapacity: boolean; battleSize: BattleSize }): number {
-  if (settings.botFillCapacity) return settings.battleSize === "vanilla" ? 2 : 3;
-  return settings.botFillTeams ? 1 : 0;
+  if (settings.botFillCapacity) return settings.battleSize === "vanilla" ? 1 : 3;
+  return settings.botFillTeams ? 2 : 0;
 }
 const CATEGORY_LABEL = {
   reinforcement: "Reinforcements",
@@ -214,9 +215,9 @@ const HELP: Record<string, Help> = {
     body: "How bots fill empty player slots in battle.",
     options: [
       ["Off", "Real players only."],
-      ["Balance teams", "Fill smaller side to match larger."],
       ["Fill to mode", "Fill both sides to the mode's own size. Past it, bots only even the sides."],
-      ["Fill to max", "Fill both sides to max players in every mode."],
+      ["Balance teams", "Fill smaller side to match larger."],
+      ["Fill to max", "Fill both sides to max players in every mode, whether the mode is 8v8, 20v20 or any other size."],
     ],
     facts: [["Default", "Off"]],
   },

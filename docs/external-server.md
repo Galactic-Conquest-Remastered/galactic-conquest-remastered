@@ -53,7 +53,7 @@ Save this as `/opt/gc/config.json`:
   "dataDir": "/var/lib/galactic-conquest",
   "campaign": {
     "name": "Friday Night Campaign",
-    "galaxyId": "full-galaxy-large",
+    "galaxyId": "classic-galaxy",
     "factions": { "a": "rebel-alliance", "b": "galactic-empire" },
     "gameplay": { "turnSeconds": 90 }
   },

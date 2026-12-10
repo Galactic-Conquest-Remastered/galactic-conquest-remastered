@@ -340,7 +340,7 @@ vec4 planetSurface(vec3 s, Terrain terrain) {
   roofs *= mix(0.88, 1.12, worley(p * 110.0).y);
   roofs *= mix(0.88, 1.12, worley(p * 240.0).y);
   col *= roofs * (0.9 + 0.2 * (fbm(p * 90.0, 3) + 0.5));
-  col = mix(col, gold, cityPattern(s) * 0.55);
+  col = mix(col, gold, cityPattern(s) * 0.85);
   col = mix(col, vec3(0.42, 0.42, 0.45), smoothstep(0.93, 0.99, abs(s.y) + fbm(p * 5.0, 3) * 0.04) * 0.6);
   return vec4(col, 0.0);
 }
@@ -379,7 +379,7 @@ export const CITY: PlanetRecipe = {
   clouds: { spin: 0, height: 0.012, shadow: 0.6, bump: 0.012, opacity: 0.8, selfShadow: 0.5 },
   ocean: { roughness: 0.5 },
   // Gold networks glow on the day side too, like Coruscant seen from orbit.
-  lights: { hex: "#ff8f3a", power: 0.85, day: 0.2 },
+  lights: { hex: "#ff8f3a", power: 0.85, day: 0.5 },
   sunPower: 4,
   exposure: 1.4,
   axisTilt: 0.5,

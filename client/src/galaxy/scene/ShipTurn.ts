@@ -1,10 +1,10 @@
 // Inertial turn tracker for capital hulls: yaw rate builds up, cruises, and brakes to a stop, and the hull banks into the turn.
 
-/** Turn speed-up over the original 1.5 rad/s, 1.75 rad/s^2 tuning (user, 2026-11-20: turns 30% faster). */
-const TURN_PACE = 1.3;
-/** Top yaw rate (rad/s) of a capital hull (~112 deg/s). */
+/** Turn speed-up over the original 1.5 rad/s, 1.75 rad/s^2 tuning (user: 30% faster on 2026-11-20, then 15% more on 2026-12-09). */
+const TURN_PACE = 1.3 * 1.15;
+/** Top yaw rate (rad/s) of a capital hull (~128 deg/s). */
 export const TURN_SPEED_RAD = 1.5 * TURN_PACE;
-/** Yaw acceleration and braking (rad/s^2); scaled by pace squared so every turn takes 1/1.3 of its old time. */
+/** Yaw acceleration and braking (rad/s^2); scaled by pace squared so every turn takes 1/TURN_PACE of its old time. */
 export const TURN_ACCEL_RAD = 1.75 * TURN_PACE * TURN_PACE;
 /** Kept for `easeTurn`: start speed is (1 + k), end speed is (1 - k) of average. */
 export const TURN_DECEL = 0.25;
