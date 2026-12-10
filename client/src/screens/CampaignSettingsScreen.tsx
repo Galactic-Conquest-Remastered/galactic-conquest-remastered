@@ -141,6 +141,10 @@ const HELP: Record<string, Help> = {
     title: "Campaign name",
     facts: [["Default", "New campaign"]],
   },
+  savedName: {
+    title: "Campaign name",
+    body: "Set when the campaign was created.",
+  },
   preset: {
     title: "Preset",
     body: "The two factions at war. Cross-era matchups need expanded maps on.",
@@ -828,6 +832,9 @@ export function CampaignSettingsScreen({
         return (
           <>
             <div className="cs-sec">Hosting</div>
+            <SettingRow id="savedName" label="Campaign name" focus={focus} onFocus={focusRow}>
+              <b className="cs-ctl cs-ro">{settings.name}</b>
+            </SettingRow>
             <SettingRow id="password" label="Join password" focus={focus} onFocus={focusRow}>
               <label className="cs-tx">
                 <input

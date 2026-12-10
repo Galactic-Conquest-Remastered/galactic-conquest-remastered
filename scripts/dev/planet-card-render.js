@@ -1,9 +1,9 @@
 // Planet card art renderer, run in the dev page's console (http://localhost:1420/?screen=match&mock=1, re-run after
-// every reload). Defines window.__card4k(look, opts): bakes the look with octaveBoost (its recipe's card-only code),
-// renders 7680x3750, downsamples to 3840x1875 over seeded stars and POSTs card-<look>-<suffix>.png to a local
-// receiver on 127.0.0.1:8765 (any server that saves the POST body under the request path). Convert to webp
-// (quality 92) into client/game-assets/planet-cards/<look>.webp and bump ART_REV in PlanetPanelWarmup.ts.
-// window.__cardLook(look) renders with CARD_OVERRIDES, the recipe values used only for card art.
+// every reload). Defines window.__card4k(look, opts): bakes the look at four times the lab's texture size with
+// octaveBoost (extra noise octaves), renders 7680x3750, downsamples to 3840x1875 over seeded stars and POSTs
+// card-<look>-<suffix>.png to a local receiver on 127.0.0.1:8765 (any server that saves the POST body under the
+// request path). Convert to webp (quality 92) into client/game-assets/planet-cards/<look>.webp and bump ART_REV
+// in PlanetPanelWarmup.ts. opts.patch overrides recipe values for one render.
 (async () => {
   const src = await (await fetch("/src/galaxy/planets/planetThumbnails.tsx")).text();
   const T = await import(src.match(/from ["']([^"']*\/three\.js[^"']*)["']/)[1]);
@@ -66,23 +66,4 @@
     await fetch(`http://127.0.0.1:8765/card-${look}-${suffix}.png`, { method: "POST", body: new Blob([blob]) });
     return [look, blob.size];
   };
-})();
-
-// Recipe overrides for card art only: thin limb haze, lit and self-shadowed clouds (soft and part see-through on
-// the city, solid with fine relief on the ocean), a tighter sun glint on the ocean, city glow in daylight.
-(() => {
-  const CARD_OVERRIDES = {
-    gas: { atmosphere: { top: 1.03, rayleighHeight: 0.012, mieHeight: 0.006, rayleighDepth: [0.012, 0.028, 0.06], mieDepth: 0.02 } },
-    city: {
-      atmosphere: { top: 1.05, rayleighHeight: 0.012, rayleighDepth: [0.02, 0.035, 0.07], mieDepth: 0.03 },
-      clouds: { opacity: 0.8, bump: 0.012, shadow: 0.6, height: 0.012, selfShadow: 0.5 },
-      lights: { hex: "#ff8a2a", power: 1.1, day: 0.6 },
-    },
-    ocean: {
-      clouds: { opacity: 1, bump: 0.012, bumpStep: 0.0012, shadow: 0.8, height: 0.012, selfShadow: 0.8, solidity: 3.2 },
-      atmosphere: { top: 1.06, rayleighHeight: 0.012, rayleighDepth: [0.05, 0.11, 0.27] },
-      ocean: { roughness: 0.22 },
-    },
-  };
-  window.__cardLook = (look, opts = {}) => window.__card4k(look, { patch: CARD_OVERRIDES[look] ?? {}, ...opts });
 })();

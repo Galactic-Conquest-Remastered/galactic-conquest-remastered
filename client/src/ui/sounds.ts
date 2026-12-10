@@ -43,8 +43,8 @@ const CLIP_GAIN: Record<ClipKind, number> = {
   hyperEnter: 0.6,
   hyperInside: 0.255,
   hyperExit: 0.425,
-  // The file peaks at 0 dBFS; -6 dB like the other full-scale map clips. Not tuned by ear.
-  explosion: 0.5,
+  // Dense clip: -9 dB puts its loudest 400 ms level with planet conquer and hyperspace exit (user 2026-12-09). Not tuned by ear.
+  explosion: 0.35,
 };
 
 let ctx: AudioContext | null = null;

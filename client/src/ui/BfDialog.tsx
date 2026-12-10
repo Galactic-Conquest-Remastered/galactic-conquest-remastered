@@ -142,18 +142,16 @@ type JoinDialogProps = {
   errorMessage?: string | null;
   /** Puts focus in the join password field, e.g. after the server asked for one. */
   focusPassword?: boolean;
-  /** Join code to start with, e.g. a campaign picked in the Lobbies tab; the password field then takes focus. */
-  initialCode?: string;
 };
 
 // Asks for a join code and join password (plus host password and bootstrap token when hosting), then hands off to JoinFlow.
-export function JoinDialog({ onCancel, onJoin, busy, errorMessage, focusPassword, initialCode }: JoinDialogProps) {
+export function JoinDialog({ onCancel, onJoin, busy, errorMessage, focusPassword }: JoinDialogProps) {
   const [tab, setTab] = useState<JoinTab>("join");
-  const [joinCode, setJoinCode] = useState(initialCode ?? "");
+  const [joinCode, setJoinCode] = useState("");
   const [joinPassword, setJoinPassword] = useState("");
   const [hostPassword, setHostPassword] = useState("");
   const [bootstrapToken, setBootstrapToken] = useState("");
-  const passwordFirst = Boolean(initialCode) || Boolean(focusPassword);
+  const passwordFirst = Boolean(focusPassword);
 
   /** Submits the trimmed fields of the open tab. */
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -202,6 +200,48 @@ export function JoinDialog({ onCancel, onJoin, busy, errorMessage, focusPassword
         <div className="bf-dlg-acts">
           <BfButton type="submit" disabled={busy}>
             Join campaign
+          </BfButton>
+          <BfButton onClick={onCancel} disabled={busy}>
+            Cancel
+          </BfButton>
+        </div>
+      </form>
+    </BfDialog>
+  );
+}
+
+type ListedJoinDialogProps = {
+  /** Name of the campaign picked in the Lobbies tab. */
+  campaignName: string;
+  /** Join code built from the listing. */
+  joinCode: string;
+  onCancel: () => void;
+  onJoin: (payload: JoinDialogPayload) => void;
+  busy?: boolean;
+  errorMessage?: string | null;
+};
+
+// Joins a campaign picked in the Lobbies tab: the code comes from the listing, so it asks only for the optional password.
+export function ListedJoinDialog({ campaignName, joinCode, onCancel, onJoin, busy, errorMessage }: ListedJoinDialogProps) {
+  const [joinPassword, setJoinPassword] = useState("");
+
+  /** Submits the listing's code with the trimmed password. */
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const password = joinPassword.trim();
+    onJoin({ joinCode, ...(password ? { password } : {}) });
+  }
+
+  return (
+    <BfDialog aur="Join campaign" title={campaignName} size="narrow" closeOnBackdrop={false} onCancel={onCancel}>
+      <form className="bf-dlg-form bf-dlg-form--join" onSubmit={onSubmit}>
+        <div className="bf-dlg-fields bf-dlg-fields--single">
+          <DialogField label="Join password (optional)" secret value={joinPassword} onChange={setJoinPassword} autoFocus />
+        </div>
+        {errorMessage ? <p className="bf-dlg-detail">{errorMessage}</p> : null}
+        <div className="bf-dlg-acts">
+          <BfButton type="submit" disabled={busy}>
+            Join
           </BfButton>
           <BfButton onClick={onCancel} disabled={busy}>
             Cancel

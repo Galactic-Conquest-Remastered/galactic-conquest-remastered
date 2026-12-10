@@ -14,7 +14,7 @@ import {
   Vector2,
   type Group,
 } from "three";
-import { galaxyStyle, type GalaxyStyle } from "../app/galaxyStyle";
+import { highDefGalaxy } from "../app/highDefGalaxy";
 import { GALAXY_FRAG, GALAXY_VERT } from "./shaders/galaxy";
 import { MAP_SPREAD } from "./model/presentation.js";
 import { noRaycast, sharedUniforms } from "./sceneShared";
@@ -37,12 +37,6 @@ export const GALAXY_OFFSET: [number, number] = [-1.6 * MAP_SPREAD, -7.6 * MAP_SP
 const GALAXY_Y = -0.05;
 const GALAXY_SPIN = (Math.PI * 2) / 14400;
 const PARALLAX = 0.12;
-// Galaxy style setting to shader defines: detailed draws the HD core, stars keeps the plain core and adds its star crowd.
-const STYLE_DEFINES: Record<GalaxyStyle, Record<string, string>> = {
-  plain: {},
-  detailed: { HD_GALAXY: "" },
-  stars: { CORE_STARS: "" },
-};
 
 type Region = { name: string; x: number; z: number; width: number };
 
@@ -138,13 +132,14 @@ export function GalaxyBackdrop({
   const k = radius / GALAXY_RADIUS;
   // The plane is 1.5x the galaxy scale so the shader's rim fade reaches zero inside it; at 1x its square edge showed as a hard line.
   const geometry = useMemo(() => new PlaneGeometry(size * 1.5, size * 1.5).rotateX(-Math.PI / 2), [size]);
-  const style = useSyncExternalStore(galaxyStyle.subscribe, galaxyStyle.get);
+  const highDef = useSyncExternalStore(highDefGalaxy.subscribe, highDefGalaxy.get);
   const material = useMemo(
     () =>
       new ShaderMaterial({
         vertexShader: GALAXY_VERT,
         fragmentShader: GALAXY_FRAG,
-        defines: STYLE_DEFINES[style],
+        // High def galaxy setting: the detailed core.
+        defines: highDef ? { HD_GALAXY: "" } : {},
         uniforms: {
           uTime: sharedUniforms.uTime,
           uSpin: { value: GALAXY_SPIN },
@@ -159,7 +154,7 @@ export function GalaxyBackdrop({
         transparent: true,
         depthWrite: false,
       }),
-    [style],
+    [highDef],
   );
   const groupRef = useRef<Group>(null);
 

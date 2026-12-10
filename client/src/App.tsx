@@ -57,6 +57,7 @@ import {
   ExpandedMapsIoiDialog,
   ShopBfPlusDialog,
   JoinDialog,
+  ListedJoinDialog,
   LoadingDialog,
   NoticeDialog,
   IoiVersionDialog,
@@ -250,8 +251,8 @@ function App() {
   const [noMatchesOpen, setNoMatchesOpen] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [joinPasswordRequired, setJoinPasswordRequired] = useState(false);
-  // Join code the dialog opens with, when a password-protected campaign was picked in the Lobbies tab.
-  const [joinPrefill, setJoinPrefill] = useState<string | undefined>(undefined);
+  // Campaign picked in the Lobbies tab; the join dialog then asks only for its optional password.
+  const [joinListing, setJoinListing] = useState<{ name: string; joinCode: string } | null>(null);
   const [disconnectPrompt, setDisconnectPrompt] = useState<string | null>(null);
   const [hostEndedNotice, setHostEndedNotice] = useState<{ aur: string; title: string } | null>(null);
   const [hostBootError, setHostBootError] = useState<string | null>(null);
@@ -874,16 +875,20 @@ function App() {
     return ok(undefined);
   }
 
-  // Joins a campaign picked in the Lobbies tab; a password-protected one asks for its password first.
+  // Opens the join dialog for a campaign picked in the Lobbies tab.
   function joinListed(campaign: ListedCampaign) {
-    const joinCode = CampaignListing.joinCode(campaign);
-    if (campaign.password) {
-      setJoinPrefill(joinCode);
-      setJoinPasswordRequired(true);
-      setJoinOpen(true);
-      return;
-    }
-    void handleJoin({ joinCode });
+    setConnectionError(null);
+    setJoinListing({ name: campaign.name, joinCode: CampaignListing.joinCode(campaign) });
+    setJoinOpen(true);
+  }
+
+  // Closes the join dialog and drops a join still running.
+  function closeJoinDialog() {
+    joinGen.current += 1;
+    setJoinOpen(false);
+    setConnectionError(null);
+    setJoinPasswordRequired(false);
+    setJoinListing(null);
   }
 
   // Play card opens Singleplayer vs Multiplayer picker.
@@ -1049,7 +1054,7 @@ function App() {
         onSettings={() => setPhase({ kind: "settings" })}
         onHost={openHost}
         onJoin={() => {
-          setJoinPrefill(undefined);
+          setJoinListing(null);
           setJoinOpen(true);
         }}
         onJoinListed={joinListed}
@@ -1259,19 +1264,24 @@ function App() {
           />
         )}
         {joinOpen && (phase.kind === "hub" || phase.kind === "lobbies") && (
-          <JoinDialog
-            busy={joinBusy}
-            errorMessage={connectionError}
-            focusPassword={joinPasswordRequired}
-            initialCode={joinPrefill}
-            onCancel={() => {
-              setJoinOpen(false);
-              setConnectionError(null);
-              setJoinPasswordRequired(false);
-              setJoinPrefill(undefined);
-            }}
-            onJoin={(payload) => void handleJoin(payload)}
-          />
+          joinListing ? (
+            <ListedJoinDialog
+              campaignName={joinListing.name}
+              joinCode={joinListing.joinCode}
+              busy={joinBusy}
+              errorMessage={connectionError}
+              onCancel={closeJoinDialog}
+              onJoin={(payload) => void handleJoin(payload)}
+            />
+          ) : (
+            <JoinDialog
+              busy={joinBusy}
+              errorMessage={connectionError}
+              focusPassword={joinPasswordRequired}
+              onCancel={closeJoinDialog}
+              onJoin={(payload) => void handleJoin(payload)}
+            />
+          )
         )}
         {noMatchesOpen && phase.kind === "hub" && (
           <NoticeDialog

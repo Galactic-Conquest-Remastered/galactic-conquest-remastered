@@ -26,7 +26,7 @@ import {
   setHighFidelityPlanets,
   subscribeHighFidelityPlanets,
 } from "../app/highFidelityPlanets.js";
-import { galaxyStyle, type GalaxyStyle } from "../app/galaxyStyle.js";
+import { highDefGalaxy } from "../app/highDefGalaxy.js";
 import { getPlayerDisplayName } from "../campaigns.js";
 import { StageViewport } from "../StageViewport.js";
 import { UserRoundIcon } from "../ui/icons.js";
@@ -72,13 +72,13 @@ const HELP: Record<string, { title: string; body: string; facts: [string, string
   },
   highFidelityPlanets: {
     title: "High fidelity planets",
-    body: "Draws a sharper surface on the planet the camera is close to, and the soft blue haze toward each planet's edge. Off keeps every planet at map detail without the haze, and skips that GPU work every frame and while zooming in.",
+    body: "Draws a sharper surface on the planet the camera is close to, the soft blue haze toward each planet's edge, and the shadows tall clouds cast on lower ones. Off keeps every planet at map detail without the haze or those shadows, and skips that GPU work every frame and while zooming in.",
     facts: [["Default", "On"]],
   },
-  galaxyStyle: {
-    title: "Galaxy core",
-    body: "Plain draws a soft glowing core. Detailed adds a dense crowd of stars, dust lanes spiraling into the center, and a white-gold glow. Stars keeps the plain glow and adds the crowd of stars as you zoom in. Plain skips that GPU work every frame.",
-    facts: [["Default", "Detailed"]],
+  highDefGalaxy: {
+    title: "High def galaxy",
+    body: "Draws the galaxy's core with a dense crowd of stars, dust lanes spiraling into the center, and a white-gold glow. Off keeps a plain soft core and skips that GPU work every frame.",
+    facts: [["Default", "On"]],
   },
   autoMaximize: {
     title: "Auto maximize",
@@ -106,12 +106,6 @@ const WINDOW_ROWS = ["autoMaximize", "autoMinimize"] as const;
 const OFF_ON_OPTIONS = [
   { id: "off", label: "Off" },
   { id: "on", label: "On" },
-];
-
-const GALAXY_STYLE_OPTIONS: { id: GalaxyStyle; label: string }[] = [
-  { id: "plain", label: "Plain" },
-  { id: "detailed", label: "Detailed" },
-  { id: "stars", label: "Stars" },
 ];
 
 const WINDOW_MODE_OPTIONS: { id: WindowMode; label: string }[] = [
@@ -170,7 +164,7 @@ export function SettingsScreen({ crumbs = [], overlay = false, onBack }: Setting
   const gameWindow = useGameWindowSettings();
   const windowMode = useSyncExternalStore(subscribeWindowMode, getWindowMode);
   const highFidelityPlanets = useSyncExternalStore(subscribeHighFidelityPlanets, getHighFidelityPlanets);
-  const style = useSyncExternalStore(galaxyStyle.subscribe, galaxyStyle.get);
+  const highDef = useSyncExternalStore(highDefGalaxy.subscribe, highDefGalaxy.get);
   const [group, setGroup] = useState<GroupId>("audio");
   const [focus, setFocus] = useState("masterVolume");
   const help = HELP[focus] ?? HELP.masterVolume;
@@ -257,8 +251,8 @@ export function SettingsScreen({ crumbs = [], overlay = false, onBack }: Setting
                     onChange={(v) => setHighFidelityPlanets(v === "on")}
                   />
                 </SettingRow>
-                <SettingRow id="galaxyStyle" label={HELP.galaxyStyle.title} focus={focus} onFocus={setFocus}>
-                  <Segment value={style} options={GALAXY_STYLE_OPTIONS} onChange={galaxyStyle.set} />
+                <SettingRow id="highDefGalaxy" label={HELP.highDefGalaxy.title} focus={focus} onFocus={setFocus}>
+                  <Segment value={highDef ? "on" : "off"} options={OFF_ON_OPTIONS} onChange={(v) => highDefGalaxy.set(v === "on")} />
                 </SettingRow>
               </>
             ) : (
@@ -309,7 +303,7 @@ export function SettingsScreen({ crumbs = [], overlay = false, onBack }: Setting
               setWindowMode(DEFAULT_WINDOW_MODE);
               FrameRateSetting.instance.set(DEFAULT_FRAME_RATE_LIMIT);
               setHighFidelityPlanets(DEFAULT_HIGH_FIDELITY_PLANETS);
-              galaxyStyle.set(galaxyStyle.defaultValue);
+              highDefGalaxy.set(highDefGalaxy.defaultValue);
             }}
           >
             Reset to defaults

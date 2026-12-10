@@ -128,6 +128,12 @@
   padding: 0 12px;
 }
 
+/* One field and no tabs (Lobbies join): the stack hugs the field. */
+.bf-dlg-fields--single {
+  min-height: 0;
+  margin-top: 30px;
+}
+
 /* Dialog header tabs (lobby mods tab look): muted idle, white with an underline when selected, amber on hover. */
 .bf-dlg-tabs {
   display: flex;

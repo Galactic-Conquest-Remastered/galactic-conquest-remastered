@@ -70,12 +70,24 @@ float citySkylanes(vec3 s, float px) {
   return best;
 }
 
+// Grain of the light strokes 0..1: lit and dim stretches, gaps and flickering specks, so lines read as built-up light.
+float cityLineTexture(vec3 s) {
+  vec3 q = s * 1.1 + uSeedOff;
+  float stretch = mix(0.35, 1.0, smoothstep(0.25, 0.75, fbm(q * 60.0 + 17.0, 3) + 0.5));
+  float flicker = mix(0.55, 1.0, smoothstep(0.2, 0.8, fbmFit(q * 160.0 + 3.0, 3, 160.0) + 0.5));
+  vec2 c = worley(q * 300.0);
+  // A bake too coarse for the gaps gets their mean (0.82, measured), so sharp and map bakes match in brightness.
+  float gaps = mix(0.82, mix(0.45, 1.15, step(0.3, c.y)) * mix(1.25, 0.85, smoothstep(0.0, 0.4, c.x)), detailFade(300.0));
+  return clamp(stretch * flicker * gaps, 0.0, 1.0);
+}
+
 // Combined district and lane pattern at this bake's texel size.
 float cityPattern(vec3 s) {
   float px = 2.0 / uSize;
   float hubs = max(cityHubs(s, 1.7, 0.2, px), cityHubs(s, 4.0, 0.06, px) * 0.75);
   hubs = max(hubs, cityHubs(s, 9.0, 0.035, px) * 0.4);
-  return clamp(max(hubs, citySkylanes(s, px) * 0.75), 0.0, 1.0);
+  float lines = clamp(max(hubs, citySkylanes(s, px) * 0.75), 0.0, 1.0);
+  return lines * cityLineTexture(s);
 }
 
 // Offline renders only (card art, after Coruscant concept art): hub count of the thin ring network.

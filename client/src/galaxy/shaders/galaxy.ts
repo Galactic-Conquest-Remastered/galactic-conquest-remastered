@@ -1,7 +1,6 @@
 // Procedural loose multi-arm spiral under the map: creamy core, dusty inner spirals, broken blue star-cloud arms, rim fragments;
-// its alpha dims what lies behind the disk in the same pass. With HD_GALAXY defined (Galaxy core: Detailed) the core gets a
-// dense clumped star crowd, tight dust spirals and patches, a white-gold nucleus and pink knots. With CORE_STARS defined
-// (Galaxy core: Stars) the plain core keeps its smooth glow and only gains the star crowd, fading in as the map zooms in.
+// its alpha dims what lies behind the disk in the same pass. With HD_GALAXY defined (High def galaxy setting) the core gets a
+// dense clumped star crowd, tight dust spirals and patches, a white-gold nucleus and pink knots.
 import { SPACE_NOISE_GLSL } from "./spaceNoise";
 
 export const GALAXY_VERT = /* glsl */ `
@@ -215,23 +214,11 @@ void main() {
     float gas = smoothstep(0.5, 0.8, fbm(qs + 300.0, 0.09, pxs));
     col += vec3(0.85, 0.28, 0.32) * gas * ring * 0.1 * haze;
   }
-#endif
 
-#if defined(HD_GALAXY) || defined(CORE_STARS)
   // Core star crowd: dense yellow-white stars clumped in groups, thickest at the nucleus, thinning outward and hidden by dust.
   float coreDen = clamp(g.bulge * 1.1 + g.coreHalo * 0.7, 0.0, 1.0) * smoothstep(0.24, 0.12, r);
-#ifdef CORE_STARS
-  // The plain core keeps its clean glow from afar: the crowd fades in only as the map zooms in toward it.
-  coreDen *= 1.0 - smoothstep(0.05, 0.14, g.px);
-#endif
   if (coreDen > 0.0) {
-#ifdef HD_GALAXY
-    float groups = g.groups;
-#else
-    // Only the stars clump into groups here; the glow under them stays smooth.
-    float groups = smoothstep(0.32, 0.78, fbm(qs + 211.0, 0.4, pxs));
-#endif
-    float den = coreDen * (0.2 + 0.8 * groups) * (1.0 - g.dust * 0.85);
+    float den = coreDen * (0.2 + 0.8 * g.groups) * (1.0 - g.dust * 0.85);
     vec3 cs = starLayer(qs + 101.0, 0.06, den, pxs)
       + starLayer(qs - 143.0, 0.12, den, pxs) * 1.1
       + starLayer(qs + 177.0, 0.25, den * 0.9, pxs) * 1.25
@@ -240,7 +227,7 @@ void main() {
     cs = mix(cs, dot(cs, vec3(0.33)) * vec3(1.0, 0.9, 0.72), 0.6);
     col += cs * (0.6 + 1.4 * coreDen);
     // A few tight bright clusters in the core: glow from afar, resolving into their stars up close.
-    float clusterDen = 0.45 * coreDen * (0.4 + 0.6 * groups);
+    float clusterDen = 0.45 * coreDen * (0.4 + 0.6 * g.groups);
     col += vec3(1.0, 0.9, 0.74) * farKnot(knots(qs + 8.3, 1.6, clusterDen), qs, 1.6, pxs, 3.0, 9.0) * 0.45;
     col += knotStars(qs + 8.3, 1.6, clusterDen, pxs, 3.0, 9.0) * vec3(1.25, 1.05, 0.8);
   }

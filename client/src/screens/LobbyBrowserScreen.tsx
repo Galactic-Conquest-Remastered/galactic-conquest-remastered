@@ -15,7 +15,7 @@ const OFF_TEXT = "Epic Online Services is not set up";
 const REFRESH_MS = 30_000;
 
 type LobbyBrowserProps = {
-  /** Joins the chosen campaign; the app takes over from here. */
+  /** Opens the join dialog for the chosen campaign; the app takes over from here. */
   onJoin: (campaign: ListedCampaign) => void;
   /** True while a join is in progress. */
   joining: boolean;
@@ -161,8 +161,6 @@ export function LobbyBrowserScreen({ onJoin, joining, decode: decodeProp = false
                 onClick={() => {
                   playClickSound("soft");
                   setSelected(keyOf(campaign));
-                }}
-                onDoubleClick={() => {
                   if (!joining) onJoin(campaign);
                 }}
               >
