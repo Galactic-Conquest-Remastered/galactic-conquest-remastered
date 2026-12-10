@@ -1,4 +1,6 @@
-// Forest worlds (Naboo, jungle): green continents, lake country, shallow seas, small polar caps, Earth-like weather.
+// Forest worlds (Naboo, jungle): green continents with river systems and canopy texture, lake country, shallow seas,
+// small polar caps, weather built per cloud type.
+import { CHANNELS_GLSL } from "../glsl/channels";
 import { EARTH_CLOUDS_GLSL } from "../glsl/earthClouds";
 import type { PlanetRecipe } from "../PlanetRecipe";
 
@@ -6,6 +8,7 @@ import type { PlanetRecipe } from "../PlanetRecipe";
 function forestGlsl(landBias: number, coverBias: number, moistBias: number): string {
   return /* glsl */ `
 ${EARTH_CLOUDS_GLSL}
+${CHANNELS_GLSL}
 const float LAND_BIAS = ${landBias.toFixed(3)};
 const float COVER_BIAS = ${coverBias.toFixed(3)};
 const float MOIST_BIAS = ${moistBias.toFixed(3)};
@@ -78,7 +81,9 @@ vec4 planetSurface(vec3 s, Terrain terrain) {
   float drain = pow(1.0 - abs(gnoise(p * 7.0 + dw * 1.5)), 14.0) * smoothstep(0.02, 0.0, terrain.ridge * 0.1 + max(h - 0.2, 0.0));
   moist += -fine * 0.25 + drain * 0.3;
   // Muted, real-world biome colors: olive forest, grassland, tan steppe and desert, brown cold uplands.
-  vec3 forest = vec3(0.030, 0.054, 0.022);
+  // Forest runs from olive to a deep blue-green in broad stands, and lighter cloud forest on high ground.
+  vec3 forest = mix(vec3(0.030, 0.054, 0.022), vec3(0.016, 0.042, 0.026), smoothstep(-0.12, 0.12, fbm(p * 5.0 + 91.0, 3)));
+  forest = mix(forest, vec3(0.045, 0.068, 0.026), smoothstep(0.1, 0.25, h) * 0.6);
   vec3 grass = vec3(0.078, 0.105, 0.046);
   vec3 steppe = vec3(0.140, 0.120, 0.070);
   vec3 desert = vec3(0.230, 0.170, 0.100);
@@ -93,6 +98,13 @@ vec4 planetSurface(vec3 s, Terrain terrain) {
   col = mix(col, grass, smoothstep(0.3, 0.55, moist + patchy * 0.3));
   col = mix(col, forest, smoothstep(0.55, 0.9, moist + patchy * 0.5));
   col = mix(col, swamp, smoothstep(0.85, 1.15, moist) * smoothstep(0.08, 0.02, h));
+  // Canopy: clumped tree crowns over the wooded lowlands, on bakes sharp enough to hold them.
+  float wooded = smoothstep(0.55, 0.9, moist + patchy * 0.5) * smoothstep(0.42, 0.3, h) * smoothstep(0.3, 0.45, temp);
+  float crowns = worleyFit(p * 120.0 + dw, 132.0) * 0.55 + worleyFit(p * 300.0, 330.0) * 0.45;
+  col *= 1.0 + wooded * (crowns - 0.55) * 1.1;
+  // Mist pools pale in the wooded valleys.
+  float mist = terrain.gully * wooded * smoothstep(0.03, 0.12, h) * smoothstep(-0.1, 0.25, fbm(p * 8.0 + 33.0, 3));
+  col = mix(col, vec3(0.30, 0.34, 0.36), mist * 0.3 * uErosionColor);
   col = mix(col, tundra, smoothstep(0.42, 0.25, temp));
   col = mix(col, rock, smoothstep(0.28, 0.5, h) * 0.85);
   // Bare rock on crests, denser forest along the gullies where run-off collects.
@@ -104,7 +116,13 @@ vec4 planetSurface(vec3 s, Terrain terrain) {
   col = mix(col, snow, smoothstep(0.16, 0.05, temp));
   col = mix(col, sand, smoothstep(0.006, 0.0, h) * smoothstep(0.9, 0.5, moist) * 0.5);
   col *= 0.88 + 0.24 * (fbm(p * 28.0, 4) + 0.5);
-  return vec4(col, 0.0);
+  // Rivers: a branching network over the wet lowlands, muddy water between pale sandbars, unfrozen ground only.
+  float basin = smoothstep(0.25, 0.55, moist) * smoothstep(0.16, 0.07, h) * smoothstep(0.3, 0.45, temp);
+  float bars = branches(p, dw, 5.0, 0.016);
+  float river = branches(p, dw, 5.0, 0.0075) * basin;
+  col = mix(col, sand, bars * basin * 0.3);
+  col = mix(col, vec3(0.125, 0.105, 0.065), river * 0.9);
+  return vec4(col, river * 0.7);
 }
 
 // Theed and lowland towns: sparse clusters near coasts in the temperate band.
@@ -120,9 +138,9 @@ float planetLights(vec3 s, Terrain terrain) {
   return clamp((town + hamlet) * settle, 0.0, 1.0);
 }
 
-// Earth-like weather at this world's cover.
+// Weather by cloud type at this world's cover.
 float planetClouds(vec3 s) {
-  return earthClouds(s, COVER_BIAS, 3, 4.5);
+  return weatherClouds(s, COVER_BIAS, 5);
 }
 `;
 }
@@ -133,16 +151,17 @@ function forestRecipe(id: string, landBias: number, coverBias: number, moistBias
     id,
     bakeGlsl: forestGlsl(landBias, coverBias, moistBias),
     reliefScale: 0.07,
+    // A thin shell: the haze hugs the limb as a crisp line instead of a wide glow.
     atmosphere: {
-      top: 1.11,
-      rayleighHeight: 0.022,
+      top: 1.06,
+      rayleighHeight: 0.012,
       mieHeight: 0.007,
-      rayleighDepth: [0.065, 0.145, 0.36],
+      rayleighDepth: [0.05, 0.11, 0.27],
       mieDepth: 0.04,
       mieG: 0.76,
     },
-    // Default cloud cover 16% for forest and jungle (user 2026-11-20).
-    clouds: { spin: 0, height: 0.008, shadow: 0.45, bump: 0.001, opacity: 0.16 },
+    // Cover comes from the weather itself (coverBias), so the densest cloud is opaque.
+    clouds: { spin: 0, height: 0.012, shadow: 0.8, bump: 0.01, bumpStep: 0.0024, opacity: 1, selfShadow: 0.8, solidity: 3.2 },
     ocean: { roughness: 0.26 },
     lights: { hex: "#ffa45a", power: 0.5 },
     sunPower: 4,
@@ -152,7 +171,7 @@ function forestRecipe(id: string, landBias: number, coverBias: number, moistBias
 }
 
 /** Temperate green continents and lakes. */
-export const NABOO: PlanetRecipe = forestRecipe("naboo", 0.035, 0.0, 0.6);
+export const NABOO: PlanetRecipe = forestRecipe("naboo", 0.035, 0.15, 0.6);
 
 /** Wetter, greener, cloudier world with more land (Kashyyyk, Yavin 4). */
-export const JUNGLE: PlanetRecipe = forestRecipe("jungle", 0.16, 0.1, 1.05);
+export const JUNGLE: PlanetRecipe = forestRecipe("jungle", 0.16, 0.3, 1.05);

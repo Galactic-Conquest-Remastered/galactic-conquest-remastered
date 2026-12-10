@@ -173,16 +173,16 @@ describe("galaxyDraft", () => {
     expect(BATTLE_MODE_CATEGORIES.flatMap((c) => c.modes).some((m) => m.startsWith("CO-OP"))).toBe(false);
   });
 
-  it("defaults cloud cover to 22% on desert and 16% on forest and jungle", () => {
-    expect(recipeForLook("desert").clouds.opacity).toBe(0.22);
-    expect(recipeForLook("forest").clouds.opacity).toBe(0.16);
-    expect(recipeForLook("jungle").clouds.opacity).toBe(0.16);
+  it("defaults cloud cover to opaque weather on desert, forest, jungle, ice and lava", () => {
+    for (const look of ["desert", "forest", "jungle", "ice", "lava"] as const) {
+      expect(recipeForLook(look).clouds.opacity).toBe(1);
+    }
   });
 
   it("uses tuned default ocean recipe parameters, keeps CO-OP and Ewok Hunt out, and validates 0..1 probabilities summing to 1", () => {
     expect(OCEAN.defaultSeed).toBe(0.2);
     expect(OCEAN.reliefScale).toBe(0.05);
-    expect(OCEAN.clouds.opacity).toBe(0.22);
+    expect(OCEAN.clouds.opacity).toBe(1);
     expect(OCEAN.lights.power).toBe(0.9);
     expect(OCEAN.axisTilt).toBe(0.6);
 

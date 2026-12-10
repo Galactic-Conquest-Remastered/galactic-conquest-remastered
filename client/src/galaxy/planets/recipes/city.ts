@@ -1,4 +1,4 @@
-// City world (Coruscant-style): dark umber sprawl under bold glowing gold ring networks, spokes and skylanes, white cloud swirls.
+// City world (Coruscant-style): dark umber sprawl under bold glowing gold ring networks, spokes and skylanes, soft wisp clouds.
 import { EARTH_CLOUDS_GLSL } from "../glsl/earthClouds";
 import type { PlanetRecipe } from "../PlanetRecipe";
 
@@ -294,11 +294,6 @@ float cityCardLights(vec3 s) {
   return clamp(max(net.x, cardLanes(s) * 0.5) * 0.8 + cardMarks(s) * 0.07 + cardSpecks(s, net.y) * 0.22 + 0.01, 0.0, 1.0);
 }
 
-// Card art clouds: thin lavender veils and feathered streamers, with wound spiral storms.
-float cityCardClouds(vec3 s) {
-  return wispClouds(s, -0.08, 8, 0.75, 0.35);
-}
-
 // Nearly flat crust with block-scale grain.
 float planetHeight(vec3 s) {
   vec3 p = s * 1.1 + uSeedOff;
@@ -350,16 +345,9 @@ float planetLights(vec3 s, Terrain terrain) {
   return clamp((haze + speck * 0.6) * (0.25 + 0.75 * density) + cityPattern(s) * 0.5, 0.0, 1.0);
 }
 
-// Sparse swirled cloud wisps over the sprawl.
+// Thin lavender veils and feathered streamers, with wound spiral storms.
 float planetClouds(vec3 s) {
-  if (uOctaveBoost > 0) return cityCardClouds(s);
-  vec3 w = s * 2.6 + uSeedOff;
-  vec3 q = vec3(fbm(w, 4), fbm(w + vec3(5.2, 1.3, 2.8), 4), fbm(w + vec3(1.7, 9.2, 4.1), 4));
-  float base = fbm(w * 1.3 + q * 1.6, 7);
-  float band = fbm(vec3(s.x * 3.0, s.y * 10.0, s.z * 3.0) + q * 2.0, 5);
-  float dens = smoothstep(0.02, 0.24, base + band * 0.35 - 0.14);
-  dens *= 0.7 + 0.3 * (fbm(w * 12.0 + q * 3.0, 4) + 0.5);
-  return clamp(dens, 0.0, 1.0);
+  return wispClouds(s, -0.08, 8, 0.75, 0.35);
 }
 `;
 
@@ -375,7 +363,8 @@ export const CITY: PlanetRecipe = {
     mieDepth: 0.06,
     mieG: 0.74,
   },
-  clouds: { spin: 0, height: 0.008, shadow: 0.5, bump: 0.001, opacity: 0.62 },
+  // Soft, part see-through cloud that shades itself and the sprawl.
+  clouds: { spin: 0, height: 0.012, shadow: 0.6, bump: 0.012, opacity: 0.8, selfShadow: 0.5 },
   ocean: { roughness: 0.5 },
   // Gold networks glow on the day side too, like Coruscant seen from orbit.
   lights: { hex: "#ff8f3a", power: 0.85, day: 0.2 },

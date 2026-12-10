@@ -1,5 +1,5 @@
-// Earth-like weather cover for bake GLSL: cyclones, curl swirl, circulation bands, cumulus breakup, frontal streaks;
-// plus the card art's cloud models: soft wisps, and weather built per cloud type.
+// Cloud cover for bake GLSL: seeded cyclones, and two models that fade detail finer than the bake's texels: soft
+// wind-drawn wisps, and weather built per cloud type.
 export const EARTH_CLOUDS_GLSL = /* glsl */ `
 // Seeded cyclone i: xyz = unit centre (mid-latitudes of either hemisphere), w = radius in radians.
 vec4 cycloneAt(int i) {
@@ -27,42 +27,23 @@ vec3 cycloneWarp(vec3 s, int cyclones, float swirl, out float cyc, out float eye
   return p;
 }
 
-// Cloud cover 0..1; coverBias raises overall cover, cyclones and swirl set the storm count and twist.
-float earthClouds(vec3 s, float coverBias, int cyclones, float swirl) {
-  float cyc;
-  float eye;
-  vec3 p = cycloneWarp(s, cyclones, swirl, cyc, eye);
-  for (int k = 0; k < 5 + uLoopZero; k++) {
-    vec4 n = noised(p * 2.4 + uSeedOff * 0.5);
-    vec3 g = n.yzw - p * dot(n.yzw, p);
-    float band = sin(asin(clamp(p.y, -1.0, 1.0)) * 3.0);
-    p = normalize(p + cross(p, g) * 0.012 * band);
-  }
-  vec3 w = p * 3.2 + uSeedOff;
-  vec3 q = vec3(fbm(w, 4), fbm(w + vec3(5.2, 1.3, 2.8), 4), fbm(w + vec3(1.7, 9.2, 4.1), 4));
-  float base = fbm(w * 1.4 + q * 1.2, 8);
-  float weather = fbm(p * 1.1 + uSeedOff + 30.0, 3);
-  float lat = asin(clamp(s.y, -1.0, 1.0));
-  float alat = abs(lat);
-  float zone = 0.18 * exp(-pow(lat / 0.14, 2.0))
-    - 0.2 * exp(-pow((alat - 0.42) / 0.16, 2.0))
-    + 0.14 * exp(-pow((alat - 0.95) / 0.22, 2.0));
-  float puff = fbm(w * 9.0 + q * 2.0, 6);
-  // Fine detail stretched along the winds frays the deck edges into wisps instead of round puffs.
-  float fray = fbm(vec3(w.x * 14.0, w.y * 34.0, w.z * 14.0) + q * 4.0, 5);
-  float d = base + weather * 0.55 + zone + cyc * 0.25 + coverBias + puff * 0.12 + fray * 0.12;
-  float dens = smoothstep(0.02, 0.22, d) * (0.82 + 0.18 * smoothstep(0.1, 0.4, d));
-  dens *= 0.74 + 0.52 * clamp(fbm(w * 22.0 + q * 3.0, 4) + 0.5, 0.0, 1.0) * 0.5;
-  vec2 cell = worley(w * 48.0 + q * 4.0);
-  float field = smoothstep(0.0, 0.25, fbm(w * 4.0 + 50.0, 4)) * smoothstep(-0.14, 0.02, d) * smoothstep(0.16, 0.05, d);
-  float popcorn = smoothstep(0.55, 0.0, cell.x) * cell.y * field;
-  dens = max(dens, popcorn * 0.28);
-  float streak = fbm(vec3(p.x * 5.0, p.y * 18.0, p.z * 5.0) + q * 1.5, 6);
-  dens = max(dens, smoothstep(0.1, 0.4, streak) * 0.35 * smoothstep(0.1, 0.4, alat + weather));
-  return clamp(dens * eye, 0.0, 1.0);
+// Round puff pattern 0..1 (1 at a cell's centre) with freq cells per radian; a bake too coarse to hold it gets
+// the pattern's mean, and skips the lookup.
+float worleyFit(vec3 q, float freq) {
+  float keep = detailFade(freq);
+  if (keep <= 0.0) return 0.55;
+  return mix(0.55, 1.0 - worley(q).x, keep);
 }
 
-// Offline card renders only: soft layered weather. Curl flow winds the cover into streamers; thin veils and
+// Closed-cell deck 0..1 (dark rims, bright centres up to F2 - F1 = rim) with freq cells per radian; a bake too
+// coarse to hold it gets the deck's mean, and skips the lookup.
+float cellDeck(vec3 q, float rim, float freq) {
+  float keep = detailFade(freq);
+  if (keep <= 0.0) return 0.5;
+  return mix(0.5, smoothstep(0.0, rim, worleyEdge(q).x), keep);
+}
+
+// Soft layered weather. Curl flow winds the cover into streamers; thin veils and
 // feathered strands carry most of it, and dense lumpy cores (scaled by body) sit only at the heart of each system.
 // cumulus 0 gives smooth wind-drawn wisps; toward 1 the flow weakens, the veils break into clustered puffs, the
 // cores turn lumpy, and small-cell fields fill the gaps.
@@ -82,7 +63,7 @@ float wispClouds(vec3 s, float coverBias, int cyclones, float body, float cumulu
   float mass = smoothstep(-0.1, 0.35, systems);
   // Noise stretched along the winds; the curl flow above draws it into long feathered strands.
   float strands = fbm(vec3(p.x * 4.0, lat * 11.0, p.z * 4.0) + uSeedOff + 3.0, 6) + 0.5;
-  float fibers = fbm(vec3(p.x * 14.0, lat * 42.0, p.z * 14.0) + uSeedOff + 7.0, 5) + 0.5;
+  float fibers = fbmFit(vec3(p.x * 14.0, lat * 42.0, p.z * 14.0) + uSeedOff + 7.0, 5, 42.0) + 0.5;
   float thread = pow(1.0 - min(abs(fbm(vec3(p.x * 6.0, lat * 18.0, p.z * 6.0) + uSeedOff + 17.0, 5)) * 7.0, 1.0), 2.0);
   float billow = fbm(w * 5.0 + 60.0, 6) + 0.5;
   // The veil is mostly soft blotches; strands and fibres only fray it.
@@ -94,18 +75,18 @@ float wispClouds(vec3 s, float coverBias, int cyclones, float body, float cumulu
   vec3 u = s * 3.2 + uSeedOff;
   float puffA = 1.0 - worley(u * 13.0 + billow).x;
   float puffB = 1.0 - worley(u * 36.0 + billow * 1.5).x;
-  float puffC = 1.0 - worley(u * 90.0 + billow * 2.0).x;
-  float granular = smoothstep(0.45, 0.9, puffA * 0.35 + puffB * 0.35 + puffC * 0.2 + (fbm(u * 20.0 + 90.0, 6) + 0.5) * 0.4);
+  float puffC = worleyFit(u * 90.0 + billow * 2.0, 288.0);
+  float granular = smoothstep(0.45, 0.9, puffA * 0.35 + puffB * 0.35 + puffC * 0.2 + (fbmFit(u * 20.0 + 90.0, 6, 64.0) + 0.5) * 0.4);
   float thin = (veil * 0.38 + feather * 0.3) * mix(1.0, 0.45 + 0.95 * granular, cumulus);
   float dens = thin + core * body * mix(1.0, 0.7 + 0.4 * granular, cumulus);
   vec2 cell = worley(u * 46.0 + billow * 2.0);
   float field = smoothstep(0.05, 0.3, fbm(w * 1.7 + 50.0, 4)) * (1.0 - smoothstep(0.3, 0.7, mass));
   float popcorn = smoothstep(0.5, 0.1, cell.x) * smoothstep(0.2, 0.7, cell.y) * field;
-  dens = max(dens, popcorn * 0.5 * cumulus);
+  dens = max(dens, popcorn * 0.5 * cumulus * detailFade(147.0));
   return clamp(dens * eye, 0.0, 1.0);
 }
 
-// Offline card renders only. Spiral storms after Mundi's stormCover (MIT, Copyright (c) 2026 Bill Brown; full text
+// Spiral storms after Mundi's stormCover (MIT, Copyright (c) 2026 Bill Brown; full text
 // in THIRD-PARTY-NOTICES.md): log-spiral rain bands round each cyclone, a dense core with a clear eye on tropical
 // storms, a comma tail and solid middle on mid-latitude lows. Noise bends the arms so no two storms match.
 float stormSpirals(vec3 s, int cyclones) {
@@ -134,7 +115,7 @@ float stormSpirals(vec3 s, int cyclones) {
   return clamp(best, 0.0, 1.0);
 }
 
-// Offline card renders only. Weather by cloud type, after Mundi's cloud painter (MIT, Copyright (c) 2026 Bill
+// Weather by cloud type, after Mundi's cloud painter (MIT, Copyright (c) 2026 Bill
 // Brown): swirled mid-latitude fronts, spiral storms, equatorial thunderstorm clusters, cell decks over the
 // subtropics, trade-wind cumulus, polar overcast and cirrus. Curl flow winds the fronts first. Worley-fbm then
 // erodes the cover (the Perlin-Worley remap of Schneider's Nubis clouds): thin cloud breaks into separate puffs,
@@ -177,27 +158,30 @@ float weatherClouds(vec3 s, float coverBias, int cyclones) {
   float cool = smoothstep(-0.1, 0.3, fbm(s * 1.3 + o + 60.0, 3) * 2.0);
   float sheet = smoothstep(-0.2, 0.25, fbm(s * 2.5 + o + 3.0, 3) * 2.0 + 0.4 * cool - 0.05);
   vec3 cellAt = s + (fbm(s * 40.0 + o, 3) + 0.5) * 0.004;
-  float cells = smoothstep(0.0, 0.45, worleyEdge(cellAt * 230.0 + o).x) * 0.65 + smoothstep(0.0, 0.4, worleyEdge(cellAt * 520.0 + o).x) * 0.35;
-  float strato = zone * (0.25 + 0.75 * cool) * sheet * cells * 0.8;
+  // Broad soft cells: a deck of fine hard ones reads as grain from orbit.
+  float cells = 0.65 + 0.35 * (cellDeck(cellAt * 70.0 + o, 0.45, 70.0) * 0.7 + cellDeck(cellAt * 160.0 + o, 0.4, 160.0) * 0.3);
+  float strato = zone * (0.25 + 0.75 * cool) * sheet * cells * 0.7;
 
   float polar = smoothstep(62.0, 80.0, alat) * smoothstep(-0.3, 0.2, fbm(s * 3.0 + o + 33.0, 4) * 2.0) * 0.8;
   float cover = 1.0 - (1.0 - fronts) * (1.0 - storms) * (1.0 - strato) * (1.0 - polar);
 
-  // Erosion: billowy worley-fbm, fine fbm and wind-drawn fibres carve the cover from its thin edges inward.
+  // Erosion: billowy worley-fbm, fine fbm and wind-drawn fibres carve the cover from its thin edges inward. The
+  // large billows carry most of it, so clouds break into puffs and lobes instead of speckle.
   vec3 u = s * 3.2 + o;
-  float billow = (1.0 - worley(u * 12.0).x) * 0.4 + (1.0 - worley(u * 27.0).x) * 0.28
-    + (1.0 - worley(u * 60.0).x) * 0.2 + (1.0 - worley(u * 130.0).x) * 0.12;
-  float fibres = fbm(vec3(p.x * 14.0, flowLat * 42.0, p.z * 14.0) + o + 7.0, 5) + 0.5;
-  float gaps = (1.0 - (billow * 0.5 + (fbm(u * 14.0 + 90.0, 7) + 0.5) * 0.3 + fibres * 0.2)) * 0.8;
+  float dome = 1.0 - worley(u * 5.0).x;
+  float billow = dome * 0.4 + (1.0 - worley(u * 12.0).x) * 0.32 + (1.0 - worley(u * 27.0).x) * 0.2
+    + worleyFit(u * 60.0, 192.0) * 0.08;
+  float fibres = fbmFit(vec3(p.x * 14.0, flowLat * 42.0, p.z * 14.0) + o + 7.0, 4, 42.0) + 0.5;
+  float gaps = (1.0 - (billow * 0.7 + (fbmFit(u * 8.0 + 90.0, 4, 26.0) + 0.5) * 0.18 + fibres * 0.12)) * 0.8;
   float dens = clamp((cover - gaps) / (1.0 - gaps), 0.0, 1.0);
   // Tops: broad domes carrying the smaller lumps.
-  dens *= 0.42 + 0.33 * billow + 0.25 * (1.0 - worley(u * 5.0).x);
+  dens *= 0.42 + 0.4 * billow + 0.18 * dome;
 
   // Trade-wind cumulus: clustered small puffs in the clear air.
-  vec2 puff = worley(s * 190.0 + o);
-  float cluster = smoothstep(0.0, 0.2, fbm(s * 5.0 + o + 50.0, 4) * 2.0) * smoothstep(-0.05, 0.15, fbm(s * 34.0 + o + 55.0, 4));
+  vec2 puff = worley(s * 120.0 + o);
+  float cluster = smoothstep(0.1, 0.3, fbm(s * 5.0 + o + 50.0, 4) * 2.0) * smoothstep(-0.02, 0.15, fbm(s * 20.0 + o + 55.0, 3));
   float field = cluster * (1.0 - smoothstep(0.1, 0.5, cover)) * (1.0 - smoothstep(35.0, 50.0, alat));
-  dens = max(dens, smoothstep(0.5, 0.1, puff.x) * smoothstep(0.2, 0.9, puff.y) * field * 0.45);
+  dens = max(dens, smoothstep(0.5, 0.1, puff.x) * smoothstep(0.2, 0.9, puff.y) * field * 0.32 * detailFade(200.0));
 
   // Cirrus: feathery wind-drawn streak patches high over the fronts' flanks.
   float veil = smoothstep(0.0, 0.35, fbm(p * 2.4 + o + 71.0, 4) * 2.0) * (0.4 + 0.6 * midBand);

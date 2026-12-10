@@ -1,9 +1,9 @@
-// Draws planets' first bakes a few cube-face passes per frame across all planets, so loading a galaxy never stalls a frame.
+// Draws planets' first bakes within a GPU budget per frame across all planets, so loading a galaxy never stalls a frame.
 import type { WebGLRenderer } from "three";
 import { PlanetBaker, type PlanetBake } from "./PlanetBaker";
 
-/** Cube-face passes drawn per frame per renderer; one map-scale pass costs about 1 ms of GPU time. */
-const PASSES_PER_FRAME = 6;
+/** Bake cost drawn per frame per renderer, in PlanetBaker units of about 1 ms of GPU time. */
+const FRAME_BUDGET = 6;
 
 type Job = { bake: PlanetBake; onDone: () => void };
 
@@ -16,7 +16,7 @@ export class BakeQueue {
 
   /** Queues a gradual bake; onDone runs once every face is drawn (at once for a cached bake). Returns a cancel. */
   add(gl: WebGLRenderer, bake: PlanetBake, onDone: () => void): () => void {
-    if (PlanetBaker.instance.advance(bake, 0)) {
+    if (PlanetBaker.instance.isComplete(bake)) {
       onDone();
       return () => undefined;
     }
@@ -31,18 +31,23 @@ export class BakeQueue {
   }
 
   /**
-   * Draws this frame's passes; calls after the first in a frame do nothing. `frame` must be the same for every caller
+   * Draws this frame's share of the bakes; calls after the first in a frame do nothing. `frame` must be the same for every caller
    * within one frame, such as the render loop's clock time (not gl.info.render.frame: every bake draw bumps that).
    */
   pump(gl: WebGLRenderer, frame: number): void {
     if (this.lastFrame.get(gl) === frame) return;
     this.lastFrame.set(gl, frame);
     const list = this.jobs.get(gl);
-    for (let budget = PASSES_PER_FRAME; budget > 0 && list && list.length > 0; budget--) {
+    let budget = FRAME_BUDGET;
+    while (budget > 0 && list && list.length > 0) {
       const job = list[0]!;
-      if (PlanetBaker.instance.advance(job.bake, 1)) {
+      const spent = PlanetBaker.instance.advance(job.bake, budget);
+      budget -= spent;
+      if (PlanetBaker.instance.isComplete(job.bake)) {
         list.shift();
         job.onDone();
+      } else if (spent === 0) {
+        break;
       }
     }
   }

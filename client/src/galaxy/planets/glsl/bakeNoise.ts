@@ -1,8 +1,9 @@
-// Bake-time GLSL noise: PCG-hashed gradient noise with derivatives, fbm (also with gradient), eroded fbm, worley, axis rotation.
+// Bake-time GLSL noise: PCG-hashed gradient noise with derivatives, fbm (also with gradient, or fitted to the bake's
+// texel size), eroded fbm, worley, axis rotation. Needs `uniform float uTerrainTexels` declared before it.
 // Loop bounds read uLoopZero (always 0) so ANGLE's D3D compiler keeps real loops; unrolled call sites took ~1 min per recipe to compile.
 export const BAKE_NOISE_GLSL = /* glsl */ `
 uniform int uLoopZero;
-// Extra fbm octaves for offline renders; 0 on the live map.
+// Extra fbm octaves for offline renders (card art); 0 on the live map.
 uniform int uOctaveBoost;
 #define LOOP_ONE (1 + uLoopZero)
 
@@ -75,6 +76,28 @@ float fbm(vec3 p, int octaves) {
     s += a * gnoise(p);
     p = p * 2.03 + vec3(1.7, 9.2, 3.1);
     a *= 0.5;
+  }
+  return s;
+}
+
+// Share (0..1) of a pattern with freq cells per radian that this bake's texels can hold: all of it from 2.5 texels
+// per cell up, none under 1.25. A finer pattern would alias into grain, so recipes fade it to its mean with this.
+float detailFade(float freq) {
+  return smoothstep(0.8, 0.4, freq / (uTerrainTexels * 0.6366));
+}
+
+// fbm whose first octave has baseFreq cells per radian; octaves too fine for this bake's texels are left out.
+float fbmFit(vec3 p, int octaves, float baseFreq) {
+  float s = 0.0;
+  float a = 0.5;
+  float f = baseFreq;
+  for (int i = 0; i < octaves + uLoopZero + uOctaveBoost; i++) {
+    float keep = detailFade(f);
+    if (keep <= 0.0) break;
+    s += a * keep * gnoise(p);
+    p = p * 2.03 + vec3(1.7, 9.2, 3.1);
+    a *= 0.5;
+    f *= 2.03;
   }
   return s;
 }

@@ -1,9 +1,11 @@
-// Desert (Tatooine-style): tan dune basins, rust highlands, basalt patches, salt flats, craters, canyons, wispy dust-haze cloud.
+// Desert (Tatooine-style): tan dune basins, rust highlands, basalt patches, salt flats, craters, canyons, sparse weather cloud.
 import { CRATERS_GLSL } from "../glsl/craters";
+import { EARTH_CLOUDS_GLSL } from "../glsl/earthClouds";
 import type { PlanetRecipe } from "../PlanetRecipe";
 
 const DESERT_GLSL = /* glsl */ `
 ${CRATERS_GLSL}
+${EARTH_CLOUDS_GLSL}
 // Low-frequency warp field shared by height and biomes.
 vec3 desertWarp(vec3 p) {
   return vec3(
@@ -69,14 +71,9 @@ float planetLights(vec3 s, Terrain terrain) {
 }
 
 // Wind-streaked cloud masses: dense bright banks with ragged streaky edges, clear gaps between.
+// Dry air: the shared weather model with little cover and few storms.
 float planetClouds(vec3 s) {
-  vec3 w = s * 2.2 + uSeedOff;
-  vec3 q = vec3(fbm(w, 4), fbm(w + vec3(5.2, 1.3, 2.8), 4), fbm(w + vec3(1.7, 9.2, 4.1), 4));
-  float cover = smoothstep(-0.02, 0.3, fbm(s * 1.4 + uSeedOff + 30.0, 4) + 0.6 * fbm(w * 1.5 + q, 4) + 0.2);
-  float streak = fbm(vec3(s.x * 4.0, s.y * 13.0, s.z * 4.0) + q * 2.4, 7) + 0.5;
-  float wisp = smoothstep(0.34, 0.7, streak);
-  float puff = smoothstep(0.42, 0.78, fbm(w * 6.0 + q * 2.5, 6) + 0.5);
-  return clamp(cover * (wisp * 0.75 + puff * 0.7), 0.0, 1.0);
+  return weatherClouds(s, 0.0, 2);
 }
 `;
 
@@ -93,7 +90,7 @@ export const DESERT: PlanetRecipe = {
     mieG: 0.72,
   },
   // Default cloud cover 22% (user 2026-11-20).
-  clouds: { spin: 0, height: 0.006, shadow: 0.35, bump: 0.0007, opacity: 0.22 },
+  clouds: { spin: 0, height: 0.012, shadow: 0.8, bump: 0.01, bumpStep: 0.0024, opacity: 1, selfShadow: 0.8, solidity: 3.2 },
   ocean: { roughness: 0.5 },
   lights: { hex: "#ffb060", power: 0.35 },
   sunPower: 4,

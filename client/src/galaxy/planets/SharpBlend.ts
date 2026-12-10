@@ -1,11 +1,11 @@
-// Swaps a planet's surface between its base bake and sharper bakes, drawing each a face per frame and crossfading it in.
+// Swaps a planet's surface between its base bake and sharper bakes, drawing each a little per frame and crossfading it in.
 import type { WebGLRenderer } from "three";
 import { PlanetBaker, type BakeTerrain, type PlanetBake } from "./PlanetBaker";
 import type { PlanetRecipe } from "./PlanetRecipe";
 import type { PlanetMaterials } from "./planetShaders";
 
-// Sharp bake faces drawn per frame: 18 faces over 18 frames, so no frame pays the whole bake.
-const FACES_PER_FRAME = 1;
+// Sharp bake cost drawn per frame, in PlanetBaker units of about 1 ms of GPU time, so no frame pays the whole bake.
+const FRAME_BUDGET = 5;
 // Crossfade from the bake on screen to the finished new one.
 const FADE_MS = 350;
 
@@ -45,11 +45,12 @@ export class SharpBlend {
     this.fadeStart = null;
   }
 
-  /** Draws the next face or fade step and points the surface material at the result; call once a frame. */
+  /** Draws more of the incoming bake or steps its fade, and points the surface material at the result; call once a frame. */
   frame(materials: PlanetMaterials): void {
     if (this.incoming) {
       if (this.fadeStart === null) {
-        if (!PlanetBaker.instance.advance(this.incoming, FACES_PER_FRAME)) {
+        PlanetBaker.instance.advance(this.incoming, FRAME_BUDGET);
+        if (!PlanetBaker.instance.isComplete(this.incoming)) {
           showBakes(materials, this.shown, this.shown, 0);
           return;
         }
@@ -101,4 +102,6 @@ function showBakes(materials: PlanetMaterials, from: PlanetBake, to: PlanetBake,
   u.uReliefSharp!.value = to.relief;
   u.uCloudsSharp!.value = to.clouds;
   u.uSharpMix!.value = mix;
+  // Angular size of a cloud texel, eased from the old bake's to the new one's over the fade.
+  u.uCloudTexel!.value = (Math.PI / 2) / (from.cloudTexels + (to.cloudTexels - from.cloudTexels) * mix);
 }

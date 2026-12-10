@@ -42,6 +42,8 @@ uniform float uCloudShadow;
 uniform float uCloudSelfShadow;
 uniform float uCloudBump;
 uniform float uCloudBumpStep;
+// Angular size (radians) of one texel of the cloud bake on screen.
+uniform float uCloudTexel;
 uniform float uCloudSolidity;
 uniform float uCloudOpacity;
 uniform float uWaterRough;
@@ -158,7 +160,8 @@ void main() {
   vec3 t1;
   vec3 t2;
   tangentFrame(s, t1, t2);
-  float e = uCloudBumpStep;
+  // A step shorter than a texel would read the bake's bilinear facets as relief.
+  float e = max(uCloudBumpStep, 1.14 * uCloudTexel);
   float c = cloudAt(s);
   float c1 = cloudAt(s + t1 * e);
   float c2 = cloudAt(s + t2 * e);
@@ -194,6 +197,9 @@ void main() {
   vec3 dusk = mix(vec3(1.0, 0.6, 0.48), vec3(1.0), smoothstep(0.0, 0.3, mu));
   cl *= 1.0 + 0.3 * pow(1.0 - ndv, 3.0);
   if (uCloudSelfShadow > 0.0) {
+    // Low cloud between the tops sees less sky.
+    cl *= 0.72 + 0.28 * smoothstep(0.3, 0.9, c);
+#ifdef CLOUD_SUN_MARCH
     // Cover doubles as cloud-top height. March from this top toward the sun: cloud that stands above the ray
     // on the way shades it, nearer cloud harder.
     float run = uCloudHeight * (1.0 - c) / max(mu, 0.2);
@@ -203,8 +209,8 @@ void main() {
       float above = cloudAt(s + lt * (run * t)) - (c + (1.0 - c) * t);
       occluded = max(occluded, smoothstep(0.0, 0.15, above) * (1.0 - 0.4 * t));
     }
-    // Low cloud between the tops sees less sky.
-    cl *= (1.0 - uCloudSelfShadow * occluded) * (0.72 + 0.28 * smoothstep(0.3, 0.9, c));
+    cl *= 1.0 - uCloudSelfShadow * occluded;
+#endif
   }
   vec3 cloud = 0.9 / PI * sunC * dusk * cl + uSunPower * sky * 0.35;
   // Thin cloud is see-through; even the densest decks leave some surface showing.
@@ -299,7 +305,7 @@ export type PlanetMaterialOptions = {
   /** Lab-only: 1-4 shows a raw baked layer. */
   debugLayer?: number;
   tuning?: PlanetTuning;
-  /** High fidelity planets: draws the multiple-scattering haze, the only per-frame extra. Default on. */
+  /** High fidelity planets: draws the per-frame extras, the multiple-scattering haze and the clouds' sun march. Default on. */
   highFidelity?: boolean;
 };
 
@@ -312,10 +318,12 @@ export function createPlanetMaterials(
 ): PlanetMaterials {
   const atmo = atmosphereUniforms(gl, recipe, highFidelity);
   const defines: Record<string, string> = highFidelity ? { MULTI_SCATTER: "" } : {};
+  // The march reads the cloud bake ten more times per pixel, so only recipes that shade their clouds compile it.
+  const sunMarch = highFidelity && (recipe.clouds.selfShadow ?? 0) > 0;
   const surface = new ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: SURFACE_FRAG,
-    defines,
+    defines: sunMarch ? { ...defines, CLOUD_SUN_MARCH: "" } : defines,
     uniforms: {
       ...sharedUniforms,
       ...atmo,
@@ -332,6 +340,7 @@ export function createPlanetMaterials(
       uCloudSelfShadow: { value: recipe.clouds.selfShadow ?? 0 },
       uCloudBump: { value: recipe.clouds.bump },
       uCloudBumpStep: { value: recipe.clouds.bumpStep ?? 0.0035 },
+      uCloudTexel: { value: Math.PI / 2 / bake.cloudTexels },
       uCloudSolidity: { value: recipe.clouds.solidity ?? 1 },
       uCloudOpacity: { value: tuning?.clouds ?? recipe.clouds.opacity ?? 0.72 },
       uWaterRough: { value: recipe.ocean.roughness },

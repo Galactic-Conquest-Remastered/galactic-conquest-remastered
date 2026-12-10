@@ -30,10 +30,15 @@ export type PlanetBake = {
   relief: CubeTexture;
   /** Cloud cover in R. */
   clouds: CubeTexture;
+  /** Face width of the cloud cubemap, in texels. */
+  cloudTexels: number;
 };
 
 /** One cube target still to fill, with the bake pass that fills it. */
 type PassTarget = { pass: Pass; target: WebGLCubeRenderTarget };
+
+/** One draw of a bake: a band of rows of one cube face. `mips` marks the draw that completes its cubemap. */
+type BakeStep = { pass: Pass; target: WebGLCubeRenderTarget; face: number; y: number; rows: number; cost: number; mips: boolean };
 
 /** Per-planet terrain overrides that change the bake: relief (recipe default when unset) and erosion color (0 when unset). */
 /** octaveBoost: extra fbm octaves for offline renders (card art); the live map leaves it at 0. */
@@ -50,8 +55,9 @@ type Entry = {
   reliefScale: number;
   erosionColor: number;
   octaveBoost: number;
-  passes: PassTarget[];
-  /** Cube faces drawn so far, across all passes; the bake is complete at FACE_COUNT. */
+  /** Every draw of the bake in order; the albedo cubemap's width is steps[0].target.width. */
+  steps: BakeStep[];
+  /** Steps drawn so far; the bake is complete at steps.length. */
   drawn: number;
 };
 /** Per-renderer id and context generation; the generation bumps each time the WebGL context is restored. */
@@ -65,7 +71,10 @@ const RELIEF_SIZE = 768;
 const CLOUD_SIZE = 1024;
 const DISPOSE_DELAY_MS = 2000;
 const PASS_INDEX: Record<Pass, number> = { albedo: 0, relief: 1, clouds: 2 };
-const FACE_COUNT = Object.keys(PASS_INDEX).length * 6;
+// Texels an ordinary recipe draws per bake cost unit: one map-scale cube face, about 1 ms of GPU time.
+const COST_UNIT_TEXELS = 512 * 512;
+// Largest cost of one step; a costlier face is drawn as several bands, so no single draw stalls a frame.
+const MAX_STEP_COST = 3;
 
 const BAKE_VERT = /* glsl */ `
 void main() {
@@ -246,21 +255,28 @@ export class PlanetBaker {
   /** Returns the bake for a recipe and seed at a texture scale (1 = full size), baking it on first use. */
   acquire(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale = 1, terrain: BakeTerrain = {}): PlanetBake {
     const entry = this.claim(gl, recipe, seed, scale, terrain);
-    this.drawFaces(entry, FACE_COUNT);
+    this.drawSteps(entry, Infinity);
     return entry.bake;
   }
 
-  /** Like acquire, but draws nothing yet: advance() fills it a few faces at a time, so no single frame pays the whole bake. */
+  /** Like acquire, but draws nothing yet: advance() fills it a little per frame, so no single frame pays the whole bake. */
   acquireGradual(gl: WebGLRenderer, recipe: PlanetRecipe, seed: number, scale = 1, terrain: BakeTerrain = {}): PlanetBake {
     return this.claim(gl, recipe, seed, scale, terrain).bake;
   }
 
-  /** Draws up to `faces` more cube faces of a gradual bake; true once every face is drawn. */
-  advance(bake: PlanetBake, faces: number): boolean {
+  /**
+   * Draws more of a gradual bake and returns the cost spent, in units of about 1 ms of GPU time. It draws at
+   * least one step when any is left, then keeps going while the next step still fits in `budget`.
+   */
+  advance(bake: PlanetBake, budget: number): number {
     const entry = this.cache.get(bake.key);
-    if (!entry) return false;
-    this.drawFaces(entry, faces);
-    return entry.drawn === FACE_COUNT;
+    return entry ? this.drawSteps(entry, budget) : 0;
+  }
+
+  /** True once every step of a bake is drawn. */
+  isComplete(bake: PlanetBake): boolean {
+    const entry = this.cache.get(bake.key);
+    return entry !== undefined && entry.drawn === entry.steps.length;
   }
 
   // Finds or creates the cache entry for a bake and takes one use of it.
@@ -297,7 +313,7 @@ export class PlanetBaker {
     }, DISPOSE_DELAY_MS);
   }
 
-  // Allocates the three cubemaps for one planet; nothing is drawn until drawFaces.
+  // Allocates the three cubemaps for one planet and plans their draws; nothing is drawn until drawSteps.
   private createEntry(
     gl: WebGLRenderer,
     recipe: PlanetRecipe,
@@ -315,7 +331,7 @@ export class PlanetBaker {
     ];
     const [albedo, relief, clouds] = passes.map((p) => p.target) as [WebGLCubeRenderTarget, WebGLCubeRenderTarget, WebGLCubeRenderTarget];
     return {
-      bake: { key, albedo: albedo.texture, relief: relief.texture, clouds: clouds.texture },
+      bake: { key, albedo: albedo.texture, relief: relief.texture, clouds: clouds.texture, cloudTexels: clouds.width },
       targets: [albedo, relief, clouds],
       refs: 0,
       disposeTimer: null,
@@ -325,9 +341,25 @@ export class PlanetBaker {
       reliefScale,
       erosionColor,
       octaveBoost,
-      passes,
+      steps: passes.flatMap((p) => this.planSteps(p, recipe.bakeCost ?? 1)),
       drawn: 0,
     };
+  }
+
+  // Splits one cubemap's six faces into steps of at most MAX_STEP_COST: bands of rows, bottom to top.
+  private planSteps({ pass, target }: PassTarget, recipeCost: number): BakeStep[] {
+    const size = target.width;
+    const faceCost = ((size * size) / COST_UNIT_TEXELS) * recipeCost;
+    const bands = Math.min(Math.ceil(faceCost / MAX_STEP_COST), size);
+    const steps: BakeStep[] = [];
+    for (let face = 0; face < 6; face++) {
+      for (let band = 0; band < bands; band++) {
+        const y = Math.round((size * band) / bands);
+        const rows = Math.round((size * (band + 1)) / bands) - y;
+        steps.push({ pass, target, face, y, rows, cost: (faceCost * rows) / size, mips: face === 5 && band === bands - 1 });
+      }
+    }
+    return steps;
   }
 
   // New mipmapped cube target for one bake pass.
@@ -341,33 +373,40 @@ export class PlanetBaker {
       depthBuffer: false,
     });
     target.texture.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
+    target.scissorTest = true;
     return target;
   }
 
-  // Draws the entry's next cube faces in pass order; a pass builds its mipmaps on its last face.
-  private drawFaces(entry: Entry, faces: number): void {
-    if (entry.drawn >= FACE_COUNT) return;
+  // Draws the entry's next steps in order and returns their cost: at least one when any is left, then more while
+  // the next still fits in `budget`. A cubemap builds its mipmaps on its last step.
+  private drawSteps(entry: Entry, budget: number): number {
+    if (entry.drawn >= entry.steps.length) return 0;
     const { gl } = entry;
     const prevTarget = gl.getRenderTarget();
     const prevFace = gl.getActiveCubeFace();
     const prevMip = gl.getActiveMipmapLevel();
-    for (let i = 0; i < faces && entry.drawn < FACE_COUNT; i++, entry.drawn++) {
-      const { pass, target } = entry.passes[Math.floor(entry.drawn / 6)]!;
-      const face = entry.drawn % 6;
-      const material = this.material(entry.recipe, pass);
-      material.uniforms.uSize.value = target.width;
-      material.uniforms.uTerrainTexels.value = entry.passes[0]!.target.width;
+    let spent = 0;
+    while (entry.drawn < entry.steps.length) {
+      const step = entry.steps[entry.drawn]!;
+      if (spent > 0 && spent + step.cost > budget) break;
+      const material = this.material(entry.recipe, step.pass);
+      material.uniforms.uSize.value = step.target.width;
+      material.uniforms.uTerrainTexels.value = entry.steps[0]!.target.width;
       material.uniforms.uSeedOff.value.copy(entry.seedOff);
       material.uniforms.uReliefScale.value = entry.reliefScale;
       material.uniforms.uErosionColor.value = entry.erosionColor;
       material.uniforms.uOctaveBoost.value = entry.octaveBoost;
-      material.uniforms.uFace.value = face;
+      material.uniforms.uFace.value = step.face;
       this.quad.material = material;
-      target.texture.generateMipmaps = face === 5;
-      gl.setRenderTarget(target, face);
+      step.target.texture.generateMipmaps = step.mips;
+      step.target.scissor.set(0, step.y, step.target.width, step.rows);
+      gl.setRenderTarget(step.target, step.face);
       gl.render(this.scene, this.camera);
+      spent += step.cost;
+      entry.drawn += 1;
     }
     gl.setRenderTarget(prevTarget, prevFace, prevMip);
+    return spent;
   }
 
   // Bake material for a recipe pass, compiled once.

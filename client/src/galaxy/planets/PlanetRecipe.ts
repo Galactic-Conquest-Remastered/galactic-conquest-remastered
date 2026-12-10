@@ -11,6 +11,11 @@ export type PlanetRecipe = {
    * `uSeedOff`, `uErosionColor` (how much gullies and ridges may tint color, 0..1), `PI`, the bake noise library, `erosionFilter` and `erosionMaxFreq()` are in scope.
    */
   bakeGlsl: string;
+  /**
+   * GPU cost of baking one texel, relative to an ordinary recipe (default 1). The bake draws a costly recipe in
+   * smaller steps per frame, so set it from a measured bake when a recipe's shader is heavy.
+   */
+  bakeCost?: number;
   /** Normal-map strength of the baked height. */
   reliefScale: number;
   atmosphere: {
@@ -24,9 +29,10 @@ export type PlanetRecipe = {
     mieG: number;
   };
   /**
-   * `opacity` is the alpha of the densest cloud (default 0.72). `selfShadow` darkens cloud that taller cloud
-   * shades from the sun (default 0), `bumpStep` is the sample spacing of the cloud relief in radians (default
-   * 0.0035), and `solidity` is how fast cover turns opaque (default 1). Card art renders set the last three.
+   * `opacity` is the alpha of the densest cloud (default 0.72). `selfShadow` darkens low cloud between the
+   * tops and, with High fidelity planets on, cloud that taller cloud shades from the sun (default 0). `bumpStep`
+   * is the sample spacing of the cloud relief in radians (default 0.0035; never shorter than a texel of the bake
+   * on screen), and `solidity` is how fast cover turns opaque (default 1).
    */
   clouds: {
     spin: number;

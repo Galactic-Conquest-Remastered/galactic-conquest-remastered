@@ -1,8 +1,10 @@
 // Volcanic world (Mustafar-style): charcoal basalt with ash streaks, large crusted lava fields with hot cores and
 // glowing plate cracks, fine red fissures, shield volcanoes with caldera lakes and lava rivers, red-lit haze.
+import { EARTH_CLOUDS_GLSL } from "../glsl/earthClouds";
 import type { PlanetRecipe } from "../PlanetRecipe";
 
 const VOLCANIC_GLSL = /* glsl */ `
+${EARTH_CLOUDS_GLSL}
 // Low-frequency warp field shared by height, lava, and biomes.
 vec3 lavaWarp(vec3 p) {
   return vec3(
@@ -167,12 +169,9 @@ float planetLights(vec3 s, Terrain terrain) {
 }
 
 // Wind-dragged ash streaks in patches.
+// The shared weather model with light cover.
 float planetClouds(vec3 s) {
-  vec3 w = s * 2.0 + uSeedOff;
-  vec3 q = vec3(fbm(w, 4), fbm(w + vec3(5.2, 1.3, 2.8), 4), fbm(w + vec3(1.7, 9.2, 4.1), 4));
-  float cover = smoothstep(0.0, 0.35, fbm(s * 1.2 + uSeedOff + 50.0, 4) + 0.4 * fbm(w * 1.5 + q, 3) + 0.15);
-  float streak = fbm(vec3(s.x * 3.5, s.y * 9.0, s.z * 3.5) + q * 2.6, 7) + 0.5;
-  return clamp(cover * smoothstep(0.45, 0.78, streak) * 0.7, 0.0, 1.0);
+  return weatherClouds(s, 0.1, 3);
 }
 `;
 
@@ -188,7 +187,7 @@ export const VOLCANIC: PlanetRecipe = {
     mieDepth: 0.05,
     mieG: 0.72,
   },
-  clouds: { spin: 0, height: 0.007, shadow: 0.45, bump: 0.001 },
+  clouds: { spin: 0, height: 0.012, shadow: 0.8, bump: 0.01, bumpStep: 0.0024, opacity: 1, selfShadow: 0.8, solidity: 3.2 },
   ocean: { roughness: 0.5 },
   lights: { hex: "#ff2a08", power: 2.4, day: 0.85 },
   sunPower: 4,

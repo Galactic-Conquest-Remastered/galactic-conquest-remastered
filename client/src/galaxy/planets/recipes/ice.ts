@@ -1,8 +1,10 @@
 // Ice world (Hoth-style): ice sheet over dark teal frozen ground with long lakes, teal melt zones with meltwater
 // veins, blue crevasse veins, wind-blown flow streaks, thin haze.
+import { EARTH_CLOUDS_GLSL } from "../glsl/earthClouds";
 import type { PlanetRecipe } from "../PlanetRecipe";
 
 const ICE_GLSL = /* glsl */ `
+${EARTH_CLOUDS_GLSL}
 // Low-frequency warp field shared by height and ice tones.
 vec3 iceWarp(vec3 p) {
   return vec3(
@@ -111,12 +113,9 @@ float planetLights(vec3 s, Terrain terrain) {
 }
 
 // Thin wind-blown haze and ice-crystal streaks.
+// Cold air: the shared weather model with moderate cover.
 float planetClouds(vec3 s) {
-  vec3 w = s * 2.0 + uSeedOff;
-  vec3 q = vec3(fbm(w, 4), fbm(w + vec3(5.2, 1.3, 2.8), 4), fbm(w + vec3(1.7, 9.2, 4.1), 4));
-  float cover = smoothstep(0.05, 0.4, fbm(s * 1.3 + uSeedOff + 50.0, 4) + 0.4 * fbm(w * 1.5 + q, 3) + 0.1);
-  float streak = fbm(vec3(s.x * 4.0, s.y * 12.0, s.z * 4.0) + q * 2.4, 6) + 0.5;
-  return clamp(cover * smoothstep(0.45, 0.8, streak) * 0.55, 0.0, 1.0);
+  return weatherClouds(s, 0.2, 4);
 }
 `;
 
@@ -132,7 +131,7 @@ export const ICE: PlanetRecipe = {
     mieDepth: 0.03,
     mieG: 0.76,
   },
-  clouds: { spin: 0, height: 0.006, shadow: 0.3, bump: 0.0007 },
+  clouds: { spin: 0, height: 0.012, shadow: 0.8, bump: 0.01, bumpStep: 0.0024, opacity: 1, selfShadow: 0.8, solidity: 3.2 },
   ocean: { roughness: 0.3 },
   lights: { hex: "#cfe4ff", power: 0.25 },
   sunPower: 4,
