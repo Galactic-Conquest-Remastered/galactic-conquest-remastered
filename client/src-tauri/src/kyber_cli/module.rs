@@ -14,10 +14,10 @@ const DATA_FILES: [&str; 2] = ["gc-kit-ids.txt", "gc-unlock-bits.txt"];
 const SUPPORT_FILES: [&str; 3] = ["vivoxsdk.dll", "VanillaBundleAggregation.kb", "ca_root.pem"];
 // Text only our Kyber build contains (its startup log line); the official module lacks it.
 const GC_MARKER: &[u8] = b"[GC] Kyber.dll build";
-// SHA-256 of each support file our Kyber.dll was tested with (Kyber module release d678cf0e, 2026-12-01).
+// SHA-256 of each support file our Kyber.dll was tested with (Kyber module release fc704d51, 2026-12-09, for the 2026-12-09 game update).
 const TESTED_SUPPORT_HASHES: [(&str, &str); 3] = [
     ("vivoxsdk.dll", "2877728ca9712e2bdc22487e4dc7edefec22a183e97c5481c09b1f3a16c58040"),
-    ("VanillaBundleAggregation.kb", "3d56c45dfd17672b3d4b07b48014bddf00640967f39bae31373e5e542d04a53b"),
+    ("VanillaBundleAggregation.kb", "f8bc5be22972c0d2ab7a5e6c28798a1542be69cfda3d101719cc5f54655d298b"),
     ("ca_root.pem", "00bd8f289d931718f7484f1ed05d09e593e3460523e2c564caa9e1760cec9c84"),
 ];
 
