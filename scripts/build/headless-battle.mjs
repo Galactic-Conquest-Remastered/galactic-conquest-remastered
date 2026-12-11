@@ -1,5 +1,5 @@
 // Builds gc-master and the battle rig, then runs a live headless two-PC battle test: client/src/net/HeadlessBattle.live.test.ts,
-// or with `--suite limits` first, client/src/net/BattleLimits.live.test.ts (`--suite faults`: JoinFaults.live.test.ts, `--suite eos-battle`: EosBattle.live.test.ts, `--suite after-battle`: AfterBattle.live.test.ts, `--suite lag`: KyberLag.live.test.ts, `--suite sample`: GameUpdateSample.live.test.ts).
+// or with `--suite limits` first, client/src/net/BattleLimits.live.test.ts (`--suite bfplus`: its Battlefront+ case only, `--suite faults`: JoinFaults.live.test.ts, `--suite eos-battle`: EosBattle.live.test.ts, `--suite after-battle`: AfterBattle.live.test.ts, `--suite lag`: KyberLag.live.test.ts, `--suite sample`: GameUpdateSample.live.test.ts).
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { clampFutureMtimes } from "./mtime.mjs";
@@ -19,17 +19,22 @@ function run(command, cwd, env = {}) {
 for (const dir of [join(tauriDir, "src"), join(tauriDir, "resources"), join(clientDir, "game-assets"), join(root, "server")]) {
   for (const path of clampFutureMtimes(dir)) console.log(`[headless-battle] reset future file time: ${path}`);
 }
-run("cargo build -p gc-master", root);
+// gc-master builds into its own target dir: a running dev app holds target/debug/gc-master.exe, which cargo can't replace.
+const E2E_TARGET = join(root, "target", "e2e");
+const gcMasterBin = join(E2E_TARGET, "debug", process.platform === "win32" ? "gc-master.exe" : "gc-master");
+run(`cargo build -p gc-master --target-dir "${E2E_TARGET}"`, root);
 run("cargo build --example battle_rig", tauriDir);
-// The test file each suite runs.
+// The test file each suite runs, and the extra env it runs with.
 const SUITES = {
-  battle: "src/net/HeadlessBattle.live.test.ts",
-  limits: "src/net/BattleLimits.live.test.ts",
-  faults: "src/net/JoinFaults.live.test.ts",
-  "eos-battle": "src/net/EosBattle.live.test.ts",
-  "after-battle": "src/net/AfterBattle.live.test.ts",
-  lag: "src/net/KyberLag.live.test.ts",
-  sample: "src/net/GameUpdateSample.live.test.ts",
+  battle: { file: "src/net/HeadlessBattle.live.test.ts" },
+  limits: { file: "src/net/BattleLimits.live.test.ts" },
+  // Battlefront+ only: shop limits, the reinforcement table, and bots held to their BF+ reinforcement quota.
+  bfplus: { file: "src/net/BattleLimits.live.test.ts", env: { GC_LIMITS_ERAS: "bfplus" } },
+  faults: { file: "src/net/JoinFaults.live.test.ts" },
+  "eos-battle": { file: "src/net/EosBattle.live.test.ts" },
+  "after-battle": { file: "src/net/AfterBattle.live.test.ts" },
+  lag: { file: "src/net/KyberLag.live.test.ts" },
+  sample: { file: "src/net/GameUpdateSample.live.test.ts" },
 };
 const args = process.argv.slice(2);
 const suite = args[0] === "--suite" ? args.splice(0, 2)[1] : "battle";
@@ -37,4 +42,5 @@ if (!SUITES[suite]) {
   console.error(`[headless-battle] unknown suite ${suite}; known: ${Object.keys(SUITES).join(", ")}`);
   process.exit(1);
 }
-run(`npx vitest run ${SUITES[suite]} ${args.join(" ")}`, clientDir, { GC_LIVE_BATTLE: "1" });
+const { file, env = {} } = SUITES[suite];
+run(`npx vitest run ${file} ${args.join(" ")}`, clientDir, { GC_LIVE_BATTLE: "1", GC_MASTER_BIN: process.env.GC_MASTER_BIN ?? gcMasterBin, ...env });

@@ -139,6 +139,10 @@ function Match:countSpawn(player)
         AiPolicy.pushBotLimits(self, limitsTeam, false)
     end
     if left == nil then
+        -- A limited kit spawned with nothing left in its ledger: the limit leaked (the battle tests fail on this line).
+        if ledger ~= nil and ledger:left(side, itemId) ~= nil then
+            print("gc-conquest: kit spawn over quota " .. tostring(itemId) .. " side=" .. tostring(side) .. " bot=" .. tostring(row.isBot == true))
+        end
         return
     end
     if row.isBot then

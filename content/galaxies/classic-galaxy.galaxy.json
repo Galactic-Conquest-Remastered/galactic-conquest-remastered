@@ -344,6 +344,22 @@
           ]
         },
         {
+          "type": "recruitment-center",
+          "itemId": "republic-wookiee-warrior",
+          "amount": 3,
+          "factions": [
+            "galactic-republic"
+          ]
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "republic-wookiee-warrior",
+          "percent": 35,
+          "factions": [
+            "galactic-republic"
+          ]
+        },
+        {
           "type": "grant",
           "itemId": "chewbacca",
           "qty": 1,

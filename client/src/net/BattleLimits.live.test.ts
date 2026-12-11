@@ -5,9 +5,10 @@
 // server's unlock masks, and what each game's client applied (Kyber.GcLimitsDump): star card levels, revoked gun,
 // attachment and star card unlocks, and reinforcement counts, plus the unlock bits the host's engine holds for each
 // server player (the game's own ownership answer) against the mask we asked for. Bots may take reinforcements (allowAiReinforcements), and
-// after each battle the bots' quota use is checked against the host's spawn and death lines: a reinforcement counts as
+// after each battle the bots' quota use is checked against the host's spawn and death lines (and no limited kit may spawn
+// past its stock: the plugin's over-quota line fails the run): a reinforcement counts as
 // used only when it died, so one alive at the end of the round stays in stock. Opt in with GC_LIVE_BATTLE=1 (`npm run test:limits`);
-// GC_LIMITS_ERAS=ot,prequel,sequel,bfplus picks eras (default the three IOI ones). The bfplus case plays Battlefront+
+// GC_LIMITS_ERAS=ot,prequel,sequel,bfplus picks eras (default the three IOI ones; `npm run test:bfplus` runs bfplus alone). The bfplus case plays Battlefront+
 // Galactic Assault on Death Star II, where BF+ specials spawn: side B buys a BF+ reinforcement, no gun or star-card
 // limits may be sent, and both factions' BF+ rows (and the other eras' BF+ heroes, locked) must be in the reinforcement
 // table. It needs EA sign-in, IOI (or Battlefront+) in the mods folder, and two games on this PC.
@@ -154,6 +155,37 @@ async function dumpLimits(campaign: Campaign, rig: BattleRig, withServer = false
   await waitFor(() => rig.logHasSince(mark, last), `${rig.name}'s limits dump`, MINUTE, guardGames(campaign));
   const server = withServer ? dumpLine<{ players: ServerPlayerUnlocks[] }>(rig, mark, SERVER_DUMP_MARK).players : [];
   return { client: dumpLine<ClientLimits>(rig, mark, DUMP_MARK), server };
+}
+
+/** The kits a client on `side` must hold a reinforcement count for: every kit of each unit `side` budgets. */
+function budgetedKits(config: MatchConfig, side: "a" | "b"): string[] {
+  return config.units
+    .filter((row) => (row.side === side || row.side === null) && typeof config.budget[side][row.itemId] === "number")
+    .flatMap((row) => row.assetNames);
+}
+
+/** How long a joiner's game may take to receive its side's whole reinforcement table. The server sends it all at once,
+ * but the event stream delivers it over many seconds: Battlefront+ tables run to ~70 lines, plus a first table for
+ * the wrong side when the joiner is moved to its team after joining. */
+const STORE_TIMEOUT_MS = 3 * MINUTE;
+
+/** Dumps `rig`'s client limits until its reinforcement store holds every budgeted kit of the side its team plays (or
+ * STORE_TIMEOUT_MS passes, when the last dump is returned for the checks to report), and notes how long that took. */
+async function dumpWhenStored(campaign: Campaign, rig: BattleRig, config: MatchConfig): Promise<ClientLimits> {
+  const started = Date.now();
+  for (;;) {
+    const limits = (await dumpLimits(campaign, rig)).client;
+    const side = config.teams[String(limits.team)];
+    const stored = new Set(limits.reinforcements.map((entry) => entry.kit));
+    const missing = side === "a" || side === "b" ? budgetedKits(config, side).filter((kit) => !stored.has(kit)) : ["(no side yet)"];
+    const waited = Math.round((Date.now() - started) / 1000);
+    if (missing.length === 0 || Date.now() - started > STORE_TIMEOUT_MS) {
+      note(`${rig.name}'s reinforcement store after ${waited}s: ${stored.size} kit(s), ${missing.length} missing`);
+      return limits;
+    }
+    note(`${rig.name}'s reinforcement store after ${waited}s: ${stored.size} kit(s), ${missing.length} still missing`);
+    await watchGames(campaign, 5_000, `${rig.name}'s reinforcement table to arrive`);
+  }
 }
 
 /** The rung `side`'s shop holds of upgrade `item`, from that side's own view. */
@@ -325,7 +357,7 @@ function countBySide(text: string, pattern: RegExp): SideCounts {
 
 /** What the host's plugin logged about bot reinforcements in one battle: quota spawns, recorded deaths, and the use it
  * reported to gc-master at the end. */
-type BotLedger = { spawns: SideCounts; deaths: SideCounts; used: { stock: SideCounts; bots: SideCounts } };
+type BotLedger = { spawns: SideCounts; deaths: SideCounts; overQuota: string[]; used: { stock: SideCounts; bots: SideCounts } };
 
 /** Reads the bot ledger lines from the host's log after `hostMark`. */
 function readBotLedger(campaign: Campaign, hostMark: number): BotLedger {
@@ -334,7 +366,9 @@ function readBotLedger(campaign: Campaign, hostMark: number): BotLedger {
   const deaths = countBySide(text, /gc-conquest: kit death (\S+) side=(a|b) bot=true pool=bots/g);
   const end = /gc-conquest: match end used=(\{.*\})\s*$/m.exec(text);
   if (!end) throw new Error("The host's plugin logged no match-end use line");
-  return { spawns, deaths, used: JSON.parse(end[1]) as BotLedger["used"] };
+  // The plugin logs a limited kit that spawned with nothing left in its ledger (a leaked limit).
+  const overQuota = [...text.matchAll(/gc-conquest: kit spawn over quota (\S+ side=(?:a|b) bot=\w+)/g)].map((match) => match[1]);
+  return { spawns, deaths, overQuota, used: JSON.parse(end[1]) as BotLedger["used"] };
 }
 
 /** `text` with each run of identical adjacent lines kept once. Some launches write every Kyber log line twice in the
@@ -427,7 +461,7 @@ describe.skipIf(!enabled)("Campaign limits in live battles over Direct", () => {
       note(`bot quota before: a ${JSON.stringify(stockBefore.a.bots)}, b ${JSON.stringify(stockBefore.b.bots)}; bot budget ${JSON.stringify(config.botBudget)}`);
       await joinBattle(run, battle);
       await watchGames(run, DUMP_DELAY_MS, "the limits to settle");
-      const joinerLimits = (await dumpLimits(run, run.joinerRig)).client;
+      const joinerLimits = await dumpWhenStored(run, run.joinerRig, config);
       const hostDump = await dumpLimits(run, run.hostRig, true);
       const hostLimits = hostDump.client;
       note(`joiner applied: team ${joinerLimits.team}, levels ${joinerLimits.levels}, revoked ${joinerLimits.revoked.length} (${joinerLimits.revokedCards}/${joinerLimits.mappedCards} cards), ${joinerLimits.reinforcements.length} counts`);
@@ -455,7 +489,9 @@ describe.skipIf(!enabled)("Campaign limits in live battles over Direct", () => {
         const bfplus = new Set([...bfplusItems(era.factions.a), ...bfplusItems(era.factions.b)]);
         const taken = (["a", "b"] as const).flatMap((side) => Object.entries(ledger.spawns[side]).filter(([item]) => bfplus.has(item)));
         note(`bots took Battlefront+ kits from their quota: ${JSON.stringify(taken)}`);
+        expect(taken.length, "bots took a Battlefront+ reinforcement from their quota").toBeGreaterThan(0);
       }
+      expect(ledger.overQuota, "no limited kit spawned past its stock or bot quota").toEqual([]);
       expectBotUseOnDeathOnly(ledger);
       const stockAfter = { a: stockOf(run.host.getSnapshot().view!, "a"), b: stockOf(run.joiner.getSnapshot().view!, "b") };
       expectStockDebited(stockBefore, stockAfter, ledger.used);
