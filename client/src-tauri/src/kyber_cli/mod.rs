@@ -43,16 +43,11 @@ pub fn remember_parked_mods(mods: &[crate::mods::ModIdentity]) {
 }
 
 /// The server the running Battlefront hosts: the password and player cap it was started with, which a level change
-/// keeps, and the level it runs.
+/// keeps.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct HostedServer {
     pub password: String,
     pub max_players: u32,
-    /// The map and mode the server runs (its last battle's).
-    pub map: String,
-    pub mode: String,
-    /// True once the battle on `map` is over and the server was reloaded to hold its players until the next battle.
-    pub holding: bool,
 }
 
 static HOSTED: std::sync::Mutex<Option<HostedServer>> = std::sync::Mutex::new(None);
@@ -72,15 +67,6 @@ fn hosted_server() -> Option<HostedServer> {
     hosted().clone()
 }
 
-// True unless the parked Battlefront runs mods that crash the menu load (see `mods::can_load_menu`).
-pub(crate) fn parked_can_load_menu() -> bool {
-    PARKED_MODS
-        .lock()
-        .unwrap_or_else(|poison| poison.into_inner())
-        .as_ref()
-        .is_none_or(|key| crate::mods::can_load_menu(key.iter().map(|(name, _)| name.as_str())))
-}
-
 // True when the parked Battlefront runs exactly `mods`.
 pub fn parked_with(mods: &[crate::mods::ModIdentity]) -> bool {
     PARKED_MODS.lock().unwrap_or_else(|poison| poison.into_inner()).as_ref() == Some(&mod_key(mods))
@@ -98,9 +84,7 @@ pub fn is_interface_open() -> bool {
 
 // Tells a running Battlefront session to leave the active server and return to the FrontEnd menu (a battle's end or
 // a player leaving it), and stops any bot fill still feeding that server. A host's server stops, so its next battle
-// starts a new one. A game whose mods cannot load the menu stays on its server instead (the menu would crash it); the
-// next battle moves that server to its map with Kyber.LoadLevel, and a host that stays reloads its map at once
-// (`hold_on_server`). A game that is not running, or sits at the menu, has nothing to leave.
+// starts a new one. A game that is not running, or sits at the menu, has nothing to leave.
 pub fn leave_battle() -> Result<(), String> {
     bots::begin();
     let Some(port) = join::interface_port() else {
@@ -109,11 +93,6 @@ pub fn leave_battle() -> Result<(), String> {
     };
     if !join::port_open(port) {
         log_leave(&format!("skipped: interface port {port} is closed"));
-        return Ok(());
-    }
-    if !parked_can_load_menu() {
-        log_leave("kept Battlefront on its server: its mods cannot load the menu");
-        hold_on_server(port);
         return Ok(());
     }
     // A game already at the menu ignores the leave, so the level change it would announce never comes and the next
@@ -143,72 +122,6 @@ pub fn leave_battle() -> Result<(), String> {
 // current level has finished loading (a game still loading a battle reports no server yet).
 fn is_at_menu(hosting: bool, joined: Result<Option<String>, String>, level_loaded: bool) -> bool {
     !hosting && matches!(joined, Ok(None)) && level_loaded
-}
-
-// Reloads the map of the server this game hosts, once per battle, so the server waits for the next battle in a live
-// round. Kyber in GC mode skips stock's level advance at a round's end, and a server left on its end-of-round screen
-// for a minute crashed the host's graphics driver when the next battle's map loaded (a load at the round's end did
-// not). Stock Kyber advances at once, and the other Galactic Conquest mod restarts the round as soon as it has the
-// result. A failed reload leaves the server as it was. The holding round can end too while players plan, so
-// `keep_holding` reloads again after each of its round ends until the next battle starts.
-fn hold_on_server(port: u16) {
-    let Some(server) = hosted().as_mut().filter(|server| !server.holding).map(|server| {
-        server.holding = true;
-        server.clone()
-    }) else {
-        return;
-    };
-    let cursor = module_log::log_cursor();
-    if reload_to_hold(port, &server) {
-        let generation = HOLD_GENERATION.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
-        std::thread::spawn(move || keep_holding(port, generation, cursor));
-    }
-}
-
-/// Numbers each hold, so the watcher of an older one stops.
-static HOLD_GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-
-/// The line Kyber logs when the server's round ends.
-const ROUND_ENDED_LINE: &str = "[Server] Game ended";
-
-// Sends the LoadLevel that holds `server` on its map; true when it was sent.
-fn reload_to_hold(port: u16, server: &HostedServer) -> bool {
-    module_log::expect_level_change();
-    match grpc::run_command(port, &format!("Kyber.LoadLevel {} {}", server.map, server.mode)) {
-        Ok(()) => {
-            log_leave(&format!("reloaded {} {} on port {port} to hold the server until the next battle", server.map, server.mode));
-            true
-        }
-        Err(error) => {
-            log_leave(&format!("could not reload {} {} on port {port}: {error}", server.map, server.mode));
-            false
-        }
-    }
-}
-
-// Watches the module log while the server holds and reloads its map after each round end there; stops once the
-// next battle switches the server (it clears `holding`), a newer hold starts, or the game closes.
-fn keep_holding(port: u16, generation: u64, mut cursor: module_log::LogCursor) {
-    let mut pending = String::new();
-    loop {
-        std::thread::sleep(std::time::Duration::from_secs(2));
-        let current = || HOLD_GENERATION.load(std::sync::atomic::Ordering::SeqCst) == generation;
-        let Some(server) = hosted_server().filter(|server| server.holding && current()) else {
-            return;
-        };
-        if !join::port_open(port) {
-            return;
-        }
-        module_log::follow_log(&mut cursor, module_log::newest_log_now());
-        let Some(path) = cursor.path.clone() else {
-            continue;
-        };
-        let chunk = module_log::read_new(&path, &mut cursor.offset).unwrap_or_default();
-        let round_ended = module_log::take_lines(&mut pending, &chunk).iter().any(|line| line.contains(ROUND_ENDED_LINE));
-        if round_ended && hosted_server().is_some_and(|now| now.holding) && current() {
-            reload_to_hold(port, &server);
-        }
-    }
 }
 
 // Runs one console line on the running Battlefront's injected module (Kyber's RunCommand); for tests and diagnostics.

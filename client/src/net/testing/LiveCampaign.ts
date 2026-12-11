@@ -4,7 +4,6 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { expect } from "vitest";
 import shippedDefaults from "@shared/config/campaign.defaults.json";
 import { CampaignSettingsSchema } from "@shared/game/settings.js";
 import { HostLaunchConfigBuilder } from "../../app/HostLaunchConfigBuilder.js";
@@ -30,7 +29,7 @@ export const IOI_MODS = [
   { name: "IOI - Instant Online Improvements V7.02", version: "7.02", fileSize: 35_310_482 },
   { name: "IOI CompatibilityPatch-20250605", version: "1", fileSize: 4_676_110 },
 ];
-/** Battlefront+ 11.1.02a, the pack whose games cannot load the menu and so boot straight into each battle (must be in the mods folder). */
+/** Battlefront+ 11.1.02a (must be in the mods folder). */
 export const BFPLUS_MODS = [{ name: "Battlefront Plus", version: "11.1.02a", fileSize: 4_782_587_810 }];
 /** How often the watch loop checks the games. */
 const WATCH_EVERY_MS = 5_000;
@@ -213,8 +212,6 @@ export type Campaign = {
   mods: ModIdentity[];
   /** The folder the host's battle server loads the plugin and its match config (`server/gc-config.lua`) from. */
   pluginDir: string;
-  /** True while the joiner's game is still in the host's server from the last battle, which a level change carries along. */
-  joinerStays: boolean;
 };
 
 /** Where both games' Kyber logs stood at some point, as text lengths. */
@@ -259,24 +256,16 @@ export async function startBattle(campaign: Campaign, beforeAttack: () => Promis
   return { historyBefore, ...marks };
 }
 
-/**
- * Joins the ready battle from the joiner's game as the map does. A joiner from the menu joins the host's server; one
- * still in it from the last battle is carried to the new level, so its join is skipped.
- */
+/** Joins the ready battle from the joiner's game as the map does: the joiner joins the host's server from the menu. */
 export async function joinBattle(campaign: Campaign, battle: ReadyBattle): Promise<void> {
   const guard = guardGames(campaign);
   const { joinerMark, hostMark } = battle;
   const ticket = await BattleJoinTicket.fetch(campaign.joiner.seat()!);
   if (ticket.isErr) throw ticket.error;
   await campaign.joinerRig.join(ticket.value.serverId, ticket.value.password, campaign.mods);
-  if (campaign.joinerStays) {
-    await waitFor(() => campaign.joinerRig.logHasSince(joinerMark, INGAME_LINE), "the staying joiner in the host's new level", 10 * MINUTE, guard);
-    expect(campaign.joinerRig.logHasSince(joinerMark, joiningLine(ticket.value.serverId)), "the staying joiner joined again").toBe(false);
-  } else {
-    const joining = joiningLine(ticket.value.serverId);
-    await waitFor(() => campaign.joinerRig.logHasSince(joinerMark, joining, INGAME_LINE), "the joiner in the host's level", 10 * MINUTE, guard);
-    await waitFor(() => campaign.hostRig.logHasSince(hostMark, HOST_JOINED_LINE), "the host to accept the joiner", MINUTE, guard);
-  }
+  const joining = joiningLine(ticket.value.serverId);
+  await waitFor(() => campaign.joinerRig.logHasSince(joinerMark, joining, INGAME_LINE), "the joiner in the host's level", 10 * MINUTE, guard);
+  await waitFor(() => campaign.hostRig.logHasSince(hostMark, HOST_JOINED_LINE), "the host to accept the joiner", MINUTE, guard);
   // The client enforces the limits itself, so they must be there before the player picks a kit on the deploy screen.
   const ingameAt = Date.now();
   await waitFor(() => campaign.joinerRig.logHasSince(joinerMark, LIMITS_LINE), "the joiner's limits after loading in", LIMITS_WAIT_MS, guard);
@@ -308,7 +297,6 @@ export async function leaveToMenu(campaign: Campaign): Promise<void> {
   const mark = campaign.joinerRig.logText().length;
   await campaign.joinerRig.call("leave", {}, 2 * MINUTE);
   await waitFor(() => campaign.joinerRig.logHasSince(mark, MENU_LINE, INGAME_LINE), "the joiner's game back at the menu", 3 * MINUTE, guardGames(campaign));
-  campaign.joinerStays = false;
   note("joiner's game is back at the menu");
 }
 
@@ -342,8 +330,6 @@ export type CampaignOptions = {
   galaxy: { id: string; name: string; battle: TestBattle };
   /** The campaign's mods, as a host's collection syncs them. */
   mods: Array<{ name: string; version: string; fileSize: number }>;
-  /** True when the mods cannot load the menu: no game is parked, the first battle boots both. */
-  menuLess?: boolean;
   /** True when the joiner parks no game, so its battle join relaunches Battlefront through `kyber_cli`. */
   joinerRelaunch?: boolean;
   /** Settings over the shipped defaults (factions, bot options). */
@@ -450,14 +436,10 @@ export async function openCampaign(options: CampaignOptions, track: { rigs: Batt
 
   // Both PCs park Battlefront on entering the map. One after the other: the rigs share LOCALAPPDATA, so parking
   // both at once races on staging the plugin into the same folder, which two real PCs never do.
-  if (options.menuLess) {
-    note("these mods cannot load the menu: no game is parked, the first battle boots both");
-  } else {
-    const hostGame = hostRig.liveGames()[0] ?? (await hostRig.park(mods));
-    const joinerGame = options.joinerRelaunch ? "none (joins through kyber_cli)" : (joinerRig.liveGames()[0] ?? (await joinerRig.park(mods)));
-    note(`parked games: host pid ${hostGame}, joiner pid ${joinerGame}`);
-  }
-  const campaign = { hostRig, joinerRig, rigs: [hostRig, joinerRig], host, joiner, mods, pluginDir: shell.pluginDir, joinerStays: false };
+  const hostGame = hostRig.liveGames()[0] ?? (await hostRig.park(mods));
+  const joinerGame = options.joinerRelaunch ? "none (joins through kyber_cli)" : (joinerRig.liveGames()[0] ?? (await joinerRig.park(mods)));
+  note(`parked games: host pid ${hostGame}, joiner pid ${joinerGame}`);
+  const campaign = { hostRig, joinerRig, rigs: [hostRig, joinerRig], host, joiner, mods, pluginDir: shell.pluginDir };
   checkGames(campaign.rigs);
   return campaign;
 }

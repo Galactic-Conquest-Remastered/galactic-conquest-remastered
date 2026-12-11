@@ -40,11 +40,6 @@ pub fn sign_in() -> Result<String, String> {
 
 /// Starts a parked Battlefront with `mods`, as the map's pre-warm does; returns the game pid.
 pub fn park(mods: &[ModIdentity]) -> Result<u32, String> {
-    // GC_PARK_ANYWAY=1 parks them anyway, to retry a menu boot of mods known to crash it.
-    let anyway = std::env::var("GC_PARK_ANYWAY").is_ok_and(|value| value == "1");
-    if !anyway && !crate::mods::can_load_menu(mods.iter().map(|entry| entry.name.as_str())) {
-        return Err("These mods cannot load the menu, so the app would not park a game.".to_string());
-    }
     let _boot_guard = crate::kyber_cli::lock_boot();
     let options = crate::kyber_cli::StartGameOptions {
         raw_mods: crate::mods::raw_mods_for(mods)?,

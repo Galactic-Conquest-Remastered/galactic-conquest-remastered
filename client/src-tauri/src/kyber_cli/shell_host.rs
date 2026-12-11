@@ -27,7 +27,7 @@ const MAX_REQUEST_BYTES: usize = 65_536;
 pub trait BattleShell: Send + Sync {
     /// Hosts the battle in the host's game: its server id, and the password of a reused server.
     fn start(&self, request: ListenStart) -> Result<ListenOutcome, String>;
-    /// Ends the battle in the host's game: back to the menu, or kept on its server when its mods cannot load the menu.
+    /// Ends the battle in the host's game: back to the menu.
     fn stop(&self) -> Result<(), String>;
 }
 
@@ -44,7 +44,7 @@ impl BattleShell for LiveShell {
         listen::start_listen(request, |pid| (self.on_game)(pid))
     }
 
-    /// Leaves the battle, or keeps the game on its server when its mods cannot load the menu.
+    /// Leaves the battle for the menu.
     fn stop(&self) -> Result<(), String> {
         super::leave_battle()
     }

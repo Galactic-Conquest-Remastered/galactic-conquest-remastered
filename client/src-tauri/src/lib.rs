@@ -134,7 +134,7 @@ async fn kyber_join_server(
     Ok(())
 }
 
-// Leaves any active Kyber match (a game whose mods cannot load the menu stays on its server). With
+// Leaves any active Kyber match. With
 // `minimize_game`, also minimizes Battlefront once and hands the foreground to our window.
 #[tauri::command]
 async fn show_main_window(app: tauri::AppHandle, minimize_game: bool) -> Result<(), String> {
@@ -155,14 +155,13 @@ async fn show_main_window(app: tauri::AppHandle, minimize_game: bool) -> Result<
 }
 
 // Starts Battlefront through kyber_cli (or reuses the running session) and parks its window in the background;
-// returns its pid, or none when the mods cannot load the menu (that game boots at battle start, straight into the
-// map). The webview picks only the mods; game paths, module paths, and game arguments never come from it.
+// returns its pid. The webview picks only the mods; game paths, module paths, and game arguments never come from it.
 #[tauri::command]
 async fn launch_match(
     app: tauri::AppHandle,
     profile: tauri::State<'_, instance::Profile>,
     mods: Option<Vec<mods::ModIdentity>>,
-) -> Result<Option<u32>, String> {
+) -> Result<u32, String> {
     profile.ensure_game_allowed()?;
     let app_for_boot = app.clone();
     run_blocking(move || {
@@ -174,12 +173,9 @@ async fn launch_match(
             return Err("Application is closing.".to_string());
         }
         let mods = mods.unwrap_or_default();
-        if !mods::can_load_menu(mods.iter().map(|entry| entry.name.as_str())) {
-            return Ok(None);
-        }
         if let Some(pid) = current_session_pid() {
             if kyber_cli::parked_with(&mods) {
-                return Ok(Some(pid));
+                return Ok(pid);
             }
             game_session::retire();
         }
@@ -199,7 +195,7 @@ async fn launch_match(
         kyber_cli::remember_parked_mods(&mods);
         begin_session(&app_for_boot, pid)?;
         resume_park();
-        Ok(Some(pid))
+        Ok(pid)
     })
     .await
 }

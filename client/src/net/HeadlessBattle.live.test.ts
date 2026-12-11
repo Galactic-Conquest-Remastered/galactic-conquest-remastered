@@ -1,12 +1,11 @@
 // @vitest-environment node
 // Live, headless two-PC battles: a real gc-master hosted over Direct, two rigs running the shell's real code and their
 // own Battlefront with our Kyber.dll and plugin, and one campaign whose battles cover back-to-back battles with both
-// games going to the menu after each (staying in the host's server when they cannot load it), leaving mid-battle, and
-// going silent so the host times it out. Opt
+// games going to the menu after each, leaving mid-battle, and going silent so the host times it out. Opt
 // in with GC_LIVE_BATTLE=1 (`npm run test:battle`, `npm run test:battle -- -t "<case name>"` for one case); set
 // GC_BATTLE_ROUNDS for more back-to-back battles (default 2), GC_MENU_WAIT_ROUNDS (say "5,12,18") for the battles
 // after which both games wait GC_MENU_WAIT_SECONDS (default 240) at the menu, and GC_BATTLE_MODS=bfplus to play
-// Battlefront+, whose games cannot load the menu. GC_LEVEL_CHURN=<n> runs only a crash repro instead: one battle whose map the host
+// Battlefront+. GC_LEVEL_CHURN=<n> runs only a crash repro instead: one battle whose map the host
 // reloads n times with the joiner in it (switches such as GC_KITLIM=0 reach both games through the environment); with
 // GC_CHURN_AFTER_ROUND_END=1 each reload waits for the round to end and then GC_CHURN_EOR_SECONDS (default 5) on the
 // end-of-round screen; GC_CHURN_RELOAD_ON_GAME_END=1 instead reloads the map as soon as the server logs its game ended
@@ -14,7 +13,7 @@
 // needs EA sign-in and two games on this PC. GC_JOINER_RELAUNCH=1 leaves the joiner without a parked game, so it joins
 // through kyber_cli. GC_BATTLE_EDGES=1 runs the edge cases instead of the regular ones: a late join, a leave and rejoin,
 // the host's server stopping before the joiner leaves, a leave while loading, sitting a battle out and a crashed joiner
-// rejoining (IOI); a late first join, a crashed joiner rejoining and a joiner killed while the server holds (Battlefront+).
+// rejoining.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BattleJoinTicket } from "./BattleJoinTicket.js";
 import type { ConquestSession } from "./ConquestSession.js";
@@ -46,14 +45,11 @@ import {
   waitForHostAtMenu,
   watchGames,
   type Campaign,
-  type LogMarks,
   type ReadyBattle,
 } from "./testing/LiveCampaign.js";
 
 /** The campaign's mods: IOI, or Battlefront+ with GC_BATTLE_MODS=bfplus. */
 const CAMPAIGN_MODS = process.env.GC_BATTLE_MODS === "bfplus" ? BFPLUS_MODS : IOI_MODS;
-/** True when the campaign's games cannot load the menu: nothing is parked, and a game leaving a battle stays on its server. */
-const MENU_LESS = CAMPAIGN_MODS === BFPLUS_MODS;
 /** Map reloads the crash repro runs (GC_LEVEL_CHURN); 0 runs the regular cases instead. */
 const LEVEL_CHURN = Math.max(0, Number(process.env.GC_LEVEL_CHURN) || 0);
 /** True when the edge cases run instead of the regular ones (GC_BATTLE_EDGES=1). */
@@ -101,19 +97,6 @@ async function reloadMap(campaign: Campaign, map: string, mode: string, label: s
   );
 }
 
-/** Fails when, since `marks`, the host's game went to the menu, the joiner's did, or the host dropped the joiner. */
-function expectStayed(campaign: Campaign, marks: LogMarks, when: string): void {
-  expect(campaign.hostRig.logHasSince(marks.hostMark, HOST_STOPPED_LINE), `the host's game went to the menu ${when}`).toBe(false);
-  expect(campaign.joinerRig.logHasSince(marks.joinerMark, MENU_LINE), `the joiner's game went to the menu ${when}`).toBe(false);
-  expect(campaign.hostRig.logHasSince(marks.hostMark, HOST_LEFT_LINE), `the host dropped the joiner ${when}`).toBe(false);
-}
-
-/** Leaves a battle that is over as the map does, for games whose mods cannot load the menu: they stay in the host's server. */
-async function stayOnServer(campaign: Campaign): Promise<void> {
-  await campaign.joinerRig.call("leave", {}, MINUTE);
-  campaign.joinerStays = true;
-}
-
 /** Fails when the battle already ended, since `step` needs it running. */
 function expectRunning(campaign: Campaign, { historyBefore }: ReadyBattle, step: string): void {
   if (battleOver(campaign, historyBefore)) throw new Error(`The battle ended before ${step}; raise BLAST_SCORE_LIMIT`);
@@ -128,7 +111,6 @@ function rejoinable(campaign: Campaign, battle: ReadyBattle): ReadyBattle {
 function crashJoiner(campaign: Campaign): number[] {
   const killed = campaign.joinerRig.liveGames();
   for (const pid of killed) campaign.joinerRig.endGame(pid);
-  campaign.joinerStays = false;
   note(`killed the joiner's game (pid ${killed.join(", ") || "none"})`);
   return killed;
 }
@@ -153,7 +135,7 @@ describe.skipIf(!enabled)("Headless two-PC battles over Direct (live)", () => {
 
   beforeAll(async () => {
     campaign = await openCampaign(
-      { galaxy: BLAST_GALAXY, mods: CAMPAIGN_MODS, menuLess: MENU_LESS, joinerRelaunch: JOINER_RELAUNCH, hostEnv: { GC_BLAST_SCORE_LIMIT: BLAST_SCORE_LIMIT } },
+      { galaxy: BLAST_GALAXY, mods: CAMPAIGN_MODS, joinerRelaunch: JOINER_RELAUNCH, hostEnv: { GC_BLAST_SCORE_LIMIT: BLAST_SCORE_LIMIT } },
       { rigs, sessions, started: (started) => (master = started) },
     );
   }, 40 * MINUTE);
@@ -192,23 +174,16 @@ describe.skipIf(!enabled)("Headless two-PC battles over Direct (live)", () => {
     }
   });
 
-  it.skipIf(EDGES || LEVEL_CHURN > 0)("plays battles back to back, both games going to the menu after each (staying on the server when they cannot load it)", { timeout: (25 * BACK_TO_BACK_ROUNDS + 10) * MINUTE + MENU_WAIT_ROUNDS.size * MENU_WAIT_MS }, async () => {
+  it.skipIf(EDGES || LEVEL_CHURN > 0)("plays battles back to back, both games going to the menu after each", { timeout: (25 * BACK_TO_BACK_ROUNDS + 10) * MINUTE + MENU_WAIT_ROUNDS.size * MENU_WAIT_MS }, async () => {
     const run = live();
-    let joined: LogMarks | undefined;
     for (let round = 1; round <= BACK_TO_BACK_ROUNDS; round++) {
       const battle = await startBattle(run);
       await joinBattle(run, battle);
-      // Games that cannot load the menu ran the last battle's end, the host's level change and this join on the server.
-      if (MENU_LESS && joined) expectStayed(run, joined, `between battles ${round - 1} and ${round}`);
-      joined = logMarks(run);
+      const joined = logMarks(run);
       const ended = await waitForBattleEnd(run, battle.historyBefore);
       // The battle is over: the joiner leaves as the map does, and gc-master's stop sends the host's game to the menu.
-      if (MENU_LESS) {
-        await stayOnServer(run);
-      } else {
-        await leaveToMenu(run);
-        await waitForHostAtMenu(run, joined.hostMark);
-      }
+      await leaveToMenu(run);
+      await waitForHostAtMenu(run, joined.hostMark);
       await watchGames(run, SETTLE_MS, "games to settle after the battle");
       expect(ended.battle.historyCount, `battle ${round} recorded`).toBeGreaterThan(battle.historyBefore);
       // A remote player sees the campaign's limits only when these lines reach their client, in every battle it plays.
@@ -216,11 +191,9 @@ describe.skipIf(!enabled)("Headless two-PC battles over Direct (live)", () => {
       note(`battle ${round}: both games survived the battle and the return to the menu`);
       if (MENU_WAIT_ROUNDS.has(round)) await watchGames(run, MENU_WAIT_MS, `a long wait at the menu after battle ${round}`);
     }
-    if (MENU_LESS) expectStayed(run, joined!, `after battle ${BACK_TO_BACK_ROUNDS}`);
   });
 
-  // A game whose mods cannot load the menu has no menu to leave to: the shell keeps it on its server.
-  it.skipIf(EDGES || MENU_LESS || LEVEL_CHURN > 0)("leaves mid-battle, and the host plays the battle on to its end", { timeout: 40 * MINUTE }, async () => {
+  it.skipIf(EDGES || LEVEL_CHURN > 0)("leaves mid-battle, and the host plays the battle on to its end", { timeout: 40 * MINUTE }, async () => {
     const run = live();
     const battle = await startBattle(run);
     await joinBattle(run, battle);
@@ -236,19 +209,13 @@ describe.skipIf(!enabled)("Headless two-PC battles over Direct (live)", () => {
   });
 
   // Edge cases (GC_BATTLE_EDGES=1). They share the campaign and run in order; the crashed-joiner case leaves a game the
-  // join relaunched, so it comes last on IOI.
-  const IOI_EDGE = EDGES && !MENU_LESS;
-  const BFPLUS_EDGE = EDGES && MENU_LESS;
+  // join relaunched, so it comes last.
 
-  /** Ends a battle the joiner played: it leaves as the map does, to the menu or (Battlefront+) staying on the server. */
+  /** Ends a battle the joiner played: it leaves to the menu as the map does. */
   async function finishJoined(run: Campaign, battle: ReadyBattle): Promise<void> {
     await waitForBattleEnd(run, battle.historyBefore);
-    if (MENU_LESS) {
-      await stayOnServer(run);
-    } else {
-      await leaveToMenu(run);
-      await waitForHostAtMenu(run, battle.hostMark);
-    }
+    await leaveToMenu(run);
+    await waitForHostAtMenu(run, battle.hostMark);
     await watchGames(run, SETTLE_MS, "games to settle after the battle");
   }
 
@@ -261,7 +228,7 @@ describe.skipIf(!enabled)("Headless two-PC battles over Direct (live)", () => {
     await finishJoined(run, battle);
   });
 
-  it.runIf(IOI_EDGE)("leaves mid-battle and rejoins the same battle", { timeout: 40 * MINUTE }, async () => {
+  it.runIf(EDGES)("leaves mid-battle and rejoins the same battle", { timeout: 40 * MINUTE }, async () => {
     const run = live();
     const battle = await startBattle(run);
     await joinBattle(run, battle);
@@ -274,7 +241,7 @@ describe.skipIf(!enabled)("Headless two-PC battles over Direct (live)", () => {
     await finishJoined(run, again);
   });
 
-  it.runIf(IOI_EDGE)("survives the host's server stopping before the joiner leaves", { timeout: 40 * MINUTE }, async () => {
+  it.runIf(EDGES)("survives the host's server stopping before the joiner leaves", { timeout: 40 * MINUTE }, async () => {
     const run = live();
     const battle = await startBattle(run);
     await joinBattle(run, battle);
@@ -284,13 +251,12 @@ describe.skipIf(!enabled)("Headless two-PC battles over Direct (live)", () => {
     await waitForHostAtMenu(run, battle.hostMark);
     await run.joinerRig.call("leave", {}, 2 * MINUTE);
     await waitFor(() => run.joinerRig.logHasSince(joinerMark, MENU_LINE, INGAME_LINE), "the joiner's game back at the menu", 3 * MINUTE, guardGames(run));
-    run.joinerStays = false;
     const steppedAside = run.joinerRig.logHasSince(joinerMark, "Connection already closing");
     note(`joiner reached the menu after the host's server stopped (Kyber stepped aside for the game's own disconnect: ${steppedAside})`);
     await watchGames(run, SETTLE_MS, "games to settle after the battle");
   });
 
-  it.runIf(IOI_EDGE)("leaves while the battle's level is still loading", { timeout: 40 * MINUTE }, async () => {
+  it.runIf(EDGES)("leaves while the battle's level is still loading", { timeout: 40 * MINUTE }, async () => {
     const run = live();
     const battle = await startBattle(run);
     const ticket = await BattleJoinTicket.fetch(run.joiner.seat()!);
@@ -305,7 +271,7 @@ describe.skipIf(!enabled)("Headless two-PC battles over Direct (live)", () => {
     await watchGames(run, SETTLE_MS, "games to settle after the battle");
   });
 
-  it.runIf(IOI_EDGE)("sits a battle out at the menu", { timeout: 40 * MINUTE }, async () => {
+  it.runIf(EDGES)("sits a battle out at the menu", { timeout: 40 * MINUTE }, async () => {
     const run = live();
     const battle = await startBattle(run);
     const ticket = await BattleJoinTicket.fetch(run.joiner.seat()!);
@@ -330,23 +296,12 @@ describe.skipIf(!enabled)("Headless two-PC battles over Direct (live)", () => {
     await finishJoined(run, again);
   });
 
-  it.runIf(BFPLUS_EDGE)("relaunches a joiner whose game was killed while the server held", { timeout: 40 * MINUTE }, async () => {
-    const run = live();
-    if (!run.joinerStays) throw new Error("The joiner is not on the host's server from the last battle");
-    crashJoiner(run);
-    await watchGames(run, SETTLE_MS, "the host holding without the joiner");
-    const battle = await startBattle(run);
-    await joinBattle(run, battle);
-    await finishJoined(run, battle);
-  });
-
   it.skipIf(EDGES || LEVEL_CHURN > 0)("times out a joiner whose game stops answering, and the host plays the battle on to its end", { timeout: 40 * MINUTE }, async () => {
     const run = live();
     const battle = await startBattle(run);
     const { historyBefore, hostMark } = battle;
     await joinBattle(run, battle);
-    // A joiner still in the host's server from the last battle never logs a fresh join on the host, so the drop is
-    // looked for after it is in.
+    // The drop is looked for after the joiner is in.
     const joinedMark = run.hostRig.logText().length;
     await playMidBattle(run, battle);
     const silent = run.joinerRig.liveGames();
