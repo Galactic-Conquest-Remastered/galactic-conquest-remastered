@@ -65,9 +65,6 @@ The Software and these programs change your PC outside the installation folder:
   %ProgramData%\GalacticConquest\KyberModule, along with three files copied
   from the official Kyber launcher's folder, %ProgramData%\Kyber\Module.
   Battlefront II loads the Software's Kyber.dll from there.
-- If an older version of the Software replaced the official Kyber.dll in
-  %ProgramData%\Kyber\Module, the Software puts back the official copy it
-  saved there as a backup.
 - When Maxima is first set up, it asks for administrator permission and
   installs the "Maxima Background Service", which runs with system privileges
   when needed.

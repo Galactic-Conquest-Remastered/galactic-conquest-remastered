@@ -20,7 +20,7 @@ When you join, the host's PC saves your player name, side, progress, chat messag
 | Other players | Joining or hosting | Connection details. In Direct mode, the app opens a port on the host's router, and everyone with the join code gets the host's IPv4 and IPv6 addresses. |
 | Epic Games | Epic relay hosting | Your IP address, an anonymous device ID, and the details of any campaign you list publicly. No Epic account is used. [Epic's privacy policy](https://legal.epicgames.com/epicgames/privacy-policy) |
 | EA | Signing in through Kyber and Maxima | Your EA sign-in. The app never sees your password. |
-| Kyber | Starting and joining battles | Connection and match data. Kyber may also send crash reports. |
+| Kyber | Starting and joining battles | Connection and match data. Our Kyber build sends no crash reports; crash details stay in the local Kyber log. |
 | Google Fonts, jsDelivr | When the app starts | Your IP address. |
 
 These services may process data outside your country, including in the United States.

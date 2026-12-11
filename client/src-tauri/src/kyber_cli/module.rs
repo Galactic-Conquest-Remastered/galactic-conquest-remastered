@@ -1,5 +1,5 @@
 // Fills our own Kyber module folder (%ProgramData%\GalacticConquest\KyberModule), which kyber_cli injects from,
-// so Kyber's shared folder that the official launcher updates is only read, apart from undoing older installs.
+// so Kyber's shared folder that the official launcher updates is only ever read.
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -12,8 +12,6 @@ const MODULE_FILE: &str = "Kyber.dll";
 const DATA_FILES: [&str; 2] = ["gc-kit-ids.txt", "gc-unlock-bits.txt"];
 // Files the module needs that only Kyber's own module release has: voice chat, the vanilla bundle index, the API CA.
 const SUPPORT_FILES: [&str; 3] = ["vivoxsdk.dll", "VanillaBundleAggregation.kb", "ca_root.pem"];
-// Text only our Kyber build contains (its startup log line); the official module lacks it.
-const GC_MARKER: &[u8] = b"[GC] Kyber.dll build";
 // SHA-256 of each support file our Kyber.dll was tested with (Kyber module release fc704d51, 2026-12-09, for the 2026-12-09 game update).
 const TESTED_SUPPORT_HASHES: [(&str, &str); 3] = [
     ("vivoxsdk.dll", "2877728ca9712e2bdc22487e4dc7edefec22a183e97c5481c09b1f3a16c58040"),
@@ -64,11 +62,6 @@ fn copy_writable(source: &Path, target: &Path) -> Result<(), String> {
     fs::copy(source, target).map_err(|error| format!("Could not copy {} to {}: {error}", source.display(), target.display()))?;
     make_writable(target);
     Ok(())
-}
-
-// True when the file is our Kyber build.
-fn is_ours(path: &Path) -> bool {
-    fs::read(path).is_ok_and(|bytes| bytes.windows(GC_MARKER.len()).any(|window| window == GC_MARKER))
 }
 
 // Fills `ours` with our module and data files and Kyber's support files from `kyber`, copying only what changed.
@@ -159,27 +152,6 @@ fn show_warning_popup(title: &str, message: &str) {
 #[cfg(not(windows))]
 fn show_warning_popup(_title: &str, _message: &str) {}
 
-// Older versions of this app copied our module over Kyber's. Puts back the newest official module saved beside it
-// (`Kyber.dll.bak*`) and returns it; None when Kyber's module is not ours or no official backup exists.
-pub(super) fn restore_official(kyber: &Path) -> Result<Option<PathBuf>, String> {
-    let target = kyber.join(MODULE_FILE);
-    if !is_ours(&target) {
-        return Ok(None);
-    }
-    let entries = fs::read_dir(kyber).map_err(|error| format!("Could not list {}: {error}", kyber.display()))?;
-    let mut backups: Vec<(std::time::SystemTime, PathBuf)> = entries
-        .flatten()
-        .filter(|entry| entry.file_name().to_string_lossy().starts_with("Kyber.dll.bak"))
-        .filter_map(|entry| Some((entry.metadata().ok()?.modified().ok()?, entry.path())))
-        .collect();
-    backups.sort_by(|a, b| b.0.cmp(&a.0));
-    let Some((_, official)) = backups.into_iter().find(|(_, path)| !is_ours(path)) else {
-        return Ok(None);
-    };
-    copy_writable(&official, &target)?;
-    Ok(Some(official))
-}
-
 // %ProgramData%, where both module folders live (a plain path, which Maxima's injector needs).
 fn program_data() -> PathBuf {
     std::env::var_os("ProgramData").map_or_else(|| PathBuf::from("C:\\ProgramData"), PathBuf::from)
@@ -214,15 +186,13 @@ fn module_source() -> Option<(PathBuf, PathBuf)> {
     Some((bundled.join(MODULE_FILE), bundled))
 }
 
-// Fills our module folder and remembers it for launches; also undoes an older install's copy over Kyber's module.
+// Fills our module folder and remembers it for launches.
 pub(super) fn install_ours() -> Result<ModuleInstall, KyberError> {
     let Some((dll, data_dir)) = module_source().filter(|(dll, _)| dll.is_file()) else {
         return Ok(ModuleInstall::NotBundled);
     };
     let failed = |message| KyberError { code: KyberErrorCode::ModuleInstallFailed, message };
     let kyber = kyber_module_dir();
-    // Best effort: a running game holds the file, and the official launcher replaces it on its next update anyway.
-    let _ = restore_official(&kyber);
     let ours = our_module_dir();
     fill(&dll, &data_dir, &kyber, &ours).map_err(failed)?;
     warn_on_support_changes(ours.clone());
@@ -322,34 +292,6 @@ mod tests {
         fs::write(kyber.join("ca_root.pem"), b"new certificate chain").unwrap();
         fill(&bundled, &data, &kyber, &ours).unwrap();
         assert_eq!(fs::read(ours.join("ca_root.pem")).unwrap(), b"new certificate chain");
-    }
-
-    #[test]
-    fn our_module_left_in_kybers_folder_is_replaced_by_the_newest_official_backup() {
-        let scratch = Scratch::new("restore");
-        let (kyber, _, _, _) = setup(&scratch);
-        let old_official = kyber.join("Kyber.dll.bak-11111111");
-        fs::write(&old_official, b"official v1").unwrap();
-        std::thread::sleep(std::time::Duration::from_millis(50));
-        fs::write(kyber.join("Kyber.dll.bak-22222222"), b"official v2").unwrap();
-        std::thread::sleep(std::time::Duration::from_millis(50));
-        fs::write(kyber.join("Kyber.dll.bak-33333333"), b"older ours [GC] Kyber.dll build").unwrap();
-        fs::write(kyber.join(MODULE_FILE), b"ours [GC] Kyber.dll build").unwrap();
-        let restored = restore_official(&kyber).unwrap();
-        assert_eq!(restored, Some(kyber.join("Kyber.dll.bak-22222222")));
-        assert_eq!(fs::read(kyber.join(MODULE_FILE)).unwrap(), b"official v2");
-        assert_eq!(restore_official(&kyber).unwrap(), None, "the official module was replaced again");
-    }
-
-    #[test]
-    fn the_official_module_and_a_folder_without_backups_are_left_alone() {
-        let scratch = Scratch::new("leave");
-        let (kyber, _, _, _) = setup(&scratch);
-        assert_eq!(restore_official(&kyber).unwrap(), None);
-        assert_eq!(fs::read(kyber.join(MODULE_FILE)).unwrap(), b"official");
-        fs::write(kyber.join(MODULE_FILE), b"ours [GC] Kyber.dll build").unwrap();
-        assert_eq!(restore_official(&kyber).unwrap(), None);
-        assert_eq!(fs::read(kyber.join(MODULE_FILE)).unwrap(), b"ours [GC] Kyber.dll build");
     }
 
     #[test]
