@@ -7,15 +7,19 @@
 // server player (the game's own ownership answer) against the mask we asked for. Bots may take reinforcements (allowAiReinforcements), and
 // after each battle the bots' quota use is checked against the host's spawn and death lines: a reinforcement counts as
 // used only when it died, so one alive at the end of the round stays in stock. Opt in with GC_LIVE_BATTLE=1 (`npm run test:limits`);
-// GC_LIMITS_ERAS=ot,prequel,sequel picks eras. It needs EA sign-in, IOI in the mods folder, and two games on this PC.
+// GC_LIMITS_ERAS=ot,prequel,sequel,bfplus picks eras (default the three IOI ones). The bfplus case plays Battlefront+
+// Galactic Assault on Death Star II, where BF+ specials spawn: side B buys a BF+ reinforcement, no gun or star-card
+// limits may be sent, and both factions' BF+ rows (and the other eras' BF+ heroes, locked) must be in the reinforcement
+// table. It needs EA sign-in, IOI (or Battlefront+) in the mods folder, and two games on this PC.
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ConquestSession } from "./ConquestSession.js";
 import { BattleRig } from "./testing/BattleRig.js";
 import { GcMaster } from "./testing/GcMaster.js";
 import {
+  BFPLUS_MODS,
   IOI_MODS,
   MINUTE,
   SETTLE_MS,
@@ -36,16 +40,24 @@ import {
 import { parseLuaLiteral } from "./testing/LuaLiteral.js";
 import type { CampaignView } from "./wire/view.js";
 
-/** One era's campaign: its same-era matchup and a native Blast world. */
-type Era = { id: string; factions: { a: string; b: string }; battle: TestBattle };
+/** One era's campaign: its same-era matchup and a native world; `bfplus` plays it with Battlefront+ instead of IOI. */
+type Era = { id: string; factions: { a: string; b: string }; battle: TestBattle; bfplus?: boolean };
 
 const ERAS: Era[] = [
   { id: "ot", factions: { a: "rebel-alliance", b: "galactic-empire" }, battle: { map: "Death Star II", gamemode: "Blast" } },
   { id: "prequel", factions: { a: "galactic-republic", b: "separatist-alliance" }, battle: { map: "Kamino", gamemode: "Blast" } },
   { id: "sequel", factions: { a: "resistance", b: "first-order" }, battle: { map: "Takodana", gamemode: "Blast" } },
+  { id: "bfplus", factions: { a: "rebel-alliance", b: "galactic-empire" }, battle: { map: "Death Star II", gamemode: "Galactic Assault" }, bfplus: true },
 ];
-/** The eras this run covers, from GC_LIMITS_ERAS (default all). */
-const PICKED = new Set((process.env.GC_LIMITS_ERAS ?? ERAS.map((era) => era.id).join(",")).split(",").map((id) => id.trim()));
+/** The eras this run covers, from GC_LIMITS_ERAS (default the IOI ones). */
+const PICKED = new Set((process.env.GC_LIMITS_ERAS ?? "ot,prequel,sequel").split(",").map((id) => id.trim()));
+
+/** Ids of a faction's items that need Battlefront+, from its shipped file. */
+function bfplusItems(faction: string): string[] {
+  const file = resolve(__dirname, `../../../content/factions/${faction}.faction.json`);
+  const parsed = JSON.parse(readFileSync(file, "utf8")) as { items: Array<{ id: string; requires?: string }> };
+  return parsed.items.filter((item) => item.requires === "battlefront-plus").map((item) => item.id);
+}
 /** Blast's kill target: long enough for the dump to run and for bots to earn reinforcement kits (IOI bots first took one
  * after about 70 spawns in the 2026-12-02 runs). */
 const BLAST_SCORE_LIMIT = "60";
@@ -94,10 +106,18 @@ type MatchConfig = {
   budget: Record<"a" | "b", Record<string, number>>;
   botBudget: Record<"a" | "b", Record<string, number>>;
   units: Array<{ itemId: string; side: "a" | "b" | null; assetNames: string[]; category: string }>;
-  revokedUnlocks: { a: number[]; b: number[] };
-  starLevels: { a: number; b: number };
-  progressionTiers: Record<"a" | "b", { gunTier: number; attachmentTier: number; cardRank: number }>;
+  /** Left out when a campaign mod adds gear the shop cannot gate (Battlefront+). */
+  revokedUnlocks?: { a: number[]; b: number[] };
+  starLevels?: { a: number; b: number };
+  progressionTiers?: Record<"a" | "b", { gunTier: number; attachmentTier: number; cardRank: number }>;
 };
+
+/** The gear part of a match config, which an IOI campaign must carry. */
+function gearOf(config: MatchConfig): Required<Pick<MatchConfig, "revokedUnlocks" | "starLevels" | "progressionTiers">> {
+  const { revokedUnlocks, starLevels, progressionTiers } = config;
+  if (!revokedUnlocks || !starLevels || !progressionTiers) throw new Error("The match config carries no gun or star-card limits");
+  return { revokedUnlocks, starLevels, progressionTiers };
+}
 
 /** Reads the battle's match config from the host's plugin folder; gc-master deletes it when the battle stops. */
 function readMatchConfig(campaign: Campaign): MatchConfig {
@@ -159,30 +179,70 @@ async function buyForSideB(campaign: Campaign): Promise<void> {
   await waitFor(() => rung(campaign.joiner.getSnapshot().view!, "star-level") > 0, "side B's star level purchase in its view", MINUTE);
 }
 
+/** Buys side B's cheapest Battlefront+ reinforcement from the joiner's seat; returns its id. */
+async function buyBfplusForSideB(campaign: Campaign, faction: string): Promise<string> {
+  const ids = new Set(bfplusItems(faction));
+  const view = campaign.joiner.getSnapshot().view!;
+  const units = (view.shop?.items ?? []).filter((entry) => entry.kind === "unit" && ids.has(entry.id) && entry.category === "reinforcements");
+  const unit = units.sort((x, y) => (x.kind === "unit" && y.kind === "unit" ? x.cost - y.cost : 0))[0];
+  if (!unit) throw new Error(`Side B's shop sells no Battlefront+ reinforcement: ${(view.shop?.items ?? []).map((entry) => entry.id).join(", ")}`);
+  const result = await campaign.joiner.commands.buyItem(unit.id);
+  if (result.isErr) throw new Error(`side B could not buy ${unit.id}: ${JSON.stringify(result.error)}`);
+  note(`side B buys Battlefront+ unit ${unit.id}`);
+  await waitFor(() => (Object.fromEntries(campaign.joiner.getSnapshot().view!.stock.b?.pool ?? [])[unit.id] ?? 0) > 0, `side B's ${unit.id} in its stock`, MINUTE);
+  return unit.id;
+}
+
+/** Checks a Battlefront+ campaign: no upgrades in either shop, no gear limits in the config, both factions' BF+ rows in the
+ * reinforcement table with their kits, the other eras' BF+ heroes locked, and the bought BF+ unit in side B's budget. */
+function expectBfplusConfig(config: MatchConfig, views: Record<"a" | "b", CampaignView>, factions: { a: string; b: string }, bought: string): void {
+  for (const side of ["a", "b"] as const) {
+    const upgrades = (views[side].shop?.items ?? []).filter((entry) => entry.kind === "upgrade").map((entry) => entry.id);
+    expect(upgrades, `side ${side}'s shop sells no upgrades with Battlefront+`).toEqual([]);
+    for (const id of bfplusItems(factions[side])) {
+      const row = config.units.find((unit) => unit.itemId === id && unit.side === side);
+      expect(row, `side ${side}'s Battlefront+ row ${id}`).toBeDefined();
+      expect(row!.assetNames.length, `${id}'s kits`).toBeGreaterThan(0);
+    }
+  }
+  expect(config.revokedUnlocks, "no revoked unlocks with Battlefront+").toBeUndefined();
+  expect(config.starLevels, "no star levels with Battlefront+").toBeUndefined();
+  expect(config.progressionTiers, "no bot progression with Battlefront+").toBeUndefined();
+  const locked = config.units.filter((unit) => unit.itemId.startsWith("__locked:galactic-republic:")).map((unit) => unit.itemId);
+  expect(locked, "the Republic's BF+ heroes are locked in an OT battle").toContain("__locked:galactic-republic:ahsoka");
+  expect(config.budget.b[bought] ?? 0, `side B's budget for ${bought}`).toBeGreaterThan(0);
+}
+
 /** Checks that the match config carries what each side's shop holds. */
 function expectConfigMatchesShop(config: MatchConfig, views: Record<"a" | "b", CampaignView>): void {
+  const gear = gearOf(config);
   for (const side of ["a", "b"] as const) {
     const view = views[side];
-    expect(config.starLevels[side], `side ${side} star level`).toBe(rung(view, "star-level"));
-    expect(config.progressionTiers[side].gunTier, `side ${side} gun tier`).toBe(rung(view, "gun-tier"));
-    expect(config.progressionTiers[side].attachmentTier, `side ${side} attachment tier`).toBe(rung(view, "gun-attachments"));
-    expect(config.progressionTiers[side].cardRank, `side ${side} star unlock rung`).toBe(rung(view, "star-unlocks"));
+    expect(gear.starLevels[side], `side ${side} star level`).toBe(rung(view, "star-level"));
+    expect(gear.progressionTiers[side].gunTier, `side ${side} gun tier`).toBe(rung(view, "gun-tier"));
+    expect(gear.progressionTiers[side].attachmentTier, `side ${side} attachment tier`).toBe(rung(view, "gun-attachments"));
+    expect(gear.progressionTiers[side].cardRank, `side ${side} star unlock rung`).toBe(rung(view, "star-unlocks"));
     for (const [item, count] of view.stock[side]?.pool ?? []) {
       if (count > 0) expect(config.budget[side][item] ?? 0, `side ${side} budget for ${item}`).toBeGreaterThanOrEqual(count);
     }
   }
   // Side B bought upgrades, so it loses fewer unlocks than side A.
-  expect(config.revokedUnlocks.b.length, "side B's purchases left it fewer revoked unlocks").toBeLessThan(config.revokedUnlocks.a.length);
+  expect(gear.revokedUnlocks.b.length, "side B's purchases left it fewer revoked unlocks").toBeLessThan(gear.revokedUnlocks.a.length);
 }
 
 /** Checks one game client's applied limits against its side's part of the match config. */
 function expectClientApplied(label: string, limits: ClientLimits, config: MatchConfig, side: "a" | "b"): void {
   const team = teamOf(config, side);
   expect(limits.team, `${label}: local team`).toBe(team);
-  expect(limits.levels[team - 1], `${label}: star card level`).toBe(config.starLevels[side]);
-  expect(limits.catalogReady && limits.unlockMapReady, `${label}: star card catalog and unlock map resolved`).toBe(true);
-  expect(limits.revoked, `${label}: revoked unlock bits`).toEqual([...config.revokedUnlocks[side]].sort((x, y) => x - y));
-  expect(limits.revokedCards, `${label}: revoked star cards`).toBeLessThanOrEqual(limits.mappedCards);
+  if (config.revokedUnlocks) {
+    const gear = gearOf(config);
+    expect(limits.levels[team - 1], `${label}: star card level`).toBe(gear.starLevels[side]);
+    expect(limits.catalogReady && limits.unlockMapReady, `${label}: star card catalog and unlock map resolved`).toBe(true);
+    expect(limits.revoked, `${label}: revoked unlock bits`).toEqual([...gear.revokedUnlocks[side]].sort((x, y) => x - y));
+    expect(limits.revokedCards, `${label}: revoked star cards`).toBeLessThanOrEqual(limits.mappedCards);
+  } else {
+    expect(limits.revoked, `${label}: no unlock bits revoked without gear limits`).toEqual([]);
+  }
   const stored = new Map(limits.reinforcements.map((entry) => [entry.kit, entry]));
   for (const unit of config.units.filter((row) => row.side === side || row.side === null)) {
     const start = config.budget[side][unit.itemId];
@@ -204,7 +264,7 @@ function expectEngineUnlocks(players: ServerPlayerUnlocks[], config: MatchConfig
   for (const player of humans) {
     const side = config.teams[String(player.team)];
     expect(player.readable, `${player.name}: engine unlock array readable`).toBe(true);
-    if (seated) expect(player.expected, `${player.name}: revoked bits our mask asked for`).toBe(config.revokedUnlocks[side].length);
+    if (seated) expect(player.expected, `${player.name}: revoked bits our mask asked for`).toBe(gearOf(config).revokedUnlocks[side].length);
     expect(player.missingCount, `${player.name}: revoked bits the engine still grants`).toBe(0);
     expect(player.extraCount, `${player.name}: bits the engine holds cleared that we did not revoke`).toBe(0);
   }
@@ -217,7 +277,7 @@ function expectEngineUnlocks(players: ServerPlayerUnlocks[], config: MatchConfig
 function expectServerMasks(campaign: Campaign, hostMark: number, config: MatchConfig): void {
   const text = campaign.hostRig.logText().slice(hostMark);
   for (const side of ["a", "b"] as const) {
-    const line = `GC_UNLOCK_MASK side=${side} revoked=${config.revokedUnlocks[side].length} ok=true`;
+    const line = `GC_UNLOCK_MASK side=${side} revoked=${gearOf(config).revokedUnlocks[side].length} ok=true`;
     expect(text.includes(line), `host server: ${line}`).toBe(true);
   }
 }
@@ -234,7 +294,7 @@ function expectLevelQueries(campaign: Campaign, joinerMark: number, config: Matc
     note("the joiner's game asked for no star card level (no spawn); the applied level comes from the dump only");
     return;
   }
-  expect(new Set(answers), "the joiner's star card level answers").toEqual(new Set([config.starLevels[side]]));
+  expect(new Set(answers), "the joiner's star card level answers").toEqual(new Set([gearOf(config).starLevels[side]]));
 }
 
 /** Per side, item to count. */
@@ -343,16 +403,26 @@ describe.skipIf(!enabled)("Campaign limits in live battles over Direct", () => {
       const run = await openCampaign(
         {
           galaxy: { id: `headless-limits-${era.id}`, name: `Headless limits ${era.id}`, battle: era.battle },
-          mods: IOI_MODS,
+          mods: era.bfplus ? BFPLUS_MODS : IOI_MODS,
           settings: { factions: era.factions, allowAiReinforcements: true, gameplay: { startingUnits: STARTING_UNITS } },
           rigs: shared,
         },
         { rigs, sessions, started: (master) => masters.push(master) },
       );
-      const battle = await startBattle(run, () => buyForSideB(run));
+      let bought = "";
+      const battle = await startBattle(run, async () => {
+        if (era.bfplus) bought = await buyBfplusForSideB(run, era.factions.b);
+        else await buyForSideB(run);
+      });
       const config = readMatchConfig(run);
-      note(`match config: teams ${JSON.stringify(config.teams)}, star levels ${JSON.stringify(config.starLevels)}, revoked a=${config.revokedUnlocks.a.length} b=${config.revokedUnlocks.b.length}`);
-      expectConfigMatchesShop(config, { a: run.host.getSnapshot().view!, b: run.joiner.getSnapshot().view! });
+      const views = { a: run.host.getSnapshot().view!, b: run.joiner.getSnapshot().view! };
+      if (era.bfplus) {
+        note(`match config: teams ${JSON.stringify(config.teams)}, ${config.units.length} unit rows, gear limits sent: ${config.revokedUnlocks !== undefined}`);
+        expectBfplusConfig(config, views, era.factions, bought);
+      } else {
+        note(`match config: teams ${JSON.stringify(config.teams)}, star levels ${JSON.stringify(config.starLevels)}, revoked a=${config.revokedUnlocks?.a.length} b=${config.revokedUnlocks?.b.length}`);
+        expectConfigMatchesShop(config, views);
+      }
       const stockBefore = { a: stockOf(run.host.getSnapshot().view!, "a"), b: stockOf(run.joiner.getSnapshot().view!, "b") };
       note(`bot quota before: a ${JSON.stringify(stockBefore.a.bots)}, b ${JSON.stringify(stockBefore.b.bots)}; bot budget ${JSON.stringify(config.botBudget)}`);
       await joinBattle(run, battle);
@@ -368,12 +438,24 @@ describe.skipIf(!enabled)("Campaign limits in live battles over Direct", () => {
       expectClientApplied("host", hostLimits, config, sideOf(config, hostLimits.team));
       if (seated) expectClientApplied("joiner", joinerLimits, config, sideOf(config, joinerLimits.team));
       else note(`both games sit on team ${hostLimits.team} (one EA account on both rigs); the joiner's client limits are not checked`);
-      expectServerMasks(run, battle.hostMark, config);
-      expectEngineUnlocks(hostDump.server, config, seated);
-      if (seated) expectLevelQueries(run, battle.joinerMark, config, joinerLimits.team);
+      if (era.bfplus) {
+        expect(run.hostRig.logText().slice(battle.hostMark).includes("GC_UNLOCK_MASK"), "no unlock masks with Battlefront+").toBe(false);
+        const bfplusKits = config.units.filter((unit) => bfplusItems(era.factions.a).includes(unit.itemId) || bfplusItems(era.factions.b).includes(unit.itemId)).flatMap((unit) => unit.assetNames);
+        const counted = hostLimits.reinforcements.filter((entry) => bfplusKits.includes(entry.kit));
+        note(`host game counts ${counted.length} of ${bfplusKits.length} Battlefront+ kits: ${JSON.stringify(counted.slice(0, 6))}`);
+      } else {
+        expectServerMasks(run, battle.hostMark, config);
+        expectEngineUnlocks(hostDump.server, config, seated);
+        if (seated) expectLevelQueries(run, battle.joinerMark, config, joinerLimits.team);
+      }
       await waitForBattleEnd(run, battle.historyBefore);
       const ledger = readBotLedger(run, battle.hostMark);
       note(`plugin use: ${JSON.stringify(ledger.used)}; bot spawns ${JSON.stringify(ledger.spawns)}; deaths ${JSON.stringify(ledger.deaths)}`);
+      if (era.bfplus) {
+        const bfplus = new Set([...bfplusItems(era.factions.a), ...bfplusItems(era.factions.b)]);
+        const taken = (["a", "b"] as const).flatMap((side) => Object.entries(ledger.spawns[side]).filter(([item]) => bfplus.has(item)));
+        note(`bots took Battlefront+ kits from their quota: ${JSON.stringify(taken)}`);
+      }
       expectBotUseOnDeathOnly(ledger);
       const stockAfter = { a: stockOf(run.host.getSnapshot().view!, "a"), b: stockOf(run.joiner.getSnapshot().view!, "b") };
       expectStockDebited(stockBefore, stockAfter, ledger.used);

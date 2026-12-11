@@ -104,6 +104,7 @@ The installer build needs every file below to be real. The EraLock mods in `mods
 | `client/game-assets/shop/fullbody/cis-magnaguard-protector.png` | Shop card: cis-magnaguard-protector |
 | `client/game-assets/shop/fullbody/cis-rocket-trooper.png` | Shop card: cis-rocket-trooper |
 | `client/game-assets/shop/fullbody/cis-super-battle-droid.png` | Shop card: cis-super-battle-droid |
+| `client/game-assets/shop/fullbody/cis-tactical-droid.png` | Shop card: cis-tactical-droid |
 | `client/game-assets/shop/fullbody/cody.png` | Shop card: cody |
 | `client/game-assets/shop/fullbody/dagan-gera.png` | Shop card: dagan-gera |
 | `client/game-assets/shop/fullbody/dengar.png` | Shop card: dengar |
@@ -112,12 +113,16 @@ The installer build needs every file below to be real. The EraLock mods in `mods
 | `client/game-assets/shop/fullbody/emperor.png` | Shop card: emperor |
 | `client/game-assets/shop/fullbody/empire-death-trooper.png` | Shop card: empire-death-trooper |
 | `client/game-assets/shop/fullbody/empire-isb-agent.png` | Shop card: empire-isb-agent |
+| `client/game-assets/shop/fullbody/empire-purge-trooper.png` | Shop card: empire-purge-trooper |
 | `client/game-assets/shop/fullbody/empire-rocket-trooper.png` | Shop card: empire-rocket-trooper |
 | `client/game-assets/shop/fullbody/empire-royal-guard.png` | Shop card: empire-royal-guard |
 | `client/game-assets/shop/fullbody/empire-shock-trooper.png` | Shop card: empire-shock-trooper |
+| `client/game-assets/shop/fullbody/empire-viper-probe-droid.png` | Shop card: empire-viper-probe-droid |
 | `client/game-assets/shop/fullbody/finn.png` | Shop card: finn |
 | `client/game-assets/shop/fullbody/first-order-flametrooper.png` | Shop card: first-order-flametrooper |
+| `client/game-assets/shop/fullbody/first-order-guavian.png` | Shop card: first-order-guavian |
 | `client/game-assets/shop/fullbody/first-order-jet-trooper.png` | Shop card: first-order-jet-trooper |
+| `client/game-assets/shop/fullbody/first-order-riot-control-trooper.png` | Shop card: first-order-riot-control-trooper |
 | `client/game-assets/shop/fullbody/first-order-sith-trooper.png` | Shop card: first-order-sith-trooper |
 | `client/game-assets/shop/fullbody/first-order-stormtrooper-commander.png` | Shop card: first-order-stormtrooper-commander |
 | `client/game-assets/shop/fullbody/greedo.png` | Shop card: greedo |
@@ -144,6 +149,7 @@ The installer build needs every file below to be real. The EraLock mods in `mods
 | `client/game-assets/shop/fullbody/rebel-honor-guard.png` | Shop card: rebel-honor-guard |
 | `client/game-assets/shop/fullbody/rebel-pilot.png` | Shop card: rebel-pilot |
 | `client/game-assets/shop/fullbody/rebel-rocket-trooper.png` | Shop card: rebel-rocket-trooper |
+| `client/game-assets/shop/fullbody/rebel-saboteur.png` | Shop card: rebel-saboteur |
 | `client/game-assets/shop/fullbody/republic-arc-trooper.png` | Shop card: republic-arc-trooper |
 | `client/game-assets/shop/fullbody/republic-clone-commando.png` | Shop card: republic-clone-commando |
 | `client/game-assets/shop/fullbody/republic-clone-engineer.png` | Shop card: republic-clone-engineer |
@@ -153,8 +159,10 @@ The installer build needs every file below to be real. The EraLock mods in `mods
 | `client/game-assets/shop/fullbody/republic-gungan-warrior.png` | Shop card: republic-gungan-warrior |
 | `client/game-assets/shop/fullbody/republic-jump-trooper.png` | Shop card: republic-jump-trooper |
 | `client/game-assets/shop/fullbody/republic-tx-130.png` | Shop card: republic-tx-130 |
+| `client/game-assets/shop/fullbody/resistance-combat-medic.png` | Shop card: resistance-combat-medic |
 | `client/game-assets/shop/fullbody/resistance-gunner.png` | Shop card: resistance-gunner |
 | `client/game-assets/shop/fullbody/resistance-jump-trooper.png` | Shop card: resistance-jump-trooper |
+| `client/game-assets/shop/fullbody/resistance-smuggler.png` | Shop card: resistance-smuggler |
 | `client/game-assets/shop/fullbody/resistance-spy.png` | Shop card: resistance-spy |
 | `client/game-assets/shop/fullbody/rex.png` | Shop card: rex |
 | `client/game-assets/shop/fullbody/rey.png` | Shop card: rey |

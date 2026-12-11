@@ -5,7 +5,7 @@ const FULLBODY = "shop/fullbody";
 const UPGRADES = "shop/upgrades";
 
 // Bump when any file under game-assets/shop changes: the files keep their URL, so an open app would show the cached old image.
-const ART_REV = "2026-12-10";
+const ART_REV = "2026-12-10c";
 
 // URL for a Collection / spawn-screen still.
 function fullbody(file: string): string {
@@ -75,12 +75,17 @@ export const SHOP_CARD_ART: Partial<Record<string, string>> = {
   "cis-aqua-droid": fullbody("cis-aqua-droid"),
   "cis-combat-magnaguard": fullbody("cis-combat-magnaguard"),
   "cis-magnaguard-protector": fullbody("cis-magnaguard-protector"),
+  "cis-tactical-droid": fullbody("cis-tactical-droid"),
   cody: fullbody("cody"),
   "dagan-gera": fullbody("dagan-gera"),
   dengar: fullbody("dengar"),
   "din-djarin": fullbody("din-djarin"),
+  "empire-purge-trooper": fullbody("empire-purge-trooper"),
   "empire-royal-guard": fullbody("empire-royal-guard"),
   "empire-shock-trooper": fullbody("empire-shock-trooper"),
+  "empire-viper-probe-droid": fullbody("empire-viper-probe-droid"),
+  "first-order-guavian": fullbody("first-order-guavian"),
+  "first-order-riot-control-trooper": fullbody("first-order-riot-control-trooper"),
   "first-order-stormtrooper-commander": fullbody("first-order-stormtrooper-commander"),
   greedo: fullbody("greedo"),
   hunter: fullbody("hunter"),
@@ -94,11 +99,14 @@ export const SHOP_CARD_ART: Partial<Record<string, string>> = {
   "rebel-commando": fullbody("rebel-commando"),
   "rebel-honor-guard": fullbody("rebel-honor-guard"),
   "rebel-pilot": fullbody("rebel-pilot"),
+  "rebel-saboteur": fullbody("rebel-saboteur"),
   "republic-clone-engineer": fullbody("republic-clone-engineer"),
   "republic-clone-flametrooper": fullbody("republic-clone-flametrooper"),
   "republic-clone-gunner": fullbody("republic-clone-gunner"),
   "republic-clone-sharpshooter": fullbody("republic-clone-sharpshooter"),
   "republic-gungan-warrior": fullbody("republic-gungan-warrior"),
+  "resistance-combat-medic": fullbody("resistance-combat-medic"),
+  "resistance-smuggler": fullbody("resistance-smuggler"),
   rex: fullbody("rex"),
   "second-sister": fullbody("second-sister"),
   shriv: fullbody("shriv"),

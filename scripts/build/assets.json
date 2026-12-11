@@ -228,6 +228,10 @@
           "use": "Shop card: cis-super-battle-droid"
         },
         {
+          "path": "client/game-assets/shop/fullbody/cis-tactical-droid.png",
+          "use": "Shop card: cis-tactical-droid"
+        },
+        {
           "path": "client/game-assets/shop/fullbody/cody.png",
           "use": "Shop card: cody"
         },
@@ -260,6 +264,10 @@
           "use": "Shop card: empire-isb-agent"
         },
         {
+          "path": "client/game-assets/shop/fullbody/empire-purge-trooper.png",
+          "use": "Shop card: empire-purge-trooper"
+        },
+        {
           "path": "client/game-assets/shop/fullbody/empire-rocket-trooper.png",
           "use": "Shop card: empire-rocket-trooper"
         },
@@ -272,6 +280,10 @@
           "use": "Shop card: empire-shock-trooper"
         },
         {
+          "path": "client/game-assets/shop/fullbody/empire-viper-probe-droid.png",
+          "use": "Shop card: empire-viper-probe-droid"
+        },
+        {
           "path": "client/game-assets/shop/fullbody/finn.png",
           "use": "Shop card: finn"
         },
@@ -280,8 +292,16 @@
           "use": "Shop card: first-order-flametrooper"
         },
         {
+          "path": "client/game-assets/shop/fullbody/first-order-guavian.png",
+          "use": "Shop card: first-order-guavian"
+        },
+        {
           "path": "client/game-assets/shop/fullbody/first-order-jet-trooper.png",
           "use": "Shop card: first-order-jet-trooper"
+        },
+        {
+          "path": "client/game-assets/shop/fullbody/first-order-riot-control-trooper.png",
+          "use": "Shop card: first-order-riot-control-trooper"
         },
         {
           "path": "client/game-assets/shop/fullbody/first-order-sith-trooper.png",
@@ -388,6 +408,10 @@
           "use": "Shop card: rebel-rocket-trooper"
         },
         {
+          "path": "client/game-assets/shop/fullbody/rebel-saboteur.png",
+          "use": "Shop card: rebel-saboteur"
+        },
+        {
           "path": "client/game-assets/shop/fullbody/republic-arc-trooper.png",
           "use": "Shop card: republic-arc-trooper"
         },
@@ -424,12 +448,20 @@
           "use": "Shop card: republic-tx-130"
         },
         {
+          "path": "client/game-assets/shop/fullbody/resistance-combat-medic.png",
+          "use": "Shop card: resistance-combat-medic"
+        },
+        {
           "path": "client/game-assets/shop/fullbody/resistance-gunner.png",
           "use": "Shop card: resistance-gunner"
         },
         {
           "path": "client/game-assets/shop/fullbody/resistance-jump-trooper.png",
           "use": "Shop card: resistance-jump-trooper"
+        },
+        {
+          "path": "client/game-assets/shop/fullbody/resistance-smuggler.png",
+          "use": "Shop card: resistance-smuggler"
         },
         {
           "path": "client/game-assets/shop/fullbody/resistance-spy.png",
