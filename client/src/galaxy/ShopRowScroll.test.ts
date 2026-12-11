@@ -26,7 +26,7 @@ function fakeRow(opts: {
       y: 0,
       toJSON: () => ({}),
     }) as DOMRect;
-  row.scrollBy = vi.fn();
+  row.scrollTo = vi.fn() as typeof row.scrollTo;
   return row;
 }
 
@@ -62,11 +62,11 @@ describe("ShopRowScroll", () => {
     expect(scroll.peek(row)).toEqual({ start: true, end: false });
   });
 
-  it("pages right by one stride and reveals a clipped card into view", () => {
+  it("pages right by one stride and stacks a notch made during the glide", () => {
     const row = fakeRow({
       scrollLeft: 0,
       clientWidth: 1920,
-      scrollWidth: 2200,
+      scrollWidth: 3000,
       rowRect: { left: 0, right: 1920 },
     });
     const track = document.createElement("div");
@@ -78,14 +78,56 @@ describe("ShopRowScroll", () => {
 
     expect(scroll.stride(row)).toBe(428);
     scroll.page(row, 1);
-    expect(row.scrollBy).toHaveBeenCalledWith({ left: 428, behavior: "smooth" });
-
-    const clipped = fakeCard(1760, 2160);
-    scroll.reveal(row, clipped);
-    expect(row.scrollBy).toHaveBeenLastCalledWith({ left: 428, behavior: "smooth" });
+    expect(row.scrollTo).toHaveBeenLastCalledWith({ left: 428, behavior: "smooth" });
+    row.scrollLeft = 150;
+    scroll.page(row, 1);
+    expect(row.scrollTo).toHaveBeenLastCalledWith({ left: 856, behavior: "smooth" });
   });
 
-  it("pages a scaled-stage peek by whole strides", () => {
+  it("turns around from where the row is when a notch reverses mid-glide", () => {
+    const row = fakeRow({
+      scrollLeft: 0,
+      clientWidth: 1920,
+      scrollWidth: 3000,
+      rowRect: { left: 0, right: 1920 },
+    });
+    scroll.page(row, 1);
+    scroll.page(row, 1);
+    expect(row.scrollTo).toHaveBeenLastCalledWith({ left: 856, behavior: "smooth" });
+    row.scrollLeft = 300;
+    scroll.page(row, -1);
+    expect(row.scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: "smooth" });
+    scroll.page(row, -1);
+    expect(row.scrollTo).toHaveBeenCalledTimes(3);
+  });
+
+  it("cancels a glide when a notch reverses before the row has moved", () => {
+    const row = fakeRow({
+      scrollLeft: 0,
+      clientWidth: 1920,
+      scrollWidth: 3000,
+      rowRect: { left: 0, right: 1920 },
+    });
+    scroll.page(row, 1);
+    scroll.page(row, -1);
+    expect(row.scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: "smooth" });
+  });
+
+  it("pages from where the row came to rest once the glide settles", () => {
+    const row = fakeRow({
+      scrollLeft: 0,
+      clientWidth: 1920,
+      scrollWidth: 3000,
+      rowRect: { left: 0, right: 1920 },
+    });
+    scroll.page(row, 1);
+    row.scrollLeft = 856;
+    scroll.settle(row);
+    scroll.page(row, -1);
+    expect(row.scrollTo).toHaveBeenLastCalledWith({ left: 428, behavior: "smooth" });
+  });
+
+  it("reveals a clipped card on a scaled stage, clamped to the row's end", () => {
     const row = fakeRow({
       scrollLeft: 0,
       clientWidth: 1920,
@@ -93,7 +135,7 @@ describe("ShopRowScroll", () => {
       rowRect: { left: 0, right: 960 },
     });
     scroll.reveal(row, fakeCard(880, 1080));
-    expect(row.scrollBy).toHaveBeenCalledWith({ left: 428, behavior: "smooth" });
+    expect(row.scrollTo).toHaveBeenCalledWith({ left: 352, behavior: "smooth" });
   });
 
   it("does not page past the end", () => {
@@ -103,8 +145,7 @@ describe("ShopRowScroll", () => {
       scrollWidth: 2200,
       rowRect: { left: 0, right: 1920 },
     });
-    expect(scroll.canPage(row, 1)).toBe(false);
     scroll.page(row, 1);
-    expect(row.scrollBy).not.toHaveBeenCalled();
+    expect(row.scrollTo).not.toHaveBeenCalled();
   });
 });

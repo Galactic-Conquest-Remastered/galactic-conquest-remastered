@@ -63,6 +63,11 @@ export function hasBattlefrontPlus(mods: readonly { name: string }[]): boolean {
   return mods.some((mod) => /(?:battlefront|(?<![a-z0-9])bf)[ _-]?(?:\+|plus(?![a-z]))/i.test(mod.name));
 }
 
+/** True when a mod list has a mod that fixes gameplay and bots: IOI or Battlefront+. */
+export function hasGameplayFixMod(mods: readonly { name: string }[]): boolean {
+  return hasRecommendedGameplayMod(mods) || hasBattlefrontPlus(mods);
+}
+
 /** Persisted, subscribable catalog list. Every edit replaces the array so React sees the change. */
 export class ModCatalogStore {
   private static _instance: ModCatalogStore | undefined;

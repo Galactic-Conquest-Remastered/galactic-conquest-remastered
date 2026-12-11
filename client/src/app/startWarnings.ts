@@ -1,5 +1,5 @@
 // The prompts a campaign start has to clear, decided from the lobby draft.
-import { hasRecommendedGameplayMod } from "../mods/catalog/ModCatalogStore.js";
+import { hasGameplayFixMod } from "../mods/catalog/ModCatalogStore.js";
 import { checkIoi } from "../mods/catalog/supportedIoi.js";
 import type { ModIdentity } from "../mods/types.js";
 
@@ -20,7 +20,7 @@ export function startWarnings({ mods, expandedMaps }: StartDraft): StartWarning[
   const ioi = checkIoi(mods);
   if (expandedMaps && ioi.kind !== "supported") return [{ kind: "expanded-maps-ioi" }];
   const warnings: StartWarning[] = [];
-  if (!hasRecommendedGameplayMod(mods)) warnings.push({ kind: "no-gameplay-mod" });
+  if (!hasGameplayFixMod(mods)) warnings.push({ kind: "no-gameplay-mod" });
   else if (ioi.kind === "other") warnings.push({ kind: "ioi-version", foundVersion: ioi.found.version });
   return warnings;
 }

@@ -48,6 +48,33 @@
   --hover-thick: 5px;
 }
 
+/* Shop plates (400x620): the L varies across neighbouring cards. */
+.gx-shop-card {
+  --hover-top: 152px;
+  --hover-top-from: 66px;
+  --hover-side: 124px;
+  --hover-side-from: 54px;
+  --hover-thick: 5px;
+}
+
+.gx-shop-track > :nth-child(3n + 2) .gx-shop-card,
+.gx-shop-track > .gx-shop-card:nth-child(3n + 2) {
+  --hover-top: 184px;
+  --hover-top-from: 80px;
+  --hover-side: 96px;
+  --hover-side-from: 42px;
+  --hover-thick: 4px;
+}
+
+.gx-shop-track > :nth-child(3n) .gx-shop-card,
+.gx-shop-track > .gx-shop-card:nth-child(3n) {
+  --hover-top: 132px;
+  --hover-top-from: 58px;
+  --hover-side: 148px;
+  --hover-side-from: 64px;
+  --hover-thick: 6px;
+}
+
 .card-hover {
   position: absolute;
   inset: 0;
@@ -59,7 +86,9 @@
 .hub-card:hover:not(:disabled) .card-hover,
 .hub-card:focus-visible:not(:disabled) .card-hover,
 .hc-card:hover:not(:disabled) .card-hover,
-.hc-card:focus-visible:not(:disabled) .card-hover {
+.hc-card:focus-visible:not(:disabled) .card-hover,
+.gx-shop-card:hover:not(:disabled):not(.is-lock):not(.is-unlocked) .card-hover,
+.gx-shop-card:focus-visible:not(:disabled):not(.is-lock):not(.is-unlocked) .card-hover {
   opacity: 1;
 }
 
@@ -73,7 +102,9 @@
 .hub-card:hover:not(:disabled) .card-hover-ring,
 .hub-card:focus-visible:not(:disabled) .card-hover-ring,
 .hc-card:hover:not(:disabled) .card-hover-ring,
-.hc-card:focus-visible:not(:disabled) .card-hover-ring {
+.hc-card:focus-visible:not(:disabled) .card-hover-ring,
+.gx-shop-card:hover:not(:disabled):not(.is-lock):not(.is-unlocked) .card-hover-ring,
+.gx-shop-card:focus-visible:not(:disabled):not(.is-lock):not(.is-unlocked) .card-hover-ring {
   animation: card-hover-glow 140ms ease-out forwards;
 }
 
@@ -103,14 +134,18 @@
 .hub-card:hover:not(:disabled) .card-hover-top,
 .hub-card:focus-visible:not(:disabled) .card-hover-top,
 .hc-card:hover:not(:disabled) .card-hover-top,
-.hc-card:focus-visible:not(:disabled) .card-hover-top {
+.hc-card:focus-visible:not(:disabled) .card-hover-top,
+.gx-shop-card:hover:not(:disabled):not(.is-lock):not(.is-unlocked) .card-hover-top,
+.gx-shop-card:focus-visible:not(:disabled):not(.is-lock):not(.is-unlocked) .card-hover-top {
   width: var(--hover-top);
 }
 
 .hub-card:hover:not(:disabled) .card-hover-side,
 .hub-card:focus-visible:not(:disabled) .card-hover-side,
 .hc-card:hover:not(:disabled) .card-hover-side,
-.hc-card:focus-visible:not(:disabled) .card-hover-side {
+.hc-card:focus-visible:not(:disabled) .card-hover-side,
+.gx-shop-card:hover:not(:disabled):not(.is-lock):not(.is-unlocked) .card-hover-side,
+.gx-shop-card:focus-visible:not(:disabled):not(.is-lock):not(.is-unlocked) .card-hover-side {
   height: var(--hover-side);
 }
 
@@ -132,7 +167,9 @@
   .hub-card:hover:not(:disabled) .card-hover-top,
   .hub-card:focus-visible:not(:disabled) .card-hover-top,
   .hc-card:hover:not(:disabled) .card-hover-top,
-  .hc-card:focus-visible:not(:disabled) .card-hover-top {
+  .hc-card:focus-visible:not(:disabled) .card-hover-top,
+.gx-shop-card:hover:not(:disabled):not(.is-lock):not(.is-unlocked) .card-hover-top,
+.gx-shop-card:focus-visible:not(:disabled):not(.is-lock):not(.is-unlocked) .card-hover-top {
     transition: none;
     width: var(--hover-top);
   }
@@ -140,7 +177,9 @@
   .hub-card:hover:not(:disabled) .card-hover-side,
   .hub-card:focus-visible:not(:disabled) .card-hover-side,
   .hc-card:hover:not(:disabled) .card-hover-side,
-  .hc-card:focus-visible:not(:disabled) .card-hover-side {
+  .hc-card:focus-visible:not(:disabled) .card-hover-side,
+.gx-shop-card:hover:not(:disabled):not(.is-lock):not(.is-unlocked) .card-hover-side,
+.gx-shop-card:focus-visible:not(:disabled):not(.is-lock):not(.is-unlocked) .card-hover-side {
     transition: none;
     height: var(--hover-side);
   }

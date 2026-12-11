@@ -13,8 +13,12 @@ describe("startWarnings", () => {
     expect(startWarnings({ mods: [ioi, bfPlus], expandedMaps: false })).toEqual([]);
   });
 
-  it("asks for the gameplay mod when IOI is missing", () => {
-    expect(startWarnings({ mods: [bfPlus], expandedMaps: false })).toEqual([{ kind: "no-gameplay-mod" }]);
+  it("asks for the gameplay mod when both IOI and Battlefront+ are missing", () => {
+    expect(startWarnings({ mods: [mod("Battlefront Visuals")], expandedMaps: false })).toEqual([{ kind: "no-gameplay-mod" }]);
+  });
+
+  it("starts a Battlefront+ campaign without IOI without a prompt", () => {
+    expect(startWarnings({ mods: [bfPlus], expandedMaps: false })).toEqual([]);
   });
 
   it("warns about another IOI version", () => {

@@ -7,6 +7,8 @@ export type ShopRowPeek = { start: boolean; end: boolean };
 // Geometry and paging for the shop card row.
 export class ShopRowScroll {
   static readonly instance = new ShopRowScroll();
+  /** Where each row's current smooth glide will stop, until it settles. */
+  private readonly targets = new WeakMap<HTMLElement, number>();
   private constructor() {}
 
   // Card width plus track gap, falling back to the 400×28 layout.
@@ -25,16 +27,38 @@ export class ShopRowScroll {
     return cr.left >= rr.left - SLOP && cr.right <= rr.right + SLOP;
   }
 
-  // Whether the row can still move in `dir` (−1 left, +1 right).
-  canPage(row: HTMLElement, dir: -1 | 1): boolean {
-    if (dir < 0) return row.scrollLeft > SLOP;
-    return row.scrollLeft + row.clientWidth < row.scrollWidth - SLOP;
+  // Pages one card stride from where the row is heading, so quick notches add up instead of restarting mid-glide.
+  page(row: HTMLElement, dir: -1 | 1): void {
+    this.step(row, dir);
   }
 
-  // Scrolls one card stride. Snap CSS settles the rest.
-  page(row: HTMLElement, dir: -1 | 1): void {
-    if (!this.canPage(row, dir)) return;
-    row.scrollBy({ left: dir * this.stride(row), behavior: "smooth" });
+  // Forgets the heading once a glide ends, so the next page starts from where the row came to rest.
+  settle(row: HTMLElement): void {
+    this.targets.delete(row);
+  }
+
+  // Glides `cards` strides, clamped to the row's ends. Snap points sit on whole strides.
+  // Same direction as the glide in flight: counts from its heading. Opposite direction: turns around from where the row is now.
+  private step(row: HTMLElement, cards: number): void {
+    const stride = this.stride(row);
+    const max = Math.max(0, row.scrollWidth - row.clientWidth);
+    const heading = this.targets.get(row);
+    const now = row.scrollLeft;
+    const reversing = heading !== undefined && Math.sign(cards) !== Math.sign(heading - now);
+    const from = heading !== undefined && !reversing ? heading : now;
+    const next = Math.min(max, Math.max(0, this.snapFrom(from, cards, stride)));
+    // Compare with the glide's destination, so a reverse before the row has moved still cancels the glide.
+    if (Math.abs(next - (heading ?? now)) < 1) return;
+    this.targets.set(row, next);
+    row.scrollTo({ left: next, behavior: "smooth" });
+  }
+
+  // The snap point `cards` strides from `from`; between snap points, the next one in that direction is the first step.
+  private snapFrom(from: number, cards: number, stride: number): number {
+    const dir = Math.sign(cards);
+    const first = (dir > 0 ? Math.ceil(from / stride - 0.01) : Math.floor(from / stride + 0.01)) * stride;
+    const firstStep = Math.abs(first - from) < 1 ? first + dir * stride : first;
+    return firstStep + (cards - dir) * stride;
   }
 
   // Viewport px per CSS px; StageViewport scales the 1920 stage down.
@@ -51,12 +75,12 @@ export class ShopRowScroll {
     const stride = this.stride(row);
     if (cr.right > rr.right + SLOP) {
       const overflow = (cr.right - rr.right) / scale + 80;
-      row.scrollBy({ left: Math.max(1, Math.ceil(overflow / stride)) * stride, behavior: "smooth" });
+      this.step(row, Math.max(1, Math.ceil(overflow / stride)));
       return;
     }
     if (cr.left < rr.left - SLOP) {
       const overflow = (rr.left - cr.left) / scale + 80;
-      row.scrollBy({ left: -Math.max(1, Math.ceil(overflow / stride)) * stride, behavior: "smooth" });
+      this.step(row, -Math.max(1, Math.ceil(overflow / stride)));
     }
   }
 

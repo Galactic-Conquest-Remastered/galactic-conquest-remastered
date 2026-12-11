@@ -479,7 +479,7 @@ type RecommendedModDialogProps = {
   onDismiss: () => void;
 };
 
-// Warns before a campaign starts when the selected mod collection has no IOI.
+// Warns before a campaign starts when the selected mod collection has neither IOI nor Battlefront+.
 export function RecommendedModDialog({ onMods, onContinue, onDismiss }: RecommendedModDialogProps) {
   return (
     <BfDialog
@@ -491,8 +491,7 @@ export function RecommendedModDialog({ onMods, onContinue, onDismiss }: Recommen
     >
       <p>
         The selected mod collection does not have Instant Online Improvements. Without it, gameplay breaks badly,
-        especially in singleplayer. Select a collection with Instant Online Improvements.
-        Battlefront+ fixes bots, but does not support the shop.
+        especially in singleplayer. Select a collection with Instant Online Improvements or Battlefront+.
       </p>
       <div className="bf-dlg-acts">
         <BfButton kind="hot" onClick={onMods}>

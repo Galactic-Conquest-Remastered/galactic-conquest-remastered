@@ -29,7 +29,7 @@ import {
   setPlayerDisplayName,
 } from "./campaigns";
 import type { CatalogEntry } from "./app/SessionCatalog.js";
-import { hasRecommendedGameplayMod, ModCatalogStore } from "./mods/catalog/ModCatalogStore.js";
+import { hasGameplayFixMod, ModCatalogStore } from "./mods/catalog/ModCatalogStore.js";
 import { checkIoi, SUPPORTED_IOI } from "./mods/catalog/supportedIoi.js";
 import { localLaunchModList } from "./mods/localLaunchMods.js";
 import { applyDefaultCollectionToDraft } from "./mods/defaultCollectionDraft.js";
@@ -1390,7 +1390,7 @@ function App() {
         )}
         {startWarning?.kind === "no-gameplay-mod" && (
           <RecommendedModDialog
-            onMods={() => openModsForIoi(hasRecommendedGameplayMod)}
+            onMods={() => openModsForIoi(hasGameplayFixMod)}
             onContinue={proceedPendingStart}
             onDismiss={() => setPendingStart(null)}
           />

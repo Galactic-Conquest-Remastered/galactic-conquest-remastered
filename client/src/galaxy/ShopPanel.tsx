@@ -6,6 +6,7 @@ import { useCommands } from "../net/hooks/useCommands.js";
 import type { CommandTask } from "../net/PendingCommands.js";
 import { useConquestStatus } from "../net/hooks/useConquestStatus.js";
 import { BfButton } from "../ui/BfDialog";
+import { CardHover } from "../ui/CardHover";
 import { Credits } from "../ui/icons";
 import { playClickSound, playHoverSound } from "../ui/sounds";
 import { ShopAffordability, type ShopActionCheck } from "./hud/ShopAffordability.js";
@@ -91,7 +92,6 @@ export function ShopPanel({
   const stageRef = useRef<HTMLElement>(null);
   const closeTimer = useRef<number | undefined>(undefined);
   const rowRef = useRef<HTMLDivElement>(null);
-  const wheelLock = useRef(false);
   const wheelAcc = useRef(0);
 
   const modalOpen = modal !== null && !modal.closing;
@@ -111,34 +111,32 @@ export function ShopPanel({
   }
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
-  // Pages the row one card per wheel notch; CSS snap settles the rest.
+  // Pages the row one card per wheel notch, with no cooldown; notches during a glide stack onto its heading.
   useEffect(() => {
     const row = rowRef.current;
     if (!row) return;
     wheelAcc.current = 0;
-    wheelLock.current = false;
-    let unlock = 0;
     function onWheel(event: WheelEvent) {
       const el = rowRef.current;
       if (!el || el.scrollWidth <= el.clientWidth) return;
       const vertical = Math.abs(event.deltaY) > Math.abs(event.deltaX);
       if (!vertical) return;
       event.preventDefault();
-      if (wheelLock.current) return;
       wheelAcc.current += event.deltaY;
       if (Math.abs(wheelAcc.current) < 40) return;
       const dir = wheelAcc.current > 0 ? 1 : -1;
       wheelAcc.current = 0;
-      wheelLock.current = true;
       ShopRowScroll.instance.page(el, dir);
-      unlock = window.setTimeout(() => {
-        wheelLock.current = false;
-      }, 220);
+    }
+    // Clears the glide heading once the row comes to rest.
+    function onScrollEnd() {
+      if (row) ShopRowScroll.instance.settle(row);
     }
     row.addEventListener("wheel", onWheel, { passive: false });
+    row.addEventListener("scrollend", onScrollEnd);
     return () => {
       row.removeEventListener("wheel", onWheel);
-      window.clearTimeout(unlock);
+      row.removeEventListener("scrollend", onScrollEnd);
     };
   }, [category, hasItems]);
 
@@ -628,7 +626,15 @@ function ShopCardView({
                   }
                 >
                   ×{packSize}
-                  {botPack !== null ? <span className="gx-shop-bots">×{botPack}</span> : null}
+                  {botPack !== null ? (
+                    <>
+                      <small>Players</small>
+                      <span className="gx-shop-bots">
+                        ×{botPack}
+                        <small>Bots</small>
+                      </span>
+                    </>
+                  ) : null}
                 </em>
               ) : null}
             </div>
@@ -653,6 +659,7 @@ function ShopCardView({
           </div>
         </div>
       </div>
+      <CardHover />
       {!hideVotes && !locked && !unlocked ? (
         <ShopVoteBadge votes={card.votes} mine={card.myVote} />
       ) : null}
@@ -782,6 +789,7 @@ function UpgradeCardView({
             </div>
           </div>
         </div>
+        <CardHover />
         {!hideVotes && !locked && !maxed ? (
           <ShopVoteBadge votes={upgrade.votes} mine={upgrade.myVote} />
         ) : null}
