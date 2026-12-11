@@ -9,31 +9,20 @@ const ioi = mod(SUPPORTED_IOI.name, SUPPORTED_IOI.version);
 const bfPlus = mod("PM - Battlefront+ V11");
 
 describe("startWarnings", () => {
-  it("warns when the shop is on and the collection has Battlefront+", () => {
-    expect(startWarnings({ mods: [ioi, bfPlus], expandedMaps: false, shopEnabled: true })).toEqual([{ kind: "shop-bf-plus" }]);
+  it("starts a Battlefront+ campaign with the shop on without a prompt", () => {
+    expect(startWarnings({ mods: [ioi, bfPlus], expandedMaps: false })).toEqual([]);
   });
 
-  it("stays quiet with the shop off or without Battlefront+", () => {
-    expect(startWarnings({ mods: [ioi, bfPlus], expandedMaps: false, shopEnabled: false })).toEqual([]);
-    expect(startWarnings({ mods: [ioi], expandedMaps: false, shopEnabled: true })).toEqual([]);
+  it("asks for the gameplay mod when IOI is missing", () => {
+    expect(startWarnings({ mods: [bfPlus], expandedMaps: false })).toEqual([{ kind: "no-gameplay-mod" }]);
   });
 
-  it("queues the shop warning after the missing IOI prompt", () => {
-    expect(startWarnings({ mods: [bfPlus], expandedMaps: false, shopEnabled: true })).toEqual([
-      { kind: "no-gameplay-mod" },
-      { kind: "shop-bf-plus" },
-    ]);
-  });
-
-  it("queues the shop warning after the IOI version prompt", () => {
+  it("warns about another IOI version", () => {
     const old = mod(SUPPORTED_IOI.name, "6.0");
-    expect(startWarnings({ mods: [old, bfPlus], expandedMaps: false, shopEnabled: true })).toEqual([
-      { kind: "ioi-version", foundVersion: "6.0" },
-      { kind: "shop-bf-plus" },
-    ]);
+    expect(startWarnings({ mods: [old, bfPlus], expandedMaps: false })).toEqual([{ kind: "ioi-version", foundVersion: "6.0" }]);
   });
 
   it("shows only the blocking prompt when expanded maps lack IOI", () => {
-    expect(startWarnings({ mods: [bfPlus], expandedMaps: true, shopEnabled: true })).toEqual([{ kind: "expanded-maps-ioi" }]);
+    expect(startWarnings({ mods: [bfPlus], expandedMaps: true })).toEqual([{ kind: "expanded-maps-ioi" }]);
   });
 });

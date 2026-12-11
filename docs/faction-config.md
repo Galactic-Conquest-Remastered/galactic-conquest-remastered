@@ -34,6 +34,7 @@ There is no colour, emblem or side field. The two sides are the slots `a` and `b
 | `name` | yes | Non-empty. Shop label. |
 | `category` | yes | `reinforcements`, `vehicles` or `heroes`. |
 | `kyber.kits` | no | List of Kyber kit asset paths. Omit `kyber` for an item the battle plugin does not track. |
+| `requires` | no | `battlefront-plus`: the item exists only in that mod. The shop offers it, and the battle plugin limits its kits, only when the campaign's mod list has Battlefront+ (a mod named "Battlefront+", "Battlefront Plus", "BF+" or "BFPlus-…"). Omit for a base-game item. |
 
 Prices are not in the faction file. They come from [Gameplay config](gameplay-config.md) (`itemCosts` and `categoryDefaults`). There is no per-item purchase limit field.
 

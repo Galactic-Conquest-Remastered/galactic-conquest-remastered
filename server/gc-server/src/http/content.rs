@@ -5,7 +5,7 @@ use std::sync::Arc;
 use axum::Json;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use gc_content::{Galaxy, Source};
+use gc_content::{Galaxy, RequiredMod, Source};
 use gc_domain::Catalog;
 use gc_protocol::{ContentProblem, FactionList, FactionSummary, GalaxyList, GalaxySummary};
 
@@ -43,10 +43,10 @@ pub async fn factions(State(app): State<Arc<App>>) -> Json<FactionList> {
     Json(FactionList { factions, errors: problems(&app, ".faction.json") })
 }
 
-/// `GET /v1/content/factions/{id}`: the definition and its shop at default balance.
+/// `GET /v1/content/factions/{id}`: the definition and its shop at default balance, mod-only items included.
 pub async fn faction(State(app): State<Arc<App>>, Path(id): Path<String>) -> Result<Json<serde_json::Value>, ApiError> {
     let faction = app.content.faction(&id).ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "unknown_faction", "Faction not found"))?;
-    let catalog = Catalog::build(faction, app.content.shop_rules(), app.content.balance(), faction.id.as_str());
+    let catalog = Catalog::build(faction, app.content.shop_rules(), app.content.balance(), faction.id.as_str(), &RequiredMod::ALL);
     Ok(Json(serde_json::json!({ "faction": faction, "shopCatalog": catalog })))
 }
 

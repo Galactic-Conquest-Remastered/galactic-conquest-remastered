@@ -38,6 +38,54 @@
       }
     },
     {
+      "id": "empire-shock-trooper",
+      "name": "Shock Trooper",
+      "category": "reinforcements",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mophead/IAO/Gameplay/Kits/ShockTrooper/Kit/Kit_Special_ShockTrooper",
+          "a0_mophead/iao/gameplay/kits/shocktrooper/autoplayer/kit_special_shocktrooper_ap"
+        ]
+      }
+    },
+    {
+      "id": "empire-purge-trooper",
+      "name": "Purge Trooper",
+      "category": "reinforcements",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mod/Gameplay/Kits/PurgeTrooper/Kits/Kit_Special_PurgeTrooper",
+          "A0_Mod/Gameplay/Kits/PurgeTrooper/Autoplayer/Kit_Special_PurgeTrooper_AP"
+        ]
+      }
+    },
+    {
+      "id": "empire-viper-probe-droid",
+      "name": "Viper Probe Droid",
+      "category": "reinforcements",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mod/Gameplay/Kits/ViperProbeDroid/Kits/Kit_Special_ViperProbeDroid",
+          "A0_Mod/Gameplay/Kits/ViperProbeDroid/Autoplayer/Kit_Special_ViperProbeDroid_AP"
+        ]
+      }
+    },
+    {
+      "id": "empire-royal-guard",
+      "name": "Royal Guard",
+      "category": "reinforcements",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mod/Gameplay/Kits/RoyalGuard/Kits/Kit_Special_RoyalGuard",
+          "A0_Mod/Gameplay/Kits/RoyalGuard/Autoplayer/Kit_Special_RoyalGuard_AP"
+        ]
+      }
+    },
+    {
       "id": "empire-at-st",
       "name": "AT-ST",
       "category": "vehicles",
@@ -104,6 +152,66 @@
           "Gameplay/Kits/Hero/Emperor/Kit_Hero_Emperor",
           "S7_2/Gameplay/Kits/Hero/Emperor/Kit_Hero_Emperor-AP",
           "S7_2/Gameplay/Kits/Hero/Emperor/Kit_Hero_Emperor-AP-EP9"
+        ]
+      }
+    },
+    {
+      "id": "thrawn",
+      "name": "Grand Admiral Thrawn",
+      "category": "heroes",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Thrawn/Kits/Kit_Hero_Thrawn",
+          "A0_Thrawn/Autoplayer/Kit_Hero_Thrawn_AP"
+        ]
+      }
+    },
+    {
+      "id": "second-sister",
+      "name": "Second Sister",
+      "category": "heroes",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mod/Gameplay/Kits/Inquisitor/Kits/Kit_Hero_Inquisitor",
+          "A0_Mod/Gameplay/Kits/Inquisitor/Autoplayer/Kit_Hero_Inquisitor_AP"
+        ]
+      }
+    },
+    {
+      "id": "dengar",
+      "name": "Dengar",
+      "category": "heroes",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mod/Gameplay/Kits/Dengar/Kits/Kit_Hero_Dengar",
+          "A0_Mod/Gameplay/Kits/Dengar/Autoplayer/Kit_Hero_Dengar_AP"
+        ]
+      }
+    },
+    {
+      "id": "greedo",
+      "name": "Greedo",
+      "category": "heroes",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "August_OR/Kits/Greedo/Kits/Kit_Hero_Greedo",
+          "August_OR/Kits/Greedo/Autoplayer/Kit_Hero_Greedo_AP"
+        ]
+      }
+    },
+    {
+      "id": "ig-88",
+      "name": "IG-88",
+      "category": "heroes",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_IG88/Kits/Kit_Hero_IG88",
+          "A0_IG88/Autoplayer/Kit_Hero_IG88_AP"
         ]
       }
     }

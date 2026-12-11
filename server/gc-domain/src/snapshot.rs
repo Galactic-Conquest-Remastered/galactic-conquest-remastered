@@ -1,6 +1,6 @@
 //! The content a campaign froze at setup: its galaxy for the matchup, faction cards, and priced shop catalogs.
 
-use gc_content::{Balance, Content, Faction, Galaxy, ItemCategory, PerSide, Rung, ShopRules, Side, Slug};
+use gc_content::{Balance, Content, Faction, Galaxy, ItemCategory, PerSide, RequiredMod, Rung, ShopRules, Side, Slug};
 use serde::{Deserialize, Serialize};
 
 use crate::ids::Credits;
@@ -125,11 +125,12 @@ impl Catalog {
         self.items.iter().find(|item| item.id().as_str() == id)
     }
 
-    /// Prices a faction's items and the shared upgrades for playing against `enemy`.
+    /// Prices the faction items a campaign running `mods` offers, and the shared gun and star-card upgrades unless a mod
+    /// adds gear the shop cannot gate, for playing against `enemy`.
     #[must_use]
-    pub fn build(faction: &Faction, rules: &ShopRules, balance: &Balance, enemy: &str) -> Catalog {
+    pub fn build(faction: &Faction, rules: &ShopRules, balance: &Balance, enemy: &str, mods: &[RequiredMod]) -> Catalog {
         let prices = balance.prices_for(faction.id.as_str(), Some(enemy));
-        let units = faction.items.iter().map(|item| {
+        let units = faction.items.iter().filter(|item| item.offered_with(mods)).map(|item| {
             CatalogItem::Unit(Unit {
                 id: item.id.clone(),
                 name: item.name.clone(),
@@ -138,7 +139,8 @@ impl Catalog {
                 exact_cost: prices.purchase_exact(item.id.as_str(), item.category),
             })
         });
-        let upgrades = rules.tiered.iter().map(|upgrade| {
+        let tiered = if RequiredMod::gear_is_limited(mods) { rules.tiered.as_slice() } else { &[] };
+        let upgrades = tiered.iter().map(|upgrade| {
             let tiers = upgrade
                 .tiers
                 .iter()
@@ -199,9 +201,10 @@ impl Snapshot {
                 ship_cost: Credits::new(balance.prices_for(own.id.as_str(), Some(enemy)).ship_credits()),
             }
         });
+        let mods = settings.content_mods();
         let catalogs = PerSide::from_fn(|side| {
             let enemy = definitions[side.opponent()].id.as_str();
-            Catalog::build(definitions[side], content.shop_rules(), balance, enemy)
+            Catalog::build(definitions[side], content.shop_rules(), balance, enemy, &mods)
         });
         Ok(Snapshot { galaxy, factions, catalogs })
     }

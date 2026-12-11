@@ -50,6 +50,70 @@
       }
     },
     {
+      "id": "republic-clone-sharpshooter",
+      "name": "Clone Sharpshooter",
+      "category": "reinforcements",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mod/Gameplay/Kits/CloneSharpshooter/Kits/Kit_Special_CloneSharpshooter",
+          "A0_Mod/Gameplay/Kits/CloneSharpshooter/Autoplayer/Kit_Special_CloneSharpshooter_AP_ARF",
+          "A0_Mod/Gameplay/Kits/CloneSharpshooter/Autoplayer/Kit_Special_CloneSharpshooter_AP_Phase2"
+        ]
+      }
+    },
+    {
+      "id": "republic-clone-engineer",
+      "name": "Clone Engineer",
+      "category": "reinforcements",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mod/Gameplay/Kits/CloneEngineer/Kits/Kit_Special_CloneEngineer",
+          "A0_Mod/Gameplay/Kits/CloneEngineer/Autoplayer/Kit_Special_CloneEngineer_PHA01_AP",
+          "A0_Mod/Gameplay/Kits/CloneEngineer/Autoplayer/Kit_Special_CloneEngineer_AP"
+        ]
+      }
+    },
+    {
+      "id": "republic-clone-gunner",
+      "name": "Clone Gunner",
+      "category": "reinforcements",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mophead/RepublicGunner/Kits/Kit_Special_RepublicGunner",
+          "A0_Mophead/RepublicGunner/Autoplayer/Kit_Special_RepublicGunner_AP",
+          "A0_Mophead/RepublicGunner/Autoplayer/Kit_Special_RepublicGunner_P1_AP"
+        ]
+      }
+    },
+    {
+      "id": "republic-clone-flametrooper",
+      "name": "Clone Flametrooper",
+      "category": "reinforcements",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mod/Kits/Kit_Special_CloneFlametrooper",
+          "A0_Mod/Autoplayer/Kit_Special_CloneFlametrooper_GEO_AP",
+          "A0_Mod/Autoplayer/Kit_Special_CloneFlametrooper_AP"
+        ]
+      }
+    },
+    {
+      "id": "republic-gungan-warrior",
+      "name": "Gungan Warrior",
+      "category": "reinforcements",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mod/Gameplay/Kits/GunganWarrior/Kits/Kit_Special_GunganWarrior",
+          "A0_Mod/Gameplay/Kits/GunganWarrior/Autoplayer/Kit_Special_GunganWarrior_AP"
+        ]
+      }
+    },
+    {
       "id": "republic-at-rt",
       "name": "AT-RT",
       "category": "vehicles",
@@ -113,6 +177,68 @@
           "S7_2/Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca_AP",
           "S7_2/Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca_AP-KES",
           "S7_2/Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca_NT-AP"
+        ]
+      }
+    },
+    {
+      "id": "ahsoka",
+      "name": "Ahsoka Tano",
+      "category": "heroes",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mophead/Ahsoka/Kits/Kit_Hero_Ahsoka",
+          "A0_Mophead/Ahsoka/Autoplayer/Kit_Hero_Ahsoka_AP"
+        ]
+      }
+    },
+    {
+      "id": "rex",
+      "name": "Captain Rex",
+      "category": "heroes",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mod/Gameplay/Kits/CaptainRex/Kits/Kit_Hero_CaptainRex",
+          "A0_Mod/Gameplay/Kits/CaptainRex/Autoplayer/Kit_Hero_CaptainRex_AP-Phase1",
+          "A0_Mod/Gameplay/Kits/CaptainRex/Autoplayer/Kit_Hero_CaptainRex_AP"
+        ]
+      }
+    },
+    {
+      "id": "cody",
+      "name": "Commander Cody",
+      "category": "heroes",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mod/Gameplay/Kits/CommanderCody/Kits/Kit_Hero_CommanderCody",
+          "a0_mod/gameplay/kits/commandercody/Autoplayer/Kit_Hero_CommanderCody_P1_AP",
+          "A0_Mod/Gameplay/Kits/CommanderCody/Autoplayer/Kit_Hero_CommanderCody_AP"
+        ]
+      }
+    },
+    {
+      "id": "padme",
+      "name": "Padmé Amidala",
+      "category": "heroes",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Padme/Kits/Kit_Hero_Padme",
+          "A0_Padme/Autoplayer/Kit_Hero_Padme_AP"
+        ]
+      }
+    },
+    {
+      "id": "hunter",
+      "name": "Hunter",
+      "category": "heroes",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Hunter/Kits/Kit_Hero_Hunter",
+          "A0_Hunter/Autoplayer/Kit_Hero_Hunter_AP"
         ]
       }
     }
