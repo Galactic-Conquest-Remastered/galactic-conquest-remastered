@@ -48,6 +48,52 @@ describe("ModCatalogStore", () => {
     expect(copy.mods).toEqual(src.mods);
   });
 
+  it("numbers new and duplicated collections whose name is taken", () => {
+    const store = new ModCatalogStore(null);
+    expect(store.create("New collection").name).toBe("New collection");
+    expect(store.create("new collection ").name).toBe("new collection 2");
+    expect(store.create("New collection").name).toBe("New collection 3");
+    const src = store.create("P");
+    expect(store.duplicate(src.id)?.name).toBe("P (copy)");
+    expect(store.duplicate(src.id)?.name).toBe("P (copy 2)");
+    const long = store.create("x".repeat(60));
+    expect(store.create(long.name).name).toBe(`${"x".repeat(58)} 2`);
+  });
+
+  it("refuses a rename to a name another collection has", () => {
+    const store = new ModCatalogStore(null);
+    const a = store.create("Alpha");
+    const b = store.create("Beta");
+    expect(store.isNameTaken(" alpha ", b.id)).toBe(true);
+    expect(store.isNameTaken("alpha", a.id)).toBe(false);
+    expect(store.rename(b.id, "ALPHA")).toBe(false);
+    expect(store.find(b.id)?.name).toBe("Beta");
+    expect(store.rename(a.id, "ALPHA")).toBe(true);
+    expect(store.find(a.id)?.name).toBe("ALPHA");
+  });
+
+  it("numbers repeated names in saved lists and writes them back", async () => {
+    const storage = fakeStorage();
+    const saved = [
+      { id: "1", name: "Pack", mods: [], updatedAt: 1 },
+      { id: "2", name: "pack", mods: [], updatedAt: 1 },
+      { id: "3", name: "Pack 2", mods: [], updatedAt: 1 },
+    ];
+    storage.data.set("gc.modCatalogs.v1", JSON.stringify(saved));
+    expect(new ModCatalogStore(storage).get().map((c) => c.name)).toEqual(["Pack", "pack 3", "Pack 2"]);
+    expect(JSON.parse(storage.data.get("gc.modCatalogs.v1")!).map((c: { name: string }) => c.name)).toEqual([
+      "Pack",
+      "pack 3",
+      "Pack 2",
+    ]);
+    const store = new ModCatalogStore(null);
+    const port = new FakeCatalogPort();
+    port.catalogs = [saved[0]!, saved[1]!];
+    await store.attachDisk(port);
+    expect(store.get().map((c) => c.name)).toEqual(["Pack", "pack 2"]);
+    expect(port.catalogs.map((c) => c.name)).toEqual(["Pack", "pack 2"]);
+  });
+
   it("persists across instances and ignores junk", () => {
     const storage = fakeStorage();
     new ModCatalogStore(storage).create("P", [mod("A")]);

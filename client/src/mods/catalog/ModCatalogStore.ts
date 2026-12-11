@@ -21,6 +21,7 @@ export interface CatalogStorage {
 
 const STORAGE_KEY = "gc.modCatalogs.v1";
 const NAME_LIMIT = 60;
+const DEFAULT_NAME = "New collection";
 
 /** Name and version identify a mod, as in Kyber. */
 export function catalogModKey(mod: { name: string; version: string }): string {
@@ -71,7 +72,9 @@ export class ModCatalogStore {
   private writeChain: Promise<void> = Promise.resolve();
 
   constructor(private storage: CatalogStorage | null, seed: readonly ModCatalog[] = []) {
-    this.catalogs = this.load() ?? [...seed];
+    const loaded = this.load();
+    this.catalogs = loaded ? withUniqueNames(loaded) : [...seed];
+    if (loaded && this.catalogs !== loaded) this.writeStorage(this.catalogs);
   }
 
   /** Shared store over localStorage; plain in-memory when storage is unavailable. */
@@ -92,7 +95,7 @@ export class ModCatalogStore {
   /** Fills an empty store with sample catalogs (dev preview only; not saved). */
   seedIfEmpty(seed: readonly ModCatalog[]): void {
     if (this.catalogs.length > 0) return;
-    this.catalogs = [...seed];
+    this.catalogs = withUniqueNames([...seed]);
     for (const listener of this.listeners) listener();
   }
 
@@ -101,8 +104,9 @@ export class ModCatalogStore {
     this.port = port;
     const loaded = await port.load();
     if (loaded.isOk && loaded.value.length > 0) {
-      this.catalogs = loaded.value;
+      this.catalogs = withUniqueNames(loaded.value);
       this.storage = null;
+      if (this.catalogs !== loaded.value) await this.persist(this.catalogs);
       for (const listener of this.listeners) listener();
       return;
     }
@@ -115,30 +119,32 @@ export class ModCatalogStore {
     return this.catalogs.find((catalog) => catalog.id === id);
   }
 
-  /** Creates a catalog and returns it. */
+  /** Creates a catalog and returns it; a taken name is numbered ("New collection 2"). */
   create(name: string, mods: readonly CatalogMod[] = []): ModCatalog {
-    const catalog: ModCatalog = {
-      id: newId(),
-      name: cleanName(name) || "New collection",
-      mods: dedupe(mods),
-      updatedAt: Date.now(),
-    };
-    this.commit([...this.catalogs, catalog]);
-    return catalog;
+    const base = cleanName(name) || DEFAULT_NAME;
+    return this.add(firstFreeName(takenNames(this.catalogs), (n) => (n === 1 ? base : fitName(base, ` ${n}`))), mods);
   }
 
-  /** Renames a catalog; blank names are ignored. */
-  rename(id: string, name: string): void {
+  /** True when another catalog already uses this name (trimmed, any case). */
+  isNameTaken(name: string, exceptId?: string): boolean {
+    const key = nameKey(cleanName(name));
+    return this.catalogs.some((catalog) => catalog.id !== exceptId && nameKey(catalog.name) === key);
+  }
+
+  /** Renames a catalog; returns false and changes nothing when the name is blank or another catalog has it. */
+  rename(id: string, name: string): boolean {
     const next = cleanName(name);
-    if (!next) return;
+    if (!next || !this.find(id) || this.isNameTaken(next, id)) return false;
     this.edit(id, (catalog) => ({ ...catalog, name: next }));
+    return true;
   }
 
-  /** Copies a catalog under "<name> (copy)". */
+  /** Copies a catalog under "<name> (copy)", then "(copy 2)" and on when taken. */
   duplicate(id: string): ModCatalog | undefined {
     const source = this.find(id);
     if (!source) return undefined;
-    return this.create(`${source.name} (copy)`, source.mods);
+    const label = (n: number) => fitName(source.name, n === 1 ? " (copy)" : ` (copy ${n})`);
+    return this.add(firstFreeName(takenNames(this.catalogs), label), source.mods);
   }
 
   /** Deletes a catalog. */
@@ -191,6 +197,13 @@ export class ModCatalogStore {
     });
   }
 
+  /** Appends a catalog under an already unique name. */
+  private add(name: string, mods: readonly CatalogMod[]): ModCatalog {
+    const catalog: ModCatalog = { id: newId(), name, mods: dedupe(mods), updatedAt: Date.now() };
+    this.commit([...this.catalogs, catalog]);
+    return catalog;
+  }
+
   /** Applies an edit to one catalog and stamps the time. */
   private edit(id: string, change: (catalog: ModCatalog) => ModCatalog): void {
     if (!this.find(id)) return;
@@ -202,13 +215,18 @@ export class ModCatalogStore {
   /** Swaps the list, saves it, and notifies. */
   private commit(next: ModCatalog[]): void {
     this.catalogs = next;
+    this.writeStorage(next);
+    void this.persist(next);
+    for (const listener of this.listeners) listener();
+  }
+
+  /** Saves the list to localStorage while that is still the store. */
+  private writeStorage(next: readonly ModCatalog[]): void {
     try {
       this.storage?.setItem(STORAGE_KEY, JSON.stringify(next));
     } catch {
       // Storage full or blocked: the in-memory list still works this session.
     }
-    void this.persist(next);
-    for (const listener of this.listeners) listener();
   }
 
   /** Writes the list through the disk port, in order, ignoring a failed save. */
@@ -244,6 +262,48 @@ export function useModCatalogs(): readonly ModCatalog[] {
 // Trims and caps a catalog name.
 function cleanName(name: string): string {
   return name.trim().slice(0, NAME_LIMIT);
+}
+
+// Comparison key for a catalog name: trimmed, case-folded.
+function nameKey(name: string): string {
+  return name.trim().toLocaleLowerCase();
+}
+
+// Name keys of every catalog in a list.
+function takenNames(catalogs: readonly ModCatalog[]): Set<string> {
+  return new Set(catalogs.map((catalog) => nameKey(catalog.name)));
+}
+
+// Cuts `base` so `base + suffix` fits the name limit.
+function fitName(base: string, suffix: string): string {
+  return base.slice(0, NAME_LIMIT - suffix.length).trimEnd() + suffix;
+}
+
+// First label(1), label(2)… whose key is not taken.
+function firstFreeName(taken: ReadonlySet<string>, label: (n: number) => string): string {
+  for (let n = 1; ; n += 1) {
+    const name = label(n);
+    if (!taken.has(nameKey(name))) return name;
+  }
+}
+
+// Numbers later catalogs that repeat an earlier name ("Pack", "Pack 2"); returns the same array when all are unique.
+function withUniqueNames(catalogs: ModCatalog[]): ModCatalog[] {
+  const keys = catalogs.map((catalog) => nameKey(catalog.name));
+  if (new Set(keys).size === keys.length) return catalogs;
+  const taken = new Set(keys);
+  const seen = new Set<string>();
+  return catalogs.map((catalog, i) => {
+    const key = keys[i]!;
+    if (!seen.has(key)) {
+      seen.add(key);
+      return catalog;
+    }
+    const base = cleanName(catalog.name);
+    const name = firstFreeName(taken, (n) => fitName(base, ` ${n + 1}`));
+    taken.add(nameKey(name));
+    return { ...catalog, name };
+  });
 }
 
 // Drops later duplicates by name and version.

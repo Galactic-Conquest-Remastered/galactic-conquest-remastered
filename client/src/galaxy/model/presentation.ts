@@ -50,14 +50,14 @@ export const FACTION_COLORS: Record<string, FactionPalette> = {
     hexFill: "#15155F",
   },
   resistance: {
-    hex: "#DC5F13",
-    labelHex: "#f47d34",
+    hex: "#F07316",
+    labelHex: "#ff8f3a",
     hexFill: "#2d1304",
   },
   "first-order": {
-    hex: "#7F112E",
-    labelHex: "#d63b64",
-    hexFill: "#7F112E",
+    hex: "#6E0A2C",
+    labelHex: "#d8205f",
+    hexFill: "#6E0A2C",
   },
 };
 

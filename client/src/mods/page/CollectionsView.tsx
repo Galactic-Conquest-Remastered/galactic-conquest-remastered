@@ -15,6 +15,8 @@ export type CollectionsViewProps = {
   onEdit: (id: string | null) => void;
   onCreate: () => void;
   onRename: (id: string, name: string) => void;
+  /** True when another collection than `id` already uses this name. */
+  isNameTaken: (id: string, name: string) => boolean;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
   onRemoveMod: (id: string, key: string) => void;
@@ -76,6 +78,7 @@ export function CollectionsView({
   onEdit,
   onCreate,
   onRename,
+  isNameTaken,
   onDuplicate,
   onDelete,
   onRemoveMod,
@@ -109,6 +112,7 @@ export function CollectionsView({
                   {renamingId === collection.id ? (
                     <RenameField
                       name={collection.name}
+                      isTaken={(next) => isNameTaken(collection.id, next)}
                       onDone={(next) => {
                         if (next) onRename(collection.id, next);
                         setRenamingId(null);
@@ -171,9 +175,18 @@ export function CollectionsView({
   );
 }
 
-// Inline name box. A full click outside commits; mousedown alone does not.
-function RenameField({ name, onDone }: { name: string; onDone: (next: string) => void }) {
+// Inline name box. A full click outside commits; mousedown alone does not. A taken name is refused.
+function RenameField({
+  name,
+  isTaken,
+  onDone,
+}: {
+  name: string;
+  isTaken: (next: string) => boolean;
+  onDone: (next: string) => void;
+}) {
   const [value, setValue] = useState(name);
+  const taken = value.trim() !== "" && isTaken(value);
   const rootRef = useRef<HTMLLabelElement>(null);
   const closed = useRef(false);
   const valueRef = useRef(value);
@@ -186,9 +199,13 @@ function RenameField({ name, onDone }: { name: string; onDone: (next: string) =>
     onDone(next);
   }
 
-  // Writes the trimmed name, or cancels when it is blank/unchanged.
-  function commit() {
+  // Writes the trimmed name, or cancels when it is blank/unchanged; `keepOpenIfTaken` leaves a taken name in the box.
+  function commit(keepOpenIfTaken: boolean) {
     const next = valueRef.current.trim();
+    if (next && isTaken(next)) {
+      if (!keepOpenIfTaken) finish("");
+      return;
+    }
     finish(next && next !== name ? next : "");
   }
 
@@ -198,14 +215,14 @@ function RenameField({ name, onDone }: { name: string; onDone: (next: string) =>
       if (!root || root.contains(event.target as Node)) return;
       event.stopPropagation();
       playClickSound("soft");
-      commit();
+      commit(false);
     }
     window.addEventListener("click", onClick, true);
     return () => window.removeEventListener("click", onClick, true);
   }, [name]);
 
   return (
-    <label ref={rootRef} className="mp-tx mp-crow-rename">
+    <label ref={rootRef} className={`mp-tx mp-crow-rename${taken ? " is-taken" : ""}`}>
       <input
         autoFocus
         value={value}
@@ -213,11 +230,12 @@ function RenameField({ name, onDone }: { name: string; onDone: (next: string) =>
         autoComplete="off"
         spellCheck={false}
         aria-label="Collection name"
+        aria-invalid={taken}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
             event.preventDefault();
-            commit();
+            commit(true);
           }
           if (event.key === "Escape") {
             event.stopPropagation();
@@ -225,6 +243,7 @@ function RenameField({ name, onDone }: { name: string; onDone: (next: string) =>
           }
         }}
       />
+      {taken ? <span className="mp-crow-taken">Name taken</span> : null}
     </label>
   );
 }

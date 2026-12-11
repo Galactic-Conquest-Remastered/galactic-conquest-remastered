@@ -483,7 +483,8 @@ export function GalaxyScene(props: GalaxySceneProps) {
     <Canvas
       style={{ width: "100%", height: "100%" }}
       dpr={[1, 1.5]}
-      gl={{ antialias: true }}
+      // No MSAA on the canvas itself: PostStack draws through its own 4x MSAA buffers and only a full-screen grade reaches it.
+      gl={{ antialias: false }}
       shadows="percentage"
       flat
       frameloop={drawing ? (frameCap.isJust ? "demand" : "always") : "never"}

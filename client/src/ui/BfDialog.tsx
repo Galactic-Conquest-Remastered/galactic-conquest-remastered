@@ -518,10 +518,10 @@ export function ExpandedMapsIoiDialog({ supportedVersion, onMods, onNativeMaps, 
   return (
     <BfDialog aur="Required mods" title="Expanded maps need Instant Online Improvements" size="wide" closeOnBackdrop={false} onCancel={onDismiss}>
       <p>
-        Expanded maps run every battle under an EraLock, and EraLocks depend on Instant Online Improvements{" "}
-        {supportedVersion}. Add that version to the selected mod collection, or turn expanded maps off to fight on native
-        maps only.
+        Expanded maps are only compatible with Instant Online Improvements {supportedVersion}. Add it to the selected mod
+        collection, or turn expanded maps off.
       </p>
+      <p className="bf-dlg-note">Battlefront+ is not compatible with Instant Online Improvements.</p>
       <div className="bf-dlg-acts">
         <BfButton kind="hot" onClick={onMods}>
           Go to Mods

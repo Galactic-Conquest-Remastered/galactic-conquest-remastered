@@ -124,6 +124,7 @@ export function ModsPage({ enter: enterProp = false, decode: decodeProp = false 
                   onEdit={setEditingId}
                   onCreate={() => store.create("New collection")}
                   onRename={(id, name) => store.rename(id, name)}
+                  isNameTaken={(id, name) => store.isNameTaken(name, id)}
                   onDuplicate={(id) => store.duplicate(id)}
                   onDelete={setDeleteId}
                   onAddSelected={addSelected}

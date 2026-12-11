@@ -66,6 +66,12 @@
   color: var(--muted);
 }
 
+/* Small side note under a dialog's body text. */
+.bf-dlg p.bf-dlg-note {
+  margin-top: 10px;
+  font: 400 14px/1.45 Roboto, sans-serif;
+}
+
 .bf-dlg p.bf-dlg-detail {
   max-height: 320px;
   overflow: auto;

@@ -650,6 +650,25 @@
 
 .mp-crow-rename {
   flex: 1;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Rename box holding a name another collection uses: red hairline and text */
+.mp-crow-rename.is-taken {
+  border-color: var(--bad);
+}
+
+.mp-crow-rename.is-taken input {
+  color: var(--bad);
+}
+
+.mp-crow-taken {
+  flex: none;
+  color: var(--bad);
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 /* Drop-down: rows grow open instead of snapping */
