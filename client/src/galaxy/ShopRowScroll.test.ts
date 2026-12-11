@@ -1,5 +1,5 @@
-// Vitest coverage for shop row paging and peek geometry.
-import { describe, expect, it, vi } from "vitest";
+// Vitest coverage for shop row glide scrolling and peek geometry.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShopRowScroll } from "./ShopRowScroll.js";
 
 const scroll = ShopRowScroll.instance;
@@ -26,7 +26,7 @@ function fakeRow(opts: {
       y: 0,
       toJSON: () => ({}),
     }) as DOMRect;
-  row.scrollTo = vi.fn() as typeof row.scrollTo;
+  Object.defineProperty(row, "isConnected", { value: true });
   return row;
 }
 
@@ -37,7 +37,37 @@ function fakeCard(left: number, right: number): HTMLElement {
   return card;
 }
 
+/** Animation frames queued by the glide; `runFrames` plays them 16ms apart. */
+let frames: FrameRequestCallback[] = [];
+let clock = 0;
+
+function runFrames(limit = 500): void {
+  for (let i = 0; i < limit && frames.length > 0; i++) {
+    const due = frames;
+    frames = [];
+    clock += 16;
+    for (const cb of due) cb(clock);
+  }
+}
+
+function longRow(scrollLeft = 0): HTMLElement {
+  return fakeRow({ scrollLeft, clientWidth: 1920, scrollWidth: 3000, rowRect: { left: 0, right: 1920 } });
+}
+
 describe("ShopRowScroll", () => {
+  beforeEach(() => {
+    frames = [];
+    clock = 0;
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      frames.push(cb);
+      return frames.length;
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("treats a card clipped by the right edge as not fully visible", () => {
     const row = fakeRow({
       scrollLeft: 0,
@@ -45,8 +75,7 @@ describe("ShopRowScroll", () => {
       scrollWidth: 2200,
       rowRect: { left: 0, right: 1920 },
     });
-    const emperor = fakeCard(1760, 2160);
-    expect(scroll.isFullyVisible(row, emperor)).toBe(false);
+    expect(scroll.isFullyVisible(row, fakeCard(1760, 2160))).toBe(false);
     expect(scroll.isFullyVisible(row, fakeCard(80, 480))).toBe(true);
   });
 
@@ -62,90 +91,78 @@ describe("ShopRowScroll", () => {
     expect(scroll.peek(row)).toEqual({ start: true, end: false });
   });
 
-  it("pages right by one stride and stacks a notch made during the glide", () => {
-    const row = fakeRow({
-      scrollLeft: 0,
-      clientWidth: 1920,
-      scrollWidth: 3000,
-      rowRect: { left: 0, right: 1920 },
-    });
+  it("glides a wheel notch smoothly instead of jumping", () => {
+    const row = longRow();
+    scroll.wheel(row, new WheelEvent("wheel", { deltaY: 100 }));
+    runFrames(1);
+    expect(row.scrollLeft).toBeGreaterThan(0);
+    expect(row.scrollLeft).toBeLessThan(200);
+    runFrames();
+    expect(row.scrollLeft).toBe(200);
+  });
+
+  it("adds a notch made during a glide to where it is heading", () => {
+    const row = longRow();
+    scroll.nudge(row, 300);
+    runFrames(3);
+    scroll.nudge(row, 300);
+    runFrames();
+    expect(row.scrollLeft).toBe(600);
+  });
+
+  it("eases back from where it is when the direction reverses mid-glide", () => {
+    const row = longRow();
+    scroll.nudge(row, 600);
+    runFrames(3);
+    const turnedAt = row.scrollLeft;
+    scroll.nudge(row, -600);
+    runFrames(1);
+    expect(row.scrollLeft).toBeLessThanOrEqual(turnedAt);
+    runFrames();
+    expect(row.scrollLeft).toBe(0);
+  });
+
+  it("clamps the glide to the row's ends", () => {
+    const row = longRow();
+    scroll.nudge(row, 5000);
+    runFrames();
+    expect(row.scrollLeft).toBe(1080);
+    scroll.nudge(row, -9000);
+    runFrames();
+    expect(row.scrollLeft).toBe(0);
+  });
+
+  it("pages one card stride for the arrow keys", () => {
+    const row = longRow();
     const track = document.createElement("div");
     const first = document.createElement("button");
     Object.defineProperty(first, "offsetWidth", { value: 400 });
     track.append(first);
     row.append(track);
     vi.spyOn(window, "getComputedStyle").mockReturnValue({ gap: "28px", columnGap: "28px" } as CSSStyleDeclaration);
-
-    expect(scroll.stride(row)).toBe(428);
     scroll.page(row, 1);
-    expect(row.scrollTo).toHaveBeenLastCalledWith({ left: 428, behavior: "smooth" });
-    row.scrollLeft = 150;
-    scroll.page(row, 1);
-    expect(row.scrollTo).toHaveBeenLastCalledWith({ left: 856, behavior: "smooth" });
+    runFrames();
+    expect(row.scrollLeft).toBe(428);
   });
 
-  it("turns around from where the row is when a notch reverses mid-glide", () => {
+  it("glides a clipped card fully into view on a scaled stage", () => {
     const row = fakeRow({
       scrollLeft: 0,
       clientWidth: 1920,
       scrollWidth: 3000,
-      rowRect: { left: 0, right: 1920 },
-    });
-    scroll.page(row, 1);
-    scroll.page(row, 1);
-    expect(row.scrollTo).toHaveBeenLastCalledWith({ left: 856, behavior: "smooth" });
-    row.scrollLeft = 300;
-    scroll.page(row, -1);
-    expect(row.scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: "smooth" });
-    scroll.page(row, -1);
-    expect(row.scrollTo).toHaveBeenCalledTimes(3);
-  });
-
-  it("cancels a glide when a notch reverses before the row has moved", () => {
-    const row = fakeRow({
-      scrollLeft: 0,
-      clientWidth: 1920,
-      scrollWidth: 3000,
-      rowRect: { left: 0, right: 1920 },
-    });
-    scroll.page(row, 1);
-    scroll.page(row, -1);
-    expect(row.scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: "smooth" });
-  });
-
-  it("pages from where the row came to rest once the glide settles", () => {
-    const row = fakeRow({
-      scrollLeft: 0,
-      clientWidth: 1920,
-      scrollWidth: 3000,
-      rowRect: { left: 0, right: 1920 },
-    });
-    scroll.page(row, 1);
-    row.scrollLeft = 856;
-    scroll.settle(row);
-    scroll.page(row, -1);
-    expect(row.scrollTo).toHaveBeenLastCalledWith({ left: 428, behavior: "smooth" });
-  });
-
-  it("reveals a clipped card on a scaled stage, clamped to the row's end", () => {
-    const row = fakeRow({
-      scrollLeft: 0,
-      clientWidth: 1920,
-      scrollWidth: 2272,
       rowRect: { left: 0, right: 960 },
     });
     scroll.reveal(row, fakeCard(880, 1080));
-    expect(row.scrollTo).toHaveBeenCalledWith({ left: 352, behavior: "smooth" });
+    runFrames();
+    expect(row.scrollLeft).toBe(320);
   });
 
-  it("does not page past the end", () => {
-    const row = fakeRow({
-      scrollLeft: 280,
-      clientWidth: 1920,
-      scrollWidth: 2200,
-      rowRect: { left: 0, right: 1920 },
-    });
-    scroll.page(row, 1);
-    expect(row.scrollTo).not.toHaveBeenCalled();
+  it("hands control back when a swipe moves the row mid-glide", () => {
+    const row = longRow();
+    scroll.nudge(row, 600);
+    runFrames(2);
+    row.scrollLeft = 900;
+    runFrames();
+    expect(row.scrollLeft).toBe(900);
   });
 });

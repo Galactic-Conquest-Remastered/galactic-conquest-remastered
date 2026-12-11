@@ -549,6 +549,16 @@ fn listed_unit_prices_are_unit_cost_times_scale() {
 }
 
 #[test]
+fn a_battlefront_plus_campaign_lists_reinforcements_at_the_mod_prices() {
+    let bf_plus = json!([{ "name": "Battlefront Plus", "version": "11.1.02a" }]);
+    let d = started(json!({ "mods": bf_plus }));
+    assert_eq!(listed(&d, Side::B, "empire-death-trooper"), 1000, "2,000 BP at 2,000 BP per 1,000 cr");
+    assert_eq!(listed(&d, Side::B, "empire-isb-agent"), 750, "1,500 BP");
+    assert_eq!(listed(&d, Side::B, "vader"), 4500, "heroes keep the flat price");
+    assert_eq!(listed(&started(json!({})), Side::B, "empire-isb-agent"), 800);
+}
+
+#[test]
 fn only_the_sides_commander_buys_and_only_from_its_own_catalog() {
     let mut d = crowded(json!({}));
     assert_eq!(

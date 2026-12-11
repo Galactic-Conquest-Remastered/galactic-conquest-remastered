@@ -83,6 +83,7 @@ fn merge(current: &Balance, patch: &Map<String, Value>) -> Value {
             (key, _) if SHALLOW_KEYS.contains(&key) => {}
             ("itemCosts" | "unlockCosts", Value::Object(fields)) => merge_numbers(slot, fields),
             ("factionDefaults" | "matchupOverrides", Value::Object(entries)) => merge_overrides(slot, entries),
+            ("modCosts", Value::Object(mods)) => merge_mod_costs(slot, mods),
             ("loadout", Value::Object(sides)) => merge_loadout(slot, sides),
             ("packScaling", Value::Object(fields)) => merge_pack_scaling(slot, fields),
             _ => *slot = value.clone(),
@@ -117,6 +118,28 @@ fn merge_numbers(slot: &mut Value, fields: &Map<String, Value>) {
             }
             Value::Number(_) => {
                 target.insert(key.clone(), value.clone());
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Merges per-mod price tables: `null` deletes a mod's table, and its `itemCosts` and `unlockCosts` merge like the flat
+/// ones.
+fn merge_mod_costs(slot: &mut Value, mods: &Map<String, Value>) {
+    let target = object_mut(slot);
+    for (id, raw) in mods {
+        match raw {
+            Value::Null => {
+                target.remove(id);
+            }
+            Value::Object(tables) => {
+                let entry = object_mut(target.entry(id.clone()).or_insert_with(|| Value::Object(Map::new())));
+                for (table, fields) in tables {
+                    if let ("itemCosts" | "unlockCosts", Value::Object(fields)) = (table.as_str(), fields) {
+                        merge_numbers(entry.entry(table.clone()).or_insert(Value::Null), fields);
+                    }
+                }
             }
             _ => {}
         }

@@ -151,12 +151,16 @@ export function CostsModal({
               item.id,
               item.category as FactionItemCategory,
               gp,
+              undefined,
+              { battlefrontPlus },
             );
             const cr = Economy.instance.creditsForItem(
               factionId,
               item.id,
               item.category as FactionItemCategory,
               gp,
+              undefined,
+              { battlefrontPlus },
             );
             return (
               <SettingRow

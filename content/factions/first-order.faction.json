@@ -10,7 +10,7 @@
       "category": "reinforcements",
       "kyber": {
         "kits": [
-          "Gameplay/Kits/Specials/FirstOrderJumpTrooper/Kit_Special_FirstOrderJumpTrooper"
+          "Gameplay/Kits/Specials/JumpCop/Kit_Special_JumpCop"
         ]
       }
     },

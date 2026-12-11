@@ -129,6 +129,7 @@ Gameplay/Kits/Specials/Flametrooper/Kit_Special_Flametrooper 0x7f654c6f 0xf0ad7e
 Gameplay/Kits/Specials/Gunner/Kit_Special_Gunner 0xdcb79a37 0xaf89f25a
 Gameplay/Kits/Specials/IsbAgent/Kit_Special_IsbAgent 0xebf8274f 0xf89ef205
 Gameplay/Kits/Specials/ISBAgent/Kit_Special_ISBAgent-AP 0x86a15d8f 0xa0836144
+Gameplay/Kits/Specials/JumpCop/Kit_Special_JumpCop 0xc9c6f19d 0x8bf76c18
 Gameplay/Kits/Specials/JumpTrooper/Kit_Special_JumpTrooper 0x2f7334c5 0x98efb96e
 Gameplay/Kits/Specials/RebelJumpTrooper/Kit_Special_RebelJumpTrooper 0xaf08b781 0x503efe24
 Gameplay/Kits/Specials/ResistanceJumpTrooper/Kit_Special_ResistanceJumpTrooper 0xe3aabcf1 0x5187be79

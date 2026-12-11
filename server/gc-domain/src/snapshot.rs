@@ -129,7 +129,7 @@ impl Catalog {
     /// adds gear the shop cannot gate, for playing against `enemy`.
     #[must_use]
     pub fn build(faction: &Faction, rules: &ShopRules, balance: &Balance, enemy: &str, mods: &[RequiredMod]) -> Catalog {
-        let prices = balance.prices_for(faction.id.as_str(), Some(enemy));
+        let prices = balance.prices_for(faction.id.as_str(), Some(enemy)).with_mods(mods);
         let units = faction.items.iter().filter(|item| item.offered_with(mods)).map(|item| {
             CatalogItem::Unit(Unit {
                 id: item.id.clone(),

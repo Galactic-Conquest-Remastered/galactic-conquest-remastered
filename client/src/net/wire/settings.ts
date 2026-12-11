@@ -83,6 +83,7 @@ export const BalanceSchema = z.object({
   itemCosts: UnitMapSchema,
   unlockCategoryDefaults: CategoryCostsSchema,
   unlockCosts: UnitMapSchema,
+  modCosts: z.record(z.string(), z.object({ itemCosts: UnitMapSchema, unlockCosts: UnitMapSchema })),
   shipCost: UnitsSchema,
   priceMultiplier: z.number().positive(),
   tiers: TierPricesSchema,

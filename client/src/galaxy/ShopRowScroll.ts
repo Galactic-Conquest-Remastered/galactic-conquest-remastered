@@ -1,14 +1,22 @@
-// Horizontal shop-row paging: snap stride, peek detection, and clipped-card reveal.
+// Horizontal shop-row scrolling: an eased glide toward a target, peek detection, and clipped-card reveal.
 
 const SLOP = 12;
+/** Wheel pixels to row pixels; a 100-unit notch moves the row 200px, about half a card. */
+const WHEEL_GAIN = 2;
+/** Glide time constant in ms: the row closes ~63% of the gap to its target every TAU. */
+const TAU = 90;
+/** How far the row may sit from its target before the glide stops, in CSS px. */
+const REST = 0.5;
 
 export type ShopRowPeek = { start: boolean; end: boolean };
 
-// Geometry and paging for the shop card row.
+/** A row's glide in flight: where it is heading and where it was last put. */
+type Glide = { target: number; pos: number; last: number };
+
+// Geometry and smooth scrolling for the shop card row.
 export class ShopRowScroll {
   static readonly instance = new ShopRowScroll();
-  /** Where each row's current smooth glide will stop, until it settles. */
-  private readonly targets = new WeakMap<HTMLElement, number>();
+  private readonly glides = new WeakMap<HTMLElement, Glide>();
   private constructor() {}
 
   // Card width plus track gap, falling back to the 400×28 layout.
@@ -27,60 +35,33 @@ export class ShopRowScroll {
     return cr.left >= rr.left - SLOP && cr.right <= rr.right + SLOP;
   }
 
-  // Pages one card stride from where the row is heading, so quick notches add up instead of restarting mid-glide.
+  // Turns one wheel event into a glide; lines and pages are converted to pixels first.
+  wheel(row: HTMLElement, event: WheelEvent): void {
+    const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? row.clientWidth : 1;
+    this.nudge(row, event.deltaY * unit * WHEEL_GAIN);
+  }
+
+  // Moves the glide's target by `px`; a nudge during a glide adds to where it is heading.
+  nudge(row: HTMLElement, px: number): void {
+    this.glideTo(row, this.targetOf(row) + px);
+  }
+
+  // Moves the glide's target one card stride (arrow keys).
   page(row: HTMLElement, dir: -1 | 1): void {
-    this.step(row, dir);
+    this.nudge(row, dir * this.stride(row));
   }
 
-  // Forgets the heading once a glide ends, so the next page starts from where the row came to rest.
-  settle(row: HTMLElement): void {
-    this.targets.delete(row);
-  }
-
-  // Glides `cards` strides, clamped to the row's ends. Snap points sit on whole strides.
-  // Same direction as the glide in flight: counts from its heading. Opposite direction: turns around from where the row is now.
-  private step(row: HTMLElement, cards: number): void {
-    const stride = this.stride(row);
-    const max = Math.max(0, row.scrollWidth - row.clientWidth);
-    const heading = this.targets.get(row);
-    const now = row.scrollLeft;
-    const reversing = heading !== undefined && Math.sign(cards) !== Math.sign(heading - now);
-    const from = heading !== undefined && !reversing ? heading : now;
-    const next = Math.min(max, Math.max(0, this.snapFrom(from, cards, stride)));
-    // Compare with the glide's destination, so a reverse before the row has moved still cancels the glide.
-    if (Math.abs(next - (heading ?? now)) < 1) return;
-    this.targets.set(row, next);
-    row.scrollTo({ left: next, behavior: "smooth" });
-  }
-
-  // The snap point `cards` strides from `from`; between snap points, the next one in that direction is the first step.
-  private snapFrom(from: number, cards: number, stride: number): number {
-    const dir = Math.sign(cards);
-    const first = (dir > 0 ? Math.ceil(from / stride - 0.01) : Math.floor(from / stride + 0.01)) * stride;
-    const firstStep = Math.abs(first - from) < 1 ? first + dir * stride : first;
-    return firstStep + (cards - dir) * stride;
-  }
-
-  // Viewport px per CSS px; StageViewport scales the 1920 stage down.
-  private stageScale(row: HTMLElement): number {
-    const width = row.getBoundingClientRect().width;
-    return width > 0 ? width / row.clientWidth : 1;
-  }
-
-  // Pages toward a clipped card so snap lands on a stride, not a half step.
+  // Glides a clipped card fully into view with the track's 80px margin.
   reveal(row: HTMLElement, card: HTMLElement): void {
     const rr = row.getBoundingClientRect();
     const cr = card.getBoundingClientRect();
     const scale = this.stageScale(row);
-    const stride = this.stride(row);
     if (cr.right > rr.right + SLOP) {
-      const overflow = (cr.right - rr.right) / scale + 80;
-      this.step(row, Math.max(1, Math.ceil(overflow / stride)));
+      this.nudge(row, (cr.right - rr.right) / scale + 80);
       return;
     }
     if (cr.left < rr.left - SLOP) {
-      const overflow = (rr.left - cr.left) / scale + 80;
-      this.step(row, -Math.max(1, Math.ceil(overflow / stride)));
+      this.nudge(row, -((rr.left - cr.left) / scale + 80));
     }
   }
 
@@ -90,5 +71,49 @@ export class ShopRowScroll {
       start: row.scrollLeft > SLOP,
       end: row.scrollLeft + row.clientWidth < row.scrollWidth - SLOP,
     };
+  }
+
+  // Where the row is heading: the glide's target, or where it sits when no glide runs.
+  private targetOf(row: HTMLElement): number {
+    return this.glides.get(row)?.target ?? row.scrollLeft;
+  }
+
+  // Sets the target (clamped to the row's ends) and starts the frame loop if none runs.
+  private glideTo(row: HTMLElement, to: number): void {
+    const target = Math.min(Math.max(0, row.scrollWidth - row.clientWidth), Math.max(0, to));
+    const running = this.glides.get(row);
+    if (running) {
+      running.target = target;
+      return;
+    }
+    if (Math.abs(target - row.scrollLeft) < REST) return;
+    const glide: Glide = { target, pos: row.scrollLeft, last: row.scrollLeft };
+    this.glides.set(row, glide);
+    let prev: number | undefined;
+    const tick = (now: number) => {
+      // A swipe or drag moved the row under us, or it left the page: hand control back.
+      if (!row.isConnected || Math.abs(row.scrollLeft - glide.last) > 2) {
+        this.glides.delete(row);
+        return;
+      }
+      const dt = prev === undefined ? 16 : Math.min(64, now - prev);
+      prev = now;
+      glide.pos += (glide.target - glide.pos) * (1 - Math.exp(-dt / TAU));
+      if (Math.abs(glide.target - glide.pos) < REST) glide.pos = glide.target;
+      row.scrollLeft = glide.pos;
+      glide.last = row.scrollLeft;
+      if (glide.pos === glide.target) {
+        this.glides.delete(row);
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+
+  // Viewport px per CSS px; StageViewport scales the 1920 stage down.
+  private stageScale(row: HTMLElement): number {
+    const width = row.getBoundingClientRect().width;
+    return width > 0 ? width / row.clientWidth : 1;
   }
 }

@@ -63,7 +63,7 @@ pub enum TrooperClass {
 }
 
 /// A game mod an item exists only in: the shop offers the item only when the campaign's mod list has it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum RequiredMod {
     /// Battlefront+ and its add-ons.

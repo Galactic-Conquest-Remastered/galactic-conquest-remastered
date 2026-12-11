@@ -91,9 +91,6 @@
   overflow-y: hidden;
   pointer-events: auto;
   scrollbar-width: none;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 80px;
-  scroll-behavior: smooth;
   overscroll-behavior-x: contain;
 }
 
@@ -101,9 +98,9 @@
   display: none;
 }
 
-/* Edge wash on the rail (not the scroller) so a peek reads as overflow, not a half button. */
-.gx-shop-rail.has-peek-start::before,
-.gx-shop-rail.has-peek-end::after {
+/* Edge wash on the rail (not the scroller) so a peek reads as overflow, not a half button. Fades in and out with the peek. */
+.gx-shop-rail::before,
+.gx-shop-rail::after {
   content: "";
   position: absolute;
   top: 0;
@@ -111,16 +108,23 @@
   width: 220px;
   pointer-events: none;
   z-index: 4;
+  opacity: 0;
+  transition: opacity 220ms ease-out;
 }
 
-.gx-shop-rail.has-peek-start::before {
+.gx-shop-rail::before {
   left: 0;
   background: linear-gradient(90deg, #000 0%, #000 16%, rgba(0, 0, 0, 0.7) 48%, transparent 100%);
 }
 
-.gx-shop-rail.has-peek-end::after {
+.gx-shop-rail::after {
   right: 0;
   background: linear-gradient(270deg, #000 0%, #000 16%, rgba(0, 0, 0, 0.7) 48%, transparent 100%);
+}
+
+.gx-shop-rail.has-peek-start::before,
+.gx-shop-rail.has-peek-end::after {
+  opacity: 1;
 }
 
 .gx-shop-track {
@@ -132,10 +136,6 @@
   width: max-content;
   min-width: 100%;
   padding: 48px 80px 36px;
-}
-
-.gx-shop-track > * {
-  scroll-snap-align: start;
 }
 
 .gx-shop-empty {

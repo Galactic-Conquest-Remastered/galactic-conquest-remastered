@@ -206,6 +206,15 @@ export const GAMEPLAY_ROOT_KEYS = [
   "elections",
 ] as const;
 
+/** Default item prices one mod brings, used over the flat item tables in campaigns that run it. */
+export const ModCostsSchema = z.object({
+  itemCosts: z.record(z.string(), z.number().nonnegative()).default({}),
+  unlockCosts: z.record(z.string(), z.number().nonnegative()).default({}),
+});
+
+/** Inferred mod price tables. */
+export type ModCosts = z.infer<typeof ModCostsSchema>;
+
 /** Parsed gameplay object before full-file vs patch preprocess. */
 const GameplayConfigObjectSchema = z.object({
   scale: z.number().positive().default(1000),
@@ -229,6 +238,8 @@ const GameplayConfigObjectSchema = z.object({
     hero: 5,
   }),
   unlockCosts: z.record(z.string(), z.number().nonnegative()).default({}),
+  /** Per-mod default item prices keyed by mod id; files without the key get the shipped tables. */
+  modCosts: z.record(z.string(), ModCostsSchema).default(() => structuredClone(shippedDefault.modCosts)),
   shipCost: z.number().nonnegative().default(1.5),
   /** Multiplies every shop, upgrade, and ship price; payouts are unaffected. */
   priceMultiplier: z.number().positive().default(1),
@@ -354,6 +365,32 @@ function mergeOverrideRecord(
   return next;
 }
 
+/** Merges per-mod price tables: null deletes a mod's table, and its item tables merge like the flat ones. */
+function mergeModCosts(
+  current: Record<string, ModCosts>,
+  patch: Record<string, unknown>,
+): Record<string, ModCosts> {
+  const next: Record<string, ModCosts> = { ...current };
+  for (const [id, raw] of Object.entries(patch)) {
+    if (raw === null) {
+      delete next[id];
+      continue;
+    }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const tables = raw as Record<string, unknown>;
+    const base = next[id] ?? { itemCosts: {}, unlockCosts: {} };
+    const merged = { ...base };
+    for (const table of ["itemCosts", "unlockCosts"] as const) {
+      const fields = tables[table];
+      if (fields && typeof fields === "object" && !Array.isArray(fields)) {
+        merged[table] = mergeNumberRecordPatch(base[table], fields as Record<string, unknown>);
+      }
+    }
+    next[id] = merged;
+  }
+  return next;
+}
+
 /** Deep-merges a gameplay patch onto a validated config, then re-parses. */
 export function mergeGameplay(
   current: GameplayConfig,
@@ -385,6 +422,10 @@ export function mergeGameplay(
     }
     if ((key === "itemCosts" || key === "unlockCosts") && value && typeof value === "object" && !Array.isArray(value)) {
       next[key] = mergeNumberRecordPatch(current[key], value as Record<string, unknown>);
+      continue;
+    }
+    if (key === "modCosts" && value && typeof value === "object" && !Array.isArray(value)) {
+      next.modCosts = mergeModCosts(current.modCosts, value as Record<string, unknown>);
       continue;
     }
     if (key === "tiers" && value && typeof value === "object" && !Array.isArray(value)) {

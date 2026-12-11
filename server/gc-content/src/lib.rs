@@ -25,7 +25,7 @@ mod unlocks;
 mod unsupported;
 
 pub use balance::{
-    Balance, BotPacks, CategoryCostOverride, CategoryCosts, CategoryModes, EconomyOverride, ElectionRules, Loadout,
+    Balance, BotPacks, CategoryCostOverride, CategoryCosts, CategoryModes, EconomyOverride, ElectionRules, Loadout, ModCosts,
     PackFormula, PackScaling, PatchError, Payout, PayoutInput, Prices, Rounding, RoundingMode, SpawnMode, Step,
     TierPriceOverride, TierPrices,
 };

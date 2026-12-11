@@ -92,7 +92,6 @@ export function ShopPanel({
   const stageRef = useRef<HTMLElement>(null);
   const closeTimer = useRef<number | undefined>(undefined);
   const rowRef = useRef<HTMLDivElement>(null);
-  const wheelAcc = useRef(0);
 
   const modalOpen = modal !== null && !modal.closing;
   const upgrades = shop.upgradesByCategory[category];
@@ -111,33 +110,19 @@ export function ShopPanel({
   }
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
-  // Pages the row one card per wheel notch, with no cooldown; notches during a glide stack onto its heading.
+  // Turns the vertical wheel into a smooth horizontal glide of the card row.
   useEffect(() => {
     const row = rowRef.current;
     if (!row) return;
-    wheelAcc.current = 0;
     function onWheel(event: WheelEvent) {
       const el = rowRef.current;
       if (!el || el.scrollWidth <= el.clientWidth) return;
-      const vertical = Math.abs(event.deltaY) > Math.abs(event.deltaX);
-      if (!vertical) return;
+      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
       event.preventDefault();
-      wheelAcc.current += event.deltaY;
-      if (Math.abs(wheelAcc.current) < 40) return;
-      const dir = wheelAcc.current > 0 ? 1 : -1;
-      wheelAcc.current = 0;
-      ShopRowScroll.instance.page(el, dir);
-    }
-    // Clears the glide heading once the row comes to rest.
-    function onScrollEnd() {
-      if (row) ShopRowScroll.instance.settle(row);
+      ShopRowScroll.instance.wheel(el, event);
     }
     row.addEventListener("wheel", onWheel, { passive: false });
-    row.addEventListener("scrollend", onScrollEnd);
-    return () => {
-      row.removeEventListener("wheel", onWheel);
-      row.removeEventListener("scrollend", onScrollEnd);
-    };
+    return () => row.removeEventListener("wheel", onWheel);
   }, [category, hasItems]);
 
   // Pins left/right overflow fades to the clipped edges.
@@ -162,7 +147,7 @@ export function ShopPanel({
     };
   }, [category, hasItems]);
 
-  // Arrow keys page one card while the center modal is closed.
+  // Arrow keys glide one card while the center modal is closed.
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (infoOpen || modal !== null || isTextField(event.target)) return;

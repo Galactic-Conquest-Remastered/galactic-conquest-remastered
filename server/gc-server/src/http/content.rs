@@ -43,7 +43,7 @@ pub async fn factions(State(app): State<Arc<App>>) -> Json<FactionList> {
     Json(FactionList { factions, errors: problems(&app, ".faction.json") })
 }
 
-/// `GET /v1/content/factions/{id}`: the definition and its shop at default balance, mod-only items included.
+/// `GET /v1/content/factions/{id}`: the definition and its shop at default balance with every content mod running.
 pub async fn faction(State(app): State<Arc<App>>, Path(id): Path<String>) -> Result<Json<serde_json::Value>, ApiError> {
     let faction = app.content.faction(&id).ok_or_else(|| ApiError::new(StatusCode::NOT_FOUND, "unknown_faction", "Faction not found"))?;
     let catalog = Catalog::build(faction, app.content.shop_rules(), app.content.balance(), faction.id.as_str(), &RequiredMod::ALL);
