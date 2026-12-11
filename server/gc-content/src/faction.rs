@@ -62,6 +62,31 @@ pub enum TrooperClass {
     Specialist,
 }
 
+/// A game mod an item exists only in: the shop offers the item only when the campaign's mod list has it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum RequiredMod {
+    /// Battlefront+ and its add-ons.
+    BattlefrontPlus,
+}
+
+impl RequiredMod {
+    /// Every mod an item can require.
+    pub const ALL: [RequiredMod; 1] = [RequiredMod::BattlefrontPlus];
+
+    /// True when the mod adds guns and star cards the game's unlock list has no bit for, so the shop cannot gate them.
+    #[must_use]
+    pub const fn adds_ungated_gear(self) -> bool {
+        matches!(self, RequiredMod::BattlefrontPlus)
+    }
+
+    /// True when a campaign running `mods` sells gun and star-card upgrades and limits gear by them.
+    #[must_use]
+    pub fn gear_is_limited(mods: &[RequiredMod]) -> bool {
+        !mods.iter().any(|required| required.adds_ungated_gear())
+    }
+}
+
 /// Kyber kit asset paths for one item.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -84,6 +109,9 @@ pub struct Item {
     /// Kyber kits, when the item is tracked in battle.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub kyber: Option<ItemKits>,
+    /// The mod the item exists in; none for a base-game item.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requires: Option<RequiredMod>,
 }
 
 impl Item {
@@ -91,6 +119,12 @@ impl Item {
     #[must_use]
     pub fn kits(&self) -> &[String] {
         self.kyber.as_ref().map_or(&[], |kyber| kyber.kits.as_slice())
+    }
+
+    /// True when a campaign running `mods` offers this item.
+    #[must_use]
+    pub fn offered_with(&self, mods: &[RequiredMod]) -> bool {
+        self.requires.is_none_or(|required| mods.contains(&required))
     }
 }
 
@@ -184,6 +218,26 @@ mod tests {
         let text = faction(&json!([{ "id": "luke", "name": "Luke", "category": "heroes", "kyber": { "kits": ["k"] } }]));
         let parsed = parse_faction(&text, Some("rebels")).unwrap();
         assert_eq!(parsed.item("luke").unwrap().kits(), ["k".to_owned()]);
+    }
+
+    #[test]
+    fn offers_a_mod_item_only_with_its_mod() {
+        let items = json!([
+            { "id": "luke", "name": "Luke", "category": "heroes" },
+            { "id": "ahsoka", "name": "Ahsoka", "category": "heroes", "requires": "battlefront-plus" }
+        ]);
+        let parsed = parse_faction(&faction(&items), None).unwrap();
+        let ahsoka = parsed.item("ahsoka").unwrap();
+        assert_eq!(ahsoka.requires, Some(RequiredMod::BattlefrontPlus));
+        assert!(!ahsoka.offered_with(&[]));
+        assert!(ahsoka.offered_with(&[RequiredMod::BattlefrontPlus]));
+        assert!(parsed.item("luke").unwrap().offered_with(&[]));
+    }
+
+    #[test]
+    fn rejects_an_unknown_required_mod() {
+        let text = faction(&json!([{ "id": "luke", "name": "Luke", "category": "heroes", "requires": "some-mod" }]));
+        assert!(parse_faction(&text, None).is_err());
     }
 
     #[test]

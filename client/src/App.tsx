@@ -55,7 +55,6 @@ import {
   ConfirmDialog,
   ConnectionDialog,
   ExpandedMapsIoiDialog,
-  ShopBfPlusDialog,
   JoinDialog,
   ListedJoinDialog,
   LoadingDialog,
@@ -1392,16 +1391,6 @@ function App() {
         {startWarning?.kind === "no-gameplay-mod" && (
           <RecommendedModDialog
             onMods={() => openModsForIoi(hasRecommendedGameplayMod)}
-            onContinue={proceedPendingStart}
-            onDismiss={() => setPendingStart(null)}
-          />
-        )}
-        {startWarning?.kind === "shop-bf-plus" && (
-          <ShopBfPlusDialog
-            onShopOff={() => {
-              setPendingStart(null);
-              LocalLobbyDraft.instance.patch({ shopEnabled: false });
-            }}
             onContinue={proceedPendingStart}
             onDismiss={() => setPendingStart(null)}
           />

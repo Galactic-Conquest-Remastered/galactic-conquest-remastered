@@ -29,6 +29,8 @@ export type ShippedFactionItem = {
   id: string;
   name: string;
   category: FactionItemCategory;
+  /** Set on items a campaign sells only when it runs that mod. */
+  requires?: "battlefront-plus";
 };
 
 export type ShippedFactionSide = {
@@ -364,16 +366,21 @@ export class ShippedCatalog {
   }
 
   /** Shop items of one shipped faction, for per-item gameplay settings. */
-  factionItems(factionId: string): readonly ShippedFactionItem[] {
+  /** A faction's items; with `mods`, only those a campaign running that mod list sells (Battlefront+ items need
+   * Battlefront+ in it), as the server's catalog does. */
+  factionItems(factionId: string, mods?: { battlefrontPlus: boolean }): readonly ShippedFactionItem[] {
     for (const [path, raw] of Object.entries(factionModules)) {
       if (!path.endsWith(".faction.json")) continue;
       const parsed = FactionDefinitionStructuralSchema.safeParse(raw);
       if (!parsed.success || parsed.data.id !== factionId) continue;
-      return parsed.data.items.map((item) => ({
-        id: item.id,
-        name: item.name,
-        category: item.category,
-      }));
+      return parsed.data.items
+        .filter((item) => !mods || !item.requires || mods.battlefrontPlus)
+        .map((item) => ({
+          id: item.id,
+          name: item.name,
+          category: item.category,
+          ...(item.requires ? { requires: item.requires } : {}),
+        }));
     }
     return [];
   }

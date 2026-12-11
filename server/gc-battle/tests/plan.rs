@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use gc_battle::{Host, Keys, Link, plan, roster_rows};
 use gc_content::Side;
-use gc_domain::{BotDifficulty, Command, Phase, PlayerId};
+use gc_domain::{Actor, BotDifficulty, Command, ModSync, Phase, PlayerId, SyncStatus};
 use serde_json::{Value, json};
 use support::{Driver, Options, content, content_without};
 
@@ -67,6 +67,54 @@ fn with_the_shop_off_the_plugin_config_carries_no_shop_limits() {
     let lua = shop_off.to_lua();
     for key in ["budget", "units", "revokedUnlocks", "starLevels", "progressionTiers", "spawnModes", "fallbackKit"] {
         assert!(shop_on.to_lua().contains(key) && !lua.contains(key), "{key}");
+    }
+}
+
+/// Battlefront+ items are sold and limited only when the mod list has Battlefront+; another era's are then locked.
+#[test]
+fn battlefront_plus_items_are_sold_and_limited_only_with_battlefront_plus() {
+    let stock = in_battle();
+    let mut modded = Driver::started(&Options { settings: json!({ "mods": [{ "name": "Battlefront Plus", "version": "11.1.02a" }] }), ..Options::default() });
+    let seats: Vec<PlayerId> = modded.campaign.roster().iter().map(|(id, _)| id).collect();
+    for id in seats {
+        let report = ModSync { status: SyncStatus::Synced, synced: 1, total: 1 };
+        modded.send(Actor::Player(id), Command::ReportModSync(report)).unwrap();
+    }
+    modded.order(Side::A, "bcap").unwrap();
+    modded.confirm_both();
+    let units = |driver: &Driver| plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin.shop.unwrap().units;
+    let sells = |driver: &Driver, id: &str| driver.campaign.snapshot().catalogs[Side::A].find(id).is_some();
+    assert!(!sells(&stock, "rebel-honor-guard") && sells(&modded, "rebel-honor-guard"));
+    assert!(sells(&stock, "rebel-rocket-trooper") && sells(&modded, "rebel-rocket-trooper"));
+    let stock_units = units(&stock);
+    assert!(stock_units.iter().all(|row| !row.item_id.contains("honor-guard") && !row.item_id.contains("ahsoka")), "no BF+ rows");
+    let modded_units = units(&modded);
+    let honor_guard = modded_units.iter().find(|row| row.item_id == "rebel-honor-guard").expect("a BF+ reinforcement row");
+    assert_eq!(honor_guard.side, Some(Side::A));
+    assert!(honor_guard.asset_names.iter().any(|kit| kit.ends_with("Kit_Special_HonorGuard_AP")), "bots' kit is limited too");
+    assert!(modded_units.iter().any(|row| row.item_id == "__locked:galactic-republic:ahsoka"), "another era's BF+ hero is locked");
+}
+
+/// Battlefront+ adds guns and star cards with no unlock bits: its campaigns sell no gear upgrades and send no gear limits.
+#[test]
+fn battlefront_plus_campaigns_sell_no_gear_and_leave_gear_unlimited() {
+    let mut modded = Driver::started(&Options { settings: json!({ "mods": [{ "name": "BF+", "version": "1" }] }), ..Options::default() });
+    let seats: Vec<PlayerId> = modded.campaign.roster().iter().map(|(id, _)| id).collect();
+    for id in seats {
+        modded.send(Actor::Player(id), Command::ReportModSync(ModSync { status: SyncStatus::Synced, synced: 1, total: 1 })).unwrap();
+    }
+    for upgrade in ["gun-tier", "gun-attachments", "star-level", "star-unlocks"] {
+        assert!(modded.campaign.snapshot().catalogs[Side::A].find(upgrade).is_none(), "{upgrade}");
+        assert!(in_battle().campaign.snapshot().catalogs[Side::A].find(upgrade).is_some(), "{upgrade}");
+    }
+    modded.order(Side::A, "bcap").unwrap();
+    modded.confirm_both();
+    let config = plan(&modded.campaign, &content(), open_host(), keys()).unwrap().plugin;
+    assert!(config.shop.as_ref().unwrap().gear.is_none());
+    let lua = config.to_lua();
+    assert!(lua.contains("units"), "reinforcements stay limited");
+    for key in ["revokedUnlocks", "starLevels", "progressionTiers"] {
+        assert!(!lua.contains(key), "{key}");
     }
 }
 
@@ -150,6 +198,7 @@ fn star_unlock_rung_drives_bot_card_rank_and_revokes_reinforcement_cards() {
     driver.confirm_both();
 
     let shop = plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin.shop.expect("shop on");
+    let shop = shop.gear.expect("stock gear is limited");
     assert_eq!(shop.progression_tiers[Side::A].card_rank, 2, "bot progression carries the 0..4 shop rung, not native rank 5");
     assert_eq!(shop.progression_tiers[Side::B].card_rank, 0);
     // Enforcer BonusHealth (bit 630, rank 10) is revoked on both; Enforcer WeaponModActiveTime (bit 631, rank 5) is unlocked on A only.

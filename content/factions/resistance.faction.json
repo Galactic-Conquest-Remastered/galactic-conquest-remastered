@@ -38,6 +38,30 @@
       }
     },
     {
+      "id": "resistance-combat-medic",
+      "name": "Combat Medic",
+      "category": "reinforcements",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mod/Gameplay/Kits/CombatMedic/Kits/Kit_Special_CombatMedic",
+          "A0_Mod/Gameplay/Kits/CombatMedic/Autoplayer/Kit_Special_CombatMedic_AP"
+        ]
+      }
+    },
+    {
+      "id": "resistance-smuggler",
+      "name": "Smuggler",
+      "category": "reinforcements",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mod/Gameplay/Kits/ResistanceSmuggler/Kits/Kit_Special_ResistanceSmuggler",
+          "A0_Mod/Gameplay/Kits/ResistanceSmuggler/Autoplayer/Kit_Special_ResistanceSmuggler_AP"
+        ]
+      }
+    },
+    {
       "id": "resistance-at-st",
       "name": "Resistance AT-ST",
       "category": "vehicles",
@@ -92,6 +116,43 @@
           "S7_2/Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca_AP",
           "S7_2/Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca_AP-KES",
           "S7_2/Gameplay/Kits/Hero/Chewbacca/Kit_Hero_Chewbacca_NT-AP"
+        ]
+      }
+    },
+    {
+      "id": "maz-kanata",
+      "name": "Maz Kanata",
+      "category": "heroes",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mod/Gameplay/Kits/MazKanata/Kits/Kit_Hero_MazKanata",
+          "A0_Mod/Gameplay/Kits/MazKanata/Autoplayer/Kit_Hero_MazKanata_AP"
+        ]
+      }
+    },
+    {
+      "id": "shriv",
+      "name": "Shriv Suurgav",
+      "category": "heroes",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "A0_Mod/Gameplay/Kits/ShrivSuurgav/Kits/Kit_Hero_ShrivSuurgav",
+          "A0_Mod/Gameplay/Kits/ShrivSuurgav/Autoplayer/Kit_Hero_ShrivSuurgav_AP",
+          "A0_Mod/Gameplay/Kits/ShrivSuurgav/Autoplayer/Kit_Hero_ShrivSuurgav_OT_AP"
+        ]
+      }
+    },
+    {
+      "id": "nien-nunb",
+      "name": "Nien Nunb",
+      "category": "heroes",
+      "requires": "battlefront-plus",
+      "kyber": {
+        "kits": [
+          "August_OR/Kits/NienNunb/Kits/Kit_Hero_NienNunb",
+          "August_OR/Kits/NienNunb/Autoplayer/Kit_Hero_NienNunb_AP"
         ]
       }
     }

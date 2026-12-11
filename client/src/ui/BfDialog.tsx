@@ -532,28 +532,6 @@ export function ExpandedMapsIoiDialog({ supportedVersion, onMods, onNativeMaps, 
   );
 }
 
-type ShopBfPlusDialogProps = {
-  onShopOff: () => void;
-  onContinue: () => void;
-  /** Escape closes the prompt without starting; there is no Cancel button. */
-  onDismiss: () => void;
-};
-
-// Warns before a campaign starts with the shop on and Battlefront+ in the selected collection.
-export function ShopBfPlusDialog({ onShopOff, onContinue, onDismiss }: ShopBfPlusDialogProps) {
-  return (
-    <BfDialog aur="Mod conflict" title="Shop and Battlefront+" size="wide" closeOnBackdrop={false} onCancel={onDismiss}>
-      <p>The shop is not compatible with Battlefront+, which is in the selected mod collection. Turn the shop off.</p>
-      <div className="bf-dlg-acts">
-        <BfButton kind="hot" onClick={onShopOff}>
-          Turn off shop
-        </BfButton>
-        <BfButton onClick={onContinue}>Confirm &amp; proceed</BfButton>
-      </div>
-    </BfDialog>
-  );
-}
-
 type IoiVersionDialogProps = {
   /** Version of the IOI in the selected collection. */
   foundVersion: string;

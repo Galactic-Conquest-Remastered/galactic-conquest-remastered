@@ -12,7 +12,8 @@ mod unlocks;
 pub use event::{BadEvent, Kind, LOG_MARKER, Outcome, PlayerLine, PluginEvent, Used, from_log_line, interpret, parse};
 pub use lua::literal as lua_literal;
 pub use plan::{
-    Armed, BattleSpec, Host, Keys, Link, LinkConfig, ModRef, NoBattle, Plan, PluginConfig, Revoked, RosterRow, ShopLimits, UnitRow, plan,
+    Armed, BattleSpec, GearLimits, Host, Keys, Link, LinkConfig, ModRef, NoBattle, Plan, PluginConfig, Revoked, RosterRow, ShopLimits, UnitRow,
+    plan,
     roster_rows,
 };
 pub use unlocks::{Progression, revoked, snap_rank};

@@ -39,7 +39,7 @@ import {
   type ModsLockedReason,
 } from "../mods/settings/CatalogPicker.js";
 import type { ModSyncCount } from "../mods/settings/ModSettingsViewMapper.js";
-import { campaignMods, useModCatalogs, type ModCatalog } from "../mods/catalog/ModCatalogStore.js";
+import { campaignMods, hasBattlefrontPlus, useModCatalogs, type ModCatalog } from "../mods/catalog/ModCatalogStore.js";
 import { useIsCosmeticMod } from "../mods/container/hooks.js";
 import { PickedCollection, usePickedCollectionId } from "../mods/catalog/PickedCollection.js";
 import { defaultCatalog } from "../mods/defaultCollectionDraft.js";
@@ -1534,6 +1534,7 @@ export function CampaignSettingsScreen({
         <StartingKitModal
           sides={sides}
           gp={gp}
+          battlefrontPlus={hasBattlefrontPlus(mods)}
           onApplyLoadout={applyLoadout}
           onClose={() => setStartingKitOpen(false)}
         />
@@ -1550,6 +1551,7 @@ export function CampaignSettingsScreen({
         <CostsModal
           sides={sides}
           gp={gp}
+          battlefrontPlus={hasBattlefrontPlus(mods)}
           onApplyGameplay={applyGameplay}
           onClose={() => setCostsOpen(false)}
         />

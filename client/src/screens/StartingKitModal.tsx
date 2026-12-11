@@ -80,6 +80,8 @@ function formatTierValue(tierId: TierRowDef["tier"], value: number): string {
 export type StartingKitModalProps = {
   sides: readonly { key: "a" | "b"; faction: { id: string; name: string } }[];
   gp: GameplayConfig;
+  /** True when the campaign mods include Battlefront+: its items are listed and the gun and star-card page is gone. */
+  battlefrontPlus: boolean;
   onApplyLoadout: (side: "a" | "b", patch: Record<string, unknown>) => void;
   onClose: () => void;
 };
@@ -88,9 +90,11 @@ export type StartingKitModalProps = {
 export function StartingKitModal({
   sides,
   gp,
+  battlefrontPlus,
   onApplyLoadout,
   onClose,
 }: StartingKitModalProps) {
+  const subPages = battlefrontPlus ? SUB_PAGES.filter((page) => page.id !== "upgrades") : SUB_PAGES;
   const [sideIdx, setSideIdx] = useState(0);
   const [subPage, setSubPage] = useState<SubPageId>("reinforcements");
   const [focus, setFocus] = useState("");
@@ -110,7 +114,7 @@ export function StartingKitModal({
     const modeKey = CATEGORY_TO_MODE[category];
     const mode: SpawnMode = gp.modes[modeKey];
     const items = ShippedCatalog.instance
-      .factionItems(side.faction.id)
+      .factionItems(side.faction.id, { battlefrontPlus })
       .filter((item) => item.category === category);
     const subLabel = SUB_PAGES.find((p) => p.id === category)?.label ?? category;
     // Counted reinforcements and vehicles start both the players' pool and the bots' pool; heroes have one stock.
@@ -268,7 +272,7 @@ export function StartingKitModal({
         </div>
 
         <div className="skm-subs" role="tablist" aria-label="Starting kit categories">
-          {SUB_PAGES.map((page) => (
+          {subPages.map((page) => (
             <button
               key={page.id}
               type="button"

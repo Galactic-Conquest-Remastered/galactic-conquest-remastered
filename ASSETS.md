@@ -85,6 +85,7 @@ The installer build needs every file below to be real. The EraLock mods in `mods
 
 | File | Used for |
 |---|---|
+| `client/game-assets/shop/fullbody/ahsoka.png` | Shop card: ahsoka |
 | `client/game-assets/shop/fullbody/anakin.png` | Shop card: anakin |
 | `client/game-assets/shop/fullbody/at-rt.png` | Shop card: republic-at-rt, rebel-at-rt |
 | `client/game-assets/shop/fullbody/at-st.png` | Shop card: empire-at-st, first-order-at-st, resistance-at-st |
@@ -92,42 +93,76 @@ The installer build needs every file below to be real. The EraLock mods in `mods
 | `client/game-assets/shop/fullbody/bb9e.png` | Shop card: bb9e |
 | `client/game-assets/shop/fullbody/boba.png` | Shop card: boba |
 | `client/game-assets/shop/fullbody/bossk.png` | Shop card: bossk |
+| `client/game-assets/shop/fullbody/cal-kestis.png` | Shop card: cal-kestis |
+| `client/game-assets/shop/fullbody/cardinal.png` | Shop card: cardinal |
 | `client/game-assets/shop/fullbody/chewbacca.png` | Shop card: chewbacca |
 | `client/game-assets/shop/fullbody/cis-aat.png` | Shop card: cis-aat |
+| `client/game-assets/shop/fullbody/cis-aqua-droid.png` | Shop card: cis-aqua-droid |
+| `client/game-assets/shop/fullbody/cis-combat-magnaguard.png` | Shop card: cis-combat-magnaguard |
 | `client/game-assets/shop/fullbody/cis-commando-droid.png` | Shop card: cis-commando-droid |
 | `client/game-assets/shop/fullbody/cis-droideka.png` | Shop card: cis-droideka |
+| `client/game-assets/shop/fullbody/cis-magnaguard-protector.png` | Shop card: cis-magnaguard-protector |
 | `client/game-assets/shop/fullbody/cis-rocket-trooper.png` | Shop card: cis-rocket-trooper |
 | `client/game-assets/shop/fullbody/cis-super-battle-droid.png` | Shop card: cis-super-battle-droid |
+| `client/game-assets/shop/fullbody/cody.png` | Shop card: cody |
+| `client/game-assets/shop/fullbody/dagan-gera.png` | Shop card: dagan-gera |
+| `client/game-assets/shop/fullbody/dengar.png` | Shop card: dengar |
+| `client/game-assets/shop/fullbody/din-djarin.png` | Shop card: din-djarin |
 | `client/game-assets/shop/fullbody/dooku.png` | Shop card: dooku |
 | `client/game-assets/shop/fullbody/emperor.png` | Shop card: emperor |
 | `client/game-assets/shop/fullbody/empire-death-trooper.png` | Shop card: empire-death-trooper |
 | `client/game-assets/shop/fullbody/empire-isb-agent.png` | Shop card: empire-isb-agent |
 | `client/game-assets/shop/fullbody/empire-rocket-trooper.png` | Shop card: empire-rocket-trooper |
+| `client/game-assets/shop/fullbody/empire-royal-guard.png` | Shop card: empire-royal-guard |
+| `client/game-assets/shop/fullbody/empire-shock-trooper.png` | Shop card: empire-shock-trooper |
 | `client/game-assets/shop/fullbody/finn.png` | Shop card: finn |
 | `client/game-assets/shop/fullbody/first-order-flametrooper.png` | Shop card: first-order-flametrooper |
 | `client/game-assets/shop/fullbody/first-order-jet-trooper.png` | Shop card: first-order-jet-trooper |
 | `client/game-assets/shop/fullbody/first-order-sith-trooper.png` | Shop card: first-order-sith-trooper |
+| `client/game-assets/shop/fullbody/first-order-stormtrooper-commander.png` | Shop card: first-order-stormtrooper-commander |
+| `client/game-assets/shop/fullbody/greedo.png` | Shop card: greedo |
 | `client/game-assets/shop/fullbody/grievous.png` | Shop card: grievous |
 | `client/game-assets/shop/fullbody/han.png` | Shop card: han |
+| `client/game-assets/shop/fullbody/hunter.png` | Shop card: hunter |
 | `client/game-assets/shop/fullbody/iden.png` | Shop card: iden |
+| `client/game-assets/shop/fullbody/ig-88.png` | Shop card: ig-88 |
+| `client/game-assets/shop/fullbody/jango.png` | Shop card: jango |
 | `client/game-assets/shop/fullbody/kylo.png` | Shop card: kylo |
 | `client/game-assets/shop/fullbody/lando.png` | Shop card: lando |
 | `client/game-assets/shop/fullbody/leia.png` | Shop card: leia |
 | `client/game-assets/shop/fullbody/luke.png` | Shop card: luke |
 | `client/game-assets/shop/fullbody/maul.png` | Shop card: maul |
+| `client/game-assets/shop/fullbody/maz-kanata.png` | Shop card: maz-kanata |
+| `client/game-assets/shop/fullbody/merrin.png` | Shop card: merrin |
+| `client/game-assets/shop/fullbody/nien-nunb.png` | Shop card: nien-nunb |
 | `client/game-assets/shop/fullbody/obi-wan.png` | Shop card: obi-wan |
+| `client/game-assets/shop/fullbody/padme.png` | Shop card: padme |
 | `client/game-assets/shop/fullbody/phasma.png` | Shop card: phasma |
+| `client/game-assets/shop/fullbody/pyre.png` | Shop card: pyre |
+| `client/game-assets/shop/fullbody/rebel-commando.png` | Shop card: rebel-commando |
 | `client/game-assets/shop/fullbody/rebel-ewok-hunter.png` | Shop card: rebel-ewok-hunter |
+| `client/game-assets/shop/fullbody/rebel-honor-guard.png` | Shop card: rebel-honor-guard |
+| `client/game-assets/shop/fullbody/rebel-pilot.png` | Shop card: rebel-pilot |
 | `client/game-assets/shop/fullbody/rebel-rocket-trooper.png` | Shop card: rebel-rocket-trooper |
 | `client/game-assets/shop/fullbody/republic-arc-trooper.png` | Shop card: republic-arc-trooper |
 | `client/game-assets/shop/fullbody/republic-clone-commando.png` | Shop card: republic-clone-commando |
+| `client/game-assets/shop/fullbody/republic-clone-engineer.png` | Shop card: republic-clone-engineer |
+| `client/game-assets/shop/fullbody/republic-clone-flametrooper.png` | Shop card: republic-clone-flametrooper |
+| `client/game-assets/shop/fullbody/republic-clone-gunner.png` | Shop card: republic-clone-gunner |
+| `client/game-assets/shop/fullbody/republic-clone-sharpshooter.png` | Shop card: republic-clone-sharpshooter |
+| `client/game-assets/shop/fullbody/republic-gungan-warrior.png` | Shop card: republic-gungan-warrior |
 | `client/game-assets/shop/fullbody/republic-jump-trooper.png` | Shop card: republic-jump-trooper |
 | `client/game-assets/shop/fullbody/republic-tx-130.png` | Shop card: republic-tx-130 |
 | `client/game-assets/shop/fullbody/resistance-gunner.png` | Shop card: resistance-gunner |
 | `client/game-assets/shop/fullbody/resistance-jump-trooper.png` | Shop card: resistance-jump-trooper |
 | `client/game-assets/shop/fullbody/resistance-spy.png` | Shop card: resistance-spy |
+| `client/game-assets/shop/fullbody/rex.png` | Shop card: rex |
 | `client/game-assets/shop/fullbody/rey.png` | Shop card: rey |
+| `client/game-assets/shop/fullbody/second-sister.png` | Shop card: second-sister |
+| `client/game-assets/shop/fullbody/shriv.png` | Shop card: shriv |
+| `client/game-assets/shop/fullbody/thrawn.png` | Shop card: thrawn |
 | `client/game-assets/shop/fullbody/vader.png` | Shop card: vader |
+| `client/game-assets/shop/fullbody/ventress.png` | Shop card: ventress |
 | `client/game-assets/shop/fullbody/wookiee-warrior.png` | Shop card: rebel-wookiee-warrior, republic-wookiee-warrior |
 | `client/game-assets/shop/fullbody/yoda.png` | Shop card: yoda |
 

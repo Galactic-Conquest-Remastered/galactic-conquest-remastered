@@ -41,6 +41,8 @@ export const FactionItemSchema = z.object({
   id: slugId,
   name: z.string().min(1),
   category: FactionItemCategorySchema,
+  /** The mod the item exists in; the shop offers it only when the campaign's mod list has that mod. */
+  requires: z.literal("battlefront-plus").optional(),
   kyber: z
     .object({
       kits: z.array(z.string().min(1)).default([]),

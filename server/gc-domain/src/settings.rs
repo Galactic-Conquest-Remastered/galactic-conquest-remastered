@@ -1,6 +1,6 @@
 //! Host campaign settings: era factions, maps, galaxy, win rule, lobby size, bots, shop, mods, and balance.
 
-use gc_content::{Balance, Content, Era, PerSide, Playable, Side, Slug};
+use gc_content::{Balance, Content, Era, PerSide, Playable, RequiredMod, Side, Slug};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -143,6 +143,31 @@ impl ModEntry {
     pub fn is_ioi(&self) -> bool {
         self.name.to_lowercase().contains("instant online improvements")
     }
+
+    /// True for Battlefront+ or one of its own parts (`Battlefront Plus`, `BF+`, `BFPlus-…`), as the client tells.
+    #[must_use]
+    pub fn is_battlefront_plus(&self) -> bool {
+        names_battlefront_plus(&self.name)
+    }
+}
+
+/// True when `name` has "battlefront" or a word-start "bf", then an optional space, `_` or `-`, then "+" or a whole
+/// "plus".
+fn names_battlefront_plus(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    let bytes = lower.as_bytes();
+    (0..bytes.len()).any(|at| {
+        let tail = &bytes[at..];
+        let rest = if let Some(rest) = tail.strip_prefix(b"battlefront") {
+            rest
+        } else if let Some(rest) = tail.strip_prefix(b"bf").filter(|_| at == 0 || !bytes[at - 1].is_ascii_alphanumeric()) {
+            rest
+        } else {
+            return false;
+        };
+        let rest = rest.strip_prefix(b" ").or_else(|| rest.strip_prefix(b"_")).or_else(|| rest.strip_prefix(b"-")).unwrap_or(rest);
+        rest.starts_with(b"+") || rest.strip_prefix(b"plus").is_some_and(|after| !after.first().is_some_and(u8::is_ascii_lowercase))
+    })
 }
 
 /// Serde default for settings that older saves lack and that start on.
@@ -380,6 +405,17 @@ impl Settings {
         self.mods.iter().any(ModEntry::is_ioi)
     }
 
+    /// The item-gating mods in the mod list: only items they require, or none, are offered.
+    #[must_use]
+    pub fn content_mods(&self) -> Vec<RequiredMod> {
+        RequiredMod::ALL
+            .into_iter()
+            .filter(|required| match required {
+                RequiredMod::BattlefrontPlus => self.mods.iter().any(ModEntry::is_battlefront_plus),
+            })
+            .collect()
+    }
+
     /// True when the mod list carries IOI 7.02, which expanded maps need.
     #[must_use]
     pub fn runs_ioi_702(&self) -> bool {
@@ -437,6 +473,26 @@ mod tests {
     fn aim_noise_falls_from_padawan_to_master() {
         let scales = [BotDifficulty::Padawan, BotDifficulty::Knight, BotDifficulty::Master].map(BotDifficulty::aim_noise_scale);
         assert_eq!(scales, [4, 3, 2]);
+    }
+
+    /// The same spellings the client's `hasBattlefrontPlus` accepts and refuses.
+    #[test]
+    fn tells_battlefront_plus_by_name() {
+        let named = |name: &str| ModEntry { name: name.to_owned(), version: "1".to_owned(), file_size: None };
+        for name in ["PM - Battlefront+ V8", "Battlefront Plus", "BF+", "BFPlus-CompatibilityPatch-20261011", "IOI [BF+ Partition]"] {
+            assert!(named(name).is_battlefront_plus(), "{name}");
+        }
+        for name in ["Battlefront Visuals", "Battlefront Plush Toys", "IOI", "SWBF+", "Café Battlefront"] {
+            assert!(!named(name).is_battlefront_plus(), "{name}");
+        }
+    }
+
+    #[test]
+    fn only_a_battlefront_plus_mod_list_offers_its_items() {
+        let mut settings = Settings::defaults();
+        assert_eq!(settings.content_mods(), []);
+        settings.mods = vec![ModEntry { name: "Battlefront Plus".to_owned(), version: "11.1.02a".to_owned(), file_size: None }];
+        assert_eq!(settings.content_mods(), [RequiredMod::BattlefrontPlus]);
     }
 
     #[test]
