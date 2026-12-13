@@ -16,6 +16,8 @@ pub const MOTION_MS_PER_PURCHASE: u64 = 1650;
 pub const MOTION_MS_PER_DESTROY: u64 = 1400;
 /// A respawned ship's focus and fade-in.
 pub const MOTION_MS_PER_REGEN: u64 = 1550;
+/// A comeback bonus's focus on the loser's ship; one shown on a respawn plays inside that respawn's beat.
+pub const MOTION_MS_PER_COMEBACK: u64 = 1650;
 /// One planet's color transition.
 pub const MOTION_MS_PER_CAPTURE: u64 = 1300;
 /// Pad after the last animation before battle UI may start.
@@ -32,6 +34,7 @@ pub fn playback_ms(events: &[Event], revealed_purchases: u64) -> u64 {
             Event::ShipDestroyed { .. } => MOTION_MS_PER_DESTROY,
             Event::PlanetCaptured { .. } => MOTION_MS_PER_CAPTURE,
             Event::ShipRespawned { .. } => MOTION_MS_PER_REGEN,
+            Event::ComebackGained { ship: Some(_), .. } => MOTION_MS_PER_COMEBACK,
             _ => 0,
         })
         .sum::<u64>()
@@ -46,6 +49,14 @@ mod tests {
     #[test]
     fn idle_batches_need_no_playback() {
         assert_eq!(playback_ms(&[Event::CampaignStarted], 0), 0);
+    }
+
+    #[test]
+    fn a_comeback_plays_its_own_beat_only_off_a_respawn() {
+        let alone = Event::ComebackGained { side: gc_content::Side::A, ship: Some(gc_domain::ShipId::new(1)) };
+        let on_respawn = Event::ComebackGained { side: gc_content::Side::A, ship: None };
+        assert_eq!(playback_ms(&[alone], 0), MOTION_MS_PER_COMEBACK + MOTION_PAD_MS);
+        assert_eq!(playback_ms(&[on_respawn], 0), 0);
     }
 
     #[test]

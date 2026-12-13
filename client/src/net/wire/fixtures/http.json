@@ -267,6 +267,13 @@
       },
       {
         "builtin": true,
+        "id": "full-galaxy-large-plain",
+        "name": "Large (no bonuses)",
+        "planetCount": 57,
+        "supportsCapitals": true
+      },
+      {
+        "builtin": true,
         "id": "full-galaxy-medium",
         "name": "Medium",
         "planetCount": 43,

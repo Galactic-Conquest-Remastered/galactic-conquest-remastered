@@ -10,6 +10,7 @@ import { ShipLayout, type PlacedShip, type RimArc } from "./scene/ShipLayout.js"
 import { ShipShadows } from "./scene/ShipShadows.js";
 import type { TurnFocusTarget } from "./CameraRig";
 import { ShipInstances } from "./ShipModels";
+import { placeComebackAnchor } from "./ShipComebackFx";
 
 /** Camera zoom distance when focusing on turn-resolution moves and fleet purchases, for a hull beside a standard
  * world; `ShipLayout.focusDistance` scales it so the hull looks the same size in any galaxy. */
@@ -27,7 +28,6 @@ const ORBIT_MIN_SEC = 0.5 / ORBIT_PACE;
 const ORBIT_ACCEL_RAD_PER_SEC2 = 4.8 * ORBIT_PACE * ORBIT_PACE;
 /** Share of the orbit spent swinging the nose from its rest heading onto the orbit tangent. */
 const NOSE_IN = 0.3;
-
 const SIDES: Side[] = ["a", "b"];
 /** Scale used for a hull that is in hyperspace; `PosedHull` hides anything this small. */
 const HIDDEN_SCALE = 1e-4;
@@ -336,6 +336,9 @@ function FleetSide({
       }
       const pose = HyperspaceJump.instance.parked(at, turn.yaw);
       pose.roll = turns.bank(key, pose.yaw, dt);
+      if (activePurchase?.action.comeback && activePurchase.action.side === side && activePurchase.action.id === row.id) {
+        placeComebackAnchor(side, row.id, at);
+      }
       poseMatrix(pose, _matrix).toArray(attr.array as Float32Array, row.index * 16);
       if (alpha > 0.005) ShipShadows.instance.add(pose.x, pose.y, pose.z, pose.length * 0.48);
     }

@@ -9,8 +9,8 @@ local AiPolicy = {}
 AiPolicy.JOIN_GRACE_SECONDS = 20
 
 -- Bot spawn chance for reinforcements: in singleplayer always taken when the limits and battle points allow one, in
--- multiplayer one roll in five.
-AiPolicy.SPECIAL_SPAWN_PROBABILITY = { singleplayer = 1, multiplayer = 0.2 }
+-- multiplayer nine rolls in ten.
+AiPolicy.SPECIAL_SPAWN_PROBABILITY = { singleplayer = 1, multiplayer = 0.9 }
 
 -- True when the IOI mod is loaded in this server process.
 function AiPolicy.isIoiLoaded()
@@ -56,7 +56,7 @@ function AiPolicy.pushBotLimits(match, teamId, force)
 end
 
 -- Sets the bot aim noise from the campaign difficulty (AutoPlayers.AimNoiseScale, 4 padawan, 3 knight, 2 master) and
--- the bot reinforcement spawn chance (100% in singleplayer, 20% in multiplayer).
+-- the bot reinforcement spawn chance (100% in singleplayer, 90% in multiplayer).
 local function applyBotDifficulty(match, active)
     if not active or Console == nil or Console.Execute == nil then
         return

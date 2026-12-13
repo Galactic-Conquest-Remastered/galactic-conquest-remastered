@@ -79,6 +79,10 @@ describe("SettingsViewMapper", () => {
     expect(mapper.stepMaxShips(1, -1)).toBe(1);
     expect(mapper.stepMaxShips(3, 1)).toBe(4);
     expect(mapper.stepMaxShips(16, 1)).toBe(16);
+    expect(mapper.stepComebackLosses(0, -1)).toBe(0);
+    expect(mapper.stepComebackLosses(2, 1)).toBe(3);
+    expect(mapper.stepComebackLosses(10, 1)).toBe(10);
+    expect([0, 1, 2].map((n) => mapper.comebackLossesLabel(n))).toEqual(["Off", "1 loss", "2 losses"]);
     expect(mapper.validatePatch(DEFAULT_SETTINGS, { gameplay: { maxShips: 0 } }).maxShips).toBeTruthy();
     expect(
       mapper.validatePatch(DEFAULT_SETTINGS, { winCondition: "nope" }).winCondition,

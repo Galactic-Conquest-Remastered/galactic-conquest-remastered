@@ -1,0 +1,4 @@
+# Batch run output (logs, CSVs, fitted models): large and machine-specific.
+runs/
+# Python bytecode from running fit.py.
+__pycache__/

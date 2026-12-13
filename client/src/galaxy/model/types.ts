@@ -238,6 +238,18 @@ export type GalaxyViewState = {
   waitingFor: Side[];
   /** The last turn whose clock ran out with no ship orders on either side. */
   lastInaction: number | null;
+  /** Each side's comeback bonus while it lasts, with the ship the map announces it on. */
+  comebacks: Record<Side, ComebackView | null>;
+};
+
+/** A side's comeback bonus and the ship the map announces it on. */
+export type ComebackView = {
+  /** Battles fought, counting the lost one that gave the bonus. */
+  battle: number;
+  /** Null while the side has no ship and waits for its respawn. */
+  shipId: string | null;
+  /** True when announced in the side's respawn banner. */
+  onRespawn: boolean;
 };
 
 /**
@@ -335,6 +347,8 @@ export type ShopCardView = {
   botBoughtThisRound?: number;
   /** Unlock-mode row already unlocked (or granted while owned). */
   unlimited?: boolean;
+  /** Spawns per battle the side's comeback bonus adds (never spent); 0 without it. */
+  comeback?: number;
   /** True when the server says nothing more can be bought. */
   finished: boolean;
 };
@@ -359,6 +373,8 @@ export type TieredUpgradeView = {
   category: ShopCategoryId;
   /** Planet that must be owned before this row can be bought. */
   lockPlanet?: string;
+  /** The rung the side's comeback bonus lifts this upgrade to in battle. */
+  comebackIndex?: number;
   /** True when every rung is reached. */
   finished: boolean;
 };

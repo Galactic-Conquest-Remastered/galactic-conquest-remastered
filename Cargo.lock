@@ -454,6 +454,7 @@ dependencies = [
 name = "gc-ai"
 version = "0.1.0"
 dependencies = [
+ "gc-battle",
  "gc-content",
  "gc-domain",
  "rand 0.9.5",

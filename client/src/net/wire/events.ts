@@ -95,7 +95,10 @@ export const CampaignEventSchema = z.discriminatedUnion("type", [
     side: SideSchema,
     ship: ShipIdSchema,
     planet: PlanetIdSchema.nullable(),
+    /** True when the side's new comeback bonus is announced on this ship. */
+    comeback: z.boolean(),
   }),
+  z.object({ type: z.literal("comebackGained"), side: SideSchema, ship: ShipIdSchema.nullable() }),
   z.object({
     type: z.literal("planetCaptured"),
     planet: PlanetIdSchema,

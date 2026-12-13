@@ -173,7 +173,8 @@ impl Campaign {
             .unwrap_or_else(|| item.to_string())
     }
 
-    /// What `attacker` earns by winning or losing a battle at an owned capturable planet.
+    /// What `attacker` earns by winning or losing a battle at an owned capturable planet; on its own world the win
+    /// is what holding it against an attack pays.
     pub(super) fn attack_payout(&self, planet: &str, attacker: Side) -> (Credits, Credits) {
         let galaxy = &self.snapshot().galaxy;
         let Some(row) = galaxy.planet(planet).filter(|row| row.capturable() && self.board().owner(planet).is_some()) else {
@@ -203,18 +204,6 @@ impl Campaign {
         )
         .loser;
         (Credits::new(win), Credits::new(loss))
-    }
-
-    /// What `side` earns by holding a capturable world it owns against an attack; zero for any other world.
-    pub(super) fn defend_payout(&self, planet: &str, side: Side) -> Credits {
-        let held = self.snapshot().galaxy.planet(planet).is_some_and(Planet::capturable) && self.board().owner(planet) == Some(side);
-        if !held {
-            return Credits::ZERO;
-        }
-        let balance = &self.meta().settings.gameplay;
-        let own = self.snapshot().factions[side].id.as_str();
-        let enemy = self.snapshot().factions[side.opponent()].id.as_str();
-        Credits::new(Payout::defense(&balance.prices_for(own, Some(enemy))))
     }
 
     /// Battle income percent of every world `side` owns, counting `captured` as owned too.

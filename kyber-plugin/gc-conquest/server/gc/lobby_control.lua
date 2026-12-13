@@ -257,11 +257,38 @@ function LobbyControl:forceWindowed()
     execute("Window.FullscreenEnable 0")
 end
 
--- Keeps every human at the battlepoint cheat level, and every bot at GC_BOT_BP when that is set (dev runs only).
+-- Multiplies what each bot earned since the last pass by GC_BOT_BP_RATE (dev runs only), so bots reach reinforcement
+-- prices sooner; a drop (a spend or a new round) only resets the bot's mark.
+function LobbyControl:scaleBotEarnings()
+    local rate = tonumber(os.getenv("GC_BOT_BP_RATE") or "")
+    if rate == nil or rate <= 1 then
+        return
+    end
+    self.botBpSeen = self.botBpSeen or {}
+    for _, player in ipairs(PlayerView.all() or {}) do
+        if PlayerView.isBot(player) then
+            local key = PlayerView.trackKey(player)
+            local points = PlayerView.number(player, "battlepoints", 0)
+            local seen = self.botBpSeen[key]
+            if seen ~= nil and points > seen then
+                local scaled = math.floor(seen + (points - seen) * rate)
+                pcall(function()
+                    player:SetBattlepoints(scaled)
+                end)
+                points = scaled
+            end
+            self.botBpSeen[key] = points
+        end
+    end
+end
+
+-- Keeps every human at the battlepoint cheat level, every bot at GC_BOT_BP when that is set, and scales bot earnings
+-- by GC_BOT_BP_RATE (dev runs only).
 function LobbyControl:grantBattlepoints()
     if not devKnobs() then
         return
     end
+    self:scaleBotEarnings()
     local botBp = tonumber(os.getenv("GC_BOT_BP") or "")
     if botBp ~= nil and botBp > 0 then
         for _, player in ipairs(PlayerView.all() or {}) do

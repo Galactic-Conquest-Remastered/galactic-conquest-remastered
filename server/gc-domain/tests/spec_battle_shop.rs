@@ -352,9 +352,7 @@ fn a_ground_win_flips_the_planet_and_a_ground_loss_destroys_the_attacker() {
 
 #[test]
 fn a_taken_planet_pays_the_attacker_the_win_and_the_defender_nothing() {
-    let mut d = started(
-        json!({ "gameplay": { "rounding": { "step": 1, "mode": "nearest" }, "defendReward": 0.4 } }),
-    );
+    let mut d = started(json!({ "gameplay": { "rounding": { "step": 1, "mode": "nearest" } } }));
     ground_invasion_of_b2(&mut d);
     let before = (d.credits(Side::A), d.credits(Side::B));
     d.report(Side::A).unwrap();
@@ -363,38 +361,43 @@ fn a_taken_planet_pays_the_attacker_the_win_and_the_defender_nothing() {
 }
 
 #[test]
-fn a_held_planet_pays_the_defender_the_flat_defender_bonus_and_the_attacker_the_loss() {
-    let mut d = started(
-        json!({ "gameplay": { "rounding": { "step": 1, "mode": "nearest" }, "defendReward": 0.4 } }),
-    );
+fn a_held_planet_pays_the_defender_the_win_and_the_attacker_the_loss() {
+    let mut d = started(json!({ "gameplay": { "rounding": { "step": 1, "mode": "nearest" } } }));
     ground_invasion_of_b2(&mut d);
     let before = (d.credits(Side::A), d.credits(Side::B));
     d.report(Side::B).unwrap();
     assert_eq!(d.credits(Side::A) - before.0, 100);
-    assert_eq!(
-        d.credits(Side::B) - before.1,
-        400,
-        "no planet multiplier or battle income on the defender bonus"
-    );
+    assert_eq!(d.credits(Side::B) - before.1, 300, "the win reward times the planet's win multiplier");
 }
 
 #[test]
-fn the_shipped_defender_bonus_is_zero() {
-    let mut d = started(json!({}));
+fn a_held_planet_pays_the_defenders_battle_income_like_any_win() {
+    let mut d = started(
+        json!({ "galaxyId": "spec-bonus", "gameplay": { "lossReward": 0, "rounding": { "step": 1, "mode": "nearest" } } }),
+    );
     ground_invasion_of_b2(&mut d);
     let before = d.credits(Side::B);
     d.report(Side::B).unwrap();
-    assert_eq!(d.credits(Side::B), before);
+    assert_eq!(d.credits(Side::B) - before, 375, "b2's 25% battle income counts for its holder");
 }
 
 #[test]
-fn a_held_space_defense_pays_the_defender_bonus_and_the_attacker_nothing() {
-    let mut d = started(json!({ "gameplay": { "defendReward": 0.4 } }));
+fn the_defenders_planet_view_shows_the_win_a_hold_pays() {
+    let d = started(json!({ "gameplay": { "rounding": { "step": 1, "mode": "nearest" } } }));
+    let viewer = gc_domain::Viewer::Seat(PlayerId::new(d.commander_seat(Side::B)));
+    let view = d.campaign.view(viewer, d.now());
+    let b2 = view.planets.iter().find(|row| row.id.as_str() == "b2").unwrap();
+    assert_eq!(b2.attack_win.get(), 300);
+}
+
+#[test]
+fn a_held_space_defense_pays_the_defender_the_win_and_the_attacker_nothing() {
+    let mut d = started(json!({}));
     orbit_at_bcap(&mut d);
     let before = (d.credits(Side::A), d.credits(Side::B));
     d.report(Side::B).unwrap();
     assert_eq!(d.credits(Side::A), before.0);
-    assert_eq!(d.credits(Side::B) - before.1, 400);
+    assert_eq!(d.credits(Side::B) - before.1, 400, "the win reward times bcap's win multiplier");
 }
 
 #[test]

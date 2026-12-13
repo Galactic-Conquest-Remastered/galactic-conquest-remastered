@@ -404,7 +404,8 @@ fn spec(campaign: &Campaign, content: &Content, fight: &Fight, host: Host) -> Ba
         mods,
     }
 }
-/// Spawn budget for one side: team stock and grants; unlock-mode rows are 0 until unlimited, which omits them.
+/// Spawn budget for one side: team stock, grants and comeback spawns; unlock-mode rows are 0 (plus comeback spawns)
+/// until unlimited, which omits them.
 fn budget(campaign: &Campaign, side: Side) -> BTreeMap<String, u32> {
     let market = campaign.market(side);
     let economy = campaign.economy(side);
@@ -415,13 +416,13 @@ fn budget(campaign: &Campaign, side: Side) -> BTreeMap<String, u32> {
             continue;
         };
         let id = unit.id.to_string();
-        let granted = market.granted(unit.id.as_str());
+        let free = market.granted(unit.id.as_str()) + campaign.comeback_spawns(side, unit);
         if market.unlimited(unit, economy) {
             budget.remove(&id);
         } else if market.balance.is_unlock(unit.category.id()) {
-            budget.insert(id, 0);
+            budget.insert(id, free);
         } else {
-            *budget.entry(id).or_default() += granted;
+            *budget.entry(id).or_default() += free;
         }
     }
     budget
@@ -452,22 +453,21 @@ fn bot_budget(campaign: &Campaign, side: Side) -> BTreeMap<String, u32> {
     budget
 }
 
-/// The effective rung of an upgrade for a side (bought plus grants).
+/// The rung of an upgrade a side fights with (bought plus grants, or the comeback's when higher).
 fn rung_of(campaign: &Campaign, side: Side, upgrade: &str) -> u32 {
-    let market = campaign.market(side);
-    match market.catalog.find(upgrade) {
-        Some(CatalogItem::Upgrade(row)) => market.effective_rung(row, campaign.economy(side)),
+    match campaign.market(side).catalog.find(upgrade) {
+        Some(CatalogItem::Upgrade(row)) => campaign.battle_rung(side, row),
         _ => 0,
     }
 }
 
-/// The label or unlock rank of a side's current rung of an upgrade, as a number.
+/// The label or unlock rank of the rung of an upgrade a side fights with, as a number.
 fn rung_value(campaign: &Campaign, side: Side, upgrade: &str, rank: bool) -> u32 {
     let market = campaign.market(side);
     let Some(CatalogItem::Upgrade(row)) = market.catalog.find(upgrade) else {
         return 0;
     };
-    let index = usize::try_from(market.effective_rung(row, campaign.economy(side))).unwrap_or(0);
+    let index = usize::try_from(campaign.battle_rung(side, row)).unwrap_or(0);
     row.tiers
         .get(index)
         .map_or(0, |tier| tier.rung.unlock_rank.filter(|_| rank).unwrap_or_else(|| tier.rung.label.trim().parse().unwrap_or(0)))

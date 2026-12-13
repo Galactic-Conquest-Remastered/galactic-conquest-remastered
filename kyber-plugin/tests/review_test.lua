@@ -352,6 +352,24 @@ T.test("review: the dev env var turns the battlepoint cheat and windowed mode on
     T.ok(#linesWith(env.trace, "Execute Render.FullscreenEnable 0") > 0, "GC_DEV=1 did not force windowed mode")
 end)
 
+T.test("review: GC_BOT_BP_RATE multiplies what a bot earned, in dev runs only", function()
+    local function earned(dev)
+        local bot
+        local env = run(function(env, files)
+            env.envVars.GC_DEV = dev
+            env.envVars.GC_BOT_BP_RATE = "4"
+            bot = env:addPlayer({ name = "BotR", playerId = 902, team = 2, isBot = true, isAlive = true, battlepoints = 100, activeKit = kit("Kits/Trooper") })
+            startMatch(env, files)
+            tick(env, 3)
+            bot.battlepoints = 150
+            tick(env, 3)
+        end)
+        return bot.battlepoints
+    end
+    T.eq(earned("1"), 300, "50 earned at rate 4 gives 200")
+    T.eq(earned(nil), 150, "no scaling without GC_DEV=1")
+end)
+
 T.test("review: a level loaded without a mode name does not report the previous level's mode", function()
     local env = run(function(env, files)
         startMatch(env, files)

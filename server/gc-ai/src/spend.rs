@@ -1,34 +1,71 @@
-//! Spending: where to build a ship, and which shop rows buy the most battle strength per credit.
+//! Spending: where to build a ship, and which shop rows to buy.
 //!
-//! Item value is the content price weighted by category: rows of a category buy about the same strength per
-//! credit, lasting rows (unlocks, upgrade rungs) are worth more, and a row is worth less the more of it is in stock.
+//! A row's value is its strength per credit: the category's weight (content prices already scale strength within a
+//! category) times how much the side still needs it. Need follows a response curve of the stock a row holds or the
+//! rungs an upgrade has reached, and falls with the buys already made from its category this turn. Reinforcements
+//! gain value as the side loses (pressure) and as the opponent's stock grows, the dearer, stronger rows most. Each
+//! buy is drawn at random, a category and then a row of it, in proportion to value raised to the level's focus, so
+//! every level mixes reinforcement types, upgrades and the odd hero, and a sharper level picks the best rows more
+//! often.
+
+use std::collections::BTreeMap;
 
 use gc_content::{Side, Slug};
 use gc_domain::{ShopItemView, ShopView};
 
+use crate::allowance::Allowance;
+use crate::curve::Curve;
 use crate::goal::{self, Goals};
 use crate::jitter::Jitter;
 use crate::map::Map;
 use crate::state::State;
+use crate::saving::{self, Basket, Saving};
+use crate::usable::Usability;
 
-/// Strength per credit by shop category id. Ids come from shop-rules content; unknown categories count as 1.
-const CATEGORY_WEIGHTS: [(&str, f64); 4] = [("upgrades", 1.2), ("heroes", 1.0), ("vehicles", 0.9), ("reinforcements", 0.8)];
-/// Extra value of rows that are never used up: unlock-mode units and upgrade rungs.
+/// Reinforcements category id.
+const REINFORCEMENTS: &str = "reinforcements";
+/// Strength per credit by shop category id. Reinforcements are the strongest buy and give the enemy its variety;
+/// heroes sit idle in modes without heroes (Blast, Strike, Extraction) and bots must earn their battle points first.
+const CATEGORY_WEIGHTS: [(&str, f64); 4] = [(REINFORCEMENTS, 1.0), ("upgrades", 0.45), ("vehicles", 0.35), ("heroes", 0.25)];
+/// Weight of a category the table does not name.
+const OTHER_WEIGHT: f64 = 0.5;
+/// Extra value of unlock-mode units, which are never used up.
 const LASTING_BONUS: f64 = 1.5;
-/// Value lost per spawn already in stock: at 4 spawns the next copy is worth half.
-const STOCK_FALLOFF: f64 = 0.25;
-/// Most shop rows bought in one turn, so a turn's purchase news stays short.
-const MAX_PURCHASES: usize = 6;
+/// Need for a count-mode row by the spawns it holds: full up to about what bots use of one type in a battle (they
+/// take 4 to 13 reinforcement kits a battle, at most 3 alive per kit), then falling, so a 10-spawn pack takes a
+/// third off the next copy and stock spreads across types while a stocked reinforcement still outranks a fresh rung.
+const STOCK_NEED: Curve = Curve::FlatThenDrop { knee: 5.0, slope: 0.1 };
+/// Need for an upgrade by the rungs it has reached.
+const RUNG_NEED: Curve = Curve::Decay { slope: 0.35 };
+/// Extra reinforcement weight against a fully stocked opponent (`Taste::enemy` at 1).
+const ENEMY_WEIGHT: f64 = 0.5;
+/// Exponent on a reinforcement's price over the cheapest one's, at full opponent strength: the dearer, stronger
+/// troopers (Death Troopers over Rocket Troopers) gain value as the opponent stocks up.
+const STRENGTH_TILT: f64 = 1.0;
+/// How much the AI favours a reinforcement row over its usual value, by unit id (user, 2026-12-13): Death Troopers
+/// and ISB Agents win battles, Ewok Hunters rarely help. Raised to the level's focus with the rest of the value, so
+/// sharper levels follow it more closely. A unit the table does not name keeps 1.
+const UNIT_PREFERENCES: [(&str, f64); 4] =
+    [("empire-death-trooper", 2.0), ("empire-isb-agent", 1.6), ("rebel-wookiee-warrior", 0.7), ("rebel-ewok-hunter", 0.25)];
 
-/// One shop row the side can buy now.
+/// Value the rest of a category keeps after each buy from it this turn, so one turn mixes categories.
+const CATEGORY_REPEAT: f64 = 0.75;
+/// Most shop rows bought in one turn at the usual income, so a turn's purchase news stays short.
+pub(crate) const MAX_PURCHASES: usize = 6;
+
+/// One shop row the side buys.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Offer {
     item: Slug,
     price: u64,
-    value: f64,
 }
 
 impl Offer {
+    /// An offer of `item` at `price`.
+    pub(crate) fn new(item: Slug, price: u64) -> Self {
+        Offer { item, price }
+    }
+
     /// The row's item id.
     pub(crate) fn item(&self) -> &Slug {
         &self.item
@@ -40,22 +77,169 @@ impl Offer {
     }
 }
 
-/// Shop rows to buy within `budget`: the best value per credit first, each row once.
-pub(crate) fn shopping(shop: &ShopView, budget: u64, jitter: &mut Jitter<'_>) -> Vec<Offer> {
-    let mut offers: Vec<(f64, Offer)> = shop.items.iter().filter_map(offer).map(|offer| (jitter.stretch(offer.value), offer)).collect();
-    offers.sort_by(|a, b| b.0.total_cmp(&a.0));
-    let mut left = budget;
-    let mut picks = Vec::new();
-    for (_, offer) in offers {
-        if picks.len() == MAX_PURCHASES {
-            break;
-        }
-        if offer.price <= left {
-            left -= offer.price;
-            picks.push(offer);
+/// How a planner weighs the shop.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Taste {
+    /// Exponent on each row's value before the draw: 1 draws in proportion to value, higher favors the best rows.
+    pub(crate) focus: f64,
+    /// Rubber-band pressure from 0 to 1 (see `pressure`): losing raises the reinforcements' weight up to twofold.
+    pub(crate) pressure: f64,
+    /// Opponent strength from 0 to 1 (see `intel`): a stocked opponent raises the reinforcements' weight and tilts
+    /// them toward the dearer rows.
+    pub(crate) enemy: f64,
+    /// Most rows bought this turn.
+    pub(crate) max_buys: usize,
+}
+
+/// What lowers a row's value as the side owns more of it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Need {
+    /// A count-mode unit: spawns in stock and spawns one buy adds.
+    Stock { owned: u32, pack: u32 },
+    /// An upgrade at this rung; one rung per turn, since the next price is not the one after.
+    Rung(u32),
+    /// An unlock-mode unit, bought once for good.
+    Lasting,
+}
+
+/// A buyable row while the turn's shopping is drawn.
+#[derive(Debug, Clone, PartialEq)]
+struct Row {
+    offer: Offer,
+    category: String,
+    need: Need,
+}
+
+impl Row {
+    /// The row's value per credit after `category_buys` buys from its category this turn, scaled by how likely the
+    /// coming battles are to let the side use its category (`usable`); `cheapest` is the price of the cheapest
+    /// reinforcement row.
+    fn value(&self, taste: Taste, usable: f64, category_buys: u32, cheapest: u64) -> f64 {
+        let need = match self.need {
+            Need::Stock { owned, .. } => STOCK_NEED.at(f64::from(owned)),
+            Need::Rung(rung) => RUNG_NEED.at(f64::from(rung)),
+            Need::Lasting => LASTING_BONUS,
+        };
+        let reinforcement = if self.category == REINFORCEMENTS {
+            let dearer = credits(self.offer.price) / credits(cheapest).max(1.0);
+            (1.0 + taste.pressure) * (1.0 + ENEMY_WEIGHT * taste.enemy) * dearer.powf(STRENGTH_TILT * taste.enemy) * preference(&self.offer.item)
+        } else {
+            1.0
+        };
+        weight(&self.category) * usable * reinforcement * need * CATEGORY_REPEAT.powi(i32::try_from(category_buys).unwrap_or(i32::MAX))
+    }
+
+    /// Records one buy; returns false when the row cannot be bought again this turn.
+    fn bought(&mut self) -> bool {
+        match &mut self.need {
+            Need::Stock { owned, pack } => {
+                *owned = owned.saturating_add(*pack);
+                true
+            }
+            Need::Rung(_) | Need::Lasting => false,
         }
     }
-    picks
+}
+
+/// A turn's shopping within `budget`, in three steps (see `saving`): reinforcement packs until the stock covers a
+/// battle, then the target bought first or its price kept, then the rest. Each buy is drawn at random: first a
+/// category by the value of its best affordable row, then a row of it by value, so a category with many rows (heroes)
+/// gets no more draws than one with few. A count-mode row may be drawn again. Each row's value is scaled by
+/// `usability`'s share of its category; upgrades are offered only while `allowance` allows them.
+pub(crate) fn shopping(
+    shop: &ShopView,
+    usability: &Usability,
+    allowance: Allowance,
+    budget: u64,
+    taste: Taste,
+    saving: Saving,
+    jitter: &mut Jitter<'_>,
+) -> Basket {
+    let rows: Vec<Row> = shop.items.iter().filter_map(row).collect();
+    let cheapest = rows.iter().filter(|row| row.category == REINFORCEMENTS).map(|row| row.offer.price).min().unwrap_or(1);
+    let mut cart = Cart { rows, usability, allowance, taste, cheapest, category_buys: BTreeMap::new(), left: budget, basket: Basket::default() };
+    while cart.allowance.short() && cart.room() {
+        let Some(drawn) = cart.draw(jitter, |row| row.category == REINFORCEMENTS) else { break };
+        cart.buy(drawn);
+    }
+    let open: Vec<(usize, u64, f64)> =
+        cart.rows.iter().enumerate().filter(|(_, row)| cart.open(row)).map(|(index, row)| (index, row.offer.price, cart.value(row))).collect();
+    if let Some((index, price)) = saving::target(&open, cart.left, saving) {
+        if price <= cart.left {
+            if cart.room() {
+                cart.buy(index);
+            }
+        } else {
+            cart.basket.kept = cart.left;
+            cart.left = 0;
+        }
+    }
+    while cart.room() {
+        let Some(drawn) = cart.draw(jitter, |_| true) else { break };
+        cart.buy(drawn);
+    }
+    cart.basket
+}
+
+/// One turn's shopping in progress.
+struct Cart<'a> {
+    rows: Vec<Row>,
+    usability: &'a Usability,
+    allowance: Allowance,
+    taste: Taste,
+    /// Price of the cheapest reinforcement row.
+    cheapest: u64,
+    category_buys: BTreeMap<String, u32>,
+    /// Credits still to spend.
+    left: u64,
+    basket: Basket,
+}
+
+impl Cart<'_> {
+    /// True while the turn may buy another row.
+    fn room(&self) -> bool {
+        self.basket.picks.len() < self.taste.max_buys
+    }
+
+    /// True when the side may buy `row` at all (the upgrade allowance).
+    fn open(&self, row: &Row) -> bool {
+        self.allowance.allows(&row.category, row.offer.price)
+    }
+
+    /// `row`'s value per credit now.
+    fn value(&self, row: &Row) -> f64 {
+        row.value(self.taste, self.usability.of(&row.category), self.category_buys.get(&row.category).copied().unwrap_or(0), self.cheapest)
+    }
+
+    /// A random affordable, open row that `keep` accepts: a category by its best row's value, then a row of it.
+    fn draw(&self, jitter: &mut Jitter<'_>, keep: impl Fn(&Row) -> bool) -> Option<usize> {
+        let mut by_category: BTreeMap<&str, Vec<(usize, f64)>> = BTreeMap::new();
+        for (index, row) in self.rows.iter().enumerate().filter(|(_, row)| row.offer.price <= self.left && self.open(row) && keep(row)) {
+            by_category.entry(row.category.as_str()).or_default().push((index, self.value(row).powf(self.taste.focus)));
+        }
+        let categories: Vec<&Vec<(usize, f64)>> = by_category.values().collect();
+        let best: Vec<f64> = categories.iter().map(|rows| rows.iter().map(|(_, value)| *value).fold(0.0, f64::max)).collect();
+        let category = categories[jitter.draw(&best)?];
+        let values: Vec<f64> = category.iter().map(|(_, value)| *value).collect();
+        jitter.draw(&values).map(|choice| category[choice].0)
+    }
+
+    /// Buys the row at `index`.
+    fn buy(&mut self, index: usize) {
+        let row = &mut self.rows[index];
+        self.left -= row.offer.price;
+        self.allowance.bought(&row.category, row.offer.price, if let Need::Stock { pack, .. } = row.need { pack } else { 0 });
+        self.basket.picks.push(row.offer.clone());
+        *self.category_buys.entry(row.category.clone()).or_default() += 1;
+        if !row.bought() {
+            self.rows.remove(index);
+        }
+    }
+}
+
+/// The AI's preference for the unit `item` (see [`UNIT_PREFERENCES`]).
+pub(crate) fn preference(item: &Slug) -> f64 {
+    UNIT_PREFERENCES.iter().find(|(id, _)| *id == item.as_str()).map_or(1.0, |(_, preference)| *preference)
 }
 
 /// The best owned, empty shipyard for a new ship: the one closest to the side's most valuable targets.
@@ -68,65 +252,66 @@ pub(crate) fn build_site(map: &Map, state: &State, goals: Goals, landing: Option
         .max_by(|a, b| reach(*a).total_cmp(&reach(*b)))
 }
 
-/// True when `side` holds at least one shipyard it can build at, free or not; capitals do not count.
-pub(crate) fn holds_a_yard(map: &Map, state: &State, side: Side) -> bool {
-    map.planets().any(|planet| owns_yard(map, state, side, planet))
-}
-
 /// True when `side` owns the planet and may buy ships there.
 fn owns_yard(map: &Map, state: &State, side: Side, planet: usize) -> bool {
     state.owner(planet) == Some(side) && map.builds_ships(planet)
 }
 
-/// True when a battle is likely this turn: the planned landing is an attack, or an enemy ship borders our worlds.
-pub(crate) fn battle_near(map: &Map, state: &State, goals: Goals, landing: Option<usize>) -> bool {
-    let side = goals.side();
-    let enemy = side.opponent();
-    let attack = landing.is_some_and(|to| state.ship_at(enemy, to) || state.owner(to) == Some(enemy));
-    let reach = state.reach(map, enemy);
-    attack || map.planets().any(|planet| state.owner(planet) == Some(side) && reach[planet] <= 1)
-}
-
-/// A buyable row and its value, or `None` when it is locked, finished, or has no next rung.
-fn offer(item: &ShopItemView) -> Option<Offer> {
+/// A buyable row, or `None` when it is locked, finished, has no next rung, or the comeback bonus covers it (a hero
+/// unlock, or a rung at or below the comeback's). A comeback hero spawn counts as stock.
+fn row(item: &ShopItemView) -> Option<Row> {
     match item {
-        ShopItemView::Unit { id, category, cost, owned, unlock_mode, finished, lock_planet, .. } => {
-            let lasting = if *unlock_mode { LASTING_BONUS } else { 1.0 };
-            let value = weight(category) * lasting / (1.0 + STOCK_FALLOFF * f64::from(*owned));
-            (!finished && lock_planet.is_none()).then(|| Offer { item: id.clone(), price: cost.get(), value })
+        ShopItemView::Unit { id, category, cost, owned, pack_size, unlock_mode, finished, lock_planet, comeback, .. } => {
+            let need = if *unlock_mode { Need::Lasting } else { Need::Stock { owned: owned + comeback, pack: *pack_size } };
+            let covered = *unlock_mode && *comeback > 0;
+            (!finished && !covered && lock_planet.is_none())
+                .then(|| Row { offer: Offer { item: id.clone(), price: cost.get() }, category: category.clone(), need })
         }
-        ShopItemView::Upgrade { id, category, tiers, owned_index, finished, lock_planet, .. } => {
-            let next = tiers.get(usize::try_from(*owned_index).ok()? + 1)?;
-            let value = weight(category) * LASTING_BONUS;
-            (!finished && lock_planet.is_none()).then(|| Offer { item: id.clone(), price: next.price.get(), value })
+        ShopItemView::Upgrade { id, category, tiers, owned_index, finished, lock_planet, comeback_index, .. } => {
+            let next = owned_index + 1;
+            let rung = tiers.get(usize::try_from(next).ok()?)?;
+            let covered = comeback_index.is_some_and(|rung| rung >= next);
+            (!finished && !covered && lock_planet.is_none())
+                .then(|| Row { offer: Offer { item: id.clone(), price: rung.price.get() }, category: category.clone(), need: Need::Rung(*owned_index) })
         }
     }
 }
 
+/// A price as a float; prices sit far below `u32::MAX`.
+fn credits(price: u64) -> f64 {
+    u32::try_from(price).map_or(f64::from(u32::MAX), f64::from)
+}
+
 /// Strength per credit of a category.
 fn weight(category: &str) -> f64 {
-    CATEGORY_WEIGHTS.iter().find(|(id, _)| *id == category).map_or(1.0, |(_, weight)| *weight)
+    CATEGORY_WEIGHTS.iter().find(|(id, _)| *id == category).map_or(OTHER_WEIGHT, |(_, weight)| *weight)
 }
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use gc_content::Side;
-    use gc_domain::ShopItemView;
+    use gc_domain::{ShopItemView, ShopView};
     use rand::SeedableRng;
     use rand_chacha::ChaCha8Rng;
 
-    use super::{Offer, build_site, holds_a_yard, offer, shopping};
+    use gc_content::Slug;
+
+    use super::{MAX_PURCHASES, Offer, Taste, build_site, preference, row, shopping};
     use crate::fixture::{at, board};
     use crate::goal::Goals;
     use crate::jitter::Jitter;
     use crate::level::Awareness;
+    use crate::allowance::Allowance;
+    use crate::saving::Saving;
+    use crate::usable::Usability;
 
     #[test]
     fn a_new_ship_goes_to_an_owned_shipyard_never_to_the_capital() {
         // spec-yard: side A owns its capital and the a2 shipyard; n1 is a neutral shipyard.
         let (map, state, _) = board("spec-yard", "all-planets", Side::A);
         let goals = Goals::new(&map, &state, Side::A, Awareness::Threats);
-        assert!(holds_a_yard(&map, &state, Side::A));
         assert_eq!(build_site(&map, &state, goals, None), Some(at(&map, "a2")));
         assert_eq!(build_site(&map, &state, goals, Some(at(&map, "a2"))), None, "the capital is no fallback");
     }
@@ -135,22 +320,195 @@ mod tests {
     fn a_side_with_only_a_capital_has_nowhere_to_build() {
         let (map, state, _) = board("classic", "all-planets", Side::A);
         let goals = Goals::new(&map, &state, Side::A, Awareness::Threats);
-        assert!(!holds_a_yard(&map, &state, Side::A));
         assert_eq!(build_site(&map, &state, goals, None), None);
     }
 
-    #[test]
-    fn shopping_stays_within_budget_and_buys_each_row_once() {
+    /// Knight's focus with no rubber-band pressure, an empty-handed opponent, and the usual buy cap.
+    const KNIGHT: Taste = Taste { focus: 2.5, pressure: 0.0, enemy: 0.0, max_buys: MAX_PURCHASES };
+    /// Draws per statistical check.
+    const DRAWS: u64 = 300;
+
+    /// The spec-line commander shop of side A.
+    fn spec_shop() -> ShopView {
         let (_, _, view) = board("spec-line", "all-planets", Side::A);
-        let shop = view.shop.as_ref().expect("a commander sees its shop");
+        view.shop.expect("a commander sees its shop")
+    }
+
+    /// The category of each shop row id.
+    fn categories(shop: &ShopView) -> BTreeMap<String, String> {
+        shop.items
+            .iter()
+            .map(|item| match item {
+                ShopItemView::Unit { id, category, .. } | ShopItemView::Upgrade { id, category, .. } => (id.to_string(), category.clone()),
+            })
+            .collect()
+    }
+
+    /// Buys per category over DRAWS seeded turns of shopping with `budget`.
+    fn buys_by_category(shop: &ShopView, budget: u64, taste: Taste) -> BTreeMap<String, u32> {
+        let category = categories(shop);
+        let mut counts = BTreeMap::new();
+        for seed in 0..DRAWS {
+            let mut rng = ChaCha8Rng::seed_from_u64(seed);
+            for pick in shopping(shop, &Usability::full(), Allowance::unlimited(), budget, taste, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks {
+                *counts.entry(category[pick.item().as_str()].clone()).or_default() += 1;
+            }
+        }
+        counts
+    }
+
+    /// Sets the stock of every count-mode reinforcement row to `stock`, except `fresh`, which holds none.
+    fn stock_reinforcements(shop: &mut ShopView, stock: u32, fresh: &str) {
+        for item in &mut shop.items {
+            if let ShopItemView::Unit { id, category, owned, .. } = item
+                && category == "reinforcements"
+            {
+                *owned = if id.as_str() == fresh { 0 } else { stock };
+            }
+        }
+    }
+
+    #[test]
+    fn shopping_stays_within_budget_and_the_turn_limit() {
+        let shop = spec_shop();
+        for seed in 0..50 {
+            let mut rng = ChaCha8Rng::seed_from_u64(seed);
+            let picks = shopping(&shop, &Usability::full(), Allowance::unlimited(), 20_000, KNIGHT, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks;
+            let spent: u64 = picks.iter().map(Offer::price).sum();
+            assert!(spent <= 20_000 && !picks.is_empty() && picks.len() <= MAX_PURCHASES, "spent {spent} on {picks:?}");
+        }
         let mut rng = ChaCha8Rng::seed_from_u64(1);
-        let picks = shopping(shop, 2_000, &mut Jitter::new(0.0, &mut rng));
-        let spent: u64 = picks.iter().map(Offer::price).sum();
-        assert!(spent <= 2_000 && !picks.is_empty(), "spent {spent} on {picks:?}");
-        let mut items: Vec<_> = picks.iter().map(Offer::item).collect();
-        items.sort();
-        items.dedup();
-        assert_eq!(items.len(), picks.len());
+        assert!(shopping(&shop, &Usability::full(), Allowance::unlimited(), 0, KNIGHT, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks.is_empty(), "nothing is affordable with 0");
+    }
+
+    #[test]
+    fn reinforcements_are_bought_most_and_heroes_least() {
+        let shop = spec_shop();
+        let counts = buys_by_category(&shop, 3_000, KNIGHT);
+        let of = |category: &str| counts.get(category).copied().unwrap_or(0);
+        for other in ["upgrades", "vehicles", "heroes"] {
+            assert!(of("reinforcements") > of(other), "reinforcements over {other}: {counts:?}");
+        }
+        assert!(of("upgrades") > 0, "upgrades still get bought: {counts:?}");
+        assert!(of("heroes") < of("vehicles") || of("vehicles") == 0, "heroes are the rarest buy: {counts:?}");
+    }
+
+    #[test]
+    fn stock_spreads_buys_across_reinforcement_types() {
+        let mut shop = spec_shop();
+        let reinforcements: Vec<String> = categories(&shop).into_iter().filter(|(_, category)| category == "reinforcements").map(|(id, _)| id).collect();
+        assert!(reinforcements.len() >= 2, "arrange: two reinforcement rows, got {reinforcements:?}");
+        // A unit the AI neither favours nor shuns, so only its empty stock sets it apart.
+        let fresh = reinforcements.iter().find(|id| (preference(&Slug::parse(id).expect("a shop id is a slug")) - 1.0).abs() < f64::EPSILON).expect("arrange: a neutral trooper").clone();
+        stock_reinforcements(&mut shop, 30, &fresh);
+        let mut fresh_buys = 0;
+        let mut stocked_buys = 0;
+        for seed in 0..DRAWS {
+            let mut rng = ChaCha8Rng::seed_from_u64(seed);
+            for pick in shopping(&shop, &Usability::full(), Allowance::unlimited(), 3_000, KNIGHT, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks {
+                if pick.item().as_str() == fresh {
+                    fresh_buys += 1;
+                } else if reinforcements.iter().any(|id| id == pick.item().as_str()) {
+                    stocked_buys += 1;
+                }
+            }
+        }
+        assert!(fresh_buys > stocked_buys, "the empty type {fresh} ({fresh_buys}) beats the stocked ones ({stocked_buys})");
+    }
+
+    #[test]
+    fn losing_battles_tilts_buys_toward_reinforcements() {
+        let shop = spec_shop();
+        let share = |taste: Taste| {
+            let counts = buys_by_category(&shop, 3_000, taste);
+            f64::from(counts.get("reinforcements").copied().unwrap_or(0)) / f64::from(counts.values().sum::<u32>().max(1))
+        };
+        let calm = share(KNIGHT);
+        let pressed = share(Taste { pressure: 1.0, ..KNIGHT });
+        assert!(pressed > calm, "reinforcement share {calm:.2} rises to {pressed:.2} when losing");
+    }
+
+    #[test]
+    fn a_less_preferred_trooper_is_bought_less_often() {
+        let shop = spec_shop();
+        let troopers: Vec<Slug> = shop
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                ShopItemView::Unit { id, category, unlock_mode: false, .. } if category == "reinforcements" => Some(id.clone()),
+                _ => None,
+            })
+            .collect();
+        let mut counts: BTreeMap<Slug, u32> = BTreeMap::new();
+        for seed in 0..DRAWS {
+            let mut rng = ChaCha8Rng::seed_from_u64(seed);
+            for pick in shopping(&shop, &Usability::full(), Allowance::unlimited(), 3_000, KNIGHT, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks {
+                *counts.entry(pick.item().clone()).or_default() += 1;
+            }
+        }
+        let mut pairs = 0;
+        for liked in &troopers {
+            for other in troopers.iter().filter(|other| preference(other) < preference(liked)) {
+                pairs += 1;
+                let (more, fewer) = (counts.get(liked).copied().unwrap_or(0), counts.get(other).copied().unwrap_or(0));
+                assert!(fewer < more, "{other} ({fewer}) is bought less than {liked} ({more})");
+            }
+        }
+        assert!(pairs > 0, "arrange: troopers with different preferences in {troopers:?}");
+    }
+
+    #[test]
+    fn a_stocked_opponent_tilts_buys_toward_reinforcements_and_the_dearer_ones() {
+        let shop = spec_shop();
+        let prices: BTreeMap<String, u64> = shop
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                ShopItemView::Unit { id, category, cost, .. } if category == "reinforcements" => Some((id.to_string(), cost.get())),
+                _ => None,
+            })
+            .collect();
+        let mut distinct: Vec<u64> = prices.values().copied().collect();
+        distinct.sort_unstable();
+        distinct.dedup();
+        assert!(distinct.len() >= 2, "arrange: reinforcement rows at two prices, got {prices:?}");
+        // Share of buys that are reinforcements, and the mean price of those.
+        let mix = |taste: Taste| {
+            let (mut all, mut count, mut spent) = (0u32, 0u32, 0u64);
+            for seed in 0..DRAWS {
+                let mut rng = ChaCha8Rng::seed_from_u64(seed);
+                for pick in shopping(&shop, &Usability::full(), Allowance::unlimited(), 3_000, taste, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks {
+                    all += 1;
+                    if prices.contains_key(pick.item().as_str()) {
+                        count += 1;
+                        spent += pick.price();
+                    }
+                }
+            }
+            (f64::from(count) / f64::from(all.max(1)), u32::try_from(spent / u64::from(count.max(1))).unwrap_or(u32::MAX))
+        };
+        let (calm_share, calm_price) = mix(KNIGHT);
+        let (wary_share, wary_price) = mix(Taste { enemy: 1.0, ..KNIGHT });
+        assert!(wary_share > calm_share, "reinforcement share {calm_share:.2} rises to {wary_share:.2} against a stocked opponent");
+        assert!(wary_price > calm_price, "mean reinforcement price {calm_price} rises to {wary_price} against a stocked opponent");
+    }
+
+    #[test]
+    fn a_higher_buy_cap_spends_a_bigger_budget() {
+        let shop = spec_shop();
+        let mut rng = ChaCha8Rng::seed_from_u64(3);
+        let usual = shopping(&shop, &Usability::full(), Allowance::unlimited(), 1_000_000, KNIGHT, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks;
+        let mut rng = ChaCha8Rng::seed_from_u64(3);
+        let cruel = shopping(&shop, &Usability::full(), Allowance::unlimited(), 1_000_000, Taste { max_buys: 3 * MAX_PURCHASES, ..KNIGHT }, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks;
+        assert_eq!(usual.len(), MAX_PURCHASES);
+        assert!(cruel.len() > MAX_PURCHASES && cruel.len() <= 3 * MAX_PURCHASES, "cruel cap bought {}", cruel.len());
+    }
+
+    #[test]
+    fn a_sharper_focus_buys_fewer_heroes() {
+        let shop = spec_shop();
+        let heroes = |focus: f64| buys_by_category(&shop, 6_000, Taste { focus, ..KNIGHT }).get("heroes").copied().unwrap_or(0);
+        assert!(heroes(4.0) < heroes(1.0), "master's focus buys fewer heroes than padawan's");
     }
 
     #[test]
@@ -161,6 +519,6 @@ mod tests {
             ShopItemView::Unit { finished, lock_planet, .. } | ShopItemView::Upgrade { finished, lock_planet, .. } => *finished || lock_planet.is_some(),
         };
         assert!(shop.items.iter().any(closed), "the bonus galaxy locks a row");
-        assert!(shop.items.iter().filter(|item| closed(item)).all(|item| offer(item).is_none()));
+        assert!(shop.items.iter().filter(|item| closed(item)).all(|item| row(item).is_none()));
     }
 }

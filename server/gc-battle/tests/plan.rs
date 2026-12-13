@@ -254,3 +254,43 @@ fn bots_on_a_human_side_get_the_bot_quota_of_reinforcements_and_vehicles_and_no_
     }
     assert!(quota_rows > 0, "arrange: some count-mode rows");
 }
+
+/// Side `a` (owning one Luke, and Leia unlocked for good in unlock mode when `unlock_heroes`) loses its first attack
+/// and, with the comeback after one loss, attacks `b`'s capital again.
+fn comeback_battle(unlock_heroes: bool) -> Driver {
+    let mode = if unlock_heroes { "unlock" } else { "count" };
+    let mut driver = Driver::started(&Options {
+        settings: json!({ "comebackAfterLosses": 1, "gameplay": { "startingUnits": 500, "modes": { "hero": mode } } }),
+        ..Options::default()
+    });
+    let hero = if unlock_heroes { "leia" } else { "luke" };
+    driver.ok(0, Command::BuyItem { item: gc_content::Slug::parse(hero).unwrap() });
+    driver.order(Side::A, "bcap").unwrap();
+    driver.confirm_both();
+    driver.report(Side::B).unwrap();
+    assert!(driver.campaign.streak(Side::A).active(), "arrange: side a has the comeback");
+    driver.order(Side::A, "bcap").unwrap();
+    driver.confirm_both();
+    driver
+}
+
+#[test]
+fn a_comeback_side_fights_with_one_more_of_every_hero_and_the_top_gun_tier() {
+    let driver = comeback_battle(false);
+    let shop = plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin.shop.unwrap();
+    assert_eq!(shop.budget[Side::A].get("luke"), Some(&2), "the owned Luke plus the comeback one");
+    assert_eq!(shop.budget[Side::A].get("leia"), Some(&1), "a hero the side never bought");
+    assert_eq!(shop.budget[Side::B].get("vader"), Some(&0), "side b has no comeback and owns no Vader");
+    let gear = shop.gear.unwrap();
+    assert_eq!(gear.progression_tiers[Side::A].gun_tier, 4, "the top gun tier");
+    assert_eq!(gear.progression_tiers[Side::B].gun_tier, 0);
+    assert!(gear.revoked_unlocks.a.len() < gear.revoked_unlocks.b.len(), "side a keeps its gun unlocks");
+}
+
+#[test]
+fn in_unlock_mode_a_comeback_unlocks_each_locked_hero_once_and_leaves_unlocked_ones_unlimited() {
+    let driver = comeback_battle(true);
+    let budget = &plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin.shop.unwrap().budget[Side::A];
+    assert_eq!(budget.get("leia"), None, "unlocked for good: unlimited, no comeback copy");
+    assert_eq!(budget.get("luke"), Some(&1), "locked: one comeback spawn");
+}

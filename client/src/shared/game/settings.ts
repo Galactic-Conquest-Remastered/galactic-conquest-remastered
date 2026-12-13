@@ -102,6 +102,9 @@ export function botAimNoiseScale(difficulty: BotDifficulty = "knight"): number {
   return BOT_DIFFICULTY_AIM_NOISE[difficulty];
 }
 
+/** Most battle losses in a row the comeback setting may ask for (mirrors gc-domain `MAX_COMEBACK_LOSSES`). */
+export const COMEBACK_LOSSES_MAX = 10;
+
 export const CampaignSettingsSchema = z.object({
   name: z.string().default("New campaign"),
   factions: CampaignFactionsSchema.default({
@@ -131,6 +134,8 @@ export const CampaignSettingsSchema = z.object({
   debugSkipBattles: z.boolean().default(false),
   /** Off removes the shop for every player and the AI. */
   shopEnabled: z.boolean().default(true),
+  /** Battle losses in a row (attacks and defences) that give a side the comeback bonus until it next wins; 0 is off. */
+  comebackAfterLosses: z.number().int().min(0).max(COMEBACK_LOSSES_MAX).default(2),
   mods: z.array(ModEntrySchema).default([]),
   gameplay: GameplayConfigSchema.default(DEFAULT_GAMEPLAY),
 });

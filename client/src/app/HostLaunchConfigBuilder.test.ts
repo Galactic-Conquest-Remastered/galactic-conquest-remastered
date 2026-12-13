@@ -20,6 +20,7 @@ const sampleDraft: LobbyDraftSnapshot = {
   cruelAi: false,
   debugSkipBattles: false,
   shopEnabled: true,
+  comebackAfterLosses: 2,
   winCondition: "capital",
   mods: [],
   gameplay: { ...DEFAULT_GAMEPLAY, maxShips: 4 },

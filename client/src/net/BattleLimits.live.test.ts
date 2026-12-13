@@ -38,7 +38,7 @@ import {
   type Campaign,
   type TestBattle,
 } from "./testing/LiveCampaign.js";
-import { parseLuaLiteral } from "./testing/LuaLiteral.js";
+import { readMatchConfig as readConfigIn, withoutDoubledLines, type MatchConfig } from "./testing/MatchConfig.js";
 import type { CampaignView } from "./wire/view.js";
 
 /** One era's campaign: its same-era matchup and a native world; `bfplus` plays it with Battlefront+ instead of IOI. */
@@ -101,18 +101,6 @@ type ServerPlayerUnlocks = {
   extraCount: number;
 };
 
-/** The parts of gc-master's match config (`server/gc-config.lua`) the checks read. */
-type MatchConfig = {
-  teams: Record<string, "a" | "b">;
-  budget: Record<"a" | "b", Record<string, number>>;
-  botBudget: Record<"a" | "b", Record<string, number>>;
-  units: Array<{ itemId: string; side: "a" | "b" | null; assetNames: string[]; category: string }>;
-  /** Left out when a campaign mod adds gear the shop cannot gate (Battlefront+). */
-  revokedUnlocks?: { a: number[]; b: number[] };
-  starLevels?: { a: number; b: number };
-  progressionTiers?: Record<"a" | "b", { gunTier: number; attachmentTier: number; cardRank: number }>;
-};
-
 /** The gear part of a match config, which an IOI campaign must carry. */
 function gearOf(config: MatchConfig): Required<Pick<MatchConfig, "revokedUnlocks" | "starLevels" | "progressionTiers">> {
   const { revokedUnlocks, starLevels, progressionTiers } = config;
@@ -122,7 +110,7 @@ function gearOf(config: MatchConfig): Required<Pick<MatchConfig, "revokedUnlocks
 
 /** Reads the battle's match config from the host's plugin folder; gc-master deletes it when the battle stops. */
 function readMatchConfig(campaign: Campaign): MatchConfig {
-  return parseLuaLiteral(readFileSync(join(campaign.pluginDir, "server", "gc-config.lua"), "utf8")) as unknown as MatchConfig;
+  return readConfigIn(campaign.pluginDir);
 }
 
 /** The Kyber team a side plays as in this battle. */
@@ -369,15 +357,6 @@ function readBotLedger(campaign: Campaign, hostMark: number): BotLedger {
   // The plugin logs a limited kit that spawned with nothing left in its ledger (a leaked limit).
   const overQuota = [...text.matchAll(/gc-conquest: kit spawn over quota (\S+ side=(?:a|b) bot=\w+)/g)].map((match) => match[1]);
   return { spawns, deaths, overQuota, used: JSON.parse(end[1]) as BotLedger["used"] };
-}
-
-/** `text` with each run of identical adjacent lines kept once. Some launches write every Kyber log line twice in the
- * same millisecond (one game: the doubled lines carry the same RPC port), which would double every count. */
-function withoutDoubledLines(text: string): string {
-  return text
-    .split(/\r?\n/)
-    .filter((line, index, lines) => index === 0 || line !== lines[index - 1])
-    .join("\n");
 }
 
 /** Checks the bots' reported quota use is their reinforcements that died, capped at the ones that spawned (a spawn

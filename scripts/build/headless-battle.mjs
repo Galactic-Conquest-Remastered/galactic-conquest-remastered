@@ -1,5 +1,5 @@
 // Builds gc-master and the battle rig, then runs a live headless two-PC battle test: client/src/net/HeadlessBattle.live.test.ts,
-// or with `--suite limits` first, client/src/net/BattleLimits.live.test.ts (`--suite bfplus`: its Battlefront+ case only, `--suite faults`: JoinFaults.live.test.ts, `--suite eos-battle`: EosBattle.live.test.ts, `--suite after-battle`: AfterBattle.live.test.ts, `--suite lag`: KyberLag.live.test.ts, `--suite sample`: GameUpdateSample.live.test.ts).
+// or with `--suite limits` first, client/src/net/BattleLimits.live.test.ts (`--suite bfplus`: its Battlefront+ case only, `--suite faults`: JoinFaults.live.test.ts, `--suite eos-battle`: EosBattle.live.test.ts, `--suite after-battle`: AfterBattle.live.test.ts, `--suite lag`: KyberLag.live.test.ts, `--suite sample`: GameUpdateSample.live.test.ts, `--suite ai-side`: AiSide.live.test.ts).
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { clampFutureMtimes } from "./mtime.mjs";
@@ -35,6 +35,8 @@ const SUITES = {
   "after-battle": { file: "src/net/AfterBattle.live.test.ts" },
   lag: { file: "src/net/KyberLag.live.test.ts" },
   sample: { file: "src/net/GameUpdateSample.live.test.ts" },
+  // Singleplayer: gc-master's AI fast-forwarded to a turn, then its bots checked against its stock in one live battle.
+  "ai-side": { file: "src/net/AiSide.live.test.ts" },
 };
 const args = process.argv.slice(2);
 const suite = args[0] === "--suite" ? args.splice(0, 2)[1] : "battle";

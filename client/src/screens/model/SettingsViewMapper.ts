@@ -2,6 +2,7 @@
 import {
   BOT_DIFFICULTIES,
   CampaignSettingsSchema,
+  COMEBACK_LOSSES_MAX,
   type BotDifficulty,
   type CampaignSettings,
   type WinCondition,
@@ -106,6 +107,17 @@ export class SettingsViewMapper {
   stepMaxShips(current: number, dir: -1 | 1): number {
     const { min, max } = this.maxShipsRange();
     return Math.min(max, Math.max(min, current + dir));
+  }
+
+  /** Next comeback threshold, from Off (0) to the schema's most losses. */
+  stepComebackLosses(current: number, dir: -1 | 1): number {
+    return Math.min(COMEBACK_LOSSES_MAX, Math.max(0, current + dir));
+  }
+
+  /** The comeback threshold as the settings row shows it: Off, or a count of losses. */
+  comebackLossesLabel(losses: number): string {
+    if (losses <= 0) return "Off";
+    return `${losses} ${losses === 1 ? "loss" : "losses"}`;
   }
 
   /** Drops capital win when the selected galaxy has no capitals. */

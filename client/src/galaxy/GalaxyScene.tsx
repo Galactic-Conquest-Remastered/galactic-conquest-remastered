@@ -7,6 +7,7 @@ import { Fleets } from "./Fleets";
 import { HyperspaceFx } from "./HyperspaceFx";
 import { ShipDestroyFx } from "./ShipDestroyFx";
 import { PlanetCaptureFx } from "./PlanetCaptureFx";
+import { ShipComebackFx } from "./ShipComebackFx";
 import { planetById, territoryOwners, type GalaxyState, type RouteTier } from "./galaxyData";
 import { Lanes, type LaneMark } from "./Lanes";
 import { PlanetMesh } from "./PlanetMesh";
@@ -376,6 +377,7 @@ function GalaxyContents({
       <HyperspaceFx state={state} />
       <ShipDestroyFx state={state} turnFocusRef={turnFocusRef} />
       <PlanetCaptureFx state={state} turnFocusRef={turnFocusRef} />
+      <ShipComebackFx state={state} />
       <CameraRig
         bounds={bounds}
         homeX={netX}
@@ -425,7 +427,7 @@ export function GalaxyScene(props: GalaxySceneProps) {
   useEffect(() => MotionGate.instance.subscribe(() => bumpGate((n) => n + 1)), []);
   const activeAction = MotionGate.instance.activeAction();
   const purchaseAnchor = useMemo(() => {
-    // Bought ships read "Purchased new fleet"; auto-regenerated ships read "Ship respawned".
+    // Bought ships read "Purchased new fleet"; auto-regenerated ships read "Ship respawned"; comebacks name the bonus.
     if (activeAction?.kind !== "purchase") return null;
     return ShipLayout.instance.anchor(props.state, activeAction.side, activeAction.id);
   }, [activeAction, props.state]);
@@ -547,7 +549,11 @@ export function GalaxyScene(props: GalaxySceneProps) {
       />
     ))}
     {purchaseAnchor ? (
-      <PurchaseFleetBadgeView elRef={purchaseBadgeRef} respawned={activeAction?.kind === "purchase" && activeAction.regen === true} />
+      <PurchaseFleetBadgeView
+        elRef={purchaseBadgeRef}
+        respawned={activeAction?.kind === "purchase" && activeAction.regen === true}
+        comeback={activeAction?.kind === "purchase" && activeAction.comeback === true}
+      />
     ) : null}
     {moveButtonId && onMoveStart ? (
       <MoveButtonView elRef={buttonRef} onMove={onMoveStart} onCancel={onCancelOrder} needsOrders={moveNeedsOrders} />

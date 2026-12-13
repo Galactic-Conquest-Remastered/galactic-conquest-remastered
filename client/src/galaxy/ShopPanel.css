@@ -618,6 +618,13 @@
   opacity: 1;
 }
 
+/* A rung the comeback bonus lends in battle but the side does not own: lit like an owned rung, dashed. */
+.gx-tier-step.is-comeback {
+  border-style: dashed;
+  color: #dde7ec;
+  opacity: 1;
+}
+
 /* Star card level: rarity name inside the chip, sized for Uncommon. */
 .gx-tier-rail.is-fill .gx-tier-step {
   font-size: 11px;

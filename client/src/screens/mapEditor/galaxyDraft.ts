@@ -1537,5 +1537,6 @@ export function draftToGalaxyViewState(
     commanderSuccession: null,
     waitingFor: [],
     lastInaction: null,
+    comebacks: { a: null, b: null },
   };
 }

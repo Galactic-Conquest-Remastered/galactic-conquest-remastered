@@ -106,6 +106,7 @@ export function usePresentedGalaxy(live: GalaxyViewState | undefined): GalaxyVie
       lastResult: live.battle.lastResult,
       winner: live.winner,
       motionUntil: live.motionUntil,
+      comebacks: live.comebacks,
     });
     const holdingForServer = serverHolding(live);
     if ((queued || holdingForServer) && seen.current && !hold.current) {

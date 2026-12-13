@@ -1,6 +1,7 @@
 // Host campaign settings — BF II Options layout bound to CampaignSettings.
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
+  COMEBACK_LOSSES_MAX,
   PLAYER_RANGE,
   snapPlayerCap,
   type BattleSize,
@@ -285,6 +286,14 @@ const HELP: Record<string, Help> = {
     ],
     facts: [["Default", "All planets"]],
   },
+  comebackAfterLosses: {
+    title: "Comeback after",
+    body: "A side that loses this many battles in a row, attacks or defences, fights with the top gun tier and one of every hero each battle until it wins again. Heroes it owns are spent first; the comeback ones never are.",
+    facts: [
+      ["Default", "2 losses"],
+      ["Range", "Off – 10 losses"],
+    ],
+  },
   maxShips: {
     title: "Max fleets per side",
     body: "How many fleets each side can field at once.",
@@ -306,7 +315,7 @@ const HELP: Record<string, Help> = {
   },
   scale: {
     title: "Economy scale",
-    body: "Credits per battle win. All shop prices and payouts scale by this.",
+    body: "Credits per battle win, attacking or defending. All shop prices and payouts scale by this.",
     facts: [
       ["Default", "1000"],
       ["Range", "100 – 10000"],
@@ -317,11 +326,6 @@ const HELP: Record<string, Help> = {
     title: "Loss reward",
     body: "Share of a win payout an attacker earns when its attack fails.",
     facts: [["Default", "20%"]],
-  },
-  defendReward: {
-    title: "Defender bonus",
-    body: "Credits a side earns for holding its planet against a ground or space attack, as a share of a battle win. The planet's multiplier and bonuses don't apply. Losing a planet pays nothing.",
-    facts: [["Default", "0%"]],
   },
   conquerPercent: {
     title: "Neutral capture",
@@ -1146,15 +1150,6 @@ export function CampaignSettingsScreen({
               suffix="% of win"
             />
           </SettingRow>
-          <SettingRow id="defendReward" label="Defender bonus" focus={focus} onFocus={focusRow}>
-            <Slider
-              min={0}
-              max={100}
-              value={Math.round(gp.defendReward * 100)}
-              onChange={(v) => applyGameplay({ defendReward: v / 100 })}
-              suffix="% of win"
-            />
-          </SettingRow>
           <SettingRow id="conquerPercent" label="Neutral capture" focus={focus} onFocus={focusRow}>
             <Slider
               min={0}
@@ -1216,6 +1211,16 @@ export function CampaignSettingsScreen({
               />
             </SettingRow>
           ))}
+          <div className="cs-sec">Comeback</div>
+          <SettingRow id="comebackAfterLosses" label="Comeback after" focus={focus} onFocus={focusRow}>
+            <Stepper
+              value={mapper.comebackLossesLabel(settings.comebackAfterLosses)}
+              prevDisabled={settings.comebackAfterLosses <= 0}
+              nextDisabled={settings.comebackAfterLosses >= COMEBACK_LOSSES_MAX}
+              onPrev={() => applyPatch({ comebackAfterLosses: mapper.stepComebackLosses(settings.comebackAfterLosses, -1) })}
+              onNext={() => applyPatch({ comebackAfterLosses: mapper.stepComebackLosses(settings.comebackAfterLosses, 1) })}
+            />
+          </SettingRow>
         </>
       );
     }

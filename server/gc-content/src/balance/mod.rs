@@ -256,9 +256,6 @@ pub struct EconomyOverride {
     /// Loss reward in units.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub loss_reward: Option<f64>,
-    /// Defender bonus in units.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub defend_reward: Option<f64>,
     /// Ship cost in units.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ship_cost: Option<f64>,
@@ -446,13 +443,10 @@ pub struct Balance {
     pub scale: f64,
     /// Credit rounding.
     pub rounding: Rounding,
-    /// Ground win reward in units.
+    /// Win reward in units, paid to the side that wins a battle for an owned world, attacking or holding it.
     pub win_reward: f64,
     /// Ground loss reward in units, paid to an attacker whose ground attack fails.
     pub loss_reward: f64,
-    /// Defender bonus in units, paid flat (no planet multiplier or battle income) to a side that holds its planet
-    /// against a ground or space attack; a lost planet pays the defender nothing.
-    pub defend_reward: f64,
     /// Percent of the win reward paid for taking a neutral world (0 to 100); no multiplier or bonus applies.
     pub conquer_percent: f64,
     /// Starting treasury in units.
@@ -501,7 +495,6 @@ impl Default for Balance {
             rounding: Rounding::default(),
             win_reward: 1.0,
             loss_reward: 0.2,
-            defend_reward: 0.0,
             conquer_percent: 50.0,
             starting_units: 1.0,
             category_defaults: CategoryCosts::default(),
@@ -552,7 +545,6 @@ impl Balance {
         for (path, value) in [
             ("winReward", self.win_reward),
             ("lossReward", self.loss_reward),
-            ("defendReward", self.defend_reward),
             ("startingUnits", self.starting_units),
             ("shipCost", self.ship_cost),
             ("categoryDefaults.reinforcement", self.category_defaults.reinforcement),
@@ -634,7 +626,7 @@ fn shipped_mod_costs() -> BTreeMap<RequiredMod, ModCosts> {
 /// Issues for negative numbers inside one economy override.
 fn override_negative(override_: &EconomyOverride, path: &str) -> Vec<Issue> {
     let scalars =
-        [override_.starting_units, override_.win_reward, override_.loss_reward, override_.defend_reward, override_.ship_cost];
+        [override_.starting_units, override_.win_reward, override_.loss_reward, override_.ship_cost];
     let categories = [override_.category_defaults, override_.unlock_category_defaults]
         .into_iter()
         .flat_map(|costs| costs.map_or([None; 3], |c| c.values()));

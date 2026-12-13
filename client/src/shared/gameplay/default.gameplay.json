@@ -3,7 +3,6 @@
   "rounding": { "step": "magnitude", "mode": "up" },
   "winReward": 1,
   "lossReward": 0.2,
-  "defendReward": 0,
   "conquerPercent": 50,
   "startingUnits": 0,
   "categoryDefaults": {

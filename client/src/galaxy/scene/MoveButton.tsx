@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { Vector3 } from "three";
 import type { FleetPlanRow } from "./FleetPlan.js";
 import { cameraZoom, labelFade, labelZoomScale, shipUiZoomScale } from "../sceneShared";
-import { RouteIcon, UsersIcon } from "../../ui/icons";
+import { RouteIcon, StarIcon, UsersIcon } from "../../ui/icons";
 import { playClickSound, playHoverSound } from "../../ui/sounds";
 
 const TMP = new Vector3();
@@ -146,17 +146,28 @@ export function ShipDiamondView({ elRef, hex }: { elRef: RefObject<HTMLDivElemen
   );
 }
 
-// Floating tag shown over a newly bought or respawned fleet during turn resolution (matches the mover tag style).
-export function PurchaseFleetBadgeView({ elRef, respawned = false }: { elRef: RefObject<HTMLDivElement | null>; respawned?: boolean }) {
+type PurchaseFleetBadgeViewProps = {
+  elRef: RefObject<HTMLDivElement | null>;
+  /** The ship came back after the side lost its last one. */
+  respawned?: boolean;
+  /** The beat announces the side's new comeback bonus. */
+  comeback?: boolean;
+};
+
+// Floating tag shown over a newly bought or respawned fleet, or a ship announcing a comeback bonus, during turn
+// resolution (matches the mover tag style); a comeback on a respawn adds a pipe-divided "+ Comeback bonus" cell.
+export function PurchaseFleetBadgeView({ elRef, respawned = false, comeback = false }: PurchaseFleetBadgeViewProps) {
+  const alone = comeback && !respawned;
   return (
     <div ref={elRef} className="gx-fleet-badge gx-fleet-badge--mover" style={{ visibility: "hidden" }}>
       <div className="gx-fleet-badge-full">
         <div className="gx-tag">
           <div className="gx-plan gx-plan--lead">
             <i className="gx-plan-ico" aria-hidden="true">
-              <RouteIcon size={14} />
+              {alone ? <StarIcon size={14} /> : <RouteIcon size={14} />}
             </i>
-            <span>{respawned ? "Ship respawned" : "Purchased new fleet"}</span>
+            <span>{alone ? "Comeback bonus" : respawned ? "Ship respawned" : "Purchased new fleet"}</span>
+            {comeback && respawned ? <em className="gx-fleet-badge-count gx-comeback-cell">+ Comeback bonus</em> : null}
           </div>
         </div>
         <i className="gx-fleet-badge-tip" aria-hidden="true" />

@@ -555,6 +555,7 @@ function ShopCardView({
   const botPack = !unlockMode && card.botOwned !== undefined ? Math.max(1, card.botPackSize ?? 1) : null;
   const botRound = card.botBoughtThisRound ?? 0;
   const boughtRound = card.boughtThisRound > 0 || botRound > 0;
+  const comeback = card.comeback ?? 0;
 
   const classes = [
     "gx-shop-card",
@@ -659,7 +660,26 @@ function ShopCardView({
           <span className="gx-shop-unlocked" aria-label="Unlocked permanently">
             Unlocked
           </span>
+        ) : comeback > 0 ? (
+          <span className="gx-shop-chip" aria-label={`${comeback} per battle from the comeback bonus`}>
+            <em>+{comeback}</em>
+            <small>Comeback</small>
+          </span>
         ) : null
+      ) : comeback > 0 ? (
+        <span
+          className="gx-shop-chip gx-shop-chip--split"
+          aria-label={`${card.owned} owned, ${comeback} more per battle from the comeback bonus`}
+        >
+          <span>
+            <em>{card.owned}</em>
+            <small>Owned</small>
+          </span>
+          <span>
+            <em>+{comeback}</em>
+            <small>Comeback</small>
+          </span>
+        </span>
       ) : card.botOwned !== undefined ? (
         <span className="gx-shop-chip gx-shop-chip--split" aria-label={`${card.owned} for players, ${card.botOwned} for bots`}>
           <span>
@@ -716,6 +736,8 @@ function UpgradeCardView({
   const locked = Boolean(upgrade.lockPlanet);
   const maxed = next == null;
   const boughtRound = upgrade.boughtThisRound > 0;
+  const comebackIndex = upgrade.comebackIndex ?? -1;
+  const comebackTier = comebackIndex > upgrade.ownedIndex ? upgrade.tiers[comebackIndex] : undefined;
 
   return (
     <div
@@ -752,7 +774,7 @@ function UpgradeCardView({
                 return (
                   <span
                     key={tier.label}
-                    className={`gx-tier-step${i <= upgrade.ownedIndex ? " is-owned" : ""}${
+                    className={`gx-tier-step${i <= upgrade.ownedIndex ? " is-owned" : i <= comebackIndex ? " is-comeback" : ""}${
                       SHOWS_BASE_TIER.has(upgrade.id) && light ? " is-light" : ""
                     }`}
                     style={{ "--tier": tier.color ?? "#d2dce2" } as CSSProperties}
@@ -766,6 +788,8 @@ function UpgradeCardView({
               <b>{next ? <Credits amount={next.price} size={20} /> : "MAXED"}</b>
               {boughtRound ? (
                 <span className="gx-shop-round">Bought this round</span>
+              ) : comebackTier ? (
+                <span className="gx-shop-status">{`Comeback ${prefix}${comebackTier.label}`}</span>
               ) : !next ? (
                 <span className="gx-shop-status">
                   {current && current.label !== "0" ? `Current ${prefix}${current.label}` : "Complete"}

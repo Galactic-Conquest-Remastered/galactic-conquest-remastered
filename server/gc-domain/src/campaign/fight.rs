@@ -1,6 +1,6 @@
 //! Battle outcomes: applying a reported result, surrender, and payouts.
 
-use gc_content::{Payout, PayoutInput, PlanetId, Prices, Side, battle_income_percent};
+use gc_content::{Payout, PayoutInput, PlanetId, Side, battle_income_percent};
 
 use super::Campaign;
 use crate::battle::{Fight, HostStatus, Record, Report, Stage};
@@ -70,7 +70,7 @@ impl Campaign {
         report
     }
 
-    /// Applies the outcome, records it, and resumes resolution (or ends the campaign).
+    /// Applies the outcome, records it, counts the sides' loss streaks, and resumes resolution (or ends the campaign).
     pub(super) fn settle(&mut self, winner: Side, report: &Report, count_stock: bool, cx: &mut Cx<'_>) {
         let Phase::Battle { fight, mut cursor, .. } = std::mem::replace(&mut self.turn.phase, Phase::Lobby) else { return };
         match fight.stage {
@@ -82,7 +82,8 @@ impl Campaign {
         }
         self.stats.add_battle(&report.players, winner, &self.roster);
         self.stats.record(Record::new(fight.clone(), winner, report));
-        self.emit(Event::BattleEnded { fight, winner });
+        self.emit(Event::BattleEnded { fight: fight.clone(), winner });
+        self.count_streaks(&fight.planet, winner);
         if let Some(campaign_winner) = self.victor() {
             return self.game_over(campaign_winner);
         }
@@ -92,11 +93,11 @@ impl Campaign {
 
     /// One Supremacy fight decides the world: the attacker wins it (destroying defending ships and taking
     /// a capturable world, paid the ground win when it was enemy-owned or the conquer credit when neutral),
-    /// or loses its ship (the defender holding its own world earns the defender bonus).
+    /// or loses its ship (the defender holding its own world earns the win payout).
     fn settle_orbit(&mut self, fight: &Fight, winner: Side, cursor: &mut Cursor) {
         if winner != fight.attacker {
             if self.board.owner(fight.planet.as_str()) == Some(fight.defender) {
-                self.pay_defense(fight);
+                self.pay_hold(fight);
             }
             return self.destroy(fight.attacker, fight.attacker_ship, fight, cursor);
         }
@@ -124,7 +125,7 @@ impl Campaign {
     }
 
     /// A ground win takes the world and pays the attacker the win; the defender gets nothing for losing it.
-    /// A held world destroys the attacking ship, pays the attacker the loss reward and the defender the defender bonus.
+    /// A held world destroys the attacking ship, pays the attacker the loss reward and the defender the win payout.
     fn settle_ground(&mut self, fight: &Fight, winner: Side, cursor: &mut Cursor) {
         if winner == fight.attacker {
             self.capture(&fight.planet, fight.attacker);
@@ -132,7 +133,7 @@ impl Campaign {
         } else {
             self.destroy(fight.attacker, fight.attacker_ship, fight, cursor);
             self.pay_attack_loss(fight);
-            self.pay_defense(fight);
+            self.pay_hold(fight);
         }
     }
 
@@ -148,55 +149,38 @@ impl Campaign {
         self.emit(Event::ShipDestroyed { side, ship, planet: fight.planet.clone() });
     }
 
-    /// The attacker's and defender's prices and the planet's payout input, bonuses counted after any capture.
-    fn battle_terms(&self, fight: &Fight) -> (Prices<'_>, Prices<'_>, PayoutInput) {
+    /// The battle's payout with `winner` as the winning side: each side's prices, the planet's multipliers,
+    /// and each side's owned battle income, bonuses counted after any capture.
+    fn payout(&self, fight: &Fight, winner: Side) -> Payout {
         let balance = &self.meta.settings.gameplay;
         let planet = self.snapshot.galaxy.planet(fight.planet.as_str());
-        let attacker = self.snapshot.factions[fight.attacker].id.as_str();
-        let defender = self.snapshot.factions[fight.defender].id.as_str();
+        let own = self.snapshot.factions[winner].id.as_str();
+        let enemy = self.snapshot.factions[winner.opponent()].id.as_str();
         let input = PayoutInput {
             win_multiplier: planet.map_or(0.0, gc_content::Planet::win_multiplier),
             loss_multiplier: planet.map_or(0.0, gc_content::Planet::loss_multiplier),
-            winner_bonus_percent: self.owned_payout_percent(fight.attacker),
-            loser_bonus_percent: self.owned_payout_percent(fight.attacker),
+            winner_bonus_percent: self.owned_payout_percent(winner),
+            loser_bonus_percent: self.owned_payout_percent(winner.opponent()),
         };
-        (balance.prices_for(attacker, Some(defender)), balance.prices_for(defender, Some(attacker)), input)
+        Payout::compute(&balance.prices_for(own, Some(enemy)), &balance.prices_for(enemy, Some(own)), input)
     }
 
     /// Pays the attacker the win reward for taking an enemy world.
     fn pay_attack_win(&mut self, fight: &Fight) {
-        let (attacker, defender, input) = self.battle_terms(fight);
-        let credits = Payout::compute(&attacker, &defender, input).winner;
-        self.earn(
-            fight.attacker,
-            credits,
-            IncomeSource::Captured,
-            &fight.planet,
-        );
+        let credits = self.payout(fight, fight.attacker).winner;
+        self.earn(fight.attacker, credits, IncomeSource::Captured, &fight.planet);
     }
 
     /// Pays the attacker the loss reward for a failed ground attack.
     fn pay_attack_loss(&mut self, fight: &Fight) {
-        let (attacker, defender, input) = self.battle_terms(fight);
-        let credits = Payout::compute(&defender, &attacker, input).loser;
-        self.earn(
-            fight.attacker,
-            credits,
-            IncomeSource::AttackLost,
-            &fight.planet,
-        );
+        let credits = self.payout(fight, fight.defender).loser;
+        self.earn(fight.attacker, credits, IncomeSource::AttackLost, &fight.planet);
     }
 
-    /// Pays the defender the flat defender bonus for holding its world.
-    fn pay_defense(&mut self, fight: &Fight) {
-        let (_, defender, _) = self.battle_terms(fight);
-        let credits = Payout::defense(&defender);
-        self.earn(
-            fight.defender,
-            credits,
-            IncomeSource::Defended,
-            &fight.planet,
-        );
+    /// Pays the defender the win reward for holding its world, the same payout an attacker earns for a win.
+    fn pay_hold(&mut self, fight: &Fight) {
+        let credits = self.payout(fight, fight.defender).winner;
+        self.earn(fight.defender, credits, IncomeSource::Defended, &fight.planet);
     }
 
     /// Credits `side` earns for taking a neutral world: the conquer percent of its win reward, with no

@@ -171,8 +171,8 @@ impl Campaign {
         }
     }
 
-    /// Ends the turn: fail open petitions, pay trade hubs, respawn sides left with no ships, reset the shop round,
-    /// and open the next turn.
+    /// Ends the turn: fail open petitions, pay trade hubs, respawn sides left with no ships (showing a comeback that
+    /// waited for a ship on it), reset the shop round, and open the next turn.
     fn end_turn(&mut self, cx: &mut Cx<'_>) {
         self.fail_petitions();
         self.turn.number += 1;
@@ -181,7 +181,8 @@ impl Campaign {
             if self.board.fleet(side).ships().is_empty() {
                 let faction = self.snapshot.factions[side].id.as_str();
                 let (ship, planet) = self.board.respawn(side, faction, &self.snapshot.galaxy, cx.rng, Some(self.turn.number));
-                self.emit(Event::ShipRespawned { side, ship, planet });
+                let comeback = self.show_comeback_on_respawn(side, ship);
+                self.emit(Event::ShipRespawned { side, ship, planet, comeback });
             }
         }
         self.begin_planning(cx);

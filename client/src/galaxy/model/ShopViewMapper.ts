@@ -59,6 +59,7 @@ export class ShopViewMapper {
       botPackSize: item.botPackSize,
       botBoughtThisRound: item.botBoughtThisRound,
       unlimited: item.unlimited,
+      comeback: item.comeback,
       finished: item.finished,
     };
   }
@@ -82,6 +83,7 @@ export class ShopViewMapper {
       labelPrefix: item.labelPrefix ?? undefined,
       category: item.category,
       lockPlanet: item.lockPlanet ?? undefined,
+      ...(item.comebackIndex !== null ? { comebackIndex: item.comebackIndex } : {}),
       finished: item.finished,
     };
   }

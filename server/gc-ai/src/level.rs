@@ -6,6 +6,13 @@ use gc_domain::BotDifficulty;
 const PADAWAN_NOISE: f64 = 0.9;
 /// Score jitter for knight: breaks near-ties so its play is not fully predictable.
 const KNIGHT_NOISE: f64 = 0.1;
+/// Shop focus per level: the exponent on each row's value before the draw. Padawan buys in proportion to value
+/// (often a lesser row), knight mostly the best rows, master nearly always; every level still mixes types.
+const PADAWAN_FOCUS: f64 = 1.0;
+/// Knight's shop focus.
+const KNIGHT_FOCUS: f64 = 2.5;
+/// Master's shop focus.
+const MASTER_FOCUS: f64 = 4.0;
 /// Turns master plays out when it re-ranks its best moves; each extra turn multiplies the search by about 16.
 const MASTER_TURNS: u32 = 2;
 
@@ -16,15 +23,6 @@ pub(crate) enum Awareness {
     Myopic,
     /// Also weighs enemy ships that threaten its valuable worlds, and keeps fights for when one is near.
     Threats,
-}
-
-/// How the planner treats its treasury.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Thrift {
-    /// Spends what it has on the shop first, building ships with what is left.
-    Spender,
-    /// Builds ships first, keeps a reserve toward the next one, and shops only when a battle is near.
-    Saver,
 }
 
 /// How far ahead the planner looks before it commits to a move.
@@ -40,8 +38,10 @@ pub(crate) enum Lookahead {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Profile {
     noise: f64,
+    focus: f64,
     awareness: Awareness,
-    thrift: Thrift,
+    /// True when the level keeps credits for one shop target (see `saving`); false spends everything.
+    saves: bool,
     lookahead: Lookahead,
 }
 
@@ -50,10 +50,10 @@ impl Profile {
     #[must_use]
     pub(crate) fn new(level: BotDifficulty) -> Self {
         match level {
-            BotDifficulty::Padawan => Profile { noise: PADAWAN_NOISE, awareness: Awareness::Myopic, thrift: Thrift::Spender, lookahead: Lookahead::None },
-            BotDifficulty::Knight => Profile { noise: KNIGHT_NOISE, awareness: Awareness::Threats, thrift: Thrift::Saver, lookahead: Lookahead::None },
+            BotDifficulty::Padawan => Profile { noise: PADAWAN_NOISE, focus: PADAWAN_FOCUS, awareness: Awareness::Myopic, saves: false, lookahead: Lookahead::None },
+            BotDifficulty::Knight => Profile { noise: KNIGHT_NOISE, focus: KNIGHT_FOCUS, awareness: Awareness::Threats, saves: true, lookahead: Lookahead::None },
             BotDifficulty::Master => {
-                Profile { noise: 0.0, awareness: Awareness::Threats, thrift: Thrift::Saver, lookahead: Lookahead::Turns(MASTER_TURNS) }
+                Profile { noise: 0.0, focus: MASTER_FOCUS, awareness: Awareness::Threats, saves: true, lookahead: Lookahead::Turns(MASTER_TURNS) }
             }
         }
     }
@@ -64,16 +64,22 @@ impl Profile {
         self.noise
     }
 
+    /// Exponent on shop row values before the draw.
+    #[must_use]
+    pub(crate) fn focus(&self) -> f64 {
+        self.focus
+    }
+
     /// What the planner notices.
     #[must_use]
     pub(crate) fn awareness(&self) -> Awareness {
         self.awareness
     }
 
-    /// How the planner spends.
+    /// True when the planner saves for a shop target.
     #[must_use]
-    pub(crate) fn thrift(&self) -> Thrift {
-        self.thrift
+    pub(crate) fn saves(&self) -> bool {
+        self.saves
     }
 
     /// How far the planner looks ahead.

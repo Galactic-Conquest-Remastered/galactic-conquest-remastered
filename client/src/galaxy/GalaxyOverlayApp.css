@@ -277,6 +277,28 @@
   color: var(--amber);
 }
 
+/* The "+ Comeback bonus" cell joins a respawn tag a beat after the tag shows. */
+.gx-comeback-cell {
+  animation: gx-comeback-in 220ms ease-out 360ms both;
+}
+
+@keyframes gx-comeback-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gx-comeback-cell {
+    animation: none;
+  }
+}
+
 /* Stem from the tag down to the diamond over the hull. */
 .gx-fleet-badge-tip {
   display: block;

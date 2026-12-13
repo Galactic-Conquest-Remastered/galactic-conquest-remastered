@@ -38,6 +38,7 @@
       "cruelAi": false,
       "debugSkipBattles": false,
       "shopEnabled": true,
+      "comebackAfterLosses": 1,
       "mods": [
         {
           "name": "Mock Mod",
@@ -53,7 +54,6 @@
         },
         "winReward": 1.0,
         "lossReward": 0.2,
-        "defendReward": 0.0,
         "conquerPercent": 50.0,
         "startingUnits": 6.0,
         "categoryDefaults": {
@@ -1132,8 +1132,7 @@
         "bonuses": [],
         "attackWin": 1400,
         "attackLoss": 460,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "kuat",
@@ -1148,8 +1147,7 @@
         "bonuses": [],
         "attackWin": 810,
         "attackLoss": 290,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "corellia",
@@ -1176,8 +1174,7 @@
         ],
         "attackWin": 980,
         "attackLoss": 290,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "carida",
@@ -1190,8 +1187,7 @@
         "bonuses": [],
         "attackWin": 810,
         "attackLoss": 290,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "naboo",
@@ -1212,8 +1208,7 @@
         ],
         "attackWin": 690,
         "attackLoss": 230,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "kashyyyk",
@@ -1226,8 +1221,7 @@
         "bonuses": [],
         "attackWin": 690,
         "attackLoss": 230,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "moncala",
@@ -1246,8 +1240,7 @@
         ],
         "attackWin": 690,
         "attackLoss": 230,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "sullust",
@@ -1276,8 +1269,7 @@
         ],
         "attackWin": 690,
         "attackLoss": 230,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "tatooine",
@@ -1290,8 +1282,7 @@
         "bonuses": [],
         "attackWin": 810,
         "attackLoss": 290,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "bespin",
@@ -1304,8 +1295,7 @@
         "bonuses": [],
         "attackWin": 810,
         "attackLoss": 290,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "hoth",
@@ -1318,8 +1308,7 @@
         "bonuses": [],
         "attackWin": 690,
         "attackLoss": 230,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "mustafar",
@@ -1332,8 +1321,7 @@
         "bonuses": [],
         "attackWin": 810,
         "attackLoss": 290,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "endor",
@@ -1346,8 +1334,7 @@
         "bonuses": [],
         "attackWin": 810,
         "attackLoss": 290,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "yavin4",
@@ -1360,8 +1347,7 @@
         "bonuses": [],
         "attackWin": 1200,
         "attackLoss": 410,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "dantooine",
@@ -1374,8 +1360,7 @@
         "bonuses": [],
         "attackWin": 690,
         "attackLoss": 230,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "alderaan-graveyard",
@@ -1388,8 +1373,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "hoth-belt",
@@ -1402,8 +1386,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "the-wheel",
@@ -1416,8 +1399,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
-        "conquer": 500,
-        "defend": 0
+        "conquer": 500
       },
       {
         "id": "bothawui",
@@ -1430,8 +1412,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
-        "conquer": 500,
-        "defend": 0
+        "conquer": 500
       },
       {
         "id": "ryloth",
@@ -1444,8 +1425,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
-        "conquer": 500,
-        "defend": 0
+        "conquer": 500
       },
       {
         "id": "fondor",
@@ -1458,8 +1438,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
-        "conquer": 500,
-        "defend": 0
+        "conquer": 500
       },
       {
         "id": "ord-mantell",
@@ -1472,8 +1451,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
-        "conquer": 500,
-        "defend": 0
+        "conquer": 500
       },
       {
         "id": "anoat",
@@ -1486,8 +1464,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       },
       {
         "id": "graveyard",
@@ -1500,8 +1477,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
-        "conquer": 0,
-        "defend": 0
+        "conquer": 0
       }
     ],
     "ownership": {
@@ -1561,6 +1537,10 @@
         "maxShips": 3,
         "nextShipTurn": null
       }
+    },
+    "comebacks": {
+      "a": null,
+      "b": null
     },
     "myVote": null,
     "commanders": {
@@ -1636,6 +1616,7 @@
           "botPackSize": 10,
           "botBoughtThisRound": 0,
           "unlimited": false,
+          "comeback": 0,
           "finished": false
         },
         {
@@ -1656,6 +1637,7 @@
           "botPackSize": 10,
           "botBoughtThisRound": 0,
           "unlimited": false,
+          "comeback": 0,
           "finished": false
         },
         {
@@ -1676,6 +1658,7 @@
           "botPackSize": 10,
           "botBoughtThisRound": 0,
           "unlimited": false,
+          "comeback": 0,
           "finished": true
         },
         {
@@ -1696,6 +1679,7 @@
           "botPackSize": 4,
           "botBoughtThisRound": 0,
           "unlimited": false,
+          "comeback": 0,
           "finished": false
         },
         {
@@ -1713,6 +1697,7 @@
           "unlockMode": false,
           "packSize": 1,
           "unlimited": false,
+          "comeback": 0,
           "finished": false
         },
         {
@@ -1730,6 +1715,7 @@
           "unlockMode": false,
           "packSize": 1,
           "unlimited": false,
+          "comeback": 0,
           "finished": false
         },
         {
@@ -1747,6 +1733,7 @@
           "unlockMode": false,
           "packSize": 1,
           "unlimited": false,
+          "comeback": 0,
           "finished": false
         },
         {
@@ -1764,6 +1751,7 @@
           "unlockMode": false,
           "packSize": 1,
           "unlimited": false,
+          "comeback": 0,
           "finished": false
         },
         {
@@ -1781,6 +1769,7 @@
           "unlockMode": false,
           "packSize": 1,
           "unlimited": false,
+          "comeback": 0,
           "finished": false
         },
         {
@@ -1798,6 +1787,7 @@
           "unlockMode": false,
           "packSize": 1,
           "unlimited": false,
+          "comeback": 0,
           "finished": false
         },
         {
@@ -1844,6 +1834,7 @@
           "myVote": false,
           "lockPlanet": null,
           "labelPrefix": null,
+          "comebackIndex": null,
           "finished": false
         },
         {
@@ -1884,6 +1875,7 @@
           "myVote": false,
           "lockPlanet": null,
           "labelPrefix": null,
+          "comebackIndex": null,
           "finished": false
         },
         {
@@ -1924,6 +1916,7 @@
           "myVote": false,
           "lockPlanet": null,
           "labelPrefix": null,
+          "comebackIndex": null,
           "finished": false
         },
         {
@@ -1970,10 +1963,12 @@
           "myVote": false,
           "lockPlanet": null,
           "labelPrefix": null,
+          "comebackIndex": null,
           "finished": false
         }
       ],
-      "myVote": null
+      "myVote": null,
+      "comeback": false
     },
     "election": {
       "status": "idle",

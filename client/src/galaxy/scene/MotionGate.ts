@@ -8,7 +8,7 @@ import {
   MOTION_MS_PRE_JUMP,
   MOTION_MS_WINDUP,
 } from "../../net/wire/playback.js";
-import type { BattleLastResultView, Side, TurnPhase } from "../model/types.js";
+import type { BattleLastResultView, ComebackView, Side, TurnPhase } from "../model/types.js";
 export type ShipSpot = {
   id: string;
   side: Side;
@@ -35,6 +35,8 @@ export type QueuedPurchase = {
   fadeIn: boolean;
   /** True for a lost ship regenerating at turn start (plays like a purchase fade-in). */
   regen?: boolean;
+  /** True when this beat announces the side's new comeback bonus (alone, or on its respawn). */
+  comeback?: boolean;
 };
 
 /** One ship destruction replayed as an explosion at the hull's world. */
@@ -134,6 +136,8 @@ export type IngestMeta = {
   winner?: Side | null;
   /** Server time this snapshot's own playback ends (`GalaxyViewState.motionUntil`). */
   motionUntil?: number;
+  /** Each side's comeback bonus and the ship it is announced on. */
+  comebacks?: Record<Side, ComebackView | null>;
 };
 
 type MotionGateOptions = {
@@ -375,6 +379,10 @@ export class MotionGate {
           this.playedPurchases.add(`r${ship.regeneratedTurn}:${ship.side}:${ship.id}`);
         }
       }
+      for (const side of ["a", "b"] as const) {
+        const comeback = meta?.comebacks?.[side];
+        if (comeback?.shipId != null) this.playedPurchases.add(this.comebackKey(side, comeback));
+      }
       this.lastDestroySeq = this.maxDestroySeq(meta?.destructions);
       this.lastCaptureSeq = this.maxCaptureSeq(meta?.captures);
       // Battles finished before the first snapshot never show a result card, so they must never gate the queue.
@@ -387,6 +395,8 @@ export class MotionGate {
     const purchases = this.orderPurchases(this.resolvedPurchases(ships, meta, prevTurn, prevPhase), firstMover);
     // Regenerations are the final beat of a turn: they wait until every move, battle and buy from both sides has finished.
     const regens = this.resolvedRegens(ships, meta);
+    // A comeback shown on a ship of its own plays after the battle that gave it, ahead of the turn-start regens.
+    const comebacks = this.resolvedComebacks(ships, meta);
     const lost = this.newDestroys(meta?.destructions, previous);
     const captures = this.newCaptures(meta?.captures);
     const core = this.inResolutionOrder([...moves, ...lost.moves], firstMover, lost.destroys, captures);
@@ -403,7 +413,7 @@ export class MotionGate {
       });
       core.splice((own >= 0 ? own : any) + 1, 0, resultGate);
     }
-    const ordered: MotionAction[] = [...purchases, ...core, ...regens];
+    const ordered: MotionAction[] = [...purchases, ...core, ...comebacks, ...regens];
     if (ordered.length === 0) return false;
     this.coveredUntil = Math.max(this.coveredUntil, meta?.motionUntil ?? 0);
     const wasBusy = this.busy;
@@ -516,7 +526,8 @@ export class MotionGate {
       .map((ship) => `${ship.side}:${ship.id}@${ship.planetId}:${ship.purchasedTurn ?? ""}`)
       .sort()
       .join("|");
-    return `${meta?.turn ?? ""}:${meta?.phase ?? ""}:d${this.maxDestroySeq(meta?.destructions)}:c${this.maxCaptureSeq(meta?.captures)}|${list}`;
+    const comebacks = `${meta?.comebacks?.a?.battle ?? ""}/${meta?.comebacks?.b?.battle ?? ""}`;
+    return `${meta?.turn ?? ""}:${meta?.phase ?? ""}:d${this.maxDestroySeq(meta?.destructions)}:c${this.maxCaptureSeq(meta?.captures)}:k${comebacks}|${list}`;
   }
 
   /** Latest planet id for each living hull. */
@@ -721,9 +732,32 @@ export class MotionGate {
       const key = `r${ship.regeneratedTurn}:${ship.side}:${ship.id}`;
       if (this.playedPurchases.has(key)) continue;
       this.playedPurchases.add(key);
-      out.push({ kind: "purchase", id: ship.id, side: ship.side, planetId: ship.planetId, fadeIn: true, regen: true });
+      const comeback = meta.comebacks?.[ship.side];
+      const announces = comeback?.onRespawn === true && comeback.shipId === ship.id;
+      if (announces) this.playedPurchases.add(this.comebackKey(ship.side, comeback));
+      out.push({ kind: "purchase", id: ship.id, side: ship.side, planetId: ship.planetId, fadeIn: true, regen: true, ...(announces ? { comeback: true } : {}) });
     }
     return out;
+  }
+
+  /** New comeback bonuses shown on a ship already on the map: a camera focus with no fade, for both sides. */
+  private resolvedComebacks(ships: ShipSpot[], meta: IngestMeta | undefined): QueuedPurchase[] {
+    const out: QueuedPurchase[] = [];
+    for (const side of ["a", "b"] as const) {
+      const comeback = meta?.comebacks?.[side];
+      if (!comeback || comeback.onRespawn || comeback.shipId == null) continue;
+      const key = this.comebackKey(side, comeback);
+      if (this.playedPurchases.has(key)) continue;
+      this.playedPurchases.add(key);
+      const ship = ships.find((spot) => spot.side === side && spot.id === comeback.shipId);
+      if (ship) out.push({ kind: "purchase", id: ship.id, side, planetId: ship.planetId, fadeIn: false, comeback: true });
+    }
+    return out;
+  }
+
+  /** Played-set key of a side's comeback, one per battle that gave it. */
+  private comebackKey(side: Side, comeback: ComebackView): string {
+    return `c${comeback.battle}:${side}`;
   }
 
   /**

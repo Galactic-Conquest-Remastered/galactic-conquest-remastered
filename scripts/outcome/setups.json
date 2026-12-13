@@ -1,0 +1,92 @@
+{
+  "comment": "First pass of the battle-outcome batch: IOI 7.02, Death Star II Blast, Rebels (side a, team 1) vs Empire (side b, team 2), all bots. Each setup gives one side stock or bot gun tiers; the other side is the fresh-campaign baseline. Rebel Wookiee Warriors mirror the Empire's Death Troopers, so stock is measured on both teams. No hero setup: Blast team data has no AutoPlayerHeroes list, so bots never play heroes there.",
+  "map": "Levels/MP/DeathStar02_01/DeathStar02_01",
+  "mode": "Blast",
+  "killTarget": 100,
+  "botCapsComment": "Bot reinforcements alive at once (per kit, per team): what GC gives a singleplayer Knight battle of 20 or more per side, such as Supremacy (gc-domain bot_reinforcement_caps). Without it the plugin falls back to IOI Blast's own player limit, 3 per kit.",
+  "botCaps": [
+    5,
+    7
+  ],
+  "factions": {
+    "a": "rebel-alliance",
+    "b": "galactic-empire"
+  },
+  "mods": [
+    "%LOCALAPPDATA%/BattlefrontGC/dev-mods/IOI - Instant Online Improvements V702.fbmod",
+    "%LOCALAPPDATA%/BattlefrontGC/dev-mods/IOI Collection-CompatibilityPatch-20250605.fbmod"
+  ],
+  "setups": [
+    {
+      "id": "baseline"
+    },
+    {
+      "id": "empire-death-trooper-5",
+      "stockB": {
+        "empire-death-trooper": 5
+      }
+    },
+    {
+      "id": "empire-death-trooper-10",
+      "stockB": {
+        "empire-death-trooper": 10
+      }
+    },
+    {
+      "id": "empire-death-trooper-20",
+      "stockB": {
+        "empire-death-trooper": 20
+      }
+    },
+    {
+      "id": "rebel-wookiee-5",
+      "stockA": {
+        "rebel-wookiee-warrior": 5
+      }
+    },
+    {
+      "id": "rebel-wookiee-10",
+      "stockA": {
+        "rebel-wookiee-warrior": 10
+      }
+    },
+    {
+      "id": "rebel-wookiee-20",
+      "stockA": {
+        "rebel-wookiee-warrior": 20
+      }
+    },
+    {
+      "id": "empire-gun-1",
+      "tiersB": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "empire-gun-2",
+      "tiersB": [
+        2,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "rebel-gun-1",
+      "tiersA": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "rebel-gun-2",
+      "tiersA": [
+        2,
+        0,
+        0
+      ]
+    }
+  ]
+}

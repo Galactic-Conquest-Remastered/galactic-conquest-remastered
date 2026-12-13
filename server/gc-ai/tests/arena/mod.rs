@@ -1,11 +1,14 @@
-//! Self-play arena: two AI commanders play a whole campaign through the real rules, battles decided by a seeded coin.
+//! Self-play arena: two AI commanders play a whole campaign through the real rules, battles decided by a seeded coin
+//! or by the odds model (`gc_ai::odds`) from both sides' shops, which also uses up stock the way bots do.
 
 #![allow(dead_code, reason = "each test file uses a different subset of the arena")]
 
 pub mod legacy;
 
 use gc_content::{Content, PerSide, Side};
-use gc_domain::{Actor, BotDifficulty, Command, Cx, Event, Phase, PlayerId, Report};
+use std::collections::BTreeMap;
+
+use gc_domain::{Actor, BotDifficulty, Command, Cx, Event, Phase, PlayerId, Report, ShopItemView, Viewer};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -19,18 +22,30 @@ pub const TURN_CAP: u32 = 200;
 pub enum Commander {
     /// The strategic AI at a difficulty level.
     Ai(BotDifficulty),
+    /// The strategic AI at a difficulty level, shopping by win chance per credit (`gc_ai::ShopMind::WinChance`).
+    WinShop(BotDifficulty),
     /// The planner gc-ai shipped before the strategic AI.
     Legacy,
 }
 
-/// A campaign setup: galaxy and win rule.
+/// A campaign setup: galaxy, win rule, how battles are decided and whether the cruel AI is on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Setup {
     /// Galaxy id.
     pub galaxy: &'static str,
     /// Win rule (`all-planets` or `capital`).
     pub win: &'static str,
+    /// Battles by the odds model from both shops instead of a coin.
+    pub modeled: bool,
+    /// The cruel AI on both sides (both are AI sides here), at `difficulty`'s credit factor.
+    pub cruel: bool,
+    /// The campaign's shared difficulty, which sets the cruel AI's credit factor (each commander still plays at its
+    /// own level).
+    pub difficulty: &'static str,
 }
+/// Spawns of each stocked unit a modeled battle uses up per side: about what bots used of one stocked unit in live
+/// singleplayer battles (10 of 10, 12 of 20).
+const USED_PER_ROW: u32 = 10;
 
 /// Results of `hero` against `villain` over a series; a campaign that hits the turn cap goes to the side
 /// owning more planets (adjudication), and to neither when they own as many.
@@ -47,12 +62,20 @@ pub struct Record {
 }
 
 /// How one campaign ended.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Ending {
     /// The winner, outright or on planets at the cap.
     pub winner: Option<Side>,
     /// True when the win rule ended it before the cap.
     pub finished: bool,
+    /// Shop rows each side bought, by item id.
+    pub bought: PerSide<BTreeMap<String, u32>>,
+    /// Each side's buys in order, with the turn each was made on.
+    pub buys: PerSide<Vec<(u32, String)>>,
+    /// The last turn played.
+    pub turns: u32,
+    /// Battles each side started as the attacker.
+    pub attacks: PerSide<u32>,
 }
 
 impl Record {
@@ -70,7 +93,11 @@ pub fn ai_vs_ai(setup: Setup, seed: u64) -> Driver {
     let options = Options {
         seats: vec![seat(0, Side::A)],
         singleplayer: true,
-        settings: serde_json::json!({ "galaxyId": setup.galaxy, "winCondition": setup.win }),
+        settings: if setup.cruel {
+            serde_json::json!({ "galaxyId": setup.galaxy, "winCondition": setup.win, "cruelAi": true, "botDifficulty": setup.difficulty })
+        } else {
+            serde_json::json!({ "galaxyId": setup.galaxy, "winCondition": setup.win })
+        },
         seed,
         ..Options::default()
     };
@@ -79,15 +106,44 @@ pub fn ai_vs_ai(setup: Setup, seed: u64) -> Driver {
     driver
 }
 
-/// Plays `games` campaigns of `hero` against `villain`, swapping sides every game.
+/// `play(seed)` for every seed in `0..games`, spread over the machine's cores; results come back in seed order, the
+/// same as a serial run since every game is seeded on its own.
+pub fn parallel<T: Send>(games: u64, play: impl Fn(u64) -> T + Sync) -> Vec<T> {
+    let workers = std::thread::available_parallelism().map_or(1, std::num::NonZero::get) as u64;
+    let next = std::sync::atomic::AtomicU64::new(0);
+    let mut results: Vec<(u64, T)> = std::thread::scope(|scope| {
+        let handles: Vec<_> = (0..workers.min(games))
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut done = Vec::new();
+                    loop {
+                        let seed = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        if seed >= games {
+                            return done;
+                        }
+                        done.push((seed, play(seed)));
+                    }
+                })
+            })
+            .collect();
+        handles.into_iter().flat_map(|handle| handle.join().expect("a game thread panicked")).collect()
+    });
+    results.sort_by_key(|(seed, _)| *seed);
+    results.into_iter().map(|(_, result)| result).collect()
+}
+
+/// Plays `games` campaigns of `hero` against `villain`, swapping sides every game, in parallel.
 #[must_use]
 pub fn series(setup: Setup, hero: Commander, villain: Commander, games: u64) -> Record {
     let content = support::content();
+    let hero_side = |seed: u64| if seed % 2 == 0 { Side::A } else { Side::B };
+    let endings = parallel(games, |seed| {
+        let commanders = PerSide::from_fn(|side| if side == hero_side(seed) { hero } else { villain });
+        play(setup, seed, commanders, &content)
+    });
     let mut record = Record::default();
-    for seed in 0..games {
-        let hero_side = if seed % 2 == 0 { Side::A } else { Side::B };
-        let commanders = PerSide::from_fn(|side| if side == hero_side { hero } else { villain });
-        let ending = play(setup, seed, commanders, &content);
+    for (seed, ending) in (0..games).zip(endings) {
+        let hero_side = hero_side(seed);
         record.finished += u32::from(ending.finished);
         match ending.winner {
             Some(side) if side == hero_side => record.wins += 1,
@@ -103,26 +159,60 @@ pub fn play(setup: Setup, seed: u64, commanders: PerSide<Commander>, content: &C
     let mut driver = ai_vs_ai(setup, seed);
     let mut rngs = PerSide::from_fn(|side| ChaCha8Rng::seed_from_u64(seed * 2 + u64::from(side == Side::B)));
     let mut coin = ChaCha8Rng::seed_from_u64(seed ^ 0x5eed);
+    let mut bought: PerSide<BTreeMap<String, u32>> = PerSide::from_fn(|_| BTreeMap::new());
+    let mut buys: PerSide<Vec<(u32, String)>> = PerSide::from_fn(|_| Vec::new());
+    let mut attacks: PerSide<u32> = PerSide::from_fn(|_| 0);
     while driver.campaign.turn().number <= TURN_CAP {
         match &driver.campaign.turn().phase {
             Phase::Planning { .. } => {
                 for side in Side::BOTH {
                     if matches!(driver.campaign.turn().phase, Phase::Planning { .. }) && !driver.campaign.orders(side).done() {
-                        command_turn(&mut driver, side, commanders[side], &mut rngs[side], content);
+                        let turn = driver.campaign.turn().number;
+                        for command in command_turn(&mut driver, side, commanders[side], &mut rngs[side], content).1 {
+                            if let Command::BuyItem { item } = command {
+                                *bought[side].entry(item.as_str().to_owned()).or_default() += 1;
+                                buys[side].push((turn, item.as_str().to_owned()));
+                            }
+                        }
                     }
                 }
             }
             Phase::Battle { fight, .. } => {
-                let winner = if coin.random::<bool>() { fight.attacker } else { fight.defender };
-                driver.system(Command::ReportBattle { winner, report: Report::default() }).expect("the server reports the battle");
+                let (attacker, defender, mode) = (fight.attacker, fight.defender, fight.mode.clone());
+                let (odds, report) = if setup.modeled { modeled(&driver, attacker, defender, &mode) } else { (0.5, Report::default()) };
+                attacks[attacker] += 1;
+                let winner = if coin.random::<f64>() < odds { attacker } else { defender };
+                driver.system(Command::ReportBattle { winner, report }).expect("the server reports the battle");
             }
             _ => break,
         }
     }
+    let turns = driver.campaign.turn().number.min(TURN_CAP);
     match driver.campaign.winner() {
-        Some(winner) => Ending { winner: Some(winner), finished: true },
-        None => Ending { winner: planet_leader(&driver), finished: false },
+        Some(winner) => Ending { winner: Some(winner), finished: true, bought, buys, turns, attacks },
+        None => Ending { winner: planet_leader(&driver), finished: false, bought, buys, turns, attacks },
     }
+}
+
+/// The attacker's odds from both commanders' shops, counting only what the battle's Kyber `mode` lets each side use,
+/// and a report that uses up to [`USED_PER_ROW`] of each side's stocked units of those categories.
+fn modeled(driver: &Driver, attacker: Side, defender: Side, mode: &str) -> (f64, Report) {
+    let shop = |side: Side| driver.campaign.view(Viewer::Commander(side), driver.now()).shop.expect("a commander sees the shop");
+    let shops = PerSide::from_fn(shop);
+    let odds = gc_ai::odds::win_chance_in(&shops[attacker], &shops[defender], mode);
+    let used = PerSide::from_fn(|side| {
+        shops[side]
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                ShopItemView::Unit { id, category, owned, unlock_mode: false, .. } if *owned > 0 && gc_ai::usable::usable(mode, category) => {
+                    Some((id.as_str().to_owned(), (*owned).min(USED_PER_ROW)))
+                }
+                _ => None,
+            })
+            .collect::<BTreeMap<_, _>>()
+    });
+    (odds, Report { used, ..Report::default() })
 }
 
 /// The side owning more planets, if they differ.
@@ -135,19 +225,20 @@ fn planet_leader(driver: &Driver) -> Option<Side> {
     }
 }
 
-/// Plans and sends one side's turn; every planned command must apply.
-pub fn command_turn(driver: &mut Driver, side: Side, commander: Commander, rng: &mut ChaCha8Rng, content: &Content) -> Vec<Event> {
+/// Plans and sends one side's turn; every planned command must apply. Returns the events and the commands sent.
+pub fn command_turn(driver: &mut Driver, side: Side, commander: Commander, rng: &mut ChaCha8Rng, content: &Content) -> (Vec<Event>, Vec<Command>) {
     let commands = {
         let mut cx = Cx { now: driver.now(), rng, content };
         match commander {
             Commander::Ai(level) => gc_ai::Opponent::new(level).plan(&driver.campaign, side, &mut cx),
+            Commander::WinShop(level) => gc_ai::Opponent::new(level).with_shop(gc_ai::ShopMind::WinChance).plan(&driver.campaign, side, &mut cx),
             Commander::Legacy => legacy::plan_turn(&driver.campaign, side, &mut cx),
         }
     };
     let mut events = Vec::new();
-    for command in commands {
+    for command in &commands {
         let shown = format!("{command:?}");
-        events.extend(driver.send(Actor::Ai(side), command).unwrap_or_else(|reject| panic!("planned {shown} was rejected: {reject}")));
+        events.extend(driver.send(Actor::Ai(side), command.clone()).unwrap_or_else(|reject| panic!("planned {shown} was rejected: {reject}")));
     }
-    events
+    (events, commands)
 }

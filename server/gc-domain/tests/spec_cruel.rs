@@ -78,6 +78,27 @@ fn the_cruel_ai_earns_its_factor_on_battle_credits_and_the_human_does_not() {
     assert_eq!(cruel_human, human);
 }
 
+/// The human walks acap -> a2 -> n1 -> b2 into the AI's world and the host reports `winner`.
+/// Returns the credits the AI gained from the battle.
+fn human_attacks_b2(driver: &mut Driver, winner: Side) -> u64 {
+    for to in ["a2", "n1", "b2"] {
+        driver.send(Actor::Ai(Side::B), Command::ConfirmTurn).unwrap();
+        driver.order(Side::A, to).unwrap();
+        driver.confirm(Side::A).unwrap();
+    }
+    let before = driver.credits(Side::B);
+    driver.report(winner).unwrap();
+    driver.credits(Side::B) - before
+}
+
+#[test]
+fn the_cruel_ai_earns_its_factor_when_it_holds_its_world() {
+    let ai = human_attacks_b2(&mut singleplayer(json!({ "botDifficulty": "master" })), Side::B);
+    let cruel_ai = human_attacks_b2(&mut singleplayer(json!({ "botDifficulty": "master", "cruelAi": true })), Side::B);
+    assert!(ai > 0, "holding a world pays the win");
+    assert_eq!(cruel_ai, 4 * ai);
+}
+
 /// The AI buys a ship on the b2 shipyard.
 fn ai_buys_ship(driver: &mut Driver) -> Result<Vec<gc_domain::Event>, Reject> {
     driver.send(

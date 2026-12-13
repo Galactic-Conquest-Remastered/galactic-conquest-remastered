@@ -9,6 +9,7 @@ mod battle;
 mod board;
 mod campaign;
 mod clock;
+mod comeback;
 mod command;
 mod cx;
 mod economy;
@@ -31,6 +32,7 @@ pub use battle::{Fight, HostStatus, PlayerStat, Record, Report, Stage, placement
 pub use board::{Board, Fleet, Ship};
 pub use campaign::{Campaign, Ended, Hosting, Meta};
 pub use clock::{Clock, PauseCause, Timer};
+pub use comeback::{COMEBACK_CATEGORY, COMEBACK_UPGRADE, Comeback, Streak};
 pub use command::{Actor, Command};
 pub use cx::Cx;
 pub use economy::{Economy, Market, Progress, Purchase};
@@ -48,7 +50,10 @@ pub use orders::{Orders, Vote};
 pub use phase::{Cursor, Phase, PhaseName, Turn};
 pub use reject::Reject;
 pub use roster::{KyberIdentity, ModSync, Player, Role, Roster, SyncStatus, clean_name};
-pub use settings::{BattleSize, BotCaps, BotDifficulty, LARGE_BATTLE_SIDE, LateJoin, ModEntry, PLAYER_RANGE, Settings, SettingsError, WinCondition};
+pub use settings::{
+    BattleSize, BotCaps, BotDifficulty, LARGE_BATTLE_SIDE, LateJoin, MAX_COMEBACK_LOSSES, ModEntry, PLAYER_RANGE, Settings,
+    SettingsError, WinCondition,
+};
 pub use snapshot::{Catalog, CatalogItem, FactionCard, PricedRung, Snapshot, Unit, Upgrade};
 pub use stats::{Score, Standing, Stats};
 pub use view::{

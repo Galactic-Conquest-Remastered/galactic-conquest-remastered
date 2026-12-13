@@ -38,9 +38,8 @@ Defaults are from the shipped file.
 | `scale` | `1000` | Positive. Credits per unit. |
 | `rounding.step` | `"magnitude"` | `"magnitude"` (one order of magnitude below the amount: hundreds to tens, thousands to hundreds; under 100 to whole credits) or a whole number of credits, at least 1. |
 | `rounding.mode` | `"up"` | `"up"`, `"nearest"` or `"down"`. |
-| `winReward` | `1` | Units. Ground win credits = round(`winReward` x planet `winMultiplier` x `scale`). Not negative. |
+| `winReward` | `1` | Units. Win credits = round(`winReward` x planet `winMultiplier` x `scale`), then the winner's battle income. Paid to the side that wins a ground or space battle for an owned world: the attacker that takes it, or the defender that holds it. The side that loses its world is paid nothing. Not negative. |
 | `lossReward` | `0.2` | Units. Paid to an attacker whose ground attack fails: round(`lossReward` x planet `lossMultiplier` x `scale`). Not negative. |
-| `defendReward` | `0` | Units. Defender bonus, paid flat to a side that holds its own planet against a ground or space attack: round(`defendReward` x `scale`); no planet multiplier or battle income. A side that loses a planet is paid nothing. Not negative. |
 | `conquerPercent` | `50` | 0 to 100. Percent of the win reward paid for taking a neutral world. No multiplier or bonus applies to it. |
 | `startingUnits` | `0` (schema default `1`) | Starting treasury in units. Not negative. |
 | `categoryDefaults` | reinforcement `0.1`, vehicle `0.4`, hero `1.5` (schema default hero `1`) | Fallback unit cost per shop category. Not negative. |
@@ -114,7 +113,7 @@ For one faction's item, against a known enemy, the first match wins:
 
 Unlock-mode prices follow the same order over `unlockCosts` and `unlockCategoryDefaults`.
 
-An override entry can set `startingUnits`, `winReward`, `lossReward`, `defendReward`, `shipCost`, `categoryDefaults`, `itemCosts`, `unlockCategoryDefaults`, `unlockCosts` and `tiers`. The matchup layer beats the faction layer, and both beat the global value.
+An override entry can set `startingUnits`, `winReward`, `lossReward`, `shipCost`, `categoryDefaults`, `itemCosts`, `unlockCategoryDefaults`, `unlockCosts` and `tiers`. The matchup layer beats the faction layer, and both beat the global value.
 
 ## Example
 

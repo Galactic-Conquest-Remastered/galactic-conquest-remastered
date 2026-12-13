@@ -37,8 +37,8 @@ export class GcMaster {
     private child: ChildProcess,
     private readonly dataDir: string,
     readonly ready: GcMasterReady,
-    private readonly config: Record<string, unknown>,
-    private readonly env: Record<string, string>,
+    private config: Record<string, unknown>,
+    private env: Record<string, string>,
   ) {}
 
   /** True when the binary is built; e2e suites skip otherwise. */
@@ -60,6 +60,20 @@ export class GcMaster {
     const server = { ...(this.config.server as Record<string, unknown>), port: this.ready.port };
     const { child } = await GcMaster.spawnWith({ ...this.config, server }, this.env);
     this.child = child;
+  }
+
+  /**
+   * Stops the process gracefully (so its last save is written) and starts it again on the same port and data dir with
+   * `config` and `env` instead: the saved campaign is loaded and the new config only changes how it is hosted.
+   */
+  async restartWith(config: Record<string, unknown>, env: Record<string, string> = {}): Promise<void> {
+    await this.close();
+    const server = { ...(config.server as Record<string, unknown>), port: this.ready.port };
+    const withDir = { ...config, server, dataDir: this.dataDir };
+    const { child } = await GcMaster.spawnWith(withDir, env);
+    this.child = child;
+    this.config = withDir;
+    this.env = env;
   }
 
   /** Spawns the binary with `config` on stdin, which stays open as the desktop shell keeps it, and waits for its ready line. */

@@ -20,9 +20,9 @@ import { GcMaster } from "./GcMaster.js";
 import { OpaqueJsHostClaim } from "./OpaqueJsHostClaim.js";
 
 /** Bootstrap token that registers the host password. */
-const BOOTSTRAP = "headless-battle-bootstrap-token!";
+export const BOOTSTRAP = "headless-battle-bootstrap-token!";
 /** The host's password. */
-const HOST_PASSWORD = "headless-battle-host-password";
+export const HOST_PASSWORD = "headless-battle-host-password";
 export const MINUTE = 60_000;
 /** The campaign's mods, as a real host's collection syncs them: IOI 7.02 and its compatibility patch (both must be in the mods folder). */
 export const IOI_MODS = [
@@ -89,7 +89,7 @@ function freePort(): Promise<number> {
 }
 
 /** The mods a client loads for this campaign's battles, as the map computes them with no picked collection. */
-function campaignMods(view: CampaignView): ModIdentity[] {
+export function campaignMods(view: CampaignView): ModIdentity[] {
   return launchModList(playerLaunchMods(view.settings.mods ?? [], undefined, () => false), view.factions, view.settings.expandedMaps ?? false);
 }
 
@@ -107,7 +107,7 @@ async function openSeat(origin: string, matchID: string, name: string, joinCode:
  * Next hop and distance from `from` toward the nearest planet of side `enemy`, by breadth-first search over the lanes.
  * Planets holding an `enemy` ship are skipped: a ship-against-ship fight is always Supremacy, which a test's kill limit cannot end.
  */
-function stepTowardEnemy(view: CampaignView, from: string, enemy: "a" | "b"): { next: string; hops: number } | null {
+export function stepTowardEnemy(view: CampaignView, from: string, enemy: "a" | "b"): { next: string; hops: number } | null {
   const owner = new Map(view.planets.map((planet) => [planet.id, planet.owner]));
   const guarded = new Set(view.fleets[enemy].ships.filter((ship) => !ship.destroyed && ship.planet).map((ship) => ship.planet!));
   const first = new Map<string, string>();

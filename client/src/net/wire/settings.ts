@@ -37,7 +37,6 @@ const EconomyOverrideSchema = z.object({
   startingUnits: UnitsSchema.optional(),
   winReward: UnitsSchema.optional(),
   lossReward: UnitsSchema.optional(),
-  defendReward: UnitsSchema.optional(),
   shipCost: UnitsSchema.optional(),
   categoryDefaults: CategoryCostsSchema.partial().optional(),
   itemCosts: UnitMapSchema.optional(),
@@ -76,7 +75,6 @@ export const BalanceSchema = z.object({
   }),
   winReward: UnitsSchema,
   lossReward: UnitsSchema,
-  defendReward: UnitsSchema,
   conquerPercent: z.number().min(0).max(100),
   startingUnits: UnitsSchema,
   categoryDefaults: CategoryCostsSchema,
@@ -119,6 +117,8 @@ export const SettingsSchema = z.object({
   cruelAi: z.boolean(),
   debugSkipBattles: z.boolean(),
   shopEnabled: z.boolean(),
+  /** Battle losses in a row that give a side the comeback bonus until it next wins; 0 is off. */
+  comebackAfterLosses: CountSchema,
   mods: z.array(ModEntrySchema),
   gameplay: BalanceSchema,
 });

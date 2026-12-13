@@ -288,7 +288,7 @@ impl<'a> Prices<'a> {
         self.balance.credits(self.ship_units() * self.balance.price_multiplier)
     }
 
-    /// Ground win reward in units.
+    /// Win reward in units.
     #[must_use]
     pub fn win_reward_units(&self) -> f64 {
         self.layers().find_map(|layer| layer.win_reward).unwrap_or(self.balance.win_reward)
@@ -304,12 +304,6 @@ impl<'a> Prices<'a> {
     #[must_use]
     pub fn loss_reward_units(&self) -> f64 {
         self.layers().find_map(|layer| layer.loss_reward).unwrap_or(self.balance.loss_reward)
-    }
-
-    /// Defender bonus in units.
-    #[must_use]
-    pub fn defend_reward_units(&self) -> f64 {
-        self.layers().find_map(|layer| layer.defend_reward).unwrap_or(self.balance.defend_reward)
     }
 
     /// Starting treasury in units.
@@ -345,7 +339,7 @@ impl<'a> Prices<'a> {
     }
 }
 
-/// A planet's multipliers and owned bonus percents for one ground battle payout.
+/// A planet's multipliers and owned bonus percents for one battle payout.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PayoutInput {
     /// Winner payout multiplier of the planet.
@@ -372,7 +366,7 @@ pub struct Payout {
 }
 
 impl Payout {
-    /// Computes a ground battle payout; `winner` and `loser` price each side's reward layers.
+    /// Computes a battle payout; `winner` and `loser` price each side's reward layers.
     #[must_use]
     pub fn compute(winner: &Prices<'_>, loser: &Prices<'_>, input: PayoutInput) -> Payout {
         let balance = winner.balance;
@@ -386,11 +380,5 @@ impl Payout {
             winner: balance.credits(win_exact * win_bonus),
             loser: balance.credits(loss_exact * loss_bonus),
         }
-    }
-
-    /// Credits a defender earns for holding its planet: the flat defend reward, with no planet multiplier or battle income.
-    #[must_use]
-    pub fn defense(defender: &Prices<'_>) -> u64 {
-        defender.balance.credits(defender.defend_reward_units())
     }
 }

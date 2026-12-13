@@ -65,6 +65,8 @@ pub enum ShopItemView {
         bot_bought_this_round: Option<u32>,
         /// True when already unlimited (unlocked or granted).
         unlimited: bool,
+        /// Spawns per battle the comeback bonus adds while it lasts (never spent); 0 without it.
+        comeback: u32,
         /// True when nothing more can be bought.
         finished: bool,
     },
@@ -92,6 +94,8 @@ pub enum ShopItemView {
         lock_planet: Option<String>,
         /// Optional rung label prefix.
         label_prefix: Option<String>,
+        /// The rung the comeback bonus lifts this upgrade to in battle while it lasts.
+        comeback_index: Option<u32>,
         /// True when nothing more can be bought.
         finished: bool,
     },
@@ -111,6 +115,8 @@ pub struct ShopView {
     pub items: Vec<ShopItemView>,
     /// The viewer's own shop vote.
     pub my_vote: Option<Slug>,
+    /// True while the side holds the comeback bonus.
+    pub comeback: bool,
 }
 
 impl Campaign {
@@ -119,7 +125,14 @@ impl Campaign {
         let rows = Rows::new(self, side, me);
         let items = rows.market.catalog.items.iter().map(|item| rows.row(item)).collect();
         let my_vote = rows.my_vote.clone();
-        ShopView { side, faction_id: self.snapshot().factions[side].id.clone(), categories: self.categories(side), items, my_vote }
+        ShopView {
+            side,
+            faction_id: self.snapshot().factions[side].id.clone(),
+            categories: self.categories(side),
+            items,
+            my_vote,
+            comeback: self.streak(side).active(),
+        }
     }
 
     /// Teammates' shop votes per item; the commander's own pick does not count.
@@ -152,6 +165,8 @@ impl Campaign {
 
 /// What every shop row of one side reads: pricing, the treasury, vote tallies, and the viewer's vote.
 struct Rows<'a> {
+    campaign: &'a Campaign,
+    side: Side,
     market: Market<'a>,
     economy: &'a Economy,
     tallies: BTreeMap<&'a Slug, u32>,
@@ -173,7 +188,7 @@ impl<'a> Rows<'a> {
         let economy = campaign.economy(side);
         let commander = campaign.office(side).commander();
         let my_vote = me.filter(|me| Some(*me) != commander).and_then(|me| economy.votes().get(&me).cloned());
-        Self { market: campaign.market(side), economy, tallies: campaign.shop_tallies(side), my_vote }
+        Self { campaign, side, market: campaign.market(side), economy, tallies: campaign.shop_tallies(side), my_vote }
     }
 
     /// One row of the shop.
@@ -221,6 +236,7 @@ impl<'a> Rows<'a> {
             bot_pack_size,
             bot_bought_this_round: bot_pack_size.map(|_| common.progress.bot_bought_this_round),
             unlimited: market.unlimited(unit, self.economy),
+            comeback: self.campaign.comeback_spawns(self.side, unit),
             finished: common.finished,
         }
     }
@@ -249,6 +265,7 @@ impl<'a> Rows<'a> {
             my_vote: common.mine,
             lock_planet: common.lock_planet,
             label_prefix: upgrade.label_prefix.clone(),
+            comeback_index: self.campaign.comeback_rung(self.side, upgrade),
             finished: common.finished,
         }
     }

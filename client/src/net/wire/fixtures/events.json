@@ -91,11 +91,16 @@
         "winner": "a"
       },
       {
+        "type": "comebackGained",
+        "side": "b",
+        "ship": "1"
+      },
+      {
         "type": "turnStarted",
         "turn": 2
       }
     ],
-    "playbackMs": 1600
+    "playbackMs": 3250
   },
   {
     "type": "events",
@@ -230,7 +235,8 @@
         "type": "shipRespawned",
         "side": "b",
         "ship": "2",
-        "planet": "coruscant"
+        "planet": "coruscant",
+        "comeback": false
       },
       {
         "type": "turnStarted",

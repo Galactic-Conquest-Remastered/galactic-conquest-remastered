@@ -158,7 +158,6 @@ export const PlanetViewSchema = z.object({
   bonuses: z.array(BonusViewSchema),
   attackWin: CreditsSchema,
   attackLoss: CreditsSchema,
-  defend: CreditsSchema,
   conquer: CreditsSchema,
 });
 export type PlanetView = z.infer<typeof PlanetViewSchema>;
@@ -258,6 +257,8 @@ export const ShopItemViewSchema = z.discriminatedUnion("kind", [
     /** Bot quota bought this turn, alongside botOwned. */
     botBoughtThisRound: CountSchema.optional(),
     unlimited: z.boolean(),
+    /** Spawns per battle the comeback bonus adds while it lasts (never spent); 0 without it. */
+    comeback: CountSchema,
   }),
   z.object({
     kind: z.literal("upgrade"),
@@ -265,6 +266,8 @@ export const ShopItemViewSchema = z.discriminatedUnion("kind", [
     tiers: z.array(RungViewSchema),
     ownedIndex: CountSchema,
     labelPrefix: z.string().nullable(),
+    /** The rung the comeback bonus lifts this upgrade to in battle while it lasts. */
+    comebackIndex: CountSchema.nullable(),
   }),
 ]);
 export type ShopItemView = z.infer<typeof ShopItemViewSchema>;
@@ -276,6 +279,8 @@ export const ShopViewSchema = z.object({
   categories: z.array(z.tuple([z.string(), z.string()])),
   items: z.array(ShopItemViewSchema),
   myVote: SlugSchema.nullable(),
+  /** True while the side holds the comeback bonus. */
+  comeback: z.boolean(),
 });
 export type ShopView = z.infer<typeof ShopViewSchema>;
 
@@ -323,6 +328,17 @@ export const StockViewSchema = z.object({
   unlocks: z.array(SlugSchema),
 });
 
+/** A side's comeback bonus while it lasts, and the ship the map announces it on. */
+export const ComebackSchema = z.object({
+  /** Battles fought, counting the lost one that gave the bonus. */
+  battle: CountSchema,
+  /** Null while the side has no ship and waits for its respawn. */
+  ship: ShipIdSchema.nullable(),
+  /** True when announced in the side's respawn banner. */
+  onRespawn: z.boolean(),
+});
+export type Comeback = z.infer<typeof ComebackSchema>;
+
 /** Faction card per side. */
 export const FactionCardSchema = z.object({ id: SlugSchema, name: z.string(), shipCost: CreditsSchema });
 export type FactionCard = z.infer<typeof FactionCardSchema>;
@@ -348,6 +364,7 @@ export const CampaignViewSchema = z.object({
   planets: z.array(PlanetViewSchema),
   ownership: perSide(CountSchema),
   fleets: perSide(FleetViewSchema),
+  comebacks: perSide(ComebackSchema.nullable()),
   myVote: MyVoteSchema.nullable(),
   commanders: perSide(CommanderRowSchema),
   succession: SuccessionViewSchema.nullable(),

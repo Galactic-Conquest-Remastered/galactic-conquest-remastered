@@ -179,12 +179,14 @@ impl<'a> Scenario<'a> {
     }
 }
 
-/// Mock settings: the mock galaxy, a three-ship cap, and petitions callable from the first turn.
+/// Mock settings: the mock galaxy, a three-ship cap, petitions callable from the first turn, and the comeback after one
+/// loss, so the first battle's loser holds the bonus.
 fn mock_settings(extra: &Value) -> Value {
     let mut settings = json!({
         "name": "Dev galaxy",
         "galaxyId": MOCK_GALAXY,
         "expandedMaps": false,
+        "comebackAfterLosses": 1,
         "gameplay": { "maxShips": 3, "startingUnits": 6, "elections": { "immunityTurns": 0, "petitionMinimum": 2 } }
     });
     for (key, value) in extra.as_object().unwrap() {

@@ -15,6 +15,8 @@ export const MOTION_MS_PER_PURCHASE = 1650;
 export const MOTION_MS_PER_DESTROY = 1400;
 /** A respawned ship's focus and fade-in. */
 export const MOTION_MS_PER_REGEN = 1550;
+/** A comeback bonus's focus on the loser's ship; one shown on a respawn plays inside that respawn's beat. */
+export const MOTION_MS_PER_COMEBACK = 1650;
 /** One planet's color transition. */
 export const MOTION_MS_PER_CAPTURE = 1300;
 /** Pad after the last animation before battle UI may start. */
@@ -50,6 +52,8 @@ export class Playback {
         return MOTION_MS_PER_CAPTURE;
       case "shipRespawned":
         return MOTION_MS_PER_REGEN;
+      case "comebackGained":
+        return event.ship === null ? 0 : MOTION_MS_PER_COMEBACK;
       default:
         return 0;
     }

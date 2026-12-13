@@ -2,13 +2,14 @@
 import type { EventLog } from "../../net/EventLog.js";
 import type { Galaxy, Planet } from "../../net/wire/galaxy.js";
 import type { Side } from "../../net/wire/primitives.js";
-import type { BonusView, CampaignView, CommanderRow, FleetView, PlanetView } from "../../net/wire/view.js";
+import type { BonusView, CampaignView, Comeback, CommanderRow, FleetView, PlanetView } from "../../net/wire/view.js";
 import { EffectFeed } from "./EffectFeed.js";
 import { MAP_SPREAD } from "./presentation.js";
 import { SidePresentation } from "./SidePresentation.js";
 import type {
   BattleLastResultView,
   BattleStatusView,
+  ComebackView,
   CommanderRowView,
   CommanderSuccessionView,
   GalaxyFleetView,
@@ -77,6 +78,10 @@ export class GalaxyViewMapper {
       commanderSuccession: this.succession(view),
       waitingFor: view.waitingFor,
       lastInaction: view.lastInaction,
+      comebacks: {
+        a: this.comeback(view.comebacks.a),
+        b: this.comeback(view.comebacks.b),
+      },
     };
   }
 
@@ -155,6 +160,11 @@ export class GalaxyViewMapper {
       shipCost: fleet.shipCost,
       maxShips: fleet.maxShips,
     };
+  }
+
+  /** A side's comeback bonus with the wire's ship id renamed. */
+  private comeback(comeback: Comeback | null): ComebackView | null {
+    return comeback ? { battle: comeback.battle, shipId: comeback.ship, onRespawn: comeback.onRespawn } : null;
   }
 
   /** One commander row. */

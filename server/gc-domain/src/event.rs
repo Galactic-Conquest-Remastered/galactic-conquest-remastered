@@ -84,6 +84,15 @@ pub enum Event {
         ship: ShipId,
         /// Where; `None` when no world was free.
         planet: Option<PlanetId>,
+        /// True when the side's new comeback bonus is shown on this ship.
+        comeback: bool,
+    },
+    /// A side lost enough battles in a row to get the comeback bonus until it next wins.
+    ComebackGained {
+        /// The side.
+        side: Side,
+        /// The ship the map shows it on; `None` when the side has none and shows it on its respawn.
+        ship: Option<ShipId>,
     },
     /// A planet changed hands.
     PlanetCaptured {

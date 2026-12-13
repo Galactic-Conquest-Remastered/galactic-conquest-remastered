@@ -11,6 +11,7 @@ use serde::Serialize;
 use crate::battle::{Fight, HostStatus, Record, Stage};
 use crate::campaign::{Campaign, Ended, Hosting};
 use crate::clock::Timer;
+use crate::comeback::Comeback;
 use crate::health::Health;
 use crate::ids::{Credits, Millis, PlayerId};
 use crate::phase::{Phase, PhaseName};
@@ -197,6 +198,8 @@ pub struct CampaignView {
     pub ownership: PerSide<u32>,
     /// Both fleets; enemy orders and enemy ships bought this turn are hidden.
     pub fleets: PerSide<FleetView>,
+    /// Each side's comeback bonus while it lasts, with the ship the map shows it on.
+    pub comebacks: PerSide<Option<Comeback>>,
     /// The viewer's single advisory turn vote.
     pub my_vote: Option<MyVote>,
     /// Commander rows of both sides.
@@ -262,6 +265,7 @@ impl Campaign {
             }),
             planets,
             fleets: PerSide::from_fn(|fleet_side| self.fleet_view(fleet_side, side, me)),
+            comebacks: self.comebacks(),
             my_vote: side.zip(me).and_then(|(side, me)| self.my_vote(side, me)),
             commanders: PerSide::from_fn(|each| self.commander_row(each, now)),
             succession: side.and_then(|side| self.succession_view(side, me)),

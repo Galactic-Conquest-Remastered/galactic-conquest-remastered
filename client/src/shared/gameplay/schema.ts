@@ -171,7 +171,6 @@ export const SideEconomyOverrideSchema = z.object({
   startingUnits: z.number().nonnegative().optional(),
   winReward: z.number().nonnegative().optional(),
   lossReward: z.number().nonnegative().optional(),
-  defendReward: z.number().nonnegative().optional(),
   shipCost: z.number().nonnegative().optional(),
   categoryDefaults: PartialCategoryCostDefaultsSchema.optional(),
   itemCosts: z.record(z.string(), z.number().nonnegative()).optional(),
@@ -221,8 +220,6 @@ const GameplayConfigObjectSchema = z.object({
   rounding: RoundingSchema.default({ step: "magnitude", mode: "up" }),
   winReward: z.number().nonnegative().default(1),
   lossReward: z.number().nonnegative().default(0.2),
-  /** Flat defender bonus in units for holding an owned planet; no planet multiplier or battle income. */
-  defendReward: z.number().nonnegative().default(0),
   /** Percent of the win reward paid for taking a neutral world; no multiplier or bonus applies. */
   conquerPercent: z.number().min(0).max(100).default(50),
   startingUnits: z.number().nonnegative().default(1),

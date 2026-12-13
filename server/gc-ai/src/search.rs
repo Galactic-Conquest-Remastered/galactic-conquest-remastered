@@ -85,8 +85,11 @@ mod tests {
     use gc_content::Side;
 
     use super::{CANDIDATES, rerank, standing};
-    use crate::fixture::board;
+    use gc_content::PerSide;
+
+    use crate::fixture::{at, board};
     use crate::gain::WIN_WORTH;
+    use crate::state::Jump;
     use crate::goal::Goals;
     use crate::level::Awareness;
     use crate::tactics::ranked;
@@ -98,6 +101,26 @@ mod tests {
         let best = rerank(&map, &state, Side::A, &candidates, 2);
         assert!(!best.is_empty() && best.len() <= CANDIDATES);
         assert!(best.windows(2).all(|pair| pair[0].score >= pair[1].score));
+    }
+
+    /// The comeback bonus rewards losing streaks, but the model never sees it: every lost battle scores below the same
+    /// battle won, so the lookahead never steers toward a loss.
+    #[test]
+    fn a_lost_battle_always_scores_below_the_same_battle_won() {
+        let (map, mut state, _) = board("spec-line", "all-planets", Side::A);
+        let (n1, b2, bcap) = (at(&map, "n1"), at(&map, "b2"), at(&map, "bcap"));
+        state.set_owner(n1, Some(Side::A));
+        state.place_only_ship(Side::A, n1);
+        for target in [b2, bcap] {
+            let hull = state.fleet(Side::A)[0];
+            let orders = PerSide::from_fn(|side| (side == Side::A).then_some(Jump { ship: hull.id(), from: hull.at(), to: target }));
+            let outcomes = state.play(&map, &orders);
+            let score = |won: bool| {
+                let outcome = outcomes.iter().find(|outcome| (outcome.state.owner(target) == Some(Side::A)) == won).expect("both results");
+                standing(&map, &outcome.state, Side::A)
+            };
+            assert!(score(true) > score(false), "attack on {target}");
+        }
     }
 
     #[test]

@@ -8,6 +8,8 @@ use serde_json::{Map, Value};
 pub const MAX_MODS: usize = 512;
 /// Fewest and most players a campaign allows; the count moves in steps of 2.
 pub const PLAYER_RANGE: (u32, u32) = (2, 64);
+/// Most battle losses in a row the comeback setting may ask for; 0 turns the comeback off.
+pub const MAX_COMEBACK_LOSSES: u32 = 10;
 
 /// Battle size when bots fill to capacity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -175,6 +177,11 @@ fn on_by_default() -> bool {
     true
 }
 
+/// Serde default for the comeback threshold, which older saves lack: two losses in a row.
+fn default_comeback_losses() -> u32 {
+    2
+}
+
 /// Everything the host chooses for a campaign. Never holds secrets: it is shown to every player.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[expect(clippy::struct_excessive_bools, reason = "independent host toggles mirrored one to one on the wire")]
@@ -215,6 +222,10 @@ pub struct Settings {
     /// Sides can buy from the shop; off removes the shop for every player and the AI. Older saves lack it.
     #[serde(default = "on_by_default")]
     pub shop_enabled: bool,
+    /// Battle losses in a row (attacks and defences) that give a side the comeback bonus until it next wins; 0 is off.
+    /// Older saves lack it.
+    #[serde(default = "default_comeback_losses")]
+    pub comeback_after_losses: u32,
     /// Server-scope mods every player must have.
     pub mods: Vec<ModEntry>,
     /// Campaign balance.
@@ -250,6 +261,7 @@ impl Settings {
             cruel_ai: false,
             debug_skip_battles: false,
             shop_enabled: true,
+            comeback_after_losses: default_comeback_losses(),
             mods: Vec::new(),
             gameplay: Balance::shipped(),
         }
@@ -438,6 +450,9 @@ impl Settings {
         let (min, max) = PLAYER_RANGE;
         if !(min..=max).contains(&self.max_players) || !self.max_players.is_multiple_of(2) {
             return Err(SettingsError(format!("maxPlayers must be an even number from {min} to {max}")));
+        }
+        if self.comeback_after_losses > MAX_COMEBACK_LOSSES {
+            return Err(SettingsError(format!("comebackAfterLosses must be from 0 to {MAX_COMEBACK_LOSSES}")));
         }
         if self.mods.len() > MAX_MODS {
             return Err(SettingsError(format!("At most {MAX_MODS} mods")));

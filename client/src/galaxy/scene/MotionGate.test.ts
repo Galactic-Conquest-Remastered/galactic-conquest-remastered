@@ -433,6 +433,48 @@ describe("MotionGate", () => {
     gate.reset();
   });
 
+  it("announces a comeback on a ship still on the map once, after the battle and before the regens", () => {
+    const gate = gateAt(() => 0);
+    const none = { a: null, b: null };
+    gate.ingest([A1, A2, B1], "a", 0, { turn: 3, phase: "resolving", destructions: [], comebacks: none });
+    // A loses A1 at kuat; A2 still stands at hoth, so the bonus is shown there.
+    const comebacks = { a: { battle: 2, shipId: "2", onRespawn: false }, b: null };
+    const lost = [{ seq: 1, side: "a" as const, fleetId: "1", planetId: "kuat", fromPlanetId: "sullust" }];
+    gate.ingest([A2, B1], "a", 0, { turn: 3, phase: "resolving", destructions: lost, comebacks });
+    const beat = gate.sequence().find((action) => action.kind === "purchase");
+    expect(beat).toMatchObject({ side: "a", id: "2", fadeIn: false, comeback: true });
+    expect(gate.sequence().map(kindSide).slice(-1)).toEqual(["purchase:a"]);
+    // A later snapshot with the same bonus does not replay it.
+    gate.ingest([A2, { ...B1, planetId: "naboo" }], "a", 0, { turn: 3, phase: "resolving", destructions: lost, comebacks });
+    expect(gate.sequence().filter((action) => action.kind === "purchase")).toHaveLength(1);
+    gate.reset();
+  });
+
+  it("rides a comeback on the side's respawn instead of a beat of its own", () => {
+    const gate = gateAt(() => 0);
+    gate.ingest([B1], "a", 0, { turn: 3, phase: "resolving", destructions: [], comebacks: { a: { battle: 2, shipId: null, onRespawn: false }, b: null } });
+    expect(gate.sequence()).toEqual([]);
+    gate.ingest([B1, { ...A1, id: "9", planetId: "yavin", regeneratedTurn: 4 }], "a", 0, {
+      turn: 4,
+      phase: "planning",
+      destructions: [],
+      comebacks: { a: { battle: 2, shipId: "9", onRespawn: true }, b: null },
+    });
+    const beats = gate.sequence().filter((action) => action.kind === "purchase");
+    expect(beats).toHaveLength(1);
+    expect(beats[0]).toMatchObject({ id: "9", regen: true, comeback: true, fadeIn: true });
+    gate.reset();
+  });
+
+  it("does not replay a comeback the first snapshot already held", () => {
+    const gate = gateAt(() => 0);
+    const comebacks = { a: { battle: 2, shipId: "1", onRespawn: false }, b: null };
+    gate.ingest([A1, B1], "a", 0, { turn: 3, phase: "planning", comebacks });
+    gate.ingest([A1, { ...B1, planetId: "naboo" }], "a", 0, { turn: 3, phase: "resolving", comebacks });
+    expect(gate.sequence().some((action) => action.kind === "purchase")).toBe(false);
+    gate.reset();
+  });
+
   it("queues planet changes in first-mover then id order", () => {
     const gate = gateAt(() => 0);
     gate.ingest([A1, A2, B1], "b");

@@ -1,6 +1,7 @@
 //! The campaign: every part of the game state, and the one entry point that applies commands to it.
 
 mod admin;
+mod comeback;
 mod engine;
 mod fight;
 mod lobby;
@@ -13,6 +14,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::bans::Bans;
 use crate::board::Board;
+use crate::comeback::Streak;
 use crate::command::{Actor, Command};
 use crate::cx::Cx;
 use crate::economy::{Economy, Market};
@@ -79,6 +81,9 @@ pub struct Campaign {
     /// Banned Kyber accounts for this campaign only, as salted digests.
     #[serde(default)]
     bans: Bans,
+    /// Each side's battle losses in a row and comeback bonus; older saves lack it.
+    #[serde(default)]
+    streaks: PerSide<Streak>,
     #[serde(skip)]
     outbox: Vec<Event>,
 }
@@ -118,6 +123,7 @@ impl Campaign {
                 last_inaction: None,
             },
             bans: Bans::default(),
+            streaks: PerSide::default(),
             outbox: Vec::new(),
         };
         for side in Side::BOTH {
@@ -281,6 +287,12 @@ impl Campaign {
             .into_iter()
             .filter(|side| !self.roster.has_human_on(*side))
             .collect()
+    }
+
+    /// The treasury `side` started the campaign with.
+    #[must_use]
+    pub fn starting_credits(&self, side: Side) -> u64 {
+        starting_credits(&self.snapshot, &self.meta.settings, side)
     }
 
     /// The multiplier on credits `side` earns: the cruel AI's factor on an AI side, else 1. The starting treasury is never multiplied.

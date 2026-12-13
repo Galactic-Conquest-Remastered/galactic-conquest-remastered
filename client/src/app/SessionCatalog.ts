@@ -160,6 +160,7 @@ export class SessionCatalog {
           allowAiReinforcements: settings.allowAiReinforcements,
           debugSkipBattles: settings.debugSkipBattles,
           shopEnabled: settings.shopEnabled,
+          comebackAfterLosses: settings.comebackAfterLosses,
           mods: settings.mods,
           gameplay: settings.gameplay,
         })

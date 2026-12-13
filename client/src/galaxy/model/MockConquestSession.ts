@@ -46,6 +46,8 @@ export type MockSessionOptions = {
   creditsDemo?: boolean;
   /** Flies the viewer side's first ship over a lane every loop, for the ship motion preview. */
   moveDemo?: boolean;
+  /** Gives the viewer's side the comeback bonus after a short delay: on its first ship (`ship`) or on a respawn (`respawn`). */
+  comebackDemo?: string;
 };
 
 /** Delay before the order preview lands, so the first snapshot seeds the notice diff. */
@@ -110,6 +112,8 @@ export class MockConquestSession extends ConquestSessionPort {
     });
     const session = new MockConquestSession(store);
     if (options.orderDemo) window.setTimeout(() => session.orderFirstShip(), ORDER_DEMO_MS);
+    const comeback = options.comebackDemo;
+    if (comeback) window.setTimeout(() => session.gainComeback(comeback === "respawn"), ORDER_DEMO_MS);
     if (options.inactionDemo) window.setTimeout(() => session.timeOutIdleTurn(), ORDER_DEMO_MS);
     if (options.chatDemo) window.setTimeout(() => session.postOthersLine(), ORDER_DEMO_MS);
     if (options.creditsDemo) session.loopCreditsDemo(0);
@@ -261,6 +265,24 @@ export class MockConquestSession extends ConquestSessionPort {
     if (!to) return;
     const ships = fleet.ships.map((row, index) => (index === 0 ? { ...row, order: to } : row));
     this.store.update({ view: { ...view, fleets: { ...view.fleets, [side]: { ...fleet, ships } } } });
+  }
+
+  /** Gives the viewer's side the comeback bonus, shown on its first ship or on that ship respawned as a new one next turn. */
+  private gainComeback(respawn: boolean): void {
+    const view = this.store.getSnapshot().view;
+    const side = view?.you?.side;
+    if (!view || !side) return;
+    const fleet = view.fleets[side];
+    const first = fleet.ships[0];
+    if (!first?.planet) return;
+    const battle = view.history.length + 1;
+    const turn = respawn ? view.turn + 1 : view.turn;
+    const reborn = { ...first, id: "99", order: null, regeneratedTurn: turn };
+    const ships = respawn ? [reborn, ...fleet.ships.slice(1)] : fleet.ships;
+    const comeback = { battle, ship: respawn ? reborn.id : first.id, onRespawn: respawn };
+    this.store.update({
+      view: { ...view, turn, fleets: { ...view.fleets, [side]: { ...fleet, ships } }, comebacks: { ...view.comebacks, [side]: comeback } },
+    });
   }
 
   /** The fixture name for a seat and preview options. */

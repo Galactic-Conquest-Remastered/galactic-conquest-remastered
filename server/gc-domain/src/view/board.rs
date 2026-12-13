@@ -31,14 +31,12 @@ pub struct PlanetView {
     pub fleets_present: Vec<Side>,
     /// Bonus rows with their credit amounts and item names.
     pub bonuses: Vec<BonusView>,
-    /// Credits the viewer's side earns by winning an attack here.
+    /// Credits the viewer's side earns by winning a battle here: taking the world, or holding it while it owns it.
     pub attack_win: Credits,
     /// Credits the viewer's side earns by losing an attack here.
     pub attack_loss: Credits,
     /// Credits the viewer's side earns by taking this world while it is neutral; zero otherwise.
     pub conquer: Credits,
-    /// Credits the viewer's side earns by holding this world against an attack while it owns it; zero otherwise.
-    pub defend: Credits,
 }
 
 /// One teammate's vote on a ship.
@@ -145,7 +143,6 @@ impl Campaign {
                 let present: Vec<Side> =
                     Side::BOTH.into_iter().filter(|each| self.visible_ship_at(*each, id.as_str(), side)).collect();
                 let (attack_win, attack_loss) = side.map_or((Credits::ZERO, Credits::ZERO), |side| self.attack_payout(id.as_str(), side));
-                let defend = side.map_or(Credits::ZERO, |side| self.defend_payout(id.as_str(), side));
                 let conquer = match side {
                     Some(side) if planet.capturable() && owner.is_none() => self.conquest_credits(side),
                     _ => Credits::ZERO,
@@ -162,7 +159,6 @@ impl Campaign {
                     attack_win,
                     attack_loss,
                     conquer,
-                    defend,
                 }
             })
             .collect()
