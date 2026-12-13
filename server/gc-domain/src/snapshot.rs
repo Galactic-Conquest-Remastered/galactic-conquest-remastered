@@ -1,6 +1,6 @@
 //! The content a campaign froze at setup: its galaxy for the matchup, faction cards, and priced shop catalogs.
 
-use gc_content::{Balance, Content, Faction, Galaxy, ItemCategory, PerSide, RequiredMod, Rung, ShopRules, Side, Slug};
+use gc_content::{Balance, Content, Faction, Galaxy, ItemCategory, PerSide, Prices, RequiredMod, Rung, ShopRules, Side, Slug};
 use serde::{Deserialize, Serialize};
 
 use crate::ids::Credits;
@@ -135,8 +135,8 @@ impl Catalog {
                 id: item.id.clone(),
                 name: item.name.clone(),
                 category: item.category,
-                cost: Credits::new(prices.purchase_credits(item.id.as_str(), item.category)),
-                exact_cost: prices.purchase_exact(item.id.as_str(), item.category),
+                cost: Credits::new(0),
+                exact_cost: 0.0,
             })
         });
         let tiered = if RequiredMod::gear_is_limited(mods) { rules.tiered.as_slice() } else { &[] };
@@ -144,12 +144,7 @@ impl Catalog {
             let tiers = upgrade
                 .tiers
                 .iter()
-                .enumerate()
-                .map(|(index, rung)| PricedRung {
-                    rung: rung.clone(),
-                    price: Credits::new(prices.rung_credits(upgrade.id.as_str(), index).unwrap_or_default()),
-                    exact_price: prices.rung_exact(upgrade.id.as_str(), index).unwrap_or_default(),
-                })
+                .map(|rung| PricedRung { rung: rung.clone(), price: Credits::new(0), exact_price: 0.0 })
                 .collect();
             CatalogItem::Upgrade(Upgrade {
                 id: upgrade.id.clone(),
@@ -159,7 +154,27 @@ impl Catalog {
                 tiers,
             })
         });
-        Catalog { items: units.chain(upgrades).collect() }
+        let mut catalog = Catalog { items: units.chain(upgrades).collect() };
+        catalog.reprice(&prices);
+        catalog
+    }
+
+    /// Sets every unit and upgrade rung to its price under `prices`.
+    pub fn reprice(&mut self, prices: &Prices<'_>) {
+        for item in &mut self.items {
+            match item {
+                CatalogItem::Unit(unit) => {
+                    unit.cost = Credits::new(prices.purchase_credits(unit.id.as_str(), unit.category));
+                    unit.exact_cost = prices.purchase_exact(unit.id.as_str(), unit.category);
+                }
+                CatalogItem::Upgrade(upgrade) => {
+                    for (index, rung) in upgrade.tiers.iter_mut().enumerate() {
+                        rung.price = Credits::new(prices.rung_credits(upgrade.id.as_str(), index).unwrap_or_default());
+                        rung.exact_price = prices.rung_exact(upgrade.id.as_str(), index).unwrap_or_default();
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -191,21 +206,29 @@ impl Snapshot {
                 .ok_or_else(|| SettingsError(format!("Faction \"{}\" is not loaded", settings.factions[side])))
         };
         let definitions = PerSide::new(faction(Side::A)?, faction(Side::B)?);
-        let balance = &settings.gameplay;
-        let factions = PerSide::from_fn(|side| {
-            let own = definitions[side];
-            let enemy = definitions[side.opponent()].id.as_str();
-            FactionCard {
-                id: own.id.clone(),
-                name: own.name.clone(),
-                ship_cost: Credits::new(balance.prices_for(own.id.as_str(), Some(enemy)).ship_credits()),
-            }
+        let factions = PerSide::from_fn(|side| FactionCard {
+            id: definitions[side].id.clone(),
+            name: definitions[side].name.clone(),
+            ship_cost: Credits::new(0),
         });
         let mods = settings.content_mods();
         let catalogs = PerSide::from_fn(|side| {
             let enemy = definitions[side.opponent()].id.as_str();
-            Catalog::build(definitions[side], content.shop_rules(), balance, enemy, &mods)
+            Catalog::build(definitions[side], content.shop_rules(), &settings.gameplay, enemy, &mods)
         });
-        Ok(Snapshot { galaxy, factions, catalogs })
+        let mut snapshot = Snapshot { galaxy, factions, catalogs };
+        snapshot.reprice(settings);
+        Ok(snapshot)
+    }
+
+    /// Re-prices both sides' shops and ships from the balance in `settings`, keeping the frozen items.
+    pub fn reprice(&mut self, settings: &Settings) {
+        let mods = settings.content_mods();
+        for side in Side::BOTH {
+            let prices = settings.gameplay.prices_for(self.factions[side].id.as_str(), Some(self.factions[side.opponent()].id.as_str())).with_mods(&mods);
+            let ship_cost = Credits::new(prices.ship_credits());
+            self.catalogs[side].reprice(&prices);
+            self.factions[side].ship_cost = ship_cost;
+        }
     }
 }

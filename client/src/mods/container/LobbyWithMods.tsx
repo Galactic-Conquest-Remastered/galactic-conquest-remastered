@@ -1,4 +1,4 @@
-// LobbyScreen with live mod sync, and the joiner's Sync mods and collection dialogs.
+// LobbyScreen with live mod sync, the joiner's Sync mods and collection dialogs, and the host's View mods list.
 import { useMemo, useState, type ComponentProps } from "react";
 import { isDevMockQuery } from "../../galaxy/model/devMock.js";
 import { LobbyScreen, type LobbyModSyncConfig } from "../../screens/LobbyScreen.js";
@@ -8,6 +8,7 @@ import { useConquestStatus } from "../../net/hooks/useConquestStatus.js";
 import { devJoinLobbyModSyncFixture } from "../lobby/devModSyncFixture.js";
 import { CollectionDialog } from "../lobby/CollectionDialog.js";
 import { SyncModsDialog } from "../lobby/SyncModsDialog.js";
+import { ViewModsDialog } from "../lobby/ViewModsDialog.js";
 import { ModServices } from "../ModServices.js";
 import { openNexusMods } from "../nexusMods.js";
 import { useStoreValue, useSyncStates } from "./hooks.js";
@@ -15,7 +16,7 @@ import { useHostMods } from "./useHostMods.js";
 
 type LobbyWithModsProps = Omit<ComponentProps<typeof LobbyScreen>, "modSync">;
 
-type OpenDialog = "sync" | "collection" | null;
+type OpenDialog = "sync" | "collection" | "view" | null;
 
 // Wraps the lobby; ?mock=1 keeps the screen's own dev fixtures.
 export function LobbyWithMods(props: LobbyWithModsProps) {
@@ -37,14 +38,16 @@ export function LobbyWithMods(props: LobbyWithModsProps) {
     // DEV: the mock join lobby shows the fixture list with the joiner's buttons; the mock host lobby shows the count.
     if (import.meta.env.DEV && isDevMockQuery()) {
       const fixture = devJoinLobbyModSyncFixture();
-      if (hostMods.isHost || !isJoinLobbyPreview()) return fixture;
+      if (hostMods.isHost || !isJoinLobbyPreview()) return { ...fixture, onViewMods: () => setDialog("view") };
       return { ...fixture, onSyncMods: () => setDialog("sync"), onPickCollection: () => setDialog("collection") };
     }
     if (!serverMods) return undefined;
     return {
       serverMods,
       syncStates: states,
-      ...(joiner ? { onSyncMods: () => setDialog("sync"), onPickCollection: () => setDialog("collection") } : {}),
+      ...(joiner
+        ? { onSyncMods: () => setDialog("sync"), onPickCollection: () => setDialog("collection") }
+        : { onViewMods: () => setDialog("view") }),
     };
   }, [serverMods, states, joiner, hostMods.isHost]);
 
@@ -67,6 +70,7 @@ export function LobbyWithMods(props: LobbyWithModsProps) {
         />
       ) : null}
       {dialog === "collection" ? <CollectionDialog onClose={() => setDialog(null)} /> : null}
+      {dialog === "view" ? <ViewModsDialog mods={modSync?.serverMods ?? []} onClose={() => setDialog(null)} /> : null}
     </>
   );
 }

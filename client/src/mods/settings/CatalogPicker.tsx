@@ -38,6 +38,19 @@ export function activeCatalog(
   return picked && sameModList(campaignMods(picked.mods, isCosmetic), mods) ? picked : undefined;
 }
 
+/** The collection whose campaign part is `mods`: the picked one first, then the first saved one; undefined when none matches. */
+export function catalogForMods(
+  catalogs: readonly ModCatalog[],
+  mods: readonly ServerModEntry[],
+  pickedId: string | null,
+  isCosmetic?: IsCosmeticMod,
+): ModCatalog | undefined {
+  return (
+    activeCatalog(catalogs, mods, pickedId, isCosmetic) ??
+    catalogs.find((catalog) => sameModList(campaignMods(catalog.mods, isCosmetic), mods))
+  );
+}
+
 /** Default focus key for the current campaign mod selection. */
 export function catalogFocusForMods(
   mods: readonly ServerModEntry[],

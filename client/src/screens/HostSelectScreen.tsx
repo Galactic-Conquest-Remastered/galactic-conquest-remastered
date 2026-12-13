@@ -8,6 +8,11 @@ import {
   listSingleplayerSaves,
   type SavedCampaign,
 } from "../campaigns";
+import { useModCatalogs } from "../mods/catalog/ModCatalogStore.js";
+import { usePickedCollectionId } from "../mods/catalog/PickedCollection.js";
+import { useIsCosmeticMod } from "../mods/container/hooks.js";
+import { catalogForMods } from "../mods/settings/CatalogPicker.js";
+import type { ServerModEntry } from "../mods/types.js";
 import { ConfirmDialog } from "../ui/BfDialog";
 import { UserRoundIcon } from "../ui/icons";
 import { useCardTransit } from "../ui/CardBurst";
@@ -194,6 +199,7 @@ function rangeBetween(ids: readonly string[], from: string, to: string): Readonl
 
 // Right-hand detail for the selected save.
 function HostSelectDetail({ save }: { save: SavedCampaign | undefined }) {
+  const collection = useCollectionLabel(save?.mods);
   if (!save) {
     return (
       <div className="hs-detail">
@@ -217,7 +223,23 @@ function HostSelectDetail({ save }: { save: SavedCampaign | undefined }) {
           <span>Galaxy</span>
           <b>{save.galaxy}</b>
         </div>
+        {collection ? (
+          <div className="hs-kv">
+            <span>Collection</span>
+            <b>{collection}</b>
+          </div>
+        ) : null}
       </div>
     </div>
   );
+}
+
+// The collection a save's mods came from: its name, No mods, or a custom list; undefined when the save kept no mods.
+function useCollectionLabel(mods: readonly ServerModEntry[] | undefined): string | undefined {
+  const catalogs = useModCatalogs();
+  const pickedId = usePickedCollectionId();
+  const isCosmetic = useIsCosmeticMod();
+  if (!mods) return undefined;
+  if (mods.length === 0) return "No mods";
+  return catalogForMods(catalogs, mods, pickedId, isCosmetic)?.name ?? `Custom list (${mods.length} ${mods.length === 1 ? "mod" : "mods"})`;
 }

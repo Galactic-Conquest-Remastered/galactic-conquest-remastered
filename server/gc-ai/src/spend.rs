@@ -42,11 +42,42 @@ const ENEMY_WEIGHT: f64 = 0.5;
 /// Exponent on a reinforcement's price over the cheapest one's, at full opponent strength: the dearer, stronger
 /// troopers (Death Troopers over Rocket Troopers) gain value as the opponent stocks up.
 const STRENGTH_TILT: f64 = 1.0;
-/// How much the AI favours a reinforcement row over its usual value, by unit id (user, 2026-12-13): Death Troopers
-/// and ISB Agents win battles, Ewok Hunters rarely help. Raised to the level's focus with the rest of the value, so
-/// sharper levels follow it more closely. A unit the table does not name keeps 1.
-const UNIT_PREFERENCES: [(&str, f64); 4] =
-    [("empire-death-trooper", 2.0), ("empire-isb-agent", 1.6), ("rebel-wookiee-warrior", 0.7), ("rebel-ewok-hunter", 0.25)];
+/// How much the AI favours a reinforcement row over its usual value, by unit id (user, 2026-12-13): Death Troopers,
+/// ISB Agents, Sith Troopers and the Resistance Infiltrator (`resistance-spy`) win battles; Ewok Hunters and flame
+/// troopers rarely help. The Republic, CIS, First Order and Resistance lean on everything but their jump troopers
+/// (the CIS one is the B2-RP Rocket Droid, the First Order one the Jet Trooper), which stay at 1. Raised to the
+/// level's focus with the rest of the value, so sharper levels follow it more closely. A unit the table does not
+/// name keeps 1.
+const UNIT_PREFERENCES: [(&str, f64); 28] = [
+    ("empire-death-trooper", 2.0),
+    ("empire-isb-agent", 1.6),
+    ("rebel-wookiee-warrior", 0.7),
+    ("rebel-ewok-hunter", 0.25),
+    ("republic-clone-commando", 1.5),
+    ("republic-arc-trooper", 1.5),
+    ("republic-wookiee-warrior", 1.5),
+    ("republic-clone-sharpshooter", 1.5),
+    ("republic-clone-engineer", 1.5),
+    ("republic-clone-gunner", 1.5),
+    ("republic-clone-flametrooper", 0.6),
+    ("republic-gungan-warrior", 1.5),
+    ("cis-super-battle-droid", 1.5),
+    ("cis-commando-droid", 1.5),
+    ("cis-droideka", 1.5),
+    ("cis-aqua-droid", 1.5),
+    ("cis-tactical-droid", 1.5),
+    ("cis-combat-magnaguard", 1.5),
+    ("cis-magnaguard-protector", 1.5),
+    ("first-order-flametrooper", 0.6),
+    ("first-order-sith-trooper", 2.0),
+    ("first-order-stormtrooper-commander", 1.5),
+    ("first-order-guavian", 1.5),
+    ("first-order-riot-control-trooper", 1.5),
+    ("resistance-spy", 1.8),
+    ("resistance-gunner", 1.5),
+    ("resistance-combat-medic", 1.5),
+    ("resistance-smuggler", 1.5),
+];
 
 /// Value the rest of a category keeps after each buy from it this turn, so one turn mixes categories.
 const CATEGORY_REPEAT: f64 = 0.75;

@@ -539,7 +539,7 @@
 
 .lb-pn--mods {
   top: 574px;
-  height: 146px;
+  height: 96px;
   padding: 16px 24px;
 }
 
@@ -549,11 +549,19 @@
 }
 
 .lb-pn--debug.has-mods {
-  top: 746px;
+  top: 696px;
 }
 
 .lb-pn--debug.is-sp {
   top: 428px;
+}
+
+.lb-pn--mods.is-sp {
+  top: 428px;
+}
+
+.lb-pn--debug.is-sp.has-mods {
+  top: 550px;
 }
 
 .lb-pn-row--dbg {

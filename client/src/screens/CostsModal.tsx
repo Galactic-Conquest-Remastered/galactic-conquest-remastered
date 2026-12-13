@@ -31,6 +31,9 @@ const FACTION_SUBS: readonly { id: FactionSubId; label: string }[] = [
   { id: "misc", label: "Misc" },
 ];
 
+// Faction override fields this window edits; Reset faction clears only these, keeping treasury and reward overrides.
+const PRICE_FIELDS = ["shipCost", "categoryDefaults", "itemCosts", "unlockCategoryDefaults", "unlockCosts", "tiers"] as const;
+
 type CostsPaneId = `${0 | 1}:${FactionSubId}`;
 
 const COSTS_PANES: readonly CostsPaneId[] = [
@@ -114,12 +117,13 @@ export function CostsModal({
       .factionItems(factionId, { battlefrontPlus })
       .filter((item) => item.category === category);
     const subLabel = FACTION_SUBS.find((s) => s.id === category)?.label ?? category;
-    const hasOverride = Boolean(gp.factionDefaults[factionId]);
+    const override = gp.factionDefaults[factionId];
+    const hasOverride = PRICE_FIELDS.some((field) => override?.[field] !== undefined);
     const unlock = Economy.instance.isUnlock(category, gp);
     const costField = unlock ? "unlockCosts" : "itemCosts";
     const costDesc = unlock
-      ? "Cost in gameplay units to unlock this unit permanently for the side (1 unit equals a battle win payout)."
-      : "Cost in gameplay units per purchase of shared stock (1 unit equals a battle win payout).";
+      ? "Cost in gameplay units to unlock this unit permanently for the side (1 unit equals a capture payout)."
+      : "Cost in gameplay units per purchase of shared stock (1 unit equals a capture payout).";
 
     return (
       <>
@@ -134,7 +138,9 @@ export function CostsModal({
                 onMouseEnter={playHoverSound}
                 onClick={() => {
                   playClickSound("soft");
-                  onApplyGameplay({ factionDefaults: { [factionId]: null } });
+                  onApplyGameplay({
+                    factionDefaults: { [factionId]: Object.fromEntries(PRICE_FIELDS.map((field) => [field, null])) },
+                  });
                 }}
               >
                 Reset faction

@@ -288,7 +288,7 @@ impl<'a> Prices<'a> {
         self.balance.credits(self.ship_units() * self.balance.price_multiplier)
     }
 
-    /// Win reward in units.
+    /// Capture reward in units.
     #[must_use]
     pub fn win_reward_units(&self) -> f64 {
         self.layers().find_map(|layer| layer.win_reward).unwrap_or(self.balance.win_reward)
@@ -304,6 +304,12 @@ impl<'a> Prices<'a> {
     #[must_use]
     pub fn loss_reward_units(&self) -> f64 {
         self.layers().find_map(|layer| layer.loss_reward).unwrap_or(self.balance.loss_reward)
+    }
+
+    /// Share of the capture payout a side earns for holding its own world.
+    #[must_use]
+    pub fn defend_share(&self) -> f64 {
+        self.layers().find_map(|layer| layer.defend_reward).unwrap_or(self.balance.defend_reward)
     }
 
     /// Starting treasury in units.
@@ -363,6 +369,8 @@ pub struct Payout {
     pub winner: u64,
     /// Loser credits after bonuses.
     pub loser: u64,
+    /// The winner's credits after bonuses times its defence share: what holding its own world pays.
+    pub held: u64,
 }
 
 impl Payout {
@@ -379,6 +387,7 @@ impl Payout {
             loss: balance.credits(loss_exact),
             winner: balance.credits(win_exact * win_bonus),
             loser: balance.credits(loss_exact * loss_bonus),
+            held: balance.credits(win_exact * win_bonus * winner.defend_share().max(0.0)),
         }
     }
 }

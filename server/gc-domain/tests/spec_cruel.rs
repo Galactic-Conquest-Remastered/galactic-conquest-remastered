@@ -93,9 +93,11 @@ fn human_attacks_b2(driver: &mut Driver, winner: Side) -> u64 {
 
 #[test]
 fn the_cruel_ai_earns_its_factor_when_it_holds_its_world() {
-    let ai = human_attacks_b2(&mut singleplayer(json!({ "botDifficulty": "master" })), Side::B);
-    let cruel_ai = human_attacks_b2(&mut singleplayer(json!({ "botDifficulty": "master", "cruelAi": true })), Side::B);
-    assert!(ai > 0, "holding a world pays the win");
+    let gameplay = json!({ "defendReward": 1 });
+    let ai = human_attacks_b2(&mut singleplayer(json!({ "botDifficulty": "master", "gameplay": gameplay })), Side::B);
+    let cruel_ai =
+        human_attacks_b2(&mut singleplayer(json!({ "botDifficulty": "master", "cruelAi": true, "gameplay": gameplay })), Side::B);
+    assert!(ai > 0, "holding a world pays its defence share");
     assert_eq!(cruel_ai, 4 * ai);
 }
 

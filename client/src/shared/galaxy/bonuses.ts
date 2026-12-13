@@ -34,7 +34,7 @@ export const ShipyardBonusSchema = z
   })
   .strict();
 
-/** Pays the owner `units` credit units (1 = one base battle win) at the end of every turn. */
+/** Pays the owner `units` credit units (1 = one base capture reward) at the end of every turn. */
 export const TradeHubBonusSchema = z
   .object({
     type: z.literal("trade-hub"),

@@ -80,9 +80,14 @@ impl State {
         }
     }
 
-    /// Pays `side` the win at `planet`: taking an enemy world, or holding its own.
+    /// Pays `side` the capture reward for taking the enemy world `planet`.
     fn pay_win(&mut self, map: &Map, side: Side, planet: usize) {
         self.credits[side] += map.payout(planet).win;
+    }
+
+    /// Pays `side` its defence share for holding its own world `planet`.
+    fn pay_hold(&mut self, map: &Map, side: Side, planet: usize) {
+        self.credits[side] += map.payout(planet).defend[side];
     }
 
     /// Pays `side` the loss reward of a failed ground attack at `planet`.
@@ -136,8 +141,8 @@ impl Branch {
     }
 
     /// The two results of an attack: the attacker takes the world, or loses its ship. A failed attack pays the
-    /// defender the win when it owns the world (a hold); a failed ground attack also pays the attacker the loss
-    /// reward, and a failed space attack pays it nothing.
+    /// defender its defence share when it owns the world (a hold); a failed ground attack also pays the attacker the
+    /// loss reward, and a failed space attack pays it nothing.
     fn battle(self, map: &Map, side: Side, jump: Jump, waiting: Option<Side>) -> Vec<Branch> {
         let enemy = side.opponent();
         let orbit = self.state.ship_at(enemy, jump.to);
@@ -146,7 +151,7 @@ impl Branch {
         won.attacker_wins(map, side, jump.to, waiting);
         lost.state.remove(side, jump.ship);
         if lost.state.owner(jump.to) == Some(enemy) {
-            lost.state.pay_win(map, enemy, jump.to);
+            lost.state.pay_hold(map, enemy, jump.to);
         }
         if !orbit {
             lost.state.pay_loss(map, side, jump.to);
@@ -154,7 +159,7 @@ impl Branch {
         vec![won, lost]
     }
 
-    /// The attacker's win: defending ships die, the world changes hands, an enemy world pays the attacker the win
+    /// The attacker's win: defending ships die, the world changes hands, an enemy world pays the attacker the capture
     /// (its former owner gets nothing), and a neutral one the conquer credit.
     fn attacker_wins(&mut self, map: &Map, side: Side, planet: usize, waiting: Option<Side>) {
         let enemy = side.opponent();
@@ -191,7 +196,10 @@ mod tests {
     use gc_content::{PerSide, Side};
 
     use super::{ATTACK_ODDS, Jump};
-    use crate::fixture::{at, board};
+    use serde_json::json;
+
+    use crate::fixture::{at, board, board_from, campaign_with};
+    use crate::map::Map;
     use crate::state::{Outcome, State};
 
     /// A jump of `side`'s only ship to `to`.
@@ -219,9 +227,15 @@ mod tests {
         assert!((won.chance - ATTACK_ODDS).abs() < 1e-9);
     }
 
+    /// The spec-line board with holding a world paying half a capture.
+    fn half_defence_board() -> (Map, State) {
+        let (map, state, _) = board_from(&campaign_with("spec-line", "all-planets", &json!({ "startingUnits": 5, "defendReward": 0.5 })), Side::A);
+        (map, state)
+    }
+
     #[test]
     fn a_ground_loss_removes_the_attacker_and_pays_the_defender() {
-        let (map, mut state, _) = board("spec-line", "all-planets", Side::A);
+        let (map, mut state) = half_defence_board();
         let (a2, b2) = (at(&map, "a2"), at(&map, "b2"));
         state.place_only_ship(Side::A, at(&map, "n1"));
         state.set_owner(at(&map, "n1"), Some(Side::A));
@@ -229,7 +243,8 @@ mod tests {
         let outcomes = state.play(&map, &orders);
         let lost = find(&outcomes, |outcome| outcome.state.owner(b2) == Some(Side::B));
         assert!(lost.state.fleet(Side::A).iter().all(|hull| hull.at() != b2), "the attacker died");
-        assert_eq!(lost.state.credits(Side::B), state.credits(Side::B) + map.payout(b2).win, "the defender holds and earns the win");
+        assert!(map.payout(b2).defend[Side::B] > 0, "holding pays at a half share");
+        assert_eq!(lost.state.credits(Side::B), state.credits(Side::B) + map.payout(b2).defend[Side::B], "the defender holds and earns its defence share");
         assert_eq!(lost.state.credits(Side::A), state.credits(Side::A) + map.payout(b2).loss, "the attacker earns the loss reward");
         assert_eq!(state.owner(a2), Some(Side::A));
         let won = find(&outcomes, |outcome| outcome.state.owner(b2) == Some(Side::A));
@@ -238,8 +253,8 @@ mod tests {
     }
 
     #[test]
-    fn a_failed_space_attack_pays_the_holder_the_win_and_the_attacker_nothing() {
-        let (map, mut state, _) = board("spec-line", "all-planets", Side::A);
+    fn a_failed_space_attack_pays_the_holder_its_defence_share_and_the_attacker_nothing() {
+        let (map, mut state) = half_defence_board();
         let (n1, b2) = (at(&map, "n1"), at(&map, "b2"));
         state.place_only_ship(Side::A, n1);
         state.set_owner(n1, Some(Side::A));
@@ -247,8 +262,14 @@ mod tests {
         let orders = PerSide::from_fn(|side| (side == Side::A).then(|| jump(&state, side, b2)));
         let outcomes = state.play(&map, &orders);
         let lost = find(&outcomes, |outcome| outcome.state.owner(b2) == Some(Side::B));
-        assert_eq!(lost.state.credits(Side::B), state.credits(Side::B) + map.payout(b2).win);
+        assert_eq!(lost.state.credits(Side::B), state.credits(Side::B) + map.payout(b2).defend[Side::B]);
         assert_eq!(lost.state.credits(Side::A), state.credits(Side::A));
+    }
+
+    #[test]
+    fn holding_pays_nothing_by_default() {
+        let (map, _, _) = board("spec-line", "all-planets", Side::A);
+        assert_eq!(map.payout(at(&map, "b2")).defend, PerSide::from_fn(|_| 0), "the shipped defence share is 0");
     }
 
     #[test]

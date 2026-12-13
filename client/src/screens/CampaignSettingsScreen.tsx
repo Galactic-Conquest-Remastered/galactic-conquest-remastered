@@ -290,7 +290,7 @@ const HELP: Record<string, Help> = {
     title: "Comeback after",
     body: "A side that loses this many battles in a row, attacks or defences, fights with the top gun tier and one of every hero each battle until it wins again. Heroes it owns are spent first; the comeback ones never are.",
     facts: [
-      ["Default", "2 losses"],
+      ["Default", "4 losses"],
       ["Range", "Off – 10 losses"],
     ],
   },
@@ -315,7 +315,7 @@ const HELP: Record<string, Help> = {
   },
   scale: {
     title: "Economy scale",
-    body: "Credits per battle win, attacking or defending. All shop prices and payouts scale by this.",
+    body: "Credits for capturing an enemy world. All shop prices and payouts scale by this.",
     facts: [
       ["Default", "1000"],
       ["Range", "100 – 10000"],
@@ -324,12 +324,17 @@ const HELP: Record<string, Help> = {
 
   lossReward: {
     title: "Loss reward",
-    body: "Share of a win payout an attacker earns when its attack fails.",
+    body: "Share of the capture payout an attacker earns when its ground attack fails.",
     facts: [["Default", "20%"]],
+  },
+  defendReward: {
+    title: "Defence reward",
+    body: "Share of the capture payout a side earns for holding its own world against a ground or space attack. The planet's multiplier and battle income count. Losing a world pays nothing.",
+    facts: [["Default", "0%"]],
   },
   conquerPercent: {
     title: "Neutral capture",
-    body: "Credits a side earns when it takes a neutral world, as a share of a battle win. The planet's multiplier and bonuses don't apply.",
+    body: "Credits a side earns when it takes a neutral world, as a share of the capture reward. The planet's multiplier and bonuses don't apply.",
     facts: [["Default", "50%"]],
   },
   priceMultiplier: {
@@ -385,12 +390,12 @@ const HELP: Record<string, Help> = {
   itemCost: {
     title: "Unit cost",
     body: "Shop price per unit purchase, multiplied by economy scale.",
-    facts: [["Unit", "1 = battle win"]],
+    facts: [["Unit", "1 = capture"]],
   },
   tierCost: {
     title: "Upgrade price",
     body: "Price of an upgrade tier, multiplied by economy scale.",
-    facts: [["Unit", "1 = battle win"]],
+    facts: [["Unit", "1 = capture"]],
   },
   requireMods: {
     title: "Campaign mods",
@@ -471,7 +476,7 @@ export function CampaignSettingsScreen({
   const matchupPresets = LocalLobbyDraft.instance.matchupPresets();
   const isHostRole = useIsHost();
 
-  // After the start only the name, max players, battle size and late joiners may change (server `only_live_fields_changed`).
+  // After the start only the name, max players, battle size, late joiners and prices may change (server `only_live_fields_changed`).
   const running = mode === "edit" && view !== undefined && view.phase !== "lobby";
   const live = (view?.phase === "lobby" || running) && session && seatIsHost && isHostRole;
   const settings = live ? view!.settings : draft;
@@ -636,6 +641,26 @@ export function CampaignSettingsScreen({
           {playersSlider}
         </SettingRow>
       </CollapsibleRows>
+    </>
+  );
+
+  // Price multiplier and per-faction costs; also editable in a running campaign.
+  const pricingRows = (
+    <>
+      <div className="cs-sec">Pricing</div>
+      <SettingRow id="priceMultiplier" label="Price multiplier" focus={focus} onFocus={focusRow}>
+        <Slider
+          min={25}
+          max={400}
+          step={5}
+          value={Math.round(gp.priceMultiplier * 100)}
+          valueLabel={`${gp.priceMultiplier.toFixed(2)}×`}
+          onChange={(v) => applyGameplay({ priceMultiplier: v / 100 })}
+        />
+      </SettingRow>
+      <SettingRow id="costs" label="Costs" focus={focus} onFocus={focusRow}>
+        <Picker value="Configure" onClick={() => setCostsOpen(true)} />
+      </SettingRow>
     </>
   );
 
@@ -903,6 +928,7 @@ export function CampaignSettingsScreen({
             {nameRow}
             <div className="cs-sec">{isSingleplayer ? "Bots" : "Lobby"}</div>
             {isSingleplayer ? battleSizeRows : lobbyRows}
+            {pricingRows}
           </>
         );
       }
@@ -1147,7 +1173,16 @@ export function CampaignSettingsScreen({
               max={100}
               value={Math.round(gp.lossReward * 100)}
               onChange={(v) => applyGameplay({ lossReward: v / 100 })}
-              suffix="% of win"
+              suffix="% of capture"
+            />
+          </SettingRow>
+          <SettingRow id="defendReward" label="Defence reward" focus={focus} onFocus={focusRow}>
+            <Slider
+              min={0}
+              max={100}
+              value={Math.round(gp.defendReward * 100)}
+              onChange={(v) => applyGameplay({ defendReward: v / 100 })}
+              suffix="% of capture"
             />
           </SettingRow>
           <SettingRow id="conquerPercent" label="Neutral capture" focus={focus} onFocus={focusRow}>
@@ -1156,23 +1191,10 @@ export function CampaignSettingsScreen({
               max={100}
               value={Math.round(gp.conquerPercent)}
               onChange={(v) => applyGameplay({ conquerPercent: v })}
-              suffix="% of win"
+              suffix="% of capture"
             />
           </SettingRow>
-          <div className="cs-sec">Pricing</div>
-          <SettingRow id="priceMultiplier" label="Price multiplier" focus={focus} onFocus={focusRow}>
-            <Slider
-              min={25}
-              max={400}
-              step={5}
-              value={Math.round(gp.priceMultiplier * 100)}
-              valueLabel={`${gp.priceMultiplier.toFixed(2)}×`}
-              onChange={(v) => applyGameplay({ priceMultiplier: v / 100 })}
-            />
-          </SettingRow>
-          <SettingRow id="costs" label="Costs" focus={focus} onFocus={focusRow}>
-            <Picker value="Configure" onClick={() => setCostsOpen(true)} />
-          </SettingRow>
+          {pricingRows}
           <div className="cs-sec">Shop</div>
           <SettingRow id="shopEnabled" label="Enabled" focus={focus} onFocus={focusRow}>
             <Segment

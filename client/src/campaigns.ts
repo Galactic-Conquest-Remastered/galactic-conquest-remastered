@@ -2,6 +2,7 @@
 import { isRemoteOrigin } from "./app/ServerPing.js";
 import { SessionCatalog, type CatalogEntry } from "./app/SessionCatalog.js";
 import { ShippedCatalog } from "./app/ShippedCatalog.js";
+import type { ServerModEntry } from "./mods/types.js";
 
 const PLAYER_NAME_KEY = "battlefront.player.displayName";
 
@@ -11,6 +12,8 @@ export type SavedCampaign = {
   matchup: string;
   /** The galaxy's display name, or its id when this PC no longer has that galaxy. */
   galaxy: string;
+  /** The campaign's mods; undefined for a save made before settings were stored. */
+  mods?: readonly ServerModEntry[];
 };
 
 export type RunningMatch = {
@@ -54,6 +57,7 @@ function toSavedCampaign(entry: CatalogEntry): SavedCampaign {
     name: entry.campaignName,
     matchup: entry.matchupLabel,
     galaxy: ShippedCatalog.instance.findGalaxy(entry.galaxyLabel)?.name ?? entry.galaxyLabel,
+    ...(entry.savedSettings ? { mods: entry.savedSettings.mods } : {}),
   };
 }
 

@@ -53,6 +53,7 @@
         },
         "winReward": 1.0,
         "lossReward": 0.2,
+        "defendReward": 0.0,
         "conquerPercent": 50.0,
         "startingUnits": 6.0,
         "categoryDefaults": {
@@ -1131,6 +1132,7 @@
         "bonuses": [],
         "attackWin": 1400,
         "attackLoss": 460,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1146,6 +1148,7 @@
         "bonuses": [],
         "attackWin": 810,
         "attackLoss": 290,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1173,6 +1176,7 @@
         ],
         "attackWin": 980,
         "attackLoss": 290,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1186,6 +1190,7 @@
         "bonuses": [],
         "attackWin": 810,
         "attackLoss": 290,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1209,6 +1214,7 @@
         ],
         "attackWin": 690,
         "attackLoss": 230,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1222,6 +1228,7 @@
         "bonuses": [],
         "attackWin": 690,
         "attackLoss": 230,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1243,6 +1250,7 @@
         ],
         "attackWin": 690,
         "attackLoss": 230,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1270,6 +1278,7 @@
         ],
         "attackWin": 690,
         "attackLoss": 230,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1283,6 +1292,7 @@
         "bonuses": [],
         "attackWin": 810,
         "attackLoss": 290,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1296,6 +1306,7 @@
         "bonuses": [],
         "attackWin": 810,
         "attackLoss": 290,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1309,6 +1320,7 @@
         "bonuses": [],
         "attackWin": 690,
         "attackLoss": 230,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1322,6 +1334,7 @@
         "bonuses": [],
         "attackWin": 810,
         "attackLoss": 290,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1335,6 +1348,7 @@
         "bonuses": [],
         "attackWin": 810,
         "attackLoss": 290,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1348,6 +1362,7 @@
         "bonuses": [],
         "attackWin": 1200,
         "attackLoss": 410,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1361,6 +1376,7 @@
         "bonuses": [],
         "attackWin": 690,
         "attackLoss": 230,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1374,6 +1390,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1387,6 +1404,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1400,6 +1418,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
+        "defend": 0,
         "conquer": 500
       },
       {
@@ -1413,6 +1432,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
+        "defend": 0,
         "conquer": 500
       },
       {
@@ -1426,6 +1446,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
+        "defend": 0,
         "conquer": 500
       },
       {
@@ -1439,6 +1460,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
+        "defend": 0,
         "conquer": 500
       },
       {
@@ -1452,6 +1474,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
+        "defend": 0,
         "conquer": 500
       },
       {
@@ -1465,6 +1488,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
+        "defend": 0,
         "conquer": 0
       },
       {
@@ -1478,6 +1502,7 @@
         "bonuses": [],
         "attackWin": 0,
         "attackLoss": 0,
+        "defend": 0,
         "conquer": 0
       }
     ],

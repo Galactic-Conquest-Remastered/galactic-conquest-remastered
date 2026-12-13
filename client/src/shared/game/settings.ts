@@ -135,7 +135,7 @@ export const CampaignSettingsSchema = z.object({
   /** Off removes the shop for every player and the AI. */
   shopEnabled: z.boolean().default(true),
   /** Battle losses in a row (attacks and defences) that give a side the comeback bonus until it next wins; 0 is off. */
-  comebackAfterLosses: z.number().int().min(0).max(COMEBACK_LOSSES_MAX).default(2),
+  comebackAfterLosses: z.number().int().min(0).max(COMEBACK_LOSSES_MAX).default(4),
   mods: z.array(ModEntrySchema).default([]),
   gameplay: GameplayConfigSchema.default(DEFAULT_GAMEPLAY),
 });

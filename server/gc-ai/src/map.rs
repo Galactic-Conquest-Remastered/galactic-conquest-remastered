@@ -16,12 +16,14 @@ const BASE_WORTH: f64 = 1.0;
 const CAPITAL_WORTH: f64 = 2.0;
 
 /// Credits one battle at a planet pays the viewer's side.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Payout {
-    /// Paid to the winner.
+    /// Paid to an attacker that captures the world.
     pub(crate) win: u64,
-    /// Paid to the loser.
+    /// Paid to an attacker whose ground attack fails.
     pub(crate) loss: u64,
+    /// Paid to each side that holds the world as its owner: the capture payout times that side's defence share.
+    pub(crate) defend: PerSide<u64>,
 }
 
 /// The parts of the board that do not change during a turn.
@@ -55,6 +57,9 @@ impl Map {
         let capitals = PerSide::from_fn(|each| view.galaxy.capital_of(each).and_then(|planet| index.get(planet.id()).copied()));
         let fleet = &view.fleets[side];
         let faction = view.factions[side].id.as_str();
+        let defend_shares = PerSide::from_fn(|each| {
+            view.settings.gameplay.prices_for(view.factions[each].id.as_str(), Some(view.factions[each.opponent()].id.as_str())).defend_share()
+        });
         // Where `side` may buy ships: shipyards that cover its faction, as the server decides. Capitals are not yards.
         let yards = ids
             .iter()
@@ -65,7 +70,15 @@ impl Map {
             capturable: view.planets.iter().map(|planet| planet.capturable).collect(),
             yards,
             worth: PerSide::from_fn(|holder| worths(view, holder, side, &capitals)),
-            payouts: view.planets.iter().map(|planet| Payout { win: planet.attack_win.get(), loss: planet.attack_loss.get() }).collect(),
+            payouts: view
+                .planets
+                .iter()
+                .map(|planet| Payout {
+                    win: planet.attack_win.get(),
+                    loss: planet.attack_loss.get(),
+                    defend: PerSide::from_fn(|each| held(planet.attack_win.get(), defend_shares[each])),
+                })
+                .collect(),
             conquests: view.planets.iter().map(|planet| planet.conquer.get()).collect(),
             win: view.settings.win_condition,
             ship_cost: fleet.ship_cost.get(),
@@ -186,6 +199,12 @@ fn worths(view: &CampaignView, holder: Side, planner: Side, capitals: &PerSide<O
             BASE_WORTH + bonuses + if capital(index) { CAPITAL_WORTH } else { 0.0 }
         })
         .collect()
+}
+
+/// Credits holding a world pays: its capture payout times the defence share, rounded to whole credits.
+#[expect(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "credit amounts are far below 2^52 and the share is not negative")]
+fn held(capture: u64, share: f64) -> u64 {
+    (capture as f64 * share.max(0.0)).round() as u64
 }
 
 /// Jump distances between every pair of planets, by breadth-first search from each.

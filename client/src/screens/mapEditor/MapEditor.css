@@ -1828,22 +1828,29 @@
 .me-add-list::-webkit-scrollbar,
 .me-insp-body::-webkit-scrollbar,
 .me-home-list::-webkit-scrollbar,
-.me-bp-maps::-webkit-scrollbar {
+.me-bp-maps::-webkit-scrollbar,
+.me-ip-grid::-webkit-scrollbar {
   width: 3px;
 }
 
 .me-add-list::-webkit-scrollbar-track,
 .me-insp-body::-webkit-scrollbar-track,
 .me-home-list::-webkit-scrollbar-track,
-.me-bp-maps::-webkit-scrollbar-track {
+.me-bp-maps::-webkit-scrollbar-track,
+.me-ip-grid::-webkit-scrollbar-track {
   background: #2c3438;
 }
 
 .me-add-list::-webkit-scrollbar-thumb,
 .me-insp-body::-webkit-scrollbar-thumb,
 .me-home-list::-webkit-scrollbar-thumb,
-.me-bp-maps::-webkit-scrollbar-thumb {
+.me-bp-maps::-webkit-scrollbar-thumb,
+.me-ip-grid::-webkit-scrollbar-thumb {
   background: #d2dce2;
+}
+
+.me-ip-grid::-webkit-scrollbar-button {
+  display: none;
 }
 
 /* ---------- Ownership tool: panel note and the box dragged on the map ---------- */

@@ -158,6 +158,7 @@ export const PlanetViewSchema = z.object({
   bonuses: z.array(BonusViewSchema),
   attackWin: CreditsSchema,
   attackLoss: CreditsSchema,
+  defend: CreditsSchema,
   conquer: CreditsSchema,
 });
 export type PlanetView = z.infer<typeof PlanetViewSchema>;

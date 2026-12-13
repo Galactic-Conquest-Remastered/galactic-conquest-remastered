@@ -256,6 +256,9 @@ pub struct EconomyOverride {
     /// Loss reward in units.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub loss_reward: Option<f64>,
+    /// Defence share of the capture payout.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub defend_reward: Option<f64>,
     /// Ship cost in units.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ship_cost: Option<f64>,
@@ -274,6 +277,18 @@ pub struct EconomyOverride {
     /// Upgrade ladders.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tiers: Option<TierPriceOverride>,
+}
+
+impl EconomyOverride {
+    /// Drops the shop, upgrade, and ship prices, keeping the treasury and reward values.
+    fn clear_prices(&mut self) {
+        self.ship_cost = None;
+        self.category_defaults = None;
+        self.item_costs = None;
+        self.unlock_category_defaults = None;
+        self.unlock_costs = None;
+        self.tiers = None;
+    }
 }
 
 /// Default item prices a mod brings: they replace the flat item tables in campaigns that run the mod.
@@ -443,10 +458,13 @@ pub struct Balance {
     pub scale: f64,
     /// Credit rounding.
     pub rounding: Rounding,
-    /// Win reward in units, paid to the side that wins a battle for an owned world, attacking or holding it.
+    /// Capture reward in units, paid to the attacker that takes an enemy world; holding one pays a share of it.
     pub win_reward: f64,
     /// Ground loss reward in units, paid to an attacker whose ground attack fails.
     pub loss_reward: f64,
+    /// Share of the capture payout (planet multiplier and battle income included) a side earns for holding its own
+    /// world against an attack; 0 pays nothing.
+    pub defend_reward: f64,
     /// Percent of the win reward paid for taking a neutral world (0 to 100); no multiplier or bonus applies.
     pub conquer_percent: f64,
     /// Starting treasury in units.
@@ -495,6 +513,7 @@ impl Default for Balance {
             rounding: Rounding::default(),
             win_reward: 1.0,
             loss_reward: 0.2,
+            defend_reward: 0.0,
             conquer_percent: 50.0,
             starting_units: 1.0,
             category_defaults: CategoryCosts::default(),
@@ -529,6 +548,25 @@ impl Balance {
         balance
     }
 
+    /// This balance with every shop, upgrade, and ship price cleared, so two balances compare on everything else.
+    #[must_use]
+    pub fn without_prices(&self) -> Balance {
+        let mut rest = self.clone();
+        rest.category_defaults = CategoryCosts::default();
+        rest.item_costs.clear();
+        rest.unlock_category_defaults = CategoryCosts::default();
+        rest.unlock_costs.clear();
+        rest.mod_costs.clear();
+        rest.ship_cost = 0.0;
+        rest.price_multiplier = 1.0;
+        rest.tiers = TierPrices::default();
+        for overrides in [&mut rest.faction_defaults, &mut rest.matchup_overrides] {
+            overrides.values_mut().for_each(EconomyOverride::clear_prices);
+            overrides.retain(|_, override_| *override_ != EconomyOverride::default());
+        }
+        rest
+    }
+
     /// Range and shape issues, with dotted paths.
     #[must_use]
     pub fn check(&self) -> Vec<Issue> {
@@ -545,6 +583,7 @@ impl Balance {
         for (path, value) in [
             ("winReward", self.win_reward),
             ("lossReward", self.loss_reward),
+            ("defendReward", self.defend_reward),
             ("startingUnits", self.starting_units),
             ("shipCost", self.ship_cost),
             ("categoryDefaults.reinforcement", self.category_defaults.reinforcement),
@@ -626,7 +665,7 @@ fn shipped_mod_costs() -> BTreeMap<RequiredMod, ModCosts> {
 /// Issues for negative numbers inside one economy override.
 fn override_negative(override_: &EconomyOverride, path: &str) -> Vec<Issue> {
     let scalars =
-        [override_.starting_units, override_.win_reward, override_.loss_reward, override_.ship_cost];
+        [override_.starting_units, override_.win_reward, override_.loss_reward, override_.defend_reward, override_.ship_cost];
     let categories = [override_.category_defaults, override_.unlock_category_defaults]
         .into_iter()
         .flat_map(|costs| costs.map_or([None; 3], |c| c.values()));

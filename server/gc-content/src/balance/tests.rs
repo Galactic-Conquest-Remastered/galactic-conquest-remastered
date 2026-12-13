@@ -161,7 +161,7 @@ fn payout_applies_multipliers_then_bonuses_before_rounding() {
     let loser = balance.prices_for("empire", Some("rebels"));
     let input = PayoutInput { win_multiplier: 1.2, loss_multiplier: 2.0, winner_bonus_percent: 25.0, loser_bonus_percent: 0.0 };
     let payout = Payout::compute(&winner, &loser, input);
-    assert_eq!(payout, Payout { win: 1200, loss: 400, winner: 1500, loser: 400 });
+    assert_eq!(payout, Payout { win: 1200, loss: 400, winner: 1500, loser: 400, held: 0 });
 }
 
 #[test]

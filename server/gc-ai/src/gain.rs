@@ -6,7 +6,7 @@ use gc_domain::WinCondition;
 use crate::map::Map;
 use crate::state::{ATTACK_ODDS, State};
 
-/// Worth of a ship in planet units: it costs about one and a half battle wins.
+/// Worth of a ship in planet units: it costs about one and a half capture rewards.
 pub(crate) const SHIP_WORTH: f64 = 1.5;
 /// Worth of winning the campaign; large enough to outweigh every other term.
 pub(crate) const WIN_WORTH: f64 = 100.0;

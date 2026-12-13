@@ -54,7 +54,7 @@ const TABS: { id: Tab; label: string }[] = [
 const BONUS_NUMBER: Partial<Record<PlanetBonus["type"], { label: string; rule: NumberRule; initial: number }>> = {
   "battle-income": { label: "Battle pay %", rule: { integer: true, min: 1, max: 100 }, initial: 25 },
   shipyard: { label: "Ships % off", rule: { integer: true, min: 1, max: 100 }, initial: 20 },
-  "trade-hub": { label: "Wins / turn", rule: { positive: true }, initial: 0.25 },
+  "trade-hub": { label: "Captures / turn", rule: { positive: true }, initial: 0.25 },
   "recruitment-center": { label: "Extra / pack", rule: { integer: true, min: 1 }, initial: 1 },
   "shop-discount": { label: "Discount %", rule: { integer: true, min: 1, max: 100 }, initial: 20 },
   grant: { label: "Quantity", rule: { integer: true, min: 1 }, initial: 1 },
@@ -65,7 +65,7 @@ function tradeHubCredits(units: number): number {
   return Economy.instance.round(units, DEFAULT_GAMEPLAY);
 }
 
-// Trade hub pay as a percent of the default base battle win payout.
+// Trade hub pay as a percent of the default base capture payout.
 function tradeHubWinPercent(units: number): number {
   return Math.round((units / DEFAULT_GAMEPLAY.winReward) * 1000) / 10;
 }
@@ -339,7 +339,7 @@ export function PlanetInspector(props: PlanetInspectorProps) {
     if (bonus.type === "trade-hub") {
       return {
         title: `Trade hub +${bonus.units} wins / turn`,
-        desc: `While held, pays the owning faction ${tradeHubWinPercent(bonus.units)}% of a base battle win at the end of every turn (${formatCredits(tradeHubCredits(bonus.units))} credits by default).`,
+        desc: `While held, pays the owning faction ${tradeHubWinPercent(bonus.units)}% of a base capture reward at the end of every turn (${formatCredits(tradeHubCredits(bonus.units))} credits by default).`,
         scope,
       };
     }
@@ -671,11 +671,11 @@ export function PlanetInspector(props: PlanetInspectorProps) {
               />
             </div>
             <div className="me-row">
-              <span>Win multiplier</span>
+              <span>Capture multiplier</span>
               <MeNumberField
                 value={planet.winMultiplier}
                 rule={MULTIPLIER_RULE}
-                ariaLabel="Win multiplier"
+                ariaLabel="Capture multiplier"
                 onCommit={(winMultiplier) => onUpdate(planet.id, { winMultiplier })}
               />
             </div>

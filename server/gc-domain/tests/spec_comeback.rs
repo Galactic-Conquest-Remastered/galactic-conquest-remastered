@@ -33,7 +33,7 @@ fn comeback_events(events: &[Event]) -> Vec<Event> {
 
 #[test]
 fn two_failed_attacks_give_the_comeback_shown_on_the_respawned_ship() {
-    let mut d = started(json!({}));
+    let mut d = started(json!({ "comebackAfterLosses": 2 }));
     let first = orbit_at_bcap(&mut d, Side::B);
     assert_eq!(d.campaign.streak(Side::A).losses, 1);
     assert!(!d.campaign.streak(Side::A).active() && comeback_events(&first).is_empty());
@@ -84,9 +84,9 @@ fn a_zero_setting_turns_the_comeback_off() {
 }
 
 #[test]
-fn the_setting_defaults_to_two_and_stops_at_ten() {
+fn the_setting_defaults_to_four_and_stops_at_ten() {
     let settings = |patch: Value| Settings::from_json(&patch, &content());
-    assert_eq!(settings(json!({ "galaxyId": "spec-line" })).unwrap().comeback_after_losses, 2);
+    assert_eq!(settings(json!({ "galaxyId": "spec-line" })).unwrap().comeback_after_losses, 4);
     assert_eq!(settings(json!({ "galaxyId": "spec-line", "comebackAfterLosses": 10 })).unwrap().comeback_after_losses, 10);
     assert!(settings(json!({ "galaxyId": "spec-line", "comebackAfterLosses": 11 })).is_err());
 }
@@ -141,7 +141,7 @@ fn old_saves_without_streaks_or_the_setting_load_with_the_defaults() {
     object.remove("streaks");
     object["meta"]["settings"].as_object_mut().unwrap().remove("comebackAfterLosses");
     let loaded: Campaign = serde_json::from_value(saved).unwrap();
-    assert_eq!(loaded.meta().settings.comeback_after_losses, 2);
+    assert_eq!(loaded.meta().settings.comeback_after_losses, 4);
     assert_eq!(*loaded.streak(Side::A), gc_domain::Streak::default());
 }
 

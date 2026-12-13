@@ -177,9 +177,9 @@ fn on_by_default() -> bool {
     true
 }
 
-/// Serde default for the comeback threshold, which older saves lack: two losses in a row.
+/// Serde default for the comeback threshold, which older saves lack: four losses in a row.
 fn default_comeback_losses() -> u32 {
-    2
+    4
 }
 
 /// Everything the host chooses for a campaign. Never holds secrets: it is shown to every player.

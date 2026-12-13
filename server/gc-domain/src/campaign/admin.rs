@@ -18,7 +18,8 @@ use crate::snapshot::Snapshot;
 
 impl Campaign {
     /// Applies a settings patch; in the lobby a new galaxy, era, or balance rebuilds the board and shops.
-    /// After the lobby only the name, max players, battle size, and late-join rule stay editable.
+    /// After the lobby only the name, max players, battle size, late-join rule, and prices stay editable; new prices
+    /// re-price the shops and ships.
     pub(super) fn edit_settings(&mut self, patch: &Map<String, Value>, cx: &Cx<'_>) -> Result<(), Reject> {
         let next = self.meta.settings.patched(patch, cx.content).map_err(|err| Reject::BadSettings(err.0))?;
         super::check_hosting(&next, self.meta.hosting, cx.content).map_err(|err| Reject::BadSettings(err.0))?;
@@ -34,6 +35,8 @@ impl Campaign {
         self.meta.settings = next;
         if rebuild && in_lobby {
             self.refreeze(cx)?;
+        } else if rebuild {
+            self.snapshot.reprice(&self.meta.settings);
         }
         Ok(())
     }
@@ -209,12 +212,15 @@ impl Campaign {
 /// Why a battle waits after the campaign was loaded from its save.
 const RELOADED_BATTLE: &str = "The campaign was loaded from its save. Start the battle again.";
 
-/// True when `next` differs from `current` only in the settings a running campaign may change.
+/// True when `next` differs from `current` only in the settings a running campaign may change: the live fields and prices.
 fn only_live_fields_changed(current: &crate::settings::Settings, next: &crate::settings::Settings) -> bool {
     let mut kept = next.clone();
     kept.name.clone_from(&current.name);
     kept.max_players = current.max_players;
     kept.battle_size = current.battle_size;
     kept.late_join = current.late_join;
-    &kept == current
+    kept.gameplay = kept.gameplay.without_prices();
+    let mut base = current.clone();
+    base.gameplay = base.gameplay.without_prices();
+    kept == base
 }

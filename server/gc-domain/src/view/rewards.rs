@@ -100,6 +100,8 @@ impl Campaign {
     /// A planet's bonus rows with credits and item names; waypoints have none.
     /// Grants the viewer's side can never get (another faction's, or held since the start) are left out.
     /// Grants and recruitment centers of units in an unlock-mode category do nothing, so they are left out too.
+    /// A bonus about a shop item neither side can buy (a Battlefront+ unit without that mod, another faction's
+    /// unit) is left out as well.
     pub(super) fn bonus_views(&self, planet: &Planet, viewer: Option<Side>) -> Vec<BonusView> {
         if !planet.capturable() {
             return Vec::new();
@@ -110,6 +112,7 @@ impl Campaign {
         planet
             .bonuses()
             .iter()
+            .filter(|bonus| self.item_sold(bonus))
             .filter(|bonus| match bonus {
                 Bonus::Grant { item, .. } => {
                     !self.unlock_mode_unit(item) && viewer.is_none_or(|side| self.grant_reachable(planet, bonus, side))
@@ -157,6 +160,15 @@ impl Campaign {
         grant.applies_to(self.snapshot().factions[side].id.as_str()) && in_shop && !held_from_start
     }
 
+    /// True unless `bonus` is about a shop item that neither side's catalog has.
+    fn item_sold(&self, bonus: &Bonus) -> bool {
+        if let Bonus::Grant { item, .. } | Bonus::RecruitmentCenter { item, .. } | Bonus::ShopDiscount { item, .. } | Bonus::Unlock { item, .. } = bonus {
+            Side::BOTH.iter().any(|side| self.snapshot().catalogs[*side].find(item.as_str()).is_some())
+        } else {
+            true
+        }
+    }
+
     /// True when either side's catalog has `item` as a unit in an unlock-mode category.
     fn unlock_mode_unit(&self, item: &Slug) -> bool {
         let balance = &self.meta().settings.gameplay;
@@ -173,8 +185,7 @@ impl Campaign {
             .unwrap_or_else(|| item.to_string())
     }
 
-    /// What `attacker` earns by winning or losing a battle at an owned capturable planet; on its own world the win
-    /// is what holding it against an attack pays.
+    /// What `attacker` earns by capturing, or failing to capture, an owned capturable planet.
     pub(super) fn attack_payout(&self, planet: &str, attacker: Side) -> (Credits, Credits) {
         let galaxy = &self.snapshot().galaxy;
         let Some(row) = galaxy.planet(planet).filter(|row| row.capturable() && self.board().owner(planet).is_some()) else {
@@ -204,6 +215,23 @@ impl Campaign {
         )
         .loser;
         (Credits::new(win), Credits::new(loss))
+    }
+
+    /// What `holder` earns by holding its capturable planet against an attack: its defence share of a capture.
+    pub(super) fn defend_payout(&self, planet: &str, holder: Side) -> Credits {
+        let Some(row) = self.snapshot().galaxy.planet(planet).filter(|row| row.capturable()) else {
+            return Credits::ZERO;
+        };
+        let balance = &self.meta().settings.gameplay;
+        let own = self.snapshot().factions[holder].id.as_str();
+        let enemy = self.snapshot().factions[holder.opponent()].id.as_str();
+        let input = PayoutInput {
+            win_multiplier: row.win_multiplier(),
+            loss_multiplier: row.loss_multiplier(),
+            winner_bonus_percent: self.payout_percent_with(holder, None),
+            loser_bonus_percent: 0.0,
+        };
+        Credits::new(Payout::compute(&balance.prices_for(own, Some(enemy)), &balance.prices_for(enemy, Some(own)), input).held)
     }
 
     /// Battle income percent of every world `side` owns, counting `captured` as owned too.

@@ -39,7 +39,9 @@ export type LobbyRole = "host" | "joiner";
 export type LobbyModSyncConfig = {
   serverMods: readonly ServerModEntry[];
   syncStates: readonly SyncState[];
-  /** Joiners: opens the Sync mods dialog; the host's panel has no buttons. */
+  /** Host: opens the read-only list of the campaign's mods. */
+  onViewMods?: () => void;
+  /** Joiners: opens the Sync mods dialog. */
   onSyncMods?: () => void;
   /** Joiners: opens the dialog that picks which collection adds client mods. */
   onPickCollection?: () => void;
@@ -148,8 +150,8 @@ export function LobbyScreen({
   // A server without mods shows no mods panel or count at all.
   const hasServerMods = (modSyncView?.total ?? 0) > 0;
   const showModSync = !isSingleplayer && !isHostRole && !seatIsHost && hasServerMods && modSyncResolved !== undefined;
-  // The host sees the same Server mods panel with the mod count only (the mods are fixed once the server runs).
-  const hostModsPanel = !isSingleplayer && !showModSync && hasServerMods && modSyncResolved !== undefined;
+  // The host, singleplayer included, sees the mods panel with the mod count and View mods (the mods are fixed once the server runs).
+  const hostModsPanel = !showModSync && hasServerMods && modSyncResolved !== undefined;
   const showModsPanel = showModSync || hostModsPanel;
   const unsynced = useMemo(
     () => (view && !isSingleplayer ? mapper.unsyncedPlayers(view, playerID) : []),
@@ -437,11 +439,11 @@ export function LobbyScreen({
 
         {showModsPanel && modSyncView && modSyncResolved ? (
           <div
-            className="lb-pn lb-pn--mods menu-enter-fade"
+            className={`lb-pn lb-pn--mods${isSingleplayer ? " is-sp" : ""} menu-enter-fade`}
             style={{ animationDelay: "300ms" }}
-            aria-label="Server mods"
+            aria-label={isSingleplayer ? "Mods" : "Server mods"}
           >
-            <div className="lb-pn-lbl lb-pn-lbl--bright">Server mods</div>
+            <div className="lb-pn-lbl lb-pn-lbl--bright">{isSingleplayer ? "Mods" : "Server mods"}</div>
             <div className="lb-pn-meta">
               {showModSync ? (
                 <span>
@@ -453,6 +455,7 @@ export function LobbyScreen({
                 </span>
               )}
               <span className="lb-pn-acts">
+                {modSyncResolved.onViewMods ? <LobbyActButton label="View mods" onPick={modSyncResolved.onViewMods} /> : null}
                 {modSyncResolved.onPickCollection ? (
                   <LobbyActButton label="Collection" onPick={modSyncResolved.onPickCollection} />
                 ) : null}
@@ -502,7 +505,7 @@ export function LobbyScreen({
         {/* Dev builds only: the panel is compiled out of production builds. */}
         {import.meta.env.DEV && (isHostRole || debugSkipBattles) ? (
           <div
-            className={`lb-pn lb-pn--debug${isSingleplayer ? " is-sp" : showModsPanel ? " has-mods" : ""} menu-enter-fade`}
+            className={`lb-pn lb-pn--debug${isSingleplayer ? " is-sp" : ""}${showModsPanel ? " has-mods" : ""} menu-enter-fade`}
             style={{ animationDelay: isSingleplayer ? "280ms" : "340ms" }}
             aria-label="Debug options"
           >

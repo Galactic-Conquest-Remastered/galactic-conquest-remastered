@@ -42,7 +42,7 @@ export type GalaxyPlanetView = {
   radius: number;
   battleReward: number;
   bonuses: PlanetBonusView[];
-  /** Credits the viewer earns by winning an attack here. */
+  /** Credits the viewer earns by capturing this world from its owner. */
   attackWinReward: number;
   /** Credits the viewer earns by losing an attack here. */
   attackLossReward: number;

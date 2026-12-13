@@ -25,7 +25,7 @@ pub enum Bonus {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         factions: Option<Vec<Slug>>,
     },
-    /// Pays the owner `units` credit units at the end of every turn (1 unit is one base battle win).
+    /// Pays the owner `units` credit units at the end of every turn (1 unit is one base capture reward).
     TradeHub {
         /// Credit units per turn, above 0.
         units: f64,

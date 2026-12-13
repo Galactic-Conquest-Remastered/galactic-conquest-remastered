@@ -863,9 +863,9 @@ function PlanetPanel({ planet, state }: PlanetPanelProps) {
               <span>Capture reward</span>
               <CreditText text={formatCredits(planet.conquerReward)} />
             </div>
-          ) : planet.capturable ? (
+          ) : planet.capturable && owner !== state.viewerSide ? (
             <div className={`gx-kv${showStatus ? "" : " gx-kv--last"}`}>
-              <span>Win / loss</span>
+              <span>Capture / loss</span>
               <CreditText text={`${formatCredits(planet.attackWinReward)} / ${formatCredits(planet.attackLossReward)}`} />
             </div>
           ) : null}

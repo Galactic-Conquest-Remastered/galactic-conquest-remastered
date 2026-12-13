@@ -1,0 +1,217 @@
+{
+  "schemaVersion": 1,
+  "id": "spec-bfplus-bonus",
+  "name": "Spec BF+ bonus",
+  "planets": [
+    {
+      "id": "acap",
+      "name": "ACAP",
+      "layout": {
+        "x": -8,
+        "z": 0,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Spec world."
+      },
+      "battle": {
+        "map": "Tatooine",
+        "gamemode": "Galactic Assault"
+      },
+      "winMultiplier": 0.4,
+      "lossMultiplier": 0.75,
+      "owner": "a",
+      "capital": "a"
+    },
+    {
+      "id": "a2",
+      "name": "A2",
+      "layout": {
+        "x": -4,
+        "z": 0,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Spec world."
+      },
+      "battle": {
+        "map": "Bespin",
+        "gamemode": "Blast"
+      },
+      "winMultiplier": 0.3,
+      "lossMultiplier": 0.5,
+      "owner": "a",
+      "bonuses": [
+        {
+          "type": "shop-discount",
+          "itemId": "rebel-rocket-trooper",
+          "percent": 50
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "gun-tier",
+          "percent": 50
+        },
+        {
+          "type": "unlock",
+          "itemId": "leia",
+          "free": true
+        }
+      ]
+    },
+    {
+      "id": "n1",
+      "name": "N1",
+      "layout": {
+        "x": 0,
+        "z": 0,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Spec world."
+      },
+      "battle": {
+        "map": "Bespin",
+        "gamemode": "Blast"
+      },
+      "winMultiplier": 0.3,
+      "lossMultiplier": 0.5,
+      "capturable": true,
+      "bonuses": [
+        {
+          "type": "unlock",
+          "itemId": "luke"
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "rebel-rocket-trooper",
+          "percent": 30
+        },
+        {
+          "type": "grant",
+          "itemId": "rebel-wookiee-warrior",
+          "qty": 2
+        },
+        {
+          "type": "unlock",
+          "itemId": "han",
+          "free": true
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "name": "B2",
+      "layout": {
+        "x": 4,
+        "z": 0,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Spec world."
+      },
+      "battle": {
+        "map": "Bespin",
+        "gamemode": "Blast"
+      },
+      "winMultiplier": 0.3,
+      "lossMultiplier": 0.5,
+      "owner": "b",
+      "bonuses": [
+        {
+          "type": "shop-discount",
+          "itemId": "empire-purge-trooper",
+          "percent": 50
+        },
+        {
+          "type": "recruitment-center",
+          "itemId": "empire-shock-trooper",
+          "amount": 1
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "empire-rocket-trooper",
+          "percent": 60
+        }
+      ]
+    },
+    {
+      "id": "bcap",
+      "name": "BCAP",
+      "layout": {
+        "x": 8,
+        "z": 0,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Spec world."
+      },
+      "battle": {
+        "map": "Hoth",
+        "gamemode": "Galactic Assault"
+      },
+      "winMultiplier": 0.4,
+      "lossMultiplier": 0.75,
+      "owner": "b",
+      "capital": "b",
+      "bonuses": [
+        {
+          "type": "shop-discount",
+          "itemId": "empire-rocket-trooper",
+          "percent": 60
+        }
+      ]
+    },
+    {
+      "id": "w1",
+      "name": "W1",
+      "capturable": false,
+      "winMultiplier": 0,
+      "lossMultiplier": 0,
+      "layout": {
+        "x": 0,
+        "z": 3,
+        "radius": 0.4,
+        "look": "rock",
+        "blurb": "Spec waypoint."
+      }
+    }
+  ],
+  "lanes": [
+    [
+      "acap",
+      "a2"
+    ],
+    [
+      "a2",
+      "n1"
+    ],
+    [
+      "n1",
+      "b2"
+    ],
+    [
+      "b2",
+      "bcap"
+    ],
+    [
+      "a2",
+      "w1"
+    ],
+    [
+      "w1",
+      "b2"
+    ],
+    [
+      "acap",
+      "bcap"
+    ]
+  ],
+  "fleetStart": {
+    "a": "acap",
+    "b": "bcap"
+  },
+  "spaceBattle": {
+    "map": "Fondor",
+    "gamemode": "Starfighter Assault"
+  },
+  "fallbackBattle": {
+    "map": "Yavin 4",
+    "gamemode": "Galactic Assault"
+  }
+}

@@ -78,7 +78,7 @@ const HELP: Record<string, { title: string; body: string; facts: [string, string
   highDefGalaxy: {
     title: "High def galaxy",
     body: "Draws the galaxy's core with a dense crowd of stars, dust lanes spiraling into the center, and a white-gold glow. Off keeps a plain soft core and skips that GPU work every frame.",
-    facts: [["Default", "On"]],
+    facts: [["Default", "Off"]],
   },
   autoMaximize: {
     title: "Auto maximize",

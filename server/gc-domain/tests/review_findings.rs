@@ -185,6 +185,56 @@ fn the_factions_cannot_change_after_the_lobby() {
     assert_eq!(d.player(0, patch(&swapped)), Err(Reject::SetupLocked));
 }
 
+/// Unit prices of side `side`'s shop, by item id.
+fn unit_prices(campaign: &gc_domain::Campaign, side: Side) -> Vec<(String, u64)> {
+    campaign.snapshot().catalogs[side]
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            gc_domain::CatalogItem::Unit(unit) => Some((unit.id.to_string(), unit.cost.get())),
+            gc_domain::CatalogItem::Upgrade(_) => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_new_price_multiplier_after_the_lobby_reprices_the_shops_and_ships_only() {
+    let mut d = Driver::started(&Options::default());
+    let before = d.campaign.clone();
+    let ship = before.snapshot().factions[Side::A].ship_cost.get();
+    d.ok(0, patch(&json!({ "gameplay": { "priceMultiplier": 3 } })));
+    for side in Side::BOTH {
+        let was = unit_prices(&before, side);
+        let now = unit_prices(&d.campaign, side);
+        assert_eq!(was.len(), now.len(), "the shop keeps its items");
+        assert!(
+            was.iter().zip(&now).all(|((_, old), (_, new))| *old == 0 || new > old),
+            "side {side}'s prices rose: {was:?} -> {now:?}"
+        );
+    }
+    assert!(d.campaign.snapshot().factions[Side::A].ship_cost.get() > ship, "the ship price rose");
+    assert_eq!(d.campaign.board(), before.board(), "the board is untouched");
+    for side in Side::BOTH {
+        assert_eq!(d.campaign.economy(side), before.economy(side), "side {side}'s treasury and stock are untouched");
+    }
+}
+
+#[test]
+fn a_faction_price_override_is_allowed_after_the_lobby_but_its_treasury_is_not() {
+    let mut d = Driver::started(&Options::default());
+    let faction = d.campaign.snapshot().factions[Side::A].id.to_string();
+    let (item, old) = unit_prices(&d.campaign, Side::A).into_iter().next().expect("side a sells a unit");
+    d.ok(0, patch(&json!({ "gameplay": { "factionDefaults": { faction.clone(): { "itemCosts": { item.clone(): 40 }, "shipCost": 9 } } } })));
+    let new = unit_prices(&d.campaign, Side::A).into_iter().find(|(id, _)| *id == item).expect("the unit stays").1;
+    assert!(new > old, "{item} costs {new}, was {old}");
+    let before = d.campaign.clone();
+    assert_eq!(
+        d.player(0, patch(&json!({ "gameplay": { "factionDefaults": { faction: { "startingUnits": 9 } } } }))),
+        Err(Reject::SetupLocked)
+    );
+    assert_eq!(d.campaign, before);
+}
+
 /// Gameplay balance cannot change once the campaign runs.
 #[test]
 fn balance_is_locked_after_the_lobby() {
