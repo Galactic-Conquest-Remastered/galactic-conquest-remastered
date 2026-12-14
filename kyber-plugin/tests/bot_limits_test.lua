@@ -1,4 +1,5 @@
--- Tests bot alive limits: singleplayer caps and the mode's own limits, humans counted, stock, heroes, and the push.
+-- Tests bot alive limits: singleplayer caps and the mode's own limits, humans counted, stock, heroes, the AI side's
+-- hero price, spawn chances, and the push.
 
 local T = require("testing")
 local BotLimits = require("gc/bot_limits")
@@ -149,14 +150,47 @@ T.test("bot limits: a push sends the caps once and again only when they change",
     end
 end)
 
--- The bot reinforcement spawn chance AiPolicy sets for a config, read from the console commands it runs.
-local function spawnChance(singleplayer)
+T.test("bot limits: the AI side's bot heroes are priced at the requested percent, and no percent keeps the game's price", function()
+    local _, limits = fakeMatch()
+    T.eq(limits:heroPrices(2, 50), { ["Kits/Luke"] = 50 })
+    T.eq(limits:heroPrices(1, 50), { ["Kits/Vader"] = 50 }, "heroes only, never reinforcements")
+    T.eq(limits:heroPrices(2, nil), {})
+end)
+
+T.test("bot limits: a policy push asks for half-price heroes on a singleplayer team with no humans only", function()
+    local AiPolicy = require("gc/ai_policy")
+    local savedConsole, savedPrint = Console, print
+    local prices = {}
+    Console = {
+        SetBotLimits = function(team, _kitCaps, _groupCaps, pricePercents)
+            prices[team] = pricePercents
+        end,
+    }
+    print = function() end
+    local ok, err = pcall(function()
+        local match, limits = fakeMatch()
+        limits.snapshot = snapshot()
+        match.botLimits = limits
+        match.aiOnlyTeams = { false, true }
+        AiPolicy.pushBotLimits(match, 1, true)
+        AiPolicy.pushBotLimits(match, 2, true)
+        T.eq(prices, { [1] = {}, [2] = { ["Kits/Luke"] = AiPolicy.AI_HERO_PRICE_PERCENT } })
+        T.eq(AiPolicy.AI_HERO_PRICE_PERCENT, 50)
+    end)
+    Console, print = savedConsole, savedPrint
+    if not ok then
+        error(err, 0)
+    end
+end)
+
+-- The value AiPolicy sets for AutoPlayers.<key> under a config, read from the console commands it runs (nil if unset).
+local function setting(key, singleplayer)
     local AiPolicy = require("gc/ai_policy")
     local savedConsole = Console
     local chance = nil
     Console = {
         Execute = function(command)
-            local value = string.match(command, "^AutoPlayers%.SpecialSpawnProbability_Gameplay (.+)$")
+            local value = string.match(command, "^AutoPlayers%." .. key .. " (.+)$")
             if value ~= nil then
                 chance = value
             end
@@ -175,7 +209,18 @@ local function spawnChance(singleplayer)
     return chance
 end
 
+-- The bot reinforcement spawn chance AiPolicy sets for a config.
+local function spawnChance(singleplayer)
+    return setting("SpecialSpawnProbability_Gameplay", singleplayer)
+end
+
 T.test("bot limits: bots always take a reinforcement they can afford in singleplayer and one roll in five in multiplayer", function()
     T.eq(spawnChance(true), "1")
     T.eq(spawnChance(false), "0.2")
+end)
+
+T.test("bot limits: bots always try a hero in singleplayer, and multiplayer keeps the game's hero chance", function()
+    T.eq(setting("HeroSpawnProbability_Gameplay", true), "1")
+    T.eq(setting("HeroSpawnProbability", true), "1")
+    T.eq(setting("HeroSpawnProbability_Gameplay", false), nil)
 end)

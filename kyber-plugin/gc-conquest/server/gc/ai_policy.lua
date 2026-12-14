@@ -12,6 +12,13 @@ AiPolicy.JOIN_GRACE_SECONDS = 20
 -- multiplayer nine rolls in ten.
 AiPolicy.SPECIAL_SPAWN_PROBABILITY = { singleplayer = 1, multiplayer = 0.9 }
 
+-- Bot hero spawn chance in singleplayer: always tried, as the game reads 0 on its own (checked 2026-12-13); the hero
+-- caps keep bots on the human's team off heroes. Multiplayer keeps the game's own chance.
+AiPolicy.SINGLEPLAYER_HERO_SPAWN_PROBABILITY = 1
+
+-- Percent of a hero's battle-point price the AI side's bots pay in singleplayer (user 2026-12-13: half).
+AiPolicy.AI_HERO_PRICE_PERCENT = 50
+
 -- True when the IOI mod is loaded in this server process.
 function AiPolicy.isIoiLoaded()
     if Console == nil or Console.IsIoiLoaded == nil then
@@ -48,15 +55,18 @@ function AiPolicy.pushKitQuotas(match, teamId)
     end)
 end
 
--- Sends one team's bot alive limits, with the reinforcement and hero allowance the last policy push decided.
+-- Sends one team's bot alive limits, with the reinforcement and hero allowance and the AI side's hero price the last
+-- policy push decided.
 function AiPolicy.pushBotLimits(match, teamId, force)
     local allowed = match.botAllowed or {}
     local heroes = match.botHeroesAllowed or {}
-    match.botLimits:push(match, teamId, allowed[teamId] ~= false, heroes[teamId] ~= false, force)
+    local aiSide = match.aiOnlyTeams or {}
+    local heroPrice = aiSide[teamId] == true and AiPolicy.AI_HERO_PRICE_PERCENT or nil
+    match.botLimits:push(match, teamId, allowed[teamId] ~= false, heroes[teamId] ~= false, force, heroPrice)
 end
 
--- Sets the bot aim noise from the campaign difficulty (AutoPlayers.AimNoiseScale, 4 padawan, 3 knight, 2 master) and
--- the bot reinforcement spawn chance (100% in singleplayer, 90% in multiplayer).
+-- Sets the bot aim noise from the campaign difficulty (AutoPlayers.AimNoiseScale, 4 padawan, 3 knight, 2 master), the
+-- bot reinforcement spawn chance (100% in singleplayer, 90% in multiplayer), and in singleplayer the hero spawn chance.
 local function applyBotDifficulty(match, active)
     if not active or Console == nil or Console.Execute == nil then
         return
@@ -69,6 +79,11 @@ local function applyBotDifficulty(match, active)
     local chance = tostring(AiPolicy.SPECIAL_SPAWN_PROBABILITY[mode])
     pcall(Console.Execute, "AutoPlayers.SpecialSpawnProbability " .. chance)
     pcall(Console.Execute, "AutoPlayers.SpecialSpawnProbability_Gameplay " .. chance)
+    if mode == "singleplayer" then
+        local hero = tostring(AiPolicy.SINGLEPLAYER_HERO_SPAWN_PROBABILITY)
+        pcall(Console.Execute, "AutoPlayers.HeroSpawnProbability " .. hero)
+        pcall(Console.Execute, "AutoPlayers.HeroSpawnProbability_Gameplay " .. hero)
+    end
 end
 
 -- Sends per-team gun tier, attachment tier, and star card rank limits for IOI bots.
@@ -104,6 +119,7 @@ function AiPolicy.push(match, active, reset)
     local singleplayer = config:get("singleplayer") == true
     match.botAllowed = { (not team1HasHumans) or settingAllow, (not team2HasHumans) or settingAllow }
     match.botHeroesAllowed = { not (singleplayer and team1HasHumans), not (singleplayer and team2HasHumans) }
+    match.aiOnlyTeams = { singleplayer and not team1HasHumans, singleplayer and not team2HasHumans }
     pcall(function()
         Console.SetBotReinforcements(match.botAllowed[1], match.botAllowed[2], reset == true)
     end)

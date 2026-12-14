@@ -223,10 +223,29 @@ function BotLimits:caps(match, teamId, allowed, heroesAllowed)
     return kitCaps, groupCaps
 end
 
--- A stable text form of a cap table, for change detection and the log.
-local function signature(kitCaps, groupCaps)
+-- Price percents for teamId's bot hero kits, every one at heroPricePercent; empty when it is nil.
+function BotLimits:heroPrices(teamId, heroPricePercent)
+    local prices = {}
+    local side = self.config:sideForTeam(teamId)
+    if heroPricePercent == nil or side == nil then
+        return prices
+    end
+    for _, unit in ipairs(self.config:sideUnits(side)) do
+        if unit.category == HEROES then
+            for _, asset in ipairs(unit.assetNames or {}) do
+                if type(asset) == "string" and asset ~= "" then
+                    prices[asset] = heroPricePercent
+                end
+            end
+        end
+    end
+    return prices
+end
+
+-- A stable text form of cap and price tables, for change detection and the log.
+local function signature(kitCaps, groupCaps, prices)
     local parts = {}
-    for _, caps in ipairs({ kitCaps, groupCaps }) do
+    for _, caps in ipairs({ kitCaps, groupCaps, prices }) do
         local keys = {}
         for key in pairs(caps) do
             keys[#keys + 1] = key
@@ -240,8 +259,9 @@ local function signature(kitCaps, groupCaps)
     return table.concat(parts, ";")
 end
 
--- Sends teamId's caps to Kyber.dll when they changed since the last push (or force).
-function BotLimits:push(match, teamId, allowed, heroesAllowed, force)
+-- Sends teamId's caps, and its bot hero price percent (nil keeps the game's price), to Kyber.dll when they changed
+-- since the last push (or force).
+function BotLimits:push(match, teamId, allowed, heroesAllowed, force, heroPricePercent)
     if not BotLimits.available() or (teamId ~= 1 and teamId ~= 2) then
         return
     end
@@ -249,13 +269,14 @@ function BotLimits:push(match, teamId, allowed, heroesAllowed, force)
     if kitCaps == nil then
         return
     end
-    local sig = signature(kitCaps, groupCaps)
+    local prices = self:heroPrices(teamId, heroPricePercent)
+    local sig = signature(kitCaps, groupCaps, prices)
     if not force and sig == self.lastSignature[teamId] then
         return
     end
     self.lastSignature[teamId] = sig
     print("gc-conquest: bot limits team=" .. teamId .. " " .. sig)
-    pcall(Console.SetBotLimits, teamId, kitCaps, groupCaps)
+    pcall(Console.SetBotLimits, teamId, kitCaps, groupCaps, prices)
 end
 
 return BotLimits
