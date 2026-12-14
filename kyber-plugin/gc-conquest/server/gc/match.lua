@@ -23,15 +23,16 @@ Match.BOT_FILL_INTERVAL = 5
 -- New match for one config; pendingInitialSync sends every client a full snapshot on the first tick.
 function Match.new(config, delivery, unlockMask, pendingInitialSync)
     local ledger = Ledger.new(config:get("budget"))
+    local botLedger = Ledger.new(BotPool.budget(config))
     local kitReader = KitReader.new()
     return setmetatable({
         config = config,
         ledger = ledger,
-        botLedger = Ledger.new(BotPool.budget(config)),
+        botLedger = botLedger,
         botLimits = BotLimits.new(config),
         kitReader = kitReader,
         roster = Roster.new(config, kitReader),
-        sync = ReinforcementSync.new(config, ledger, delivery),
+        sync = ReinforcementSync.new(config, ledger, delivery, botLedger),
         unlockMask = unlockMask,
         duration = 0,
         nextSnapshot = Match.SNAPSHOT_INTERVAL,
@@ -107,8 +108,8 @@ function Match:spendingLedger(side, isBot)
     return self.ledger
 end
 
--- Counts a limited kit spawn (humans and bots) in its ledger, then pushes the new count to the AI hook and,
--- for the purchased stock, to clients.
+-- Counts a limited kit spawn (humans and bots) in its ledger, then pushes the new count to the AI hook and to the
+-- side's clients (a bot pool spawn updates the bot count their cards show).
 function Match:countSpawn(player)
     self.roster:remember(player, nil)
     local row = self.roster:snapshot(player)
@@ -150,10 +151,10 @@ function Match:countSpawn(player)
         print("gc-conquest: bot spawn consumed " .. tostring(itemId) .. " side=" .. tostring(side) .. " left=" .. tostring(left) .. pool)
     end
     AiPolicy.pushKitQuotas(self, row.team)
+    self.sync:broadcastSide(side, { [itemId] = true })
     if ledger == self.botLedger then
         return
     end
-    self.sync:broadcastSide(side, { [itemId] = true })
     if left <= 0 then
         self:swapExhaustedKit(side, itemId)
     end

@@ -73,6 +73,30 @@ T.test("wire: side entries follow config order, mark unlock-mode zero kits L, an
     T.eq(Wire.sideEntries(config, ledger, "c", nil, function() end), {})
 end)
 
+T.test("wire: a bot pool the side's players see adds kit:B<n> after each reinforcement and vehicle kit, never heroes", function()
+    local raw = {
+        allowAiReinforcements = true,
+        players = { { playerID = "0", name = "Ada", side = "a" } },
+        units = {
+            { itemId = "death", assetNames = { "Kits/Death", "Kits/Death-AP" }, verified = true, side = "a", category = "reinforcements" },
+            { itemId = "atst", assetNames = { "Kits/ATST" }, verified = true, side = "a", category = "vehicles" },
+            { itemId = "vader", assetNames = { "Kits/Vader" }, verified = true, side = "a", category = "heroes" },
+            { itemId = "luke", assetNames = { "Kits/Luke" }, verified = true, side = "b", category = "heroes" },
+        },
+    }
+    local ledger = Ledger.new({ a = { death = 3, atst = 1, vader = 1 }, b = { luke = 1 } })
+    local bots = Ledger.new({ a = { death = 2, atst = 0, vader = 0 }, b = {} })
+    bots:consume("a", "death")
+    local entries = Wire.sideEntries(MatchConfig.new(raw), ledger, "a", nil, function() end, bots)
+    T.eq(entries, { "Kits/Death:3:3", "Kits/Death:B1", "Kits/Death-AP:3:3", "Kits/Death-AP:B1", "Kits/ATST:1:1", "Kits/ATST:B0", "Kits/Vader:1:1" })
+    T.eq(Wire.sideEntries(MatchConfig.new(raw), ledger, "b", nil, function() end, bots), { "Kits/Luke:1:1" }, "no players on b, no pool")
+    raw.allowAiReinforcements = false
+    T.eq(Wire.sideEntries(MatchConfig.new(raw), ledger, "a", { death = true }, function() end, bots), { "Kits/Death:3:3", "Kits/Death-AP:3:3" },
+        "bots there take no reinforcements")
+    T.eq(Wire.botEntry(string.rep("k", 172), 3), string.rep("k", 172) .. ":B3")
+    T.eq(Wire.botEntry(string.rep("k", 173), 3), nil)
+end)
+
 T.test("wire: star line and unlock lines", function()
     T.eq(Wire.starLine(2, -1), "GCS1|2:-1")
     T.eq(Wire.unlockLines({}, 3), { "GCU1|S|3|" })

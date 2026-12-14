@@ -6,11 +6,12 @@ local Wire = require("gc/wire")
 local ReinforcementSync = {}
 ReinforcementSync.__index = ReinforcementSync
 
--- New sync for one match's config and ledger, sending through delivery.
-function ReinforcementSync.new(config, ledger, delivery)
+-- New sync for one match's config, ledger, and bot pool ledger, sending through delivery.
+function ReinforcementSync.new(config, ledger, delivery, botLedger)
     local sync = setmetatable({
         config = config,
         ledger = ledger,
+        botLedger = botLedger,
         delivery = delivery,
         lastSentSide = {},
         tooLongLogged = false,
@@ -24,9 +25,10 @@ function ReinforcementSync.new(config, ledger, delivery)
     return sync
 end
 
--- GCR1 lines for one side, optionally limited to some item ids.
+-- GCR1 lines for one side (players' counts, and the bot pool's where players see it), optionally limited to some item ids.
 function ReinforcementSync:sideLines(side, itemIdFilter)
-    return Wire.gcrLines(Wire.sideEntries(self.config, self.ledger, side, itemIdFilter, self.onTooLong), self.onTooLong)
+    local entries = Wire.sideEntries(self.config, self.ledger, side, itemIdFilter, self.onTooLong, self.botLedger)
+    return Wire.gcrLines(entries, self.onTooLong)
 end
 
 -- Sets this process's star card levels (server hook, and the host's own client on a listen server).

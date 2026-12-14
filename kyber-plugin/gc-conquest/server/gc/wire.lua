@@ -1,5 +1,6 @@
 -- Encodes the admin-chat lines Kyber.dll reads: GCR1 reinforcement counts, GCS1 star levels, GCU1 revoked unlocks.
 
+local BotPool = require("gc/bot_pool")
 local MatchConfig = require("gc/match_config")
 
 local Wire = {}
@@ -23,6 +24,22 @@ function Wire.countEntry(kit, cur, start, onTooLong)
         return nil
     end
     return row
+end
+
+-- "kit:B<n>" entry: what the side's bots may still spawn of the kit, or nil when it cannot fit on one line. Older
+-- Kyber.dll builds skip it (it is neither a count nor a mark).
+function Wire.botEntry(kit, bots)
+    local row = kit .. ":B" .. tostring(math.max(0, math.floor(bots)))
+    if not fitsLine(row) then
+        return nil
+    end
+    return row
+end
+
+-- True when the side's bots spawn from their own pool that the side's players should see: the side has campaign
+-- players and bots there may take reinforcements and vehicles.
+function Wire.showsBotPool(config, side)
+    return config:get("allowAiReinforcements") == true and BotPool.covers(config, side)
 end
 
 -- "kit:<mode>" mark entry (mode "L" = unlock-mode kit not bought), or nil when it cannot fit on one line.
@@ -51,12 +68,14 @@ local function itemEntry(kit, side, itemId, ledger, onTooLong)
     return Wire.countEntry(kit, cur, start, onTooLong)
 end
 
--- GCR1 entries for one side in config order, optionally limited to the item ids in itemIdFilter.
-function Wire.sideEntries(config, ledger, side, itemIdFilter, onTooLong)
+-- GCR1 entries for one side in config order, optionally limited to the item ids in itemIdFilter. With botLedger,
+-- each kit of a unit the side's bot pool holds also gets a "kit:B<n>" entry after its count.
+function Wire.sideEntries(config, ledger, side, itemIdFilter, onTooLong, botLedger)
     local entries = {}
     if side ~= "a" and side ~= "b" or config:units() == nil then
         return entries
     end
+    local showBots = botLedger ~= nil and Wire.showsBotPool(config, side)
     for _, unit in ipairs(config:sideUnits(side)) do
         local itemId = unit.itemId
         if itemIdFilter == nil or itemIdFilter[itemId] then
@@ -64,11 +83,15 @@ function Wire.sideEntries(config, ledger, side, itemIdFilter, onTooLong)
             local locked = MatchConfig.isLockedUnitId(itemId)
             if locked or (type(start) == "number" and start >= 0) then
                 local markLocked = config:isUnlockModeUnit(unit) and (locked or start == 0)
+                local bots = showBots and not locked and BotPool.COPIED_CATEGORIES[unit.category] and botLedger:left(side, itemId) or nil
                 for _, asset in ipairs(unit.assetNames) do
                     if type(asset) == "string" and asset ~= "" then
                         entries[#entries + 1] = itemEntry(asset, side, itemId, ledger, onTooLong)
                         if markLocked then
                             entries[#entries + 1] = Wire.modeEntry(asset, "L")
+                        end
+                        if type(bots) == "number" then
+                            entries[#entries + 1] = Wire.botEntry(asset, bots)
                         end
                     end
                 end

@@ -77,6 +77,13 @@
           "factions": [
             "resistance"
           ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "empire-royal-guard",
+          "factions": [
+            "galactic-empire"
+          ]
         }
       ],
       "winMultiplier": 1.75,
@@ -286,6 +293,14 @@
           "factions": [
             "first-order"
           ]
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "empire-viper-probe-droid",
+          "percent": 20,
+          "factions": [
+            "galactic-empire"
+          ]
         }
       ],
       "winMultiplier": 2,
@@ -371,13 +386,6 @@
         },
         {
           "type": "unlock",
-          "itemId": "empire-death-trooper",
-          "factions": [
-            "galactic-empire"
-          ]
-        },
-        {
-          "type": "unlock",
           "itemId": "republic-clone-commando",
           "factions": [
             "galactic-republic"
@@ -404,6 +412,13 @@
           "percent": 30,
           "factions": [
             "resistance"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "empire-shock-trooper",
+          "factions": [
+            "galactic-empire"
           ]
         }
       ],
@@ -589,6 +604,13 @@
             "galactic-republic",
             "first-order"
           ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "rebel-honor-guard",
+          "factions": [
+            "rebel-alliance"
+          ]
         }
       ],
       "winMultiplier": 1,
@@ -717,6 +739,13 @@
           "factions": [
             "galactic-republic"
           ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "empire-death-trooper",
+          "factions": [
+            "galactic-empire"
+          ]
         }
       ],
       "winMultiplier": 1,
@@ -823,6 +852,13 @@
         {
           "type": "shipyard",
           "percent": 20
+        },
+        {
+          "type": "unlock",
+          "itemId": "rebel-pilot",
+          "factions": [
+            "rebel-alliance"
+          ]
         }
       ],
       "winMultiplier": 1.2,
@@ -1076,6 +1112,14 @@
           "factions": [
             "galactic-republic"
           ]
+        },
+        {
+          "type": "recruitment-center",
+          "itemId": "rebel-saboteur",
+          "amount": 2,
+          "factions": [
+            "rebel-alliance"
+          ]
         }
       ],
       "winMultiplier": 0.6,
@@ -1132,6 +1176,14 @@
         {
           "type": "shipyard",
           "percent": 20
+        },
+        {
+          "type": "recruitment-center",
+          "itemId": "empire-purge-trooper",
+          "amount": 2,
+          "factions": [
+            "galactic-empire"
+          ]
         }
       ],
       "winMultiplier": 0.6,
@@ -1297,7 +1349,7 @@
     ]
   ],
   "fleetStart": {
-    "a": "dagobah",
+    "a": "hoth",
     "b": "coruscant"
   },
   "matchups": {

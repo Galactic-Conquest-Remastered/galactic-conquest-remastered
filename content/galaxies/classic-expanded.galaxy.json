@@ -68,6 +68,14 @@
           "factions": [
             "rebel-alliance"
           ]
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "empire-viper-probe-droid",
+          "percent": 20,
+          "factions": [
+            "galactic-empire"
+          ]
         }
       ],
       "winMultiplier": 2,
@@ -146,6 +154,13 @@
           "qty": 1,
           "factions": [
             "rebel-alliance"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "empire-death-trooper",
+          "factions": [
+            "galactic-empire"
           ]
         }
       ],
@@ -275,6 +290,21 @@
           "factions": [
             "galactic-empire"
           ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "rebel-pilot",
+          "factions": [
+            "rebel-alliance"
+          ]
+        },
+        {
+          "type": "grant",
+          "itemId": "empire-shock-trooper",
+          "qty": 4,
+          "factions": [
+            "galactic-empire"
+          ]
         }
       ],
       "winMultiplier": 2,
@@ -317,6 +347,14 @@
         {
           "type": "trade-hub",
           "units": 0.15
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "republic-clone-engineer",
+          "percent": 20,
+          "factions": [
+            "galactic-republic"
+          ]
         }
       ],
       "winMultiplier": 2,
@@ -357,6 +395,14 @@
           "qty": 3,
           "factions": [
             "galactic-empire"
+          ]
+        },
+        {
+          "type": "grant",
+          "itemId": "rebel-saboteur",
+          "qty": 5,
+          "factions": [
+            "rebel-alliance"
           ]
         }
       ],
@@ -409,6 +455,20 @@
             "galactic-empire",
             "galactic-republic",
             "first-order"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "rebel-honor-guard",
+          "factions": [
+            "rebel-alliance"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "republic-gungan-warrior",
+          "factions": [
+            "galactic-republic"
           ]
         }
       ],
@@ -479,13 +539,6 @@
         },
         {
           "type": "unlock",
-          "itemId": "empire-death-trooper",
-          "factions": [
-            "galactic-empire"
-          ]
-        },
-        {
-          "type": "unlock",
           "itemId": "republic-clone-commando",
           "factions": [
             "galactic-republic"
@@ -528,6 +581,27 @@
           "percent": 35,
           "factions": [
             "galactic-republic"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "empire-shock-trooper",
+          "factions": [
+            "galactic-empire"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "resistance-smuggler",
+          "factions": [
+            "resistance"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "first-order-guavian",
+          "factions": [
+            "first-order"
           ]
         }
       ],
@@ -600,6 +674,13 @@
           "factions": [
             "galactic-republic"
           ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "cis-aqua-droid",
+          "factions": [
+            "separatist-alliance"
+          ]
         }
       ],
       "winMultiplier": 1,
@@ -665,6 +746,13 @@
           "factions": [
             "rebel-alliance"
           ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "rebel-saboteur",
+          "factions": [
+            "rebel-alliance"
+          ]
         }
       ],
       "winMultiplier": 0.6,
@@ -721,6 +809,20 @@
         {
           "type": "shipyard",
           "percent": 20
+        },
+        {
+          "type": "unlock",
+          "itemId": "republic-clone-flametrooper",
+          "factions": [
+            "galactic-republic"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "cis-magnaguard-protector",
+          "factions": [
+            "separatist-alliance"
+          ]
         }
       ],
       "winMultiplier": 0.6,
@@ -751,6 +853,13 @@
         "look": "jungle",
         "blurb": "Fungal jungle world full of glowing plants."
       },
+      "bonuses": [
+        {
+          "type": "shop-discount",
+          "itemId": "star-unlocks",
+          "percent": 20
+        }
+      ],
       "winMultiplier": 1,
       "lossMultiplier": 1
     },
@@ -1039,6 +1148,14 @@
           "factions": [
             "galactic-empire"
           ]
+        },
+        {
+          "type": "grant",
+          "itemId": "empire-purge-trooper",
+          "qty": 4,
+          "factions": [
+            "galactic-empire"
+          ]
         }
       ],
       "winMultiplier": 1.5,
@@ -1112,6 +1229,14 @@
           "percent": 35,
           "factions": [
             "galactic-empire"
+          ]
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "first-order-flametrooper",
+          "percent": 50,
+          "factions": [
+            "first-order"
           ]
         }
       ],
@@ -1189,6 +1314,13 @@
           "qty": 15,
           "factions": [
             "resistance"
+          ]
+        },
+        {
+          "type": "unlock",
+          "itemId": "empire-royal-guard",
+          "factions": [
+            "galactic-empire"
           ]
         }
       ],
