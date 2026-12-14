@@ -15,7 +15,7 @@ use std::fmt::Write as _;
 
 use arena::{Commander, Edge, Record, Setup, ai_vs_ai, parallel, play, play_paid, play_with, series};
 use gc_content::{PerSide, Side};
-use gc_domain::{BotDifficulty, ShopItemView, Viewer};
+use gc_domain::{AI_CREDIT_PERCENT, BotDifficulty, CRUEL_AI_CREDIT_PERCENT, ShopItemView, Viewer};
 
 /// The shipped 20-planet galaxy under the default win rule.
 const CLASSIC: Setup = Setup { galaxy: "classic", win: "all-planets", modeled: false, cruel: false, difficulty: "knight" };
@@ -293,35 +293,6 @@ fn losing_ai_economy() {
     }
 }
 
-/// What a savings fund changes, on classic with modeled battles, 40 games each: master against master with even
-/// battles (both sides shop the same way), then master against the stand-in player that wins each battle with
-/// `GC_PLAYER_WIN_CHANCE` (default [`PLAYER_WIN_CHANCE`]; only the AI side changes how it shops). Shops: today's and
-/// a hero fund keeping [`FUND_SHARE`]% of earnings for heroes up to [`FUND_REACH`] turns of income.
-#[test]
-#[ignore = "long self-play report; run with --release -- --ignored --nocapture"]
-fn fund_effect() {
-    let games: u64 = 40;
-    let content = support::content();
-    let setup = Setup { modeled: true, ..CLASSIC };
-    let category = categories(setup);
-    let player_wins = std::env::var("GC_PLAYER_WIN_CHANCE").ok().and_then(|text| text.parse().ok()).unwrap_or(PLAYER_WIN_CHANCE);
-    let fund = gc_ai::Fund { share_percent: FUND_SHARE, reach_turns: FUND_REACH };
-    let shops = [("today", MASTER), ("hero fund", Commander::Funded(BotDifficulty::Master, fund))];
-    let ai_side = |seed: u64| if seed.is_multiple_of(2) { Side::A } else { Side::B };
-    for (scenario, edge) in [("even", None), ("player wins", Some(player_wins))] {
-        for (name, shop) in shops {
-            let endings = parallel(games, |seed| {
-                let ai = ai_side(seed);
-                let player = if edge.is_some() { MASTER } else { shop };
-                let commanders = PerSide::from_fn(|side| if side == ai { shop } else { player });
-                play_with(setup, seed, commanders, &content, &serde_json::Value::Null, edge.map(|chance| Edge::Fixed(ai.opponent(), chance)))
-            });
-            let label = edge.map_or_else(|| scenario.to_owned(), |chance| format!("{scenario} {chance}"));
-            println!("{label:<16} {name:<14} {}", economy_summary(&endings, ai_side, &category));
-        }
-    }
-}
-
 /// Troop stock the AI holds by game phase: master against master on classic with modeled battles, 40 games, plain
 /// and cruel.
 /// Per phase, at the start of planning: reinforcement spawns in stock in all, the most of one unit, and how many
@@ -358,8 +329,8 @@ fn troop_stock_by_phase() {
 /// A rich AI against the stand-in player: master against master on classic with modeled battles, 40 games, the
 /// player winning each battle with a fixed chance (0.85, then 0.70; the shops cannot change a result) or with its odds
 /// ratio raised so it wins that share of even battles (the shops still count), and the AI's faction earning 1 to 5
-/// times the shipped capture and loss rewards (a faction override, so the player's pay is unchanged; neutral
-/// conquests scale with it). With `GC_RICH_AI_CSV` set, it also writes there what the AI side holds by category
+/// times what the player earns (faction overrides through [`paid`], since both arena sides are AI sides and earn the
+/// AI credit percent; neutral conquests scale with the rewards). With `GC_RICH_AI_CSV` set, it also writes there what the AI side holds by category
 /// after shopping on each turn (spawns in stock, upgrade rungs owned), the median over the games still running, and to
 /// `GC_RICH_AI_CSV` with `-lost` before `.csv` the AI side's mean spawns lost per battle by unit category.
 #[test]
@@ -381,9 +352,7 @@ fn rich_ai() {
         for factor in [1.0, 2.0, 3.0, 4.0, 5.0] {
             let endings = parallel(games, |seed| {
                 let ai = ai_side(seed);
-                let gameplay = serde_json::json!({
-                    "factionDefaults": { factions[ai].clone(): { "winReward": factor, "lossReward": 0.2 * factor } }
-                });
+                let gameplay = paid(&factions, ai, factor);
                 let commanders = PerSide::from_fn(|_| MASTER);
                 let edge = if fixed { Edge::Fixed(ai.opponent(), chance) } else { Edge::Odds(ai.opponent(), chance / (1.0 - chance)) };
                 play_with(setup, seed, commanders, &content, &gameplay, Some(edge))
@@ -406,11 +375,72 @@ fn rich_ai() {
     }
 }
 
+/// The AI paid 1x, 2x and 3x what the stand-in player earns, as in [`rich_ai`], with this
+/// checkout's shop (a milder cruel AI: no buy cap or ship wait change). With `GC_BOOSTED_AI_CSV` set, it writes the
+/// same holdings and loss CSVs as [`rich_ai`].
+#[test]
+#[ignore = "long self-play report; run with --release -- --ignored --nocapture"]
+fn boosted_ai() {
+    let games: u64 = 40;
+    let content = support::content();
+    let setup = Setup { modeled: true, ..CLASSIC };
+    let category = categories(setup);
+    let factions = {
+        let driver = ai_vs_ai(setup, 0);
+        let view = driver.campaign.view(Viewer::Commander(Side::A), driver.now());
+        PerSide::from_fn(|side| view.factions[side].id.as_str().to_owned())
+    };
+    let ai_side = |seed: u64| if seed.is_multiple_of(2) { Side::A } else { Side::B };
+    // GC_BOOSTED_LEVELS (padawan,knight,master; level@focus overrides the focus) plays each level at its own shop
+    // focus; unset, master at focus 1.5.
+    let commanders: Vec<(String, Commander)> = std::env::var("GC_BOOSTED_LEVELS").map_or_else(
+        |_| vec![("budgets: focus 1.5".to_owned(), Commander::Focused(BotDifficulty::Master, 1.5))],
+        |list| {
+            list.split(',')
+                .map(|entry| {
+                    let (level, focus) = entry.split_once('@').map_or((entry, None), |(level, focus)| (level, Some(focus.parse::<f64>().expect("a focus"))));
+                    let level: BotDifficulty = serde_json::from_value(serde_json::json!(level)).expect("a difficulty level");
+                    (entry.to_owned(), focus.map_or(Commander::Ai(level), |focus| Commander::Focused(level, focus)))
+                })
+                .collect()
+        },
+    );
+    let mut csv = String::from("edge,chance,income,turn,games,category,held\n");
+    let mut lost_csv = String::from("edge,chance,income,category,lost_per_battle\n");
+    for (fixed, chance) in [(true, 0.85), (false, 0.85), (false, 0.7)] {
+        let factors: Vec<f64> = std::env::var("GC_BOOSTED_FACTORS").map_or_else(|_| vec![1.0, 2.0, 3.0], |list| list.split(',').map(|factor| factor.parse().expect("a number")).collect());
+        for ((name, ai_commander), &factor) in commanders.iter().flat_map(|commander| factors.iter().map(move |factor| (commander, factor))) {
+            let ai_commander = *ai_commander;
+            let label = format!("{name} {factor}x");
+            let endings = parallel(games, |seed| {
+                let ai = ai_side(seed);
+                let gameplay = paid(&factions, ai, factor);
+                let commanders = PerSide::from_fn(|side| if side == ai { ai_commander } else { MASTER });
+                let edge = if fixed { Edge::Fixed(ai.opponent(), chance) } else { Edge::Odds(ai.opponent(), chance / (1.0 - chance)) };
+                play_with(setup, seed, commanders, &content, &gameplay, Some(edge))
+            });
+            let kind = if fixed { "always" } else { "even" };
+            println!("player wins {chance:<4} {kind:<6} {label:<18} {}; {}", economy_summary(&endings, ai_side, &category), windows(&endings, ai_side));
+            for (turn, (games, held)) in (1..).zip(holdings_by_turn(&endings, ai_side)) {
+                for (cat, median) in held {
+                    writeln!(csv, "{kind},{chance},{label},{turn},{games},{cat},{median:.3}").expect("writing to a String cannot fail");
+                }
+            }
+            for (cat, mean) in lost_per_battle(&endings, ai_side, &category) {
+                writeln!(lost_csv, "{kind},{chance},{label},{cat},{mean:.3}").expect("writing to a String cannot fail");
+            }
+        }
+    }
+    if let Ok(path) = std::env::var("GC_BOOSTED_AI_CSV") {
+        std::fs::write(&path, csv).expect("the report CSV is written");
+        std::fs::write(path.replace(".csv", "-lost.csv"), lost_csv).expect("the loss CSV is written");
+    }
+}
+
 /// Troops worth next to nothing past one battle's stock (shipped since 2026-12-13), against the stand-in player as in
-/// [`rich_ai`]: the master AI at focus 4, at focus `SOFT_FOCUS`, and at focus `SOFT_FOCUS` as a cruel master, the last
-/// two also with saving for targets of any price (both
-/// sides run cruel, and the stand-in player's faction earns a quarter of the capture and loss rewards, so only the AI
-/// is paid four times; the player keeps the cruel buy cap and ship wait). With `GC_COVERAGE_AI_CSV` set, it writes the
+/// [`rich_ai`]: the master AI at focus 4, at focus `SOFT_FOCUS`, and at focus `SOFT_FOCUS` as a cruel master (both
+/// sides run cruel, and the stand-in player's faction's capture and loss rewards are scaled back by the AI credit
+/// percent, so the player earns 1x and only the AI is paid more; the player keeps the cruel buy cap and ship wait). With `GC_COVERAGE_AI_CSV` set, it writes the
 /// same holdings and loss CSVs as [`rich_ai`].
 #[test]
 #[ignore = "long self-play report; run with --release -- --ignored --nocapture"]
@@ -426,30 +456,23 @@ fn coverage_ai() {
         let view = driver.campaign.view(Viewer::Commander(Side::A), driver.now());
         PerSide::from_fn(|side| view.factions[side].id.as_str().to_owned())
     };
-    let factor = BotDifficulty::Master.cruel_factor();
-    #[expect(clippy::cast_precision_loss, reason = "a factor of at most 4")]
-    let share = 1.0 / factor as f64;
+    #[expect(clippy::cast_precision_loss, reason = "percents of a few hundred")]
+    let (plain_share, cruel_share) = (100.0 / AI_CREDIT_PERCENT as f64, 100.0 / CRUEL_AI_CREDIT_PERCENT as f64);
     let ai_side = |seed: u64| if seed.is_multiple_of(2) { Side::A } else { Side::B };
     let mut csv = String::from("edge,chance,income,turn,games,category,held\n");
     let mut lost_csv = String::from("edge,chance,income,category,lost_per_battle\n");
     let soft = Commander::Focused(BotDifficulty::Master, SOFT_FOCUS);
-    let unbounded = Commander::Tuned(BotDifficulty::Master, SOFT_FOCUS, f64::INFINITY);
     let variants = [
         ("focus 4".to_owned(), MASTER, plain),
         (format!("focus {SOFT_FOCUS}"), soft, plain),
-        (format!("focus {SOFT_FOCUS} unbounded saving"), unbounded, plain),
         (format!("focus {SOFT_FOCUS} cruel"), soft, cruel),
-        (format!("focus {SOFT_FOCUS} cruel unbounded saving"), unbounded, cruel),
     ];
     for (fixed, chance) in [(true, 0.85), (true, 0.7), (false, 0.85), (false, 0.7)] {
         for (label, ai_commander, setup) in &variants {
             let endings = parallel(games, |seed| {
                 let ai = ai_side(seed);
-                let gameplay = if setup.cruel {
-                    serde_json::json!({ "factionDefaults": { factions[ai.opponent()].clone(): { "winReward": share, "lossReward": 0.2 * share } } })
-                } else {
-                    serde_json::Value::Null
-                };
+                let share = if setup.cruel { cruel_share } else { plain_share };
+                let gameplay = serde_json::json!({ "factionDefaults": { factions[ai.opponent()].clone(): { "winReward": share, "lossReward": 0.2 * share } } });
                 let commanders = PerSide::from_fn(|side| if side == ai { *ai_commander } else { MASTER });
                 let edge = if fixed { Edge::Fixed(ai.opponent(), chance) } else { Edge::Odds(ai.opponent(), chance / (1.0 - chance)) };
                 play_with(*setup, seed, commanders, &content, &gameplay, Some(edge))
@@ -596,36 +619,105 @@ fn lost_per_battle(endings: &[arena::Ending], ai_side: impl Fn(u64) -> Side, cat
 fn holdings_by_turn(endings: &[arena::Ending], ai_side: impl Fn(u64) -> Side) -> Vec<(u32, BTreeMap<String, f64>)> {
     let mut seen: Vec<(u32, BTreeMap<String, Vec<u32>>)> = vec![(0, BTreeMap::new()); arena::TURN_CAP as usize];
     for (seed, ending) in (0..).zip(endings) {
-        for (turn, held) in &ending.holdings[ai_side(seed)] {
+        let series = &ending.holdings[ai_side(seed)];
+        for (turn, held) in series {
             let Some((games, counts)) = seen.get_mut(usize::try_from(*turn).unwrap_or(1).saturating_sub(1)) else { continue };
             *games += 1;
             for (cat, count) in held {
                 counts.entry(cat.clone()).or_default().push(*count);
             }
         }
+        // Cumulative buys (`bought:<category>`) keep a finished game's final count, so their median never falls.
+        if let Some((last, held)) = series.last() {
+            for (_, counts) in seen.iter_mut().skip(usize::try_from(*last).unwrap_or(0)) {
+                for (cat, count) in held.iter().filter(|(cat, _)| cat.starts_with("bought:")) {
+                    counts.entry(cat.clone()).or_default().push(*count);
+                }
+            }
+        }
     }
     seen.into_iter()
         .map(|(games, counts)| {
-            let medians = counts
-                .into_iter()
-                .map(|(cat, mut values)| {
-                    values.sort_unstable();
-                    let mid = values.len() / 2;
-                    let median = if values.len() % 2 == 1 { f64::from(values[mid]) } else { f64::midpoint(f64::from(values[mid - 1]), f64::from(values[mid])) };
-                    (cat, median)
-                })
-                .collect();
+            let mut medians = BTreeMap::new();
+            for (cat, mut values) in counts {
+                values.sort_unstable();
+                let mid = values.len() / 2;
+                let median = if values.len() % 2 == 1 { f64::from(values[mid]) } else { f64::midpoint(f64::from(values[mid - 1]), f64::from(values[mid])) };
+                // Troop stock moves in whole packs, so its median hides dips and sparse types: report the mean too.
+                if cat.starts_with("unit:") || cat.starts_with("troops-of:") || cat == "reinforcements" {
+                    #[expect(clippy::cast_precision_loss, reason = "at most a few hundred games")]
+                    let mean = values.iter().map(|value| f64::from(*value)).sum::<f64>() / values.len() as f64;
+                    medians.insert(format!("mean:{cat}"), mean);
+                }
+                if cat == "reinforcements" {
+                    #[expect(clippy::cast_precision_loss, reason = "at most a few hundred games")]
+                    let short = values.iter().filter(|value| **value < ARENA_PACK).count() as f64 / values.len() as f64;
+                    medians.insert("short:reinforcements".to_owned(), short);
+                }
+                medians.insert(cat, median);
+            }
             (games, medians)
         })
         .collect()
 }
 
-/// Percent of earnings the hero fund keeps in [`fund_effect`].
-const FUND_SHARE: u32 = 20;
-/// Turns of income the fund's hero may cost at most in [`fund_effect`].
-const FUND_REACH: u32 = 12;
 
 /// One line on the AI side's economy over `endings` (the AI on `ai_side(seed)`): campaign share and battles won,
+/// Reinforcement spawns in one bot pack in the shipped balance: the stock that covers one battle.
+const ARENA_PACK: u32 = 10;
+/// Window lengths counted one by one; longer windows count in the last bin.
+const WINDOW_BINS: u32 = 8;
+
+/// Reward overrides that pay the AI's faction `factor` times what the stand-in player's faction earns: every arena
+/// side is an AI side and earns [`AI_CREDIT_PERCENT`], so both rewards are scaled back by it.
+fn paid(factions: &PerSide<String>, ai: Side, factor: f64) -> serde_json::Value {
+    #[expect(clippy::cast_precision_loss, reason = "a percent of a few hundred")]
+    let base = 100.0 / AI_CREDIT_PERCENT as f64;
+    serde_json::json!({ "factionDefaults": {
+        factions[ai].clone(): { "winReward": factor * base, "lossReward": 0.2 * factor * base },
+        factions[ai.opponent()].clone(): { "winReward": base, "lossReward": 0.2 * base }
+    } })
+}
+
+/// How long the AI stays short of one pack after a battle drains it: each run of turns ending below [`ARENA_PACK`]
+/// after shopping that follows a turn at or above it, counted per 100 turns, with the mean run and the share of runs
+/// of one, two and three or more turns.
+fn windows(endings: &[arena::Ending], ai_side: impl Fn(u64) -> Side) -> String {
+    let (mut runs, mut turns): (Vec<u32>, u32) = (Vec::new(), 0);
+    for (seed, ending) in (0..).zip(endings) {
+        let stock: Vec<u32> = ending.holdings[ai_side(seed)].iter().map(|(_, held)| held.get("reinforcements").copied().unwrap_or(0)).collect();
+        turns += u32::try_from(stock.len()).unwrap_or(u32::MAX);
+        let (mut covered, mut run) = (false, 0);
+        for held in stock {
+            if held >= ARENA_PACK {
+                if run > 0 {
+                    runs.push(run);
+                }
+                (covered, run) = (true, 0);
+            } else if covered {
+                run += 1;
+            }
+        }
+        if run > 0 {
+            runs.push(run);
+        }
+    }
+    let count = |test: fn(u32) -> bool| runs.iter().filter(|run| test(**run)).count();
+    #[expect(clippy::cast_precision_loss, reason = "at most a few thousand runs and turns")]
+    let (per_100, mean, share) = (
+        100.0 * runs.len() as f64 / f64::from(turns.max(1)),
+        f64::from(runs.iter().sum::<u32>()) / runs.len().max(1) as f64,
+        |n: usize| 100.0 * n as f64 / runs.len().max(1) as f64,
+    );
+    format!(
+        "windows/100 turns {per_100:.1}, mean {mean:.2} turns (1: {:.0}%, 2: {:.0}%, 3+: {:.0}%); lengths {}",
+        share(count(|run| run == 1)),
+        share(count(|run| run == 2)),
+        share(count(|run| run >= 3)),
+        (1..=WINDOW_BINS).map(|length| runs.iter().filter(|run| (**run).min(WINDOW_BINS) == length).count().to_string()).collect::<Vec<_>>().join(",")
+    )
+}
+
 /// credits per turn, mean treasury at planning, buys per turn by category, and heroes per 100 turns.
 fn economy_summary(endings: &[arena::Ending], ai_side: impl Fn(u64) -> Side, category: &BTreeMap<String, String>) -> String {
     let (mut share, mut turns, mut battles, mut won, mut earned, mut held, mut samples) = (0.0, 0_u32, 0_u32, 0_u32, 0_u64, 0_u64, 0_u64);

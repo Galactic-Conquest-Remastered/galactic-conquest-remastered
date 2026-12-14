@@ -12,9 +12,9 @@ use gc_domain::{ShopItemView, ShopView};
 
 /// Most upgrades may take of the side's lifetime shop spending, unless its troop reserve is covered.
 const UPGRADE_SHARE: f64 = 0.25;
-/// Reinforcement spawns in stock that cover one battle: about one bot pack, inside the 4 to 13 kits bots used in live
-/// battles and just above the 8 a side loses per modeled battle (user, 2026-12-13).
-pub(crate) const RESERVE_SPAWNS: u32 = 10;
+/// Packs of reinforcements a side may stock past which it saves and buys no more troops (user, 2026-12-13): a side
+/// that loses few troops builds a reserve up to this, for the player to wear down.
+const RESERVE_PACKS: u32 = 3;
 /// Upgrades category id.
 const UPGRADES: &str = "upgrades";
 /// Reinforcements category id.
@@ -29,12 +29,16 @@ pub(crate) struct Allowance {
     total: u64,
     /// Reinforcement spawns in stock, this turn's buys included.
     stock: u32,
+    /// Reinforcement spawns that cover one battle: one plain pack, the smallest pack a reinforcement row adds, so it
+    /// follows the balance's pack size (10 bot spawns by default) and recruitment-center extras are not asked for
+    /// (user, 2026-12-13). Zero when the side has no reinforcement to buy, so it is never short.
+    reserve: u32,
 }
 
 impl Allowance {
     /// The allowance of a side whose shop is `shop` and which has spent `spent` credits on each row so far.
     pub(crate) fn new(shop: &ShopView, spent: &BTreeMap<Slug, u64>) -> Self {
-        let mut allowance = Allowance { upgrades: 0, total: 0, stock: 0 };
+        let mut allowance = Allowance { upgrades: 0, total: 0, stock: 0, reserve: u32::MAX };
         for item in &shop.items {
             let (id, category) = match item {
                 ShopItemView::Unit { id, category, .. } | ShopItemView::Upgrade { id, category, .. } => (id, category),
@@ -44,19 +48,50 @@ impl Allowance {
             if category == UPGRADES {
                 allowance.upgrades += credits;
             }
-            if let ShopItemView::Unit { owned, unlock_mode: false, .. } = item
+            if let ShopItemView::Unit { owned, unlock_mode: false, pack_size, .. } = item
                 && category == REINFORCEMENTS
             {
                 allowance.stock = allowance.stock.saturating_add(*owned);
+                allowance.reserve = allowance.reserve.min(*pack_size);
             }
+        }
+        if allowance.reserve == u32::MAX {
+            allowance.reserve = 0;
         }
         allowance
     }
 
-    /// An allowance that never holds upgrades back, its troop reserve covered.
+    /// An allowance that never holds upgrades back, its troop reserve full.
     #[cfg(test)]
     pub(crate) fn unlimited() -> Self {
-        Allowance { upgrades: 0, total: 0, stock: RESERVE_SPAWNS }
+        Allowance { upgrades: 0, total: 0, stock: TEST_PACK * RESERVE_PACKS, reserve: TEST_PACK }
+    }
+
+    /// An allowance holding `stock` reinforcement spawns that never holds upgrades back.
+    #[cfg(test)]
+    pub(crate) fn stocked(stock: u32) -> Self {
+        Allowance { upgrades: 0, total: 0, stock, reserve: TEST_PACK }
+    }
+
+    /// An allowance with no troops in stock and upgrades never held back by their share.
+    #[cfg(test)]
+    pub(crate) fn empty_stock() -> Self {
+        Allowance { upgrades: 0, total: u64::from(u32::MAX), stock: 0, reserve: TEST_PACK }
+    }
+
+    /// Reinforcement spawns in stock, this turn's buys included.
+    pub(crate) fn stock(&self) -> u32 {
+        self.stock
+    }
+
+    /// Reinforcement spawns that cover one battle: one plain pack.
+    pub(crate) fn reserve(&self) -> u32 {
+        self.reserve
+    }
+
+    /// Reinforcement spawns of a full reserve: [`RESERVE_PACKS`] plain packs.
+    pub(crate) fn stockpile(&self) -> u32 {
+        self.reserve.saturating_mul(RESERVE_PACKS)
     }
 
     /// An allowance with no troops in stock and upgrades never held back by their share.
@@ -72,13 +107,13 @@ impl Allowance {
 
     /// True while the reinforcement stock is short of one battle's worth; the shops buy troops first until it is not.
     pub(crate) fn short(&self) -> bool {
-        self.stock < RESERVE_SPAWNS
+        self.stock < self.reserve
     }
 
     /// True when a row of `category` at `price` may be bought: anything but an upgrade always, an upgrade while
     /// the troop reserve is covered or it keeps upgrades within their share.
     pub(crate) fn allows(&self, category: &str, price: u64) -> bool {
-        category != UPGRADES || self.stock >= RESERVE_SPAWNS || credits(self.upgrades + price) <= UPGRADE_SHARE * credits(self.total + price)
+        category != UPGRADES || self.stock >= self.reserve || credits(self.upgrades + price) <= UPGRADE_SHARE * credits(self.total + price)
     }
 
     /// Records a buy of a row of `category` at `price` that adds `spawns` to its stock.
@@ -93,6 +128,10 @@ impl Allowance {
     }
 }
 
+/// Reinforcement pack size the unit-test allowances assume, the shipped bot pack.
+#[cfg(test)]
+pub(crate) const TEST_PACK: u32 = 10;
+
 /// Credits as a float for share arithmetic.
 #[expect(clippy::cast_precision_loss, reason = "credit amounts are far below 2^52")]
 fn credits(amount: u64) -> f64 {
@@ -105,7 +144,7 @@ mod tests {
 
     /// An allowance with this much spent and stocked.
     fn allowance(upgrades: u64, total: u64, stock: u32) -> Allowance {
-        Allowance { upgrades, total, stock }
+        Allowance { upgrades, total, stock, reserve: TEST_PACK }
     }
 
     #[test]
@@ -124,7 +163,7 @@ mod tests {
 
     #[test]
     fn a_covered_troop_reserve_frees_the_surplus_for_upgrades() {
-        let mut reserve = allowance(0, 0, RESERVE_SPAWNS - 10);
+        let mut reserve = allowance(0, 0, 0);
         assert!(!reserve.allows(UPGRADES, 800));
         reserve.bought(REINFORCEMENTS, 1_000, 10);
         assert!(reserve.allows(UPGRADES, 800));

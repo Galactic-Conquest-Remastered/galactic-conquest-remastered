@@ -12,6 +12,34 @@ use crate::ids::{Credits, PlayerId};
 use crate::reject::Reject;
 use crate::snapshot::{Catalog, CatalogItem, Unit, Upgrade};
 
+/// Planning phases a side's ledger keeps: enough for a commander to see how its troops and money moved lately.
+const LEDGER_TURNS: usize = 24;
+
+/// One planning phase of one side: its reinforcement stock when planning opened, and its stock and money when it
+/// closed, so a commander can tell when a battle drained its troops and what it has earned since.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TurnRecord {
+    /// The turn number.
+    pub turn: u32,
+    /// Reinforcement spawns in stock when planning opened.
+    pub troops_before: u32,
+    /// The side's state when planning closed; `None` while it is open.
+    pub closed: Option<TurnClose>,
+}
+
+/// A side's state when one planning phase closed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TurnClose {
+    /// Reinforcement spawns in stock.
+    pub troops: u32,
+    /// Treasury plus lifetime shop spending: everything the side has had to spend in the shop so far.
+    pub wealth: Credits,
+    /// Lifetime shop spending on reinforcements.
+    pub troops_spent: Credits,
+}
+
 /// Permanent and per-turn purchase counts for one shop row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -54,6 +82,9 @@ pub struct Economy {
     bot_pool: BTreeMap<Slug, u32>,
     unlocks: Vec<Slug>,
     votes: BTreeMap<PlayerId, Slug>,
+    /// The side's recent planning phases, oldest first; older saves lack it.
+    #[serde(default)]
+    ledger: Vec<TurnRecord>,
 }
 
 /// A completed purchase, reported to the side as news.
@@ -90,6 +121,7 @@ impl Economy {
             bot_pool: BTreeMap::new(),
             unlocks: Vec::new(),
             votes: BTreeMap::new(),
+            ledger: Vec::new(),
         };
         economy.seed(catalog, loadout, balance);
         economy
@@ -199,6 +231,36 @@ impl Economy {
     /// Removes one teammate's vote.
     pub fn forget_voter(&mut self, voter: PlayerId) {
         self.votes.remove(&voter);
+    }
+
+    /// The side's recent planning phases, oldest first.
+    #[must_use]
+    pub fn ledger(&self) -> &[TurnRecord] {
+        &self.ledger
+    }
+
+    /// Treasury plus lifetime shop spending: everything the side has had to spend in the shop so far.
+    #[must_use]
+    pub fn wealth(&self) -> Credits {
+        self.shop.values().fold(self.credits, |sum, row| sum.plus(row.spent))
+    }
+
+    /// Opens the ledger entry of planning phase `turn` with `troops` reinforcement spawns in stock, dropping the oldest
+    /// entry past [`LEDGER_TURNS`].
+    pub fn open_turn_record(&mut self, turn: u32, troops: u32) {
+        self.ledger.push(TurnRecord { turn, troops_before: troops, closed: None });
+        if self.ledger.len() > LEDGER_TURNS {
+            self.ledger.remove(0);
+        }
+    }
+
+    /// Closes the open ledger entry with `troops` reinforcement spawns in stock and `troops_spent` lifetime
+    /// reinforcement spending; nothing happens when no entry is open.
+    pub fn close_turn_record(&mut self, troops: u32, troops_spent: Credits) {
+        let wealth = self.wealth();
+        if let Some(record) = self.ledger.last_mut().filter(|record| record.closed.is_none()) {
+            record.closed = Some(TurnClose { troops, wealth, troops_spent });
+        }
     }
 
     /// Starts a new turn: per-round tallies and votes reset.

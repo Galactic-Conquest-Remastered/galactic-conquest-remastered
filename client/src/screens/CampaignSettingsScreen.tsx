@@ -245,9 +245,8 @@ const HELP: Record<string, Help> = {
     body: "The AI earns more credits. It starts with the usual treasury.",
     facts: [
       ["Default", "Off"],
-      ["Padawan", "x2 earnings"],
-      ["Knight", "x3 earnings"],
-      ["Master", "x4 earnings"],
+      ["Off", "x2 earnings"],
+      ["On", "x3.5 earnings"],
     ],
   },
   password: {

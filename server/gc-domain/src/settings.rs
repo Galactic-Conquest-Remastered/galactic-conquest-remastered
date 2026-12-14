@@ -59,16 +59,6 @@ pub enum BotDifficulty {
 }
 
 impl BotDifficulty {
-    /// The cruel AI's credit multiplier at this level, on every credit it earns (not its starting treasury).
-    #[must_use]
-    pub const fn cruel_factor(self) -> u64 {
-        match self {
-            BotDifficulty::Padawan => 2,
-            BotDifficulty::Knight => 3,
-            BotDifficulty::Master => 4,
-        }
-    }
-
     /// Kyber's `AutoPlayers.AimNoiseScale` for this level: 4 padawan, 3 knight, 2 master.
     #[must_use]
     pub const fn aim_noise_scale(self) -> u32 {

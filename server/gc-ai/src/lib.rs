@@ -22,6 +22,7 @@
 mod fixture;
 mod allowance;
 mod bonus;
+mod budget;
 mod curve;
 mod gain;
 mod goal;
@@ -70,16 +71,14 @@ pub enum ShopMind {
 pub struct Opponent {
     level: BotDifficulty,
     shop: ShopMind,
-    fund: Option<Fund>,
     focus: Option<f64>,
-    reach: Option<f64>,
 }
 
 impl Opponent {
     /// A commander at `level`, shopping by the weights.
     #[must_use]
     pub fn new(level: BotDifficulty) -> Self {
-        Opponent { level, shop: ShopMind::Weighted, fund: None, focus: None, reach: None }
+        Opponent { level, shop: ShopMind::Weighted, focus: None }
     }
 
     /// The same commander shopping by `shop`.
@@ -88,22 +87,10 @@ impl Opponent {
         Opponent { shop, ..self }
     }
 
-    /// The same commander keeping a hero `fund` when its level saves (weighted shop only).
-    #[must_use]
-    pub fn with_fund(self, fund: Fund) -> Self {
-        Opponent { fund: Some(fund), ..self }
-    }
-
     /// The same commander drawing its buys with shop `focus` in place of its level's.
     #[must_use]
     pub fn with_focus(self, focus: f64) -> Self {
         Opponent { focus: Some(focus), ..self }
-    }
-
-    /// The same commander saving for targets up to `reach_turns` turns of income (infinite for no bound).
-    #[must_use]
-    pub fn with_reach(self, reach_turns: f64) -> Self {
-        Opponent { reach: Some(reach_turns), ..self }
     }
 
     /// The commands for `side`'s whole turn: at most one jump, then ship and shop purchases, then confirm.
@@ -114,15 +101,14 @@ impl Opponent {
         let economy = campaign.economy(side);
         let spent: BTreeMap<Slug, u64> = economy.shop().iter().map(|(item, progress)| (item.clone(), progress.spent.get())).collect();
         let earned = (spent.values().sum::<u64>() + economy.credits().get()).saturating_sub(campaign.starting_credits(side));
-        let income = income::per_turn(&view, earned, campaign.credit_factor(side));
+        let income = income::per_turn(&view, earned, campaign.credit_percent(side));
         let wishes = Planner::new(&view, side, self.level)
             .knowing(enemy, enemy_view.shop.as_ref())
             .spending(spent)
+            .remembering(economy.ledger())
             .earning(income)
             .shopping_by(self.shop)
-            .funding(self.fund, earned)
             .focused(self.focus)
-            .reaching(self.reach)
             .wishes(cx.rng);
         accepted(campaign, side, wishes, cx)
     }

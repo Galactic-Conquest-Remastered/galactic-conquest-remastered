@@ -1,6 +1,6 @@
 //! The turn engine: open planning, resolve both sides' moves in order, pause for battles, end the turn.
 
-use gc_content::{PlanetId, Side, trade_units};
+use gc_content::{ItemCategory, PlanetId, Side, trade_units};
 
 use super::Campaign;
 use crate::battle::{Fight, HostStatus, Report, Stage};
@@ -10,6 +10,7 @@ use crate::event::{Event, IncomeSource};
 use crate::ids::{Credits, ShipId};
 use crate::phase::{Cursor, Phase};
 use crate::selection::{ground_battle, orbit_battle, playable};
+use crate::snapshot::CatalogItem;
 use crate::settings::WinCondition;
 
 /// What one side's resolution step produced.
@@ -30,6 +31,8 @@ impl Campaign {
         for side in Side::BOTH {
             self.orders[side].reset();
             self.economy[side].reset_for_turn();
+            let troops = self.troop_stock(side);
+            self.economy[side].open_turn_record(self.turn.number, troops);
         }
         let clock = Clock::start(cx.now, self.meta.settings.gameplay.turn_seconds);
         self.turn.phase = Phase::Planning { clock };
@@ -45,7 +48,38 @@ impl Campaign {
 
     /// Ends planning: resolves first mover's orders, then the other side's.
     pub(super) fn finish_planning(&mut self, cx: &mut Cx<'_>) {
+        for side in Side::BOTH {
+            let (troops, spent) = (self.troop_stock(side), self.troops_spent(side));
+            self.economy[side].close_turn_record(troops, spent);
+        }
         self.resolve(Cursor::for_turn(self.turn.number), cx);
+    }
+
+    /// Count-mode reinforcement spawns `side` holds, granted copies included, as its shop shows them.
+    fn troop_stock(&self, side: Side) -> u32 {
+        let market = self.market(side);
+        market
+            .catalog
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                CatalogItem::Unit(unit) if unit.category == ItemCategory::Reinforcements && !market.balance.is_unlock(unit.category.id()) => {
+                    Some(self.economy[side].pool().get(&unit.id).copied().unwrap_or(0).saturating_add(market.granted(unit.id.as_str())))
+                }
+                _ => None,
+            })
+            .fold(0, u32::saturating_add)
+    }
+
+    /// Credits `side` has spent on reinforcements over the campaign.
+    fn troops_spent(&self, side: Side) -> Credits {
+        let market = self.market(side);
+        market
+            .catalog
+            .items
+            .iter()
+            .filter(|item| matches!(item, CatalogItem::Unit(unit) if unit.category == ItemCategory::Reinforcements))
+            .fold(Credits::ZERO, |sum, item| sum.plus(self.economy[side].progress(item.id().as_str()).spent))
     }
 
     /// Resolves the sides left in `cursor`; pauses for a battle, ends the campaign, or ends the turn.

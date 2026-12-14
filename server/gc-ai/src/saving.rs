@@ -1,33 +1,14 @@
-//! Saving: troops first, then at most one target. Each turn a shop first buys reinforcement packs until the side's
+//! Saving for the win-chance shop ([`crate::win_shop`]): troops first, then at most one target. Each turn a shop first buys reinforcement packs until the side's
 //! stock covers one battle (the allowance's reserve), with no saving at all; only then may it save, for one row: the
 //! best value per credit among rows costing at most [`REACH_TURNS`] turns of income, when it beats every other row the
 //! side can afford. An affordable target is bought first; otherwise the side keeps the target's price and spends the
 //! rest. The reach follows income, not the treasury, so savings cannot pull a dearer target into reach and the target
 //! stays put until it is bought; at most four turns of income lets a side that covers its battles save for a hero.
-//!
-//! An optional [`Fund`] saves for a hero on top: a share of everything the side earns goes into it, less what heroes
-//! already cost, and the side keeps that balance (never more than the hero's price) until it covers the hero.
 
 use crate::spend::Offer;
 
 /// Turns of income a target may cost at most (user, 2026-12-13: was 2, which kept every hero out of reach).
 const REACH_TURNS: f64 = 4.0;
-
-/// A hero fund: a share of the side's earnings kept toward a hero, which the two-turn saving never reaches.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Fund {
-    /// Percent of everything the side earns that goes into the fund.
-    pub share_percent: u32,
-    /// Turns of income the hero may cost at most.
-    pub reach_turns: u32,
-}
-
-impl Fund {
-    /// The fund's balance: its share of `earned` less `spent_on_heroes`.
-    pub(crate) fn balance(self, earned: u64, spent_on_heroes: u64) -> u64 {
-        (earned / 100 * u64::from(self.share_percent.min(100))).saturating_sub(spent_on_heroes)
-    }
-}
 
 /// Whether and how far a side saves.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -64,11 +45,6 @@ impl Saving {
         Saving { income: 0.0, saves: false, fund: None, reach_turns: REACH_TURNS }
     }
 
-    /// The credits the fund keeps out of `budget` toward a hero costing `price`: its balance, at most the price.
-    pub(crate) fn fund_kept(self, budget: u64, price: u64) -> u64 {
-        self.fund.filter(|_| self.saves).map_or(0, |(_, balance)| balance.min(price).min(budget))
-    }
-
 /// The most a target may cost; 0 when the side never saves.
     #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "income is a non-negative credit amount far below 2^52")]
     fn reach(self) -> u64 {
@@ -82,12 +58,12 @@ impl Saving {
     }
 }
 
-/// A turn's shopping: the rows bought and the credits kept for a target.
+/// A turn's shopping: the rows bought and the credits kept for later turns (a target, or the category budgets).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub(crate) struct Basket {
     /// Rows bought, in order.
     pub(crate) picks: Vec<Offer>,
-    /// Credits kept toward the target; ships must not spend them.
+    /// Credits kept for later turns; ships must not spend them.
     pub(crate) kept: u64,
 }
 
@@ -122,7 +98,6 @@ mod tests {
         let saving = Saving::new(250.0, true);
         let rows = [(0, 400, 1.0), (1, 900, 2.0), (2, 1_500, 5.0)];
         assert_eq!(target(&rows, 400, saving), Some((1, 900)), "1500 is past four turns of 250");
-        assert_eq!(target(&rows, 400, saving.reaching(Some(f64::INFINITY))), Some((2, 1_500)), "no bound reaches it");
         assert_eq!(target(&rows, 400, Saving::never()), None);
     }
 

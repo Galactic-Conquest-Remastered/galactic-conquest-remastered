@@ -30,12 +30,12 @@ mod view;
 
 pub use battle::{Fight, HostStatus, PlayerStat, Record, Report, Stage, placements};
 pub use board::{Board, Fleet, Ship};
-pub use campaign::{Campaign, Ended, Hosting, Meta};
+pub use campaign::{AI_CREDIT_PERCENT, CRUEL_AI_CREDIT_PERCENT, Campaign, Ended, Hosting, Meta};
 pub use clock::{Clock, PauseCause, Timer};
 pub use comeback::{COMEBACK_CATEGORY, COMEBACK_UPGRADE, Comeback, Streak};
 pub use command::{Actor, Command};
 pub use cx::Cx;
-pub use economy::{Economy, Market, Progress, Purchase};
+pub use economy::{Economy, Market, Progress, Purchase, TurnClose, TurnRecord};
 pub use event::{Event, IncomeSource};
 pub use health::{
     HEARTBEAT_DEGRADED_MS, HEARTBEAT_DISCONNECTED_MS, HEARTBEAT_LOSING_MS, Health, HealthStatus,

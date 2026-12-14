@@ -64,6 +64,10 @@ pub struct Meta {
 
 /// Full turns the cruel AI must wait after buying a ship before it may buy another (bought on 5, next on 8).
 const CRUEL_SHIP_COOLDOWN_TURNS: u32 = 2;
+/// Percent of each battle credit an AI side earns, at every difficulty (user, 2026-12-13: 2x).
+pub const AI_CREDIT_PERCENT: u64 = 200;
+/// Percent of each battle credit the cruel AI earns instead, at every difficulty (user, 2026-12-13: 3.5x).
+pub const CRUEL_AI_CREDIT_PERCENT: u64 = 350;
 
 /// The whole campaign. Change it only through [`Campaign::handle`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -295,13 +299,16 @@ impl Campaign {
         starting_credits(&self.snapshot, &self.meta.settings, side)
     }
 
-    /// The multiplier on credits `side` earns: the cruel AI's factor on an AI side, else 1. The starting treasury is never multiplied.
+    /// Percent of each battle credit `side` earns: [`CRUEL_AI_CREDIT_PERCENT`] for the cruel AI,
+    /// [`AI_CREDIT_PERCENT`] for any other AI side, else 100. The starting treasury is never multiplied.
     #[must_use]
-    pub fn credit_factor(&self, side: Side) -> u64 {
-        if self.is_cruel_ai(side) {
-            self.meta.settings.bot_difficulty.cruel_factor()
+    pub fn credit_percent(&self, side: Side) -> u64 {
+        if !self.ai_sides().contains(&side) {
+            100
+        } else if self.meta.settings.cruel_ai {
+            CRUEL_AI_CREDIT_PERCENT
         } else {
-            1
+            AI_CREDIT_PERCENT
         }
     }
 

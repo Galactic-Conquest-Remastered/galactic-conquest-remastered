@@ -11,10 +11,10 @@ publish.workspace = true
 gc-content.workspace = true
 gc-domain.workspace = true
 rand.workspace = true
+rand_chacha.workspace = true
 
 [dev-dependencies]
 gc-battle.workspace = true
-rand_chacha.workspace = true
 serde_json.workspace = true
 
 [lints]
