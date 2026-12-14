@@ -24,12 +24,8 @@ pub enum Commander {
     Ai(BotDifficulty),
     /// The strategic AI at a difficulty level, shopping by win chance per credit (`gc_ai::ShopMind::WinChance`).
     WinShop(BotDifficulty),
-    /// The strategic AI at a difficulty level keeping a savings fund for dearer rows (`gc_ai::Fund`).
-    Funded(BotDifficulty, gc_ai::Fund),
     /// The strategic AI at a difficulty level drawing its buys with another shop focus.
     Focused(BotDifficulty, f64),
-    /// The strategic AI at a difficulty level with another shop focus and saving reach in turns of income.
-    Tuned(BotDifficulty, f64, f64),
     /// The planner gc-ai shipped before the strategic AI.
     Legacy,
 }
@@ -250,13 +246,29 @@ pub fn play_paid(
                     if matches!(driver.campaign.turn().phase, Phase::Planning { .. }) && !driver.campaign.orders(side).done() {
                         let (events, commands) = command_turn(&mut driver, side, commanders[side], &mut rngs[side], content);
                         record_earnings(&mut earned, turn, &events);
-                        held[side].push((turn, holdings(&driver, side)));
+                        let mut now = holdings(&driver, side);
                         for command in commands {
                             if let Command::BuyItem { item } = command {
                                 *bought[side].entry(item.as_str().to_owned()).or_default() += 1;
                                 buys[side].push((turn, item.as_str().to_owned()));
                             }
                         }
+                        let categories = categories_of(&driver, side);
+                        for (item, category) in &categories {
+                            now.entry(format!("bought:{category}")).or_default();
+                            if category == "reinforcements" {
+                                now.entry(format!("bought:unit:{item}")).or_default();
+                            }
+                        }
+                        for (_, item) in &buys[side] {
+                            if let Some(category) = categories.get(item) {
+                                *now.entry(format!("bought:{category}")).or_default() += 1;
+                                if category == "reinforcements" {
+                                    *now.entry(format!("bought:unit:{item}")).or_default() += 1;
+                                }
+                            }
+                        }
+                        held[side].push((turn, now));
                     }
                 }
             }
@@ -304,18 +316,37 @@ fn pay(driver: &mut Driver, side: Side, amount: u64) {
     driver.campaign = serde_json::from_value(save).expect("the save loads");
 }
 
-/// What `side` holds, by category: spawns in stock for unit categories, rungs owned for upgrades.
+/// What `side` holds, by category (spawns in stock for unit categories, rungs owned for upgrades), plus each
+/// reinforcement's stock (`unit:<id>`) and their total (`troops-of:<faction>`).
 fn holdings(driver: &Driver, side: Side) -> BTreeMap<String, u32> {
-    let shop = driver.campaign.view(Viewer::Commander(side), driver.now()).shop.expect("a commander sees the shop");
+    let view = driver.campaign.view(Viewer::Commander(side), driver.now());
+    let faction = view.factions[side].id.as_str().to_owned();
+    let shop = view.shop.expect("a commander sees the shop");
     let mut out = BTreeMap::new();
     for item in shop.items {
         let (category, count) = match item {
+            ShopItemView::Unit { id, category, owned, unlock_mode: false, .. } if category == "reinforcements" => {
+                out.insert(format!("unit:{id}"), owned);
+                *out.entry(format!("troops-of:{faction}")).or_default() += owned;
+                (category, owned)
+            }
             ShopItemView::Unit { category, owned, .. } => (category, owned),
             ShopItemView::Upgrade { category, owned_index, .. } => (category, owned_index),
         };
         *out.entry(category).or_default() += count;
     }
     out
+}
+
+/// Each of `side`'s shop rows' category, by item id.
+fn categories_of(driver: &Driver, side: Side) -> BTreeMap<String, String> {
+    let shop = driver.campaign.view(Viewer::Commander(side), driver.now()).shop.expect("a commander sees the shop");
+    shop.items
+        .into_iter()
+        .map(|item| match item {
+            ShopItemView::Unit { id, category, .. } | ShopItemView::Upgrade { id, category, .. } => (id.as_str().to_owned(), category),
+        })
+        .collect()
 }
 
 /// `side`'s reinforcement spawns in stock, by unit id.
@@ -377,9 +408,7 @@ pub fn command_turn(driver: &mut Driver, side: Side, commander: Commander, rng: 
         match commander {
             Commander::Ai(level) => gc_ai::Opponent::new(level).plan(&driver.campaign, side, &mut cx),
             Commander::WinShop(level) => gc_ai::Opponent::new(level).with_shop(gc_ai::ShopMind::WinChance).plan(&driver.campaign, side, &mut cx),
-            Commander::Funded(level, fund) => gc_ai::Opponent::new(level).with_fund(fund).plan(&driver.campaign, side, &mut cx),
             Commander::Focused(level, focus) => gc_ai::Opponent::new(level).with_focus(focus).plan(&driver.campaign, side, &mut cx),
-            Commander::Tuned(level, focus, reach) => gc_ai::Opponent::new(level).with_focus(focus).with_reach(reach).plan(&driver.campaign, side, &mut cx),
             Commander::Legacy => legacy::plan_turn(&driver.campaign, side, &mut cx),
         }
     };
