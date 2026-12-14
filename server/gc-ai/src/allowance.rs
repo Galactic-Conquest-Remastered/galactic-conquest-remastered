@@ -94,17 +94,6 @@ impl Allowance {
         self.reserve.saturating_mul(RESERVE_PACKS)
     }
 
-    /// An allowance with no troops in stock and upgrades never held back by their share.
-    #[cfg(test)]
-    pub(crate) fn empty_stock() -> Self {
-        Allowance { upgrades: 0, total: u64::from(u32::MAX), stock: 0 }
-    }
-
-    /// Reinforcement spawns in stock, this turn's buys included.
-    pub(crate) fn stock(&self) -> u32 {
-        self.stock
-    }
-
     /// True while the reinforcement stock is short of one battle's worth; the shops buy troops first until it is not.
     pub(crate) fn short(&self) -> bool {
         self.stock < self.reserve

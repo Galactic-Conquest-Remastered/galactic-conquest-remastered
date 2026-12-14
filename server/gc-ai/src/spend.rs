@@ -18,7 +18,7 @@ use gc_domain::{ShopItemView, ShopView, TurnRecord};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 
-use crate::allowance::{Allowance, RESERVE_SPAWNS};
+use crate::allowance::Allowance;
 use crate::curve::Curve;
 use crate::goal::{self, Goals};
 use crate::jitter::Jitter;

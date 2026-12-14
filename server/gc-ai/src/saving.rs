@@ -17,44 +17,24 @@ pub(crate) struct Saving {
     income: f64,
     /// False for a side that never saves and spends everything.
     saves: bool,
-    /// The hero fund and its balance, for a side that saves.
-    fund: Option<(Fund, u64)>,
-    /// Turns of income a target may cost at most; infinite for no bound.
-    reach_turns: f64,
 }
 
 impl Saving {
     /// A side expecting `income` per turn that saves for targets when `saves`.
     pub(crate) fn new(income: f64, saves: bool) -> Self {
-        Saving { income, saves, fund: None, reach_turns: REACH_TURNS }
-    }
-
-    /// The same side saving for targets up to `reach_turns` turns of income (infinite for no bound), when set.
-    pub(crate) fn reaching(self, reach_turns: Option<f64>) -> Self {
-        Saving { reach_turns: reach_turns.unwrap_or(REACH_TURNS), ..self }
-    }
-
-    /// The same side also keeping `fund`, holding `balance`, when it saves.
-    pub(crate) fn with_fund(self, fund: Option<Fund>, balance: u64) -> Self {
-        Saving { fund: fund.map(|fund| (fund, balance)), ..self }
+        Saving { income, saves }
     }
 
     /// A side that never saves.
     #[cfg(test)]
     pub(crate) fn never() -> Self {
-        Saving { income: 0.0, saves: false, fund: None, reach_turns: REACH_TURNS }
+        Saving { income: 0.0, saves: false }
     }
 
 /// The most a target may cost; 0 when the side never saves.
     #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "income is a non-negative credit amount far below 2^52")]
     fn reach(self) -> u64 {
-        if !self.saves {
-            0
-        } else if self.reach_turns.is_infinite() {
-            u64::MAX
-        } else {
-            (self.income * self.reach_turns).max(0.0) as u64
-        }
+        if self.saves { (self.income * REACH_TURNS).max(0.0) as u64 } else { 0 }
     }
 }
 
@@ -65,18 +45,6 @@ pub(crate) struct Basket {
     pub(crate) picks: Vec<Offer>,
     /// Credits kept for later turns; ships must not spend them.
     pub(crate) kept: u64,
-}
-
-/// The fund's hero among `rows` (index, price, value per credit, hero; only rows the side may buy): the best-valued
-/// hero within the fund's reach. `None` without a fund or such a hero.
-#[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "income is a non-negative credit amount far below 2^52")]
-pub(crate) fn fund_target(rows: &[(usize, u64, f64, bool)], saving: Saving) -> Option<(usize, u64)> {
-    let (fund, _) = saving.fund.filter(|_| saving.saves)?;
-    let reach = (saving.income * f64::from(fund.reach_turns)).max(0.0) as u64;
-    rows.iter()
-        .filter(|(_, price, value, hero)| *hero && *price <= reach && *value > 0.0)
-        .max_by(|a, b| a.2.total_cmp(&b.2))
-        .map(|(index, price, _, _)| (*index, *price))
 }
 
 /// The target among `rows` (index, price, value per credit; only rows the side may buy) when `left` credits remain:
@@ -99,29 +67,6 @@ mod tests {
         let rows = [(0, 400, 1.0), (1, 900, 2.0), (2, 1_500, 5.0)];
         assert_eq!(target(&rows, 400, saving), Some((1, 900)), "1500 is past four turns of 250");
         assert_eq!(target(&rows, 400, Saving::never()), None);
-    }
-
-    /// A fund keeping 20% of earnings for heroes up to ten turns of income.
-    const FUND: Fund = Fund { share_percent: 20, reach_turns: 10 };
-
-    #[test]
-    fn the_fund_target_is_the_best_hero_within_the_fund_reach() {
-        let saving = Saving::new(500.0, true).with_fund(Some(FUND), 0);
-        let rows = [(0, 900, 9.0, false), (1, 2_000, 1.0, true), (2, 3_000, 2.0, true), (3, 6_000, 5.0, true)];
-        assert_eq!(fund_target(&rows, saving), Some((2, 3_000)), "6000 is past ten turns of 500; 900 is no hero");
-        assert_eq!(fund_target(&rows, Saving::new(500.0, false).with_fund(Some(FUND), 0)), None, "a spender has no fund");
-        assert_eq!(fund_target(&rows, Saving::new(500.0, true)), None);
-    }
-
-    #[test]
-    fn the_fund_holds_its_share_of_earnings_less_heroes_and_keeps_at_most_the_price() {
-        assert_eq!(FUND.balance(10_000, 0), 2_000);
-        assert_eq!(FUND.balance(10_000, 2_500), 0, "a hero bought spends the fund");
-        let saving = Saving::new(500.0, true).with_fund(Some(FUND), 2_000);
-        assert_eq!(saving.fund_kept(5_000, 3_000), 2_000);
-        assert_eq!(saving.fund_kept(5_000, 1_500), 1_500, "never more than the price");
-        assert_eq!(saving.fund_kept(800, 3_000), 800, "never more than the treasury");
-        assert_eq!(Saving::new(500.0, false).with_fund(Some(FUND), 2_000).fund_kept(5_000, 3_000), 0);
     }
 
     #[test]

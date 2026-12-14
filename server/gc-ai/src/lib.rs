@@ -48,7 +48,6 @@ use gc_content::{Side, Slug};
 use gc_domain::{Actor, BotDifficulty, Campaign, Command, Cx, Viewer};
 
 use crate::plan::Planner;
-pub use crate::saving::Fund;
 
 /// The commands for `side`'s whole turn at the campaign's shared difficulty.
 pub fn plan_turn(campaign: &Campaign, side: Side, cx: &mut Cx<'_>) -> Vec<Command> {

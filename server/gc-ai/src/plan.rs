@@ -22,8 +22,6 @@ use crate::win_shop::Manner;
 use crate::win_shop;
 use crate::ShopMind;
 
-/// Heroes category id.
-const HEROES: &str = "heroes";
 /// First turn on which the AI may buy a ship: the opening turns' credits all go to the shop.
 const FIRST_SHIP_TURN: u32 = 5;
 
