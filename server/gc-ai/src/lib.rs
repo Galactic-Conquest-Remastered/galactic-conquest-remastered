@@ -47,6 +47,7 @@ use gc_content::{Side, Slug};
 use gc_domain::{Actor, BotDifficulty, Campaign, Command, Cx, Viewer};
 
 use crate::plan::Planner;
+pub use crate::saving::Fund;
 
 /// The commands for `side`'s whole turn at the campaign's shared difficulty.
 pub fn plan_turn(campaign: &Campaign, side: Side, cx: &mut Cx<'_>) -> Vec<Command> {
@@ -65,23 +66,44 @@ pub enum ShopMind {
 }
 
 /// An AI commander playing at one difficulty level.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Opponent {
     level: BotDifficulty,
     shop: ShopMind,
+    fund: Option<Fund>,
+    focus: Option<f64>,
+    reach: Option<f64>,
 }
 
 impl Opponent {
     /// A commander at `level`, shopping by the weights.
     #[must_use]
     pub fn new(level: BotDifficulty) -> Self {
-        Opponent { level, shop: ShopMind::Weighted }
+        Opponent { level, shop: ShopMind::Weighted, fund: None, focus: None, reach: None }
     }
 
     /// The same commander shopping by `shop`.
     #[must_use]
     pub fn with_shop(self, shop: ShopMind) -> Self {
         Opponent { shop, ..self }
+    }
+
+    /// The same commander keeping a hero `fund` when its level saves (weighted shop only).
+    #[must_use]
+    pub fn with_fund(self, fund: Fund) -> Self {
+        Opponent { fund: Some(fund), ..self }
+    }
+
+    /// The same commander drawing its buys with shop `focus` in place of its level's.
+    #[must_use]
+    pub fn with_focus(self, focus: f64) -> Self {
+        Opponent { focus: Some(focus), ..self }
+    }
+
+    /// The same commander saving for targets up to `reach_turns` turns of income (infinite for no bound).
+    #[must_use]
+    pub fn with_reach(self, reach_turns: f64) -> Self {
+        Opponent { reach: Some(reach_turns), ..self }
     }
 
     /// The commands for `side`'s whole turn: at most one jump, then ship and shop purchases, then confirm.
@@ -98,6 +120,9 @@ impl Opponent {
             .spending(spent)
             .earning(income)
             .shopping_by(self.shop)
+            .funding(self.fund, earned)
+            .focused(self.focus)
+            .reaching(self.reach)
             .wishes(cx.rng);
         accepted(campaign, side, wishes, cx)
     }

@@ -12,8 +12,9 @@ use gc_domain::{ShopItemView, ShopView};
 
 /// Most upgrades may take of the side's lifetime shop spending, unless its troop reserve is covered.
 const UPGRADE_SHARE: f64 = 0.25;
-/// Reinforcement spawns in stock that cover one battle: bots use 4 to 13 reinforcement kits a battle.
-const RESERVE_SPAWNS: u32 = 13;
+/// Reinforcement spawns in stock that cover one battle: about one bot pack, inside the 4 to 13 kits bots used in live
+/// battles and just above the 8 a side loses per modeled battle (user, 2026-12-13).
+pub(crate) const RESERVE_SPAWNS: u32 = 10;
 /// Upgrades category id.
 const UPGRADES: &str = "upgrades";
 /// Reinforcements category id.
@@ -52,10 +53,21 @@ impl Allowance {
         allowance
     }
 
-    /// An allowance that never holds upgrades back.
+    /// An allowance that never holds upgrades back, its troop reserve covered.
     #[cfg(test)]
     pub(crate) fn unlimited() -> Self {
         Allowance { upgrades: 0, total: 0, stock: RESERVE_SPAWNS }
+    }
+
+    /// An allowance with no troops in stock and upgrades never held back by their share.
+    #[cfg(test)]
+    pub(crate) fn empty_stock() -> Self {
+        Allowance { upgrades: 0, total: u64::from(u32::MAX), stock: 0 }
+    }
+
+    /// Reinforcement spawns in stock, this turn's buys included.
+    pub(crate) fn stock(&self) -> u32 {
+        self.stock
     }
 
     /// True while the reinforcement stock is short of one battle's worth; the shops buy troops first until it is not.
