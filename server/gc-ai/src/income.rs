@@ -8,22 +8,22 @@ use gc_domain::CampaignView;
 /// Turns of expected income blended into the estimate; it fades as real turns are played.
 const PRIOR_TURNS: f64 = 3.0;
 
-/// Expected credits per turn for a side that has earned `earned` credits since the start, `credit_factor` times
+/// Expected credits per turn for a side that has earned `earned` credits since the start, `credit_percent` percent of
 /// every payout, viewed through `view` (its own payouts on each world and the turn number).
-pub(crate) fn per_turn(view: &CampaignView, earned: u64, credit_factor: u64) -> f64 {
+pub(crate) fn per_turn(view: &CampaignView, earned: u64, credit_percent: u64) -> f64 {
     let played = f64::from(view.turn.saturating_sub(1));
-    (expected(view, credit_factor) * PRIOR_TURNS + credits(earned)) / (PRIOR_TURNS + played)
+    (expected(view, credit_percent) * PRIOR_TURNS + credits(earned)) / (PRIOR_TURNS + played)
 }
 
 /// Income of a turn with one battle, as likely won as lost: the mean of the win and loss payouts over the worlds that
-/// pay them, times the credit factor.
-fn expected(view: &CampaignView, credit_factor: u64) -> f64 {
+/// pay them, scaled by the credit percent.
+fn expected(view: &CampaignView, credit_percent: u64) -> f64 {
     let payouts: Vec<f64> =
         view.planets.iter().filter(|planet| planet.attack_win.get() > 0).map(|planet| credits(planet.attack_win.get() + planet.attack_loss.get()) / 2.0).collect();
     if payouts.is_empty() {
         return 0.0;
     }
-    payouts.iter().sum::<f64>() / credits(payouts.len() as u64) * credits(credit_factor)
+    payouts.iter().sum::<f64>() / credits(payouts.len() as u64) * credits(credit_percent) / 100.0
 }
 
 /// Credits as a float.

@@ -100,7 +100,7 @@ impl Opponent {
         let economy = campaign.economy(side);
         let spent: BTreeMap<Slug, u64> = economy.shop().iter().map(|(item, progress)| (item.clone(), progress.spent.get())).collect();
         let earned = (spent.values().sum::<u64>() + economy.credits().get()).saturating_sub(campaign.starting_credits(side));
-        let income = income::per_turn(&view, earned, campaign.credit_factor(side));
+        let income = income::per_turn(&view, earned, campaign.credit_percent(side));
         let wishes = Planner::new(&view, side, self.level)
             .knowing(enemy, enemy_view.shop.as_ref())
             .spending(spent)

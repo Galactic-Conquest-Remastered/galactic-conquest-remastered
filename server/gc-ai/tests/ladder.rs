@@ -15,7 +15,7 @@ use std::fmt::Write as _;
 
 use arena::{Commander, Edge, Record, Setup, ai_vs_ai, parallel, play, play_paid, play_with, series};
 use gc_content::{PerSide, Side};
-use gc_domain::{BotDifficulty, ShopItemView, Viewer};
+use gc_domain::{AI_CREDIT_PERCENT, BotDifficulty, CRUEL_AI_CREDIT_PERCENT, ShopItemView, Viewer};
 
 /// The shipped 20-planet galaxy under the default win rule.
 const CLASSIC: Setup = Setup { galaxy: "classic", win: "all-planets", modeled: false, cruel: false, difficulty: "knight" };
@@ -329,8 +329,8 @@ fn troop_stock_by_phase() {
 /// A rich AI against the stand-in player: master against master on classic with modeled battles, 40 games, the
 /// player winning each battle with a fixed chance (0.85, then 0.70; the shops cannot change a result) or with its odds
 /// ratio raised so it wins that share of even battles (the shops still count), and the AI's faction earning 1 to 5
-/// times the shipped capture and loss rewards (a faction override, so the player's pay is unchanged; neutral
-/// conquests scale with it). With `GC_RICH_AI_CSV` set, it also writes there what the AI side holds by category
+/// times what the player earns (faction overrides through [`paid`], since both arena sides are AI sides and earn the
+/// AI credit percent; neutral conquests scale with the rewards). With `GC_RICH_AI_CSV` set, it also writes there what the AI side holds by category
 /// after shopping on each turn (spawns in stock, upgrade rungs owned), the median over the games still running, and to
 /// `GC_RICH_AI_CSV` with `-lost` before `.csv` the AI side's mean spawns lost per battle by unit category.
 #[test]
@@ -352,9 +352,7 @@ fn rich_ai() {
         for factor in [1.0, 2.0, 3.0, 4.0, 5.0] {
             let endings = parallel(games, |seed| {
                 let ai = ai_side(seed);
-                let gameplay = serde_json::json!({
-                    "factionDefaults": { factions[ai].clone(): { "winReward": factor, "lossReward": 0.2 * factor } }
-                });
+                let gameplay = paid(&factions, ai, factor);
                 let commanders = PerSide::from_fn(|_| MASTER);
                 let edge = if fixed { Edge::Fixed(ai.opponent(), chance) } else { Edge::Odds(ai.opponent(), chance / (1.0 - chance)) };
                 play_with(setup, seed, commanders, &content, &gameplay, Some(edge))
@@ -377,7 +375,7 @@ fn rich_ai() {
     }
 }
 
-/// The AI paid 1x, 2x and 3x its capture and loss rewards against the stand-in player as in [`rich_ai`], with this
+/// The AI paid 1x, 2x and 3x what the stand-in player earns, as in [`rich_ai`], with this
 /// checkout's shop (a milder cruel AI: no buy cap or ship wait change). With `GC_BOOSTED_AI_CSV` set, it writes the
 /// same holdings and loss CSVs as [`rich_ai`].
 #[test]
@@ -416,9 +414,7 @@ fn boosted_ai() {
             let label = format!("{name} {factor}x");
             let endings = parallel(games, |seed| {
                 let ai = ai_side(seed);
-                let gameplay = serde_json::json!({
-                    "factionDefaults": { factions[ai].clone(): { "winReward": factor, "lossReward": 0.2 * factor } }
-                });
+                let gameplay = paid(&factions, ai, factor);
                 let commanders = PerSide::from_fn(|side| if side == ai { ai_commander } else { MASTER });
                 let edge = if fixed { Edge::Fixed(ai.opponent(), chance) } else { Edge::Odds(ai.opponent(), chance / (1.0 - chance)) };
                 play_with(setup, seed, commanders, &content, &gameplay, Some(edge))
@@ -443,8 +439,8 @@ fn boosted_ai() {
 
 /// Troops worth next to nothing past one battle's stock (shipped since 2026-12-13), against the stand-in player as in
 /// [`rich_ai`]: the master AI at focus 4, at focus `SOFT_FOCUS`, and at focus `SOFT_FOCUS` as a cruel master (both
-/// sides run cruel, and the stand-in player's faction earns a quarter of the capture and loss rewards, so only the AI
-/// is paid four times; the player keeps the cruel buy cap and ship wait). With `GC_COVERAGE_AI_CSV` set, it writes the
+/// sides run cruel, and the stand-in player's faction's capture and loss rewards are scaled back by the AI credit
+/// percent, so the player earns 1x and only the AI is paid more; the player keeps the cruel buy cap and ship wait). With `GC_COVERAGE_AI_CSV` set, it writes the
 /// same holdings and loss CSVs as [`rich_ai`].
 #[test]
 #[ignore = "long self-play report; run with --release -- --ignored --nocapture"]
@@ -460,9 +456,8 @@ fn coverage_ai() {
         let view = driver.campaign.view(Viewer::Commander(Side::A), driver.now());
         PerSide::from_fn(|side| view.factions[side].id.as_str().to_owned())
     };
-    let factor = BotDifficulty::Master.cruel_factor();
-    #[expect(clippy::cast_precision_loss, reason = "a factor of at most 4")]
-    let share = 1.0 / factor as f64;
+    #[expect(clippy::cast_precision_loss, reason = "percents of a few hundred")]
+    let (plain_share, cruel_share) = (100.0 / AI_CREDIT_PERCENT as f64, 100.0 / CRUEL_AI_CREDIT_PERCENT as f64);
     let ai_side = |seed: u64| if seed.is_multiple_of(2) { Side::A } else { Side::B };
     let mut csv = String::from("edge,chance,income,turn,games,category,held\n");
     let mut lost_csv = String::from("edge,chance,income,category,lost_per_battle\n");
@@ -476,11 +471,8 @@ fn coverage_ai() {
         for (label, ai_commander, setup) in &variants {
             let endings = parallel(games, |seed| {
                 let ai = ai_side(seed);
-                let gameplay = if setup.cruel {
-                    serde_json::json!({ "factionDefaults": { factions[ai.opponent()].clone(): { "winReward": share, "lossReward": 0.2 * share } } })
-                } else {
-                    serde_json::Value::Null
-                };
+                let share = if setup.cruel { cruel_share } else { plain_share };
+                let gameplay = serde_json::json!({ "factionDefaults": { factions[ai.opponent()].clone(): { "winReward": share, "lossReward": 0.2 * share } } });
                 let commanders = PerSide::from_fn(|side| if side == ai { *ai_commander } else { MASTER });
                 let edge = if fixed { Edge::Fixed(ai.opponent(), chance) } else { Edge::Odds(ai.opponent(), chance / (1.0 - chance)) };
                 play_with(*setup, seed, commanders, &content, &gameplay, Some(edge))
@@ -675,6 +667,17 @@ fn holdings_by_turn(endings: &[arena::Ending], ai_side: impl Fn(u64) -> Side) ->
 const ARENA_PACK: u32 = 10;
 /// Window lengths counted one by one; longer windows count in the last bin.
 const WINDOW_BINS: u32 = 8;
+
+/// Reward overrides that pay the AI's faction `factor` times what the stand-in player's faction earns: every arena
+/// side is an AI side and earns [`AI_CREDIT_PERCENT`], so both rewards are scaled back by it.
+fn paid(factions: &PerSide<String>, ai: Side, factor: f64) -> serde_json::Value {
+    #[expect(clippy::cast_precision_loss, reason = "a percent of a few hundred")]
+    let base = 100.0 / AI_CREDIT_PERCENT as f64;
+    serde_json::json!({ "factionDefaults": {
+        factions[ai].clone(): { "winReward": factor * base, "lossReward": 0.2 * factor * base },
+        factions[ai.opponent()].clone(): { "winReward": base, "lossReward": 0.2 * base }
+    } })
+}
 
 /// How long the AI stays short of one pack after a battle drains it: each run of turns ending below [`ARENA_PACK`]
 /// after shopping that follows a turn at or above it, counted per 100 turns, with the mean run and the share of runs

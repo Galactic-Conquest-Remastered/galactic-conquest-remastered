@@ -39,10 +39,10 @@ pub struct Setup {
     pub win: &'static str,
     /// Battles by the odds model from both shops instead of a coin.
     pub modeled: bool,
-    /// The cruel AI on both sides (both are AI sides here), at `difficulty`'s credit factor.
+    /// The cruel AI on both sides (both are AI sides here): `gc_domain::CRUEL_AI_CREDIT_PERCENT` of every battle credit in
+    /// place of the usual AI's `gc_domain::AI_CREDIT_PERCENT`.
     pub cruel: bool,
-    /// The campaign's shared difficulty, which sets the cruel AI's credit factor (each commander still plays at its
-    /// own level).
+    /// The campaign's shared difficulty (each commander still plays at its own level).
     pub difficulty: &'static str,
 }
 /// Spawns of each stocked unit a modeled battle uses up per side: about what bots used of one stocked unit in live

@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use gc_content::{Galaxy, Side, Slug};
-use gc_domain::{BotDifficulty, CampaignView, Command, ShopView, TurnRecord};
+use gc_domain::{BotDifficulty, CRUEL_AI_CREDIT_PERCENT, CampaignView, Command, ShopView, TurnRecord};
 use rand::RngCore;
 
 use crate::goal::Goals;
@@ -57,8 +57,7 @@ impl<'a> Planner<'a> {
         let profile = Profile::new(level);
         let goals = Goals::new(&map, &state, side, profile.awareness());
         let pressure = pressure::pressure(&view.history, side);
-        // The cruel AI earns its level's factor on every credit, so it may buy that many times the usual rows.
-        let max_buys = MAX_PURCHASES * if view.settings.cruel_ai { usize::try_from(level.cruel_factor()).unwrap_or(1) } else { 1 };
+        let max_buys = max_buys(view.settings.cruel_ai);
         Planner { shop: view.shop.as_ref(), galaxy: &view.galaxy, turn: view.turn, map, state, goals, profile, pressure, enemy: 0.0, enemy_shop: None, mind: ShopMind::Weighted, max_buys, spent: BTreeMap::new(), ledger: &[], income: 0.0, focus: None }
     }
 
@@ -154,6 +153,13 @@ impl<'a> Planner<'a> {
     }
 }
 
+/// Most rows the AI may buy in a turn: the cruel AI earns [`CRUEL_AI_CREDIT_PERCENT`] of every battle credit, so it
+/// may buy that share of the usual rows, rounded down; any other AI keeps the usual limit.
+fn max_buys(cruel: bool) -> usize {
+    let percent = if cruel { CRUEL_AI_CREDIT_PERCENT } else { 100 };
+    usize::try_from(percent).map_or(MAX_PURCHASES, |percent| MAX_PURCHASES * percent / 100)
+}
+
 /// One buy command per offer.
 fn buy_items(offers: &[Offer]) -> Vec<Command> {
     offers.iter().map(|offer| Command::BuyItem { item: offer.item().clone() }).collect()
@@ -219,13 +225,12 @@ mod tests {
     }
 
     #[test]
-    fn the_cruel_ai_may_buy_its_income_factor_times_the_usual_rows() {
+    fn the_cruel_ai_may_buy_three_and_a_half_times_the_usual_rows_at_every_level() {
         let mut view = view_at("classic", Side::B, 1, 0);
         assert_eq!(Planner::new(&view, Side::B, BotDifficulty::Master).max_buys, MAX_PURCHASES);
         view.settings.cruel_ai = true;
         for level in [BotDifficulty::Padawan, BotDifficulty::Knight, BotDifficulty::Master] {
-            let expected = MAX_PURCHASES * usize::try_from(level.cruel_factor()).unwrap();
-            assert_eq!(Planner::new(&view, Side::B, level).max_buys, expected, "{level:?}");
+            assert_eq!(Planner::new(&view, Side::B, level).max_buys, 21, "{level:?}");
         }
     }
 

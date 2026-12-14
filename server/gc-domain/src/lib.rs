@@ -30,7 +30,7 @@ mod view;
 
 pub use battle::{Fight, HostStatus, PlayerStat, Record, Report, Stage, placements};
 pub use board::{Board, Fleet, Ship};
-pub use campaign::{Campaign, Ended, Hosting, Meta};
+pub use campaign::{AI_CREDIT_PERCENT, CRUEL_AI_CREDIT_PERCENT, Campaign, Ended, Hosting, Meta};
 pub use clock::{Clock, PauseCause, Timer};
 pub use comeback::{COMEBACK_CATEGORY, COMEBACK_UPGRADE, Comeback, Streak};
 pub use command::{Actor, Command};

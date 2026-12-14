@@ -184,7 +184,7 @@ impl Campaign {
     }
 
     /// Credits `side` earns for taking a neutral world: the conquer percent of its win reward, with no
-    /// planet multiplier, owned-world bonus, or credit factor.
+    /// planet multiplier, owned-world bonus, or credit percent.
     pub(crate) fn conquest_credits(&self, side: Side) -> Credits {
         let balance = &self.meta.settings.gameplay;
         let own = self.snapshot.factions[side].id.as_str();
@@ -198,12 +198,12 @@ impl Campaign {
         self.credit(side, credits, IncomeSource::Conquered, Some(planet.clone()));
     }
 
-    /// Adds battle credits from `planet` to a side's treasury, multiplied by its credit factor.
+    /// Adds battle credits from `planet` to a side's treasury, scaled by its credit percent (rounded down).
     fn earn(&mut self, side: Side, credits: u64, source: IncomeSource, planet: &PlanetId) {
-        let factor = self.credit_factor(side);
+        let percent = self.credit_percent(side);
         self.credit(
             side,
-            Credits::new(credits.saturating_mul(factor)),
+            Credits::new(credits.saturating_mul(percent) / 100),
             source,
             Some(planet.clone()),
         );

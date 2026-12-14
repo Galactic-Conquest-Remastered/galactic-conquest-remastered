@@ -1,10 +1,11 @@
-//! Cruel AI: in singleplayer the AI side's battle credits are multiplied by difficulty; its starting treasury is not,
-//! and it waits two full turns between ship purchases.
+//! Cruel AI: in singleplayer every AI side earns `AI_CREDIT_PERCENT` of each battle credit, and the cruel AI
+//! `CRUEL_AI_CREDIT_PERCENT` at every difficulty; its starting treasury is not multiplied, and it waits two full turns
+//! between ship purchases.
 
 mod support;
 
 use gc_content::{PlanetId, Side};
-use gc_domain::{Actor, Command, Reject};
+use gc_domain::{AI_CREDIT_PERCENT, Actor, CRUEL_AI_CREDIT_PERCENT, Command, Reject};
 use serde_json::{Value, json};
 use support::{Driver, Options, seat};
 
@@ -63,19 +64,35 @@ fn the_cruel_ai_starts_with_the_usual_treasury_at_every_difficulty() {
 }
 
 #[test]
-fn the_cruel_ai_earns_its_factor_on_battle_credits_and_the_human_does_not() {
-    let (human, ai) = ai_ground_battle(
-        &mut singleplayer(json!({ "botDifficulty": "master" })),
-        Side::B,
-    );
-    let (cruel_human, cruel_ai) = ai_ground_battle(
-        &mut singleplayer(json!({ "botDifficulty": "master", "cruelAi": true })),
-        Side::B,
-    );
-    assert!(ai > 0, "the AI is paid for taking the capital");
-    assert_eq!(human, 0, "losing a planet pays nothing");
-    assert_eq!(cruel_ai, 4 * ai);
-    assert_eq!(cruel_human, human);
+fn the_ai_earns_its_percent_of_what_a_human_earns_for_the_same_battle() {
+    let (_, ai) = ai_ground_battle(&mut singleplayer(json!({})), Side::B);
+    let mut humans = Driver::started(&Options { seats: vec![seat(0, Side::A), seat(1, Side::B)], ..Options::default() });
+    humans.order(Side::B, "acap").unwrap();
+    humans.order(Side::A, "a2").unwrap();
+    let before = humans.credits(Side::B);
+    humans.confirm_both();
+    humans.report(Side::B).unwrap();
+    let human = humans.credits(Side::B) - before;
+    assert!(human > 0, "the human is paid for taking the capital");
+    assert_eq!(ai, human * AI_CREDIT_PERCENT / 100);
+}
+
+/// The cruel AI's pay for a battle the usual AI was paid `ai` for: the same base at the cruel percent, rounded down.
+fn cruel_pay(ai: u64) -> u64 {
+    ai * 100 / AI_CREDIT_PERCENT * CRUEL_AI_CREDIT_PERCENT / 100
+}
+
+#[test]
+fn the_cruel_ai_earns_its_percent_on_battle_credits_at_every_difficulty_and_the_human_does_not() {
+    for level in ["padawan", "knight", "master"] {
+        let (human, ai) = ai_ground_battle(&mut singleplayer(json!({ "botDifficulty": level })), Side::B);
+        let (cruel_human, cruel_ai) = ai_ground_battle(&mut singleplayer(json!({ "botDifficulty": level, "cruelAi": true })), Side::B);
+        assert!(ai > 0, "{level}: the AI is paid for taking the capital");
+        assert_eq!(ai * 100 % AI_CREDIT_PERCENT, 0, "{level}: the usual AI earns a whole multiple of the base");
+        assert_eq!(human, 0, "{level}: losing a planet pays nothing");
+        assert_eq!(cruel_ai, cruel_pay(ai), "{level}");
+        assert_eq!(cruel_human, human, "{level}");
+    }
 }
 
 /// The human walks acap -> a2 -> n1 -> b2 into the AI's world and the host reports `winner`.
@@ -92,13 +109,13 @@ fn human_attacks_b2(driver: &mut Driver, winner: Side) -> u64 {
 }
 
 #[test]
-fn the_cruel_ai_earns_its_factor_when_it_holds_its_world() {
+fn the_cruel_ai_earns_its_percent_when_it_holds_its_world() {
     let gameplay = json!({ "defendReward": 1 });
     let ai = human_attacks_b2(&mut singleplayer(json!({ "botDifficulty": "master", "gameplay": gameplay })), Side::B);
     let cruel_ai =
         human_attacks_b2(&mut singleplayer(json!({ "botDifficulty": "master", "cruelAi": true, "gameplay": gameplay })), Side::B);
     assert!(ai > 0, "holding a world pays its defence share");
-    assert_eq!(cruel_ai, 4 * ai);
+    assert_eq!(cruel_ai, cruel_pay(ai));
 }
 
 /// The AI buys a ship on the b2 shipyard.
