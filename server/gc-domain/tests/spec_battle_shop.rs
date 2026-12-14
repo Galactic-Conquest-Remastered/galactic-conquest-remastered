@@ -1359,3 +1359,42 @@ fn bonuses_on_battlefront_plus_units_show_only_when_the_campaign_runs_the_mod() 
     let bf_plus = started(json!({ "galaxyId": "spec-bfplus-bonus", "mods": [{ "name": "Battlefront Plus", "version": "11.1.02a" }] }));
     assert_eq!(bonus_items(&bf_plus, "b2"), ["empire-purge-trooper", "empire-shock-trooper", "empire-rocket-trooper"]);
 }
+
+/// The first count-mode reinforcement in a side's catalog.
+fn first_trooper(d: &Driver, side: Side) -> String {
+    d.campaign.snapshot().catalogs[side]
+        .items
+        .iter()
+        .find_map(|item| match item {
+            gc_domain::CatalogItem::Unit(unit) if unit.category == gc_content::ItemCategory::Reinforcements => Some(unit.id.as_str().to_owned()),
+            _ => None,
+        })
+        .expect("a reinforcement in the catalog")
+}
+
+#[test]
+fn each_planning_phase_is_kept_in_the_sides_ledger() {
+    let mut d = started(json!({ "gameplay": { "startingUnits": 5 } }));
+    let trooper = first_trooper(&d, Side::A);
+    let opened = d.campaign.economy(Side::A).ledger().to_vec();
+    assert!(matches!(opened.as_slice(), [record] if record.turn == 1 && record.closed.is_none()), "turn 1 is open: {opened:?}");
+    let before = opened[0].troops_before;
+    buy(&mut d, Side::A, &trooper).unwrap();
+    let economy = d.campaign.economy(Side::A);
+    let (spent, stock) = (economy.progress(&trooper).spent, pool(&d, Side::A, &trooper));
+    d.confirm_both();
+    let ledger = d.campaign.economy(Side::A).ledger();
+    let close = ledger[0].closed.expect("turn 1 closed when planning ended");
+    assert_eq!(close.troops, before + stock, "the pack bought is in stock at close");
+    assert_eq!(close.troops_spent, spent);
+    assert!(ledger.len() == 2 && ledger[1].turn == 2 && ledger[1].closed.is_none(), "turn 2 opened: {ledger:?}");
+}
+
+#[test]
+fn an_economy_saved_without_a_ledger_still_loads() {
+    let d = started(json!({}));
+    let mut saved = serde_json::to_value(d.campaign.economy(Side::A)).unwrap();
+    saved.as_object_mut().unwrap().remove("ledger").expect("the ledger is saved");
+    let loaded: gc_domain::Economy = serde_json::from_value(saved).unwrap();
+    assert_eq!(loaded.ledger(), &[] as &[gc_domain::TurnRecord], "an old save starts with an empty ledger");
+}

@@ -393,13 +393,27 @@ fn boosted_ai() {
         PerSide::from_fn(|side| view.factions[side].id.as_str().to_owned())
     };
     let ai_side = |seed: u64| if seed.is_multiple_of(2) { Side::A } else { Side::B };
-    let ai_commander = Commander::Focused(BotDifficulty::Master, 1.5);
+    // GC_BOOSTED_LEVELS (padawan,knight,master; level@focus overrides the focus) plays each level at its own shop
+    // focus; unset, master at focus 1.5.
+    let commanders: Vec<(String, Commander)> = std::env::var("GC_BOOSTED_LEVELS").map_or_else(
+        |_| vec![("budgets: focus 1.5".to_owned(), Commander::Focused(BotDifficulty::Master, 1.5))],
+        |list| {
+            list.split(',')
+                .map(|entry| {
+                    let (level, focus) = entry.split_once('@').map_or((entry, None), |(level, focus)| (level, Some(focus.parse::<f64>().expect("a focus"))));
+                    let level: BotDifficulty = serde_json::from_value(serde_json::json!(level)).expect("a difficulty level");
+                    (entry.to_owned(), focus.map_or(Commander::Ai(level), |focus| Commander::Focused(level, focus)))
+                })
+                .collect()
+        },
+    );
     let mut csv = String::from("edge,chance,income,turn,games,category,held\n");
     let mut lost_csv = String::from("edge,chance,income,category,lost_per_battle\n");
     for (fixed, chance) in [(true, 0.85), (false, 0.85), (false, 0.7)] {
         let factors: Vec<f64> = std::env::var("GC_BOOSTED_FACTORS").map_or_else(|_| vec![1.0, 2.0, 3.0], |list| list.split(',').map(|factor| factor.parse().expect("a number")).collect());
-        for &factor in &factors {
-            let label = format!("budgets: focus 1.5 {factor}x");
+        for ((name, ai_commander), &factor) in commanders.iter().flat_map(|commander| factors.iter().map(move |factor| (commander, factor))) {
+            let ai_commander = *ai_commander;
+            let label = format!("{name} {factor}x");
             let endings = parallel(games, |seed| {
                 let ai = ai_side(seed);
                 let gameplay = serde_json::json!({
@@ -410,7 +424,7 @@ fn boosted_ai() {
                 play_with(setup, seed, commanders, &content, &gameplay, Some(edge))
             });
             let kind = if fixed { "always" } else { "even" };
-            println!("player wins {chance:<4} {kind:<6} {label:<18} {}", economy_summary(&endings, ai_side, &category));
+            println!("player wins {chance:<4} {kind:<6} {label:<18} {}; {}", economy_summary(&endings, ai_side, &category), windows(&endings, ai_side));
             for (turn, (games, held)) in (1..).zip(holdings_by_turn(&endings, ai_side)) {
                 for (cat, median) in held {
                     writeln!(csv, "{kind},{chance},{label},{turn},{games},{cat},{median:.3}").expect("writing to a String cannot fail");
@@ -643,6 +657,11 @@ fn holdings_by_turn(endings: &[arena::Ending], ai_side: impl Fn(u64) -> Side) ->
                     let mean = values.iter().map(|value| f64::from(*value)).sum::<f64>() / values.len() as f64;
                     medians.insert(format!("mean:{cat}"), mean);
                 }
+                if cat == "reinforcements" {
+                    #[expect(clippy::cast_precision_loss, reason = "at most a few hundred games")]
+                    let short = values.iter().filter(|value| **value < ARENA_PACK).count() as f64 / values.len() as f64;
+                    medians.insert("short:reinforcements".to_owned(), short);
+                }
                 medians.insert(cat, median);
             }
             (games, medians)
@@ -652,6 +671,50 @@ fn holdings_by_turn(endings: &[arena::Ending], ai_side: impl Fn(u64) -> Side) ->
 
 
 /// One line on the AI side's economy over `endings` (the AI on `ai_side(seed)`): campaign share and battles won,
+/// Reinforcement spawns in one bot pack in the shipped balance: the stock that covers one battle.
+const ARENA_PACK: u32 = 10;
+/// Window lengths counted one by one; longer windows count in the last bin.
+const WINDOW_BINS: u32 = 8;
+
+/// How long the AI stays short of one pack after a battle drains it: each run of turns ending below [`ARENA_PACK`]
+/// after shopping that follows a turn at or above it, counted per 100 turns, with the mean run and the share of runs
+/// of one, two and three or more turns.
+fn windows(endings: &[arena::Ending], ai_side: impl Fn(u64) -> Side) -> String {
+    let (mut runs, mut turns): (Vec<u32>, u32) = (Vec::new(), 0);
+    for (seed, ending) in (0..).zip(endings) {
+        let stock: Vec<u32> = ending.holdings[ai_side(seed)].iter().map(|(_, held)| held.get("reinforcements").copied().unwrap_or(0)).collect();
+        turns += u32::try_from(stock.len()).unwrap_or(u32::MAX);
+        let (mut covered, mut run) = (false, 0);
+        for held in stock {
+            if held >= ARENA_PACK {
+                if run > 0 {
+                    runs.push(run);
+                }
+                (covered, run) = (true, 0);
+            } else if covered {
+                run += 1;
+            }
+        }
+        if run > 0 {
+            runs.push(run);
+        }
+    }
+    let count = |test: fn(u32) -> bool| runs.iter().filter(|run| test(**run)).count();
+    #[expect(clippy::cast_precision_loss, reason = "at most a few thousand runs and turns")]
+    let (per_100, mean, share) = (
+        100.0 * runs.len() as f64 / f64::from(turns.max(1)),
+        f64::from(runs.iter().sum::<u32>()) / runs.len().max(1) as f64,
+        |n: usize| 100.0 * n as f64 / runs.len().max(1) as f64,
+    );
+    format!(
+        "windows/100 turns {per_100:.1}, mean {mean:.2} turns (1: {:.0}%, 2: {:.0}%, 3+: {:.0}%); lengths {}",
+        share(count(|run| run == 1)),
+        share(count(|run| run == 2)),
+        share(count(|run| run >= 3)),
+        (1..=WINDOW_BINS).map(|length| runs.iter().filter(|run| (**run).min(WINDOW_BINS) == length).count().to_string()).collect::<Vec<_>>().join(",")
+    )
+}
+
 /// credits per turn, mean treasury at planning, buys per turn by category, and heroes per 100 turns.
 fn economy_summary(endings: &[arena::Ending], ai_side: impl Fn(u64) -> Side, category: &BTreeMap<String, String>) -> String {
     let (mut share, mut turns, mut battles, mut won, mut earned, mut held, mut samples) = (0.0, 0_u32, 0_u32, 0_u32, 0_u64, 0_u64, 0_u64);

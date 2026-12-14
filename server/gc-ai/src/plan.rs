@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use gc_content::{Galaxy, Side, Slug};
-use gc_domain::{BotDifficulty, CampaignView, Command, ShopView};
+use gc_domain::{BotDifficulty, CampaignView, Command, ShopView, TurnRecord};
 use rand::RngCore;
 
 use crate::goal::Goals;
@@ -40,6 +40,8 @@ pub(crate) struct Planner<'a> {
     mind: ShopMind,
     max_buys: usize,
     spent: BTreeMap<Slug, u64>,
+    /// The side's recent planning phases, from which its troop savings are worked out (see `budget`).
+    ledger: &'a [TurnRecord],
     /// Expected credits per turn (see `income`), which sets how dear a target the win-chance shop may save for.
     income: f64,
     /// Shop focus in place of the level's, when set.
@@ -57,13 +59,18 @@ impl<'a> Planner<'a> {
         let pressure = pressure::pressure(&view.history, side);
         // The cruel AI earns its level's factor on every credit, so it may buy that many times the usual rows.
         let max_buys = MAX_PURCHASES * if view.settings.cruel_ai { usize::try_from(level.cruel_factor()).unwrap_or(1) } else { 1 };
-        Planner { shop: view.shop.as_ref(), galaxy: &view.galaxy, turn: view.turn, map, state, goals, profile, pressure, enemy: 0.0, enemy_shop: None, mind: ShopMind::Weighted, max_buys, spent: BTreeMap::new(), income: 0.0, focus: None }
+        Planner { shop: view.shop.as_ref(), galaxy: &view.galaxy, turn: view.turn, map, state, goals, profile, pressure, enemy: 0.0, enemy_shop: None, mind: ShopMind::Weighted, max_buys, spent: BTreeMap::new(), ledger: &[], income: 0.0, focus: None }
     }
 
     /// The planner told the credits the side has spent on each shop row over the campaign, which set its upgrade
     /// allowance (see `allowance`).
     pub(crate) fn spending(self, spent: BTreeMap<Slug, u64>) -> Self {
         Planner { spent, ..self }
+    }
+
+    /// The planner told the side's recent planning phases.
+    pub(crate) fn remembering(self, ledger: &'a [TurnRecord]) -> Self {
+        Planner { ledger, ..self }
     }
 
     /// The planner told the side's expected credits per turn.
@@ -136,7 +143,7 @@ impl<'a> Planner<'a> {
         match self.mind {
             ShopMind::Weighted => {
                 let taste = Taste { focus: self.focus.unwrap_or(self.profile.focus()), pressure: self.pressure, enemy: self.enemy, max_buys: self.max_buys };
-                let purse = if self.profile.saves() { Purse::Budgeted(&self.spent) } else { Purse::Free };
+                let purse = if self.profile.saves() { Purse::Budgeted { spent: &self.spent, ledger: self.ledger } } else { Purse::Free };
                 spend::shopping(shop, &usability, allowance, budget, taste, purse, jitter)
             }
             ShopMind::WinChance => {

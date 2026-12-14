@@ -14,7 +14,9 @@
 use std::collections::BTreeMap;
 
 use gc_content::{Side, Slug};
-use gc_domain::{ShopItemView, ShopView};
+use gc_domain::{ShopItemView, ShopView, TurnRecord};
+use rand::SeedableRng;
+use rand_chacha::ChaCha8Rng;
 
 use crate::allowance::Allowance;
 use crate::curve::Curve;
@@ -22,7 +24,7 @@ use crate::goal::{self, Goals};
 use crate::jitter::Jitter;
 use crate::map::Map;
 use crate::state::State;
-use crate::budget::Budgets;
+use crate::budget::{Budgets, TroopStock};
 use crate::saving::Basket;
 use crate::usable::Usability;
 
@@ -44,6 +46,9 @@ const STOCK_NEED: Curve = Curve::FlatThenDrop { knee: 5.0, slope: 0.1 };
 /// Spawns of the other count-mode categories that cover one battle (user, 2026-12-13): vehicles 2 and heroes 1, about
 /// what a side loses of them in a modeled battle. Troops are covered by one pack, the allowance's reserve.
 const BATTLE_COVER: [(&str, u32); 2] = [("vehicles", 2), (HEROES, 1)];
+/// Share of its value a troop row keeps once the stock covers a battle, halving with each further pack held until the
+/// reserve is full (user, 2026-12-13: a side may build a reserve, each extra pack worth less).
+const STOCKPILE_NEED: f64 = 0.5;
 /// Share of its value a category in [`BATTLE_COVER`] keeps once its whole stock covers a battle; it falls further
 /// with the square of the surplus (user, 2026-12-13: a side with one battle's worth should all but stop buying more).
 const COVERED_NEED: f64 = 0.02;
@@ -142,8 +147,13 @@ pub(crate) struct Taste {
 pub(crate) enum Purse<'a> {
     /// The whole budget, with no category held back (a level that never saves).
     Free,
-    /// Each category's own budget (see `budget`), from the credits spent on each row so far.
-    Budgeted(&'a BTreeMap<Slug, u64>),
+    /// Each category's own budget (see `budget`), from the credits spent on each row so far and the side's turn ledger.
+    Budgeted {
+        /// Credits spent on each row over the campaign.
+        spent: &'a BTreeMap<Slug, u64>,
+        /// The side's recent planning phases.
+        ledger: &'a [TurnRecord],
+    },
 }
 
 /// What lowers a row's value as the side owns more of it.
@@ -214,21 +224,37 @@ pub(crate) fn shopping(
     let rows: Vec<Row> = shop.items.iter().filter_map(row).collect();
     let cheapest = rows.iter().filter(|row| row.category == REINFORCEMENTS).map(|row| row.offer.price).min().unwrap_or(1);
     let mut cart = Cart { rows, usability, allowance, budgets: None, taste, cheapest, category_buys: BTreeMap::new(), left: budget, basket: Basket::default() };
-    if let Purse::Budgeted(spent) = purse {
+    if let Purse::Budgeted { spent, ledger } = purse {
         let live = cart.wanting();
         let mut dearest: BTreeMap<&str, u64> = BTreeMap::new();
         for row in &cart.rows {
             let price = dearest.entry(row.category.as_str()).or_default();
             *price = (*price).max(row.offer.price);
         }
-        cart.budgets = Some(Budgets::new(shop, spent, budget, allowance.short(), &live, &dearest));
+        let troops = TroopStock { now: allowance.stock(), floor: allowance.reserve(), cap: allowance.stockpile() };
+        cart.budgets = Some(Budgets::new(shop, spent, budget, ledger, troops, &live, &dearest));
     }
-    while cart.allowance.short() && cart.room() {
+    let mut saving_for_troops = false;
+    if let Some(shortage) = cart.budgets.as_ref().and_then(Budgets::shortage) {
+        // Choose the trooper first, the same one for the whole shortage, and save toward it if it is out of reach.
+        let mut rng = ChaCha8Rng::seed_from_u64(shortage.seed);
+        let mut choice = Jitter::new(0.0, &mut rng);
+        while cart.allowance.short() && cart.room() {
+            let Some(picked) = cart.pick(&mut choice, |row| row.category == REINFORCEMENTS) else { break };
+            if !cart.affordable(&cart.rows[picked]) {
+                saving_for_troops = true;
+                break;
+            }
+            cart.buy(picked);
+        }
+    }
+    while cart.allowance.short() && cart.room() && !saving_for_troops {
         let Some(drawn) = cart.draw(jitter, |row| row.category == REINFORCEMENTS) else { break };
         cart.buy(drawn);
     }
     while cart.room() {
-        let Some(drawn) = cart.draw(jitter, |row| cart.value(row) >= MIN_DRAW_VALUE) else { break };
+        let troops_wait = saving_for_troops && cart.allowance.short();
+        let Some(drawn) = cart.draw(jitter, |row| cart.value(row) >= MIN_DRAW_VALUE && !(troops_wait && row.category == REINFORCEMENTS)) else { break };
         cart.buy(drawn);
     }
     cart.basket.kept = cart.budgets.as_ref().map_or(0, Budgets::kept).min(cart.left);
@@ -242,6 +268,19 @@ fn cover_need(stock: u32, cover: u32) -> f64 {
         1.0
     } else {
         COVERED_NEED * (f64::from(cover) / f64::from(stock)).powi(2)
+    }
+}
+
+/// The need for more troops when the side holds `stock` spawns, `floor` cover a battle and `cap` fill its reserve:
+/// full while short of a battle, then [`STOCKPILE_NEED`] halving with each pack held past the floor, then
+/// [`cover_need`] past the cap.
+fn troop_need(stock: u32, floor: u32, cap: u32) -> f64 {
+    if stock < floor {
+        1.0
+    } else if stock < cap {
+        STOCKPILE_NEED * 0.5_f64.powf(f64::from(stock - floor) / f64::from(floor.max(1)))
+    } else {
+        cover_need(stock, cap)
     }
 }
 
@@ -269,13 +308,16 @@ impl Cart<'_> {
 
     /// True when the side may buy `row` at all: the upgrade allowance and its category's budget.
     fn open(&self, row: &Row) -> bool {
-        self.allowance.allows(&row.category, row.offer.price) && self.budgets.as_ref().is_none_or(|budgets| budgets.allows(&row.category, row.offer.price))
+        self.allowance.allows(&row.category, row.offer.price) && self.budgets.as_ref().is_none_or(|budgets| budgets.allows(&row.category, row.offer.price, self.allowance.short()))
     }
 
     /// `row`'s value per credit now; a count-mode row of a category with a cover ([`Cart::cover_of`]) scaled by how
     /// far the category's stock already covers a battle (troops counted as the allowance counts its reserve).
     fn value(&self, row: &Row) -> f64 {
         let cover = match (self.cover_of(&row.category), row.need) {
+            (Some(_), Need::Stock { .. }) if row.category == REINFORCEMENTS => {
+                troop_need(self.allowance.stock(), self.allowance.reserve(), self.allowance.stockpile())
+            }
             (Some(cover), Need::Stock { .. }) => cover_need(self.stock_of(&row.category), cover),
             _ => 1.0,
         };
@@ -295,10 +337,11 @@ impl Cart<'_> {
         wanting
     }
 
-    /// Spawns of `category` that cover one battle, if it has a cover: one pack of troops, else its [`BATTLE_COVER`].
+    /// Spawns of `category` past which it wants no more money, if it has a cover: a full reserve of troops, else its
+    /// [`BATTLE_COVER`].
     fn cover_of(&self, category: &str) -> Option<u32> {
         if category == REINFORCEMENTS {
-            return Some(self.allowance.reserve());
+            return Some(self.allowance.stockpile());
         }
         BATTLE_COVER.iter().find(|(covered, _)| *covered == category).map(|(_, cover)| *cover)
     }
@@ -315,10 +358,26 @@ impl Cart<'_> {
             .sum()
     }
 
+    /// True when `row` fits what is left of the budget and the side may buy it.
+    fn affordable(&self, row: &Row) -> bool {
+        row.offer.price <= self.left && self.open(row)
+    }
+
     /// A random affordable, open row that `keep` accepts: a category by its best row's value, then a row of it.
     fn draw(&self, jitter: &mut Jitter<'_>, keep: impl Fn(&Row) -> bool) -> Option<usize> {
+        self.choose(jitter, |row| self.affordable(row) && keep(row))
+    }
+
+    /// A random row that `keep` accepts, affordable or not, as [`Cart::draw`] chooses: what the side wants most,
+    /// to buy now or save for.
+    fn pick(&self, jitter: &mut Jitter<'_>, keep: impl Fn(&Row) -> bool) -> Option<usize> {
+        self.choose(jitter, |row| self.allowance.allows(&row.category, row.offer.price) && keep(row))
+    }
+
+    /// A random row that `keep` accepts: a category by its best row's value, then a row of it by value.
+    fn choose(&self, jitter: &mut Jitter<'_>, keep: impl Fn(&Row) -> bool) -> Option<usize> {
         let mut by_category: BTreeMap<&str, Vec<(usize, f64)>> = BTreeMap::new();
-        for (index, row) in self.rows.iter().enumerate().filter(|(_, row)| row.offer.price <= self.left && self.open(row) && keep(row)) {
+        for (index, row) in self.rows.iter().enumerate().filter(|(_, row)| keep(row)) {
             by_category.entry(row.category.as_str()).or_default().push((index, self.value(row).powf(self.taste.focus)));
         }
         let categories: Vec<&Vec<(usize, f64)>> = by_category.values().collect();
@@ -405,7 +464,7 @@ mod tests {
 
     use gc_content::Slug;
 
-    use super::{COVERED_NEED, MAX_PURCHASES, Offer, Taste, build_site, cover_need, preference, row, shopping};
+    use super::{COVERED_NEED, MAX_PURCHASES, Offer, STOCKPILE_NEED, Taste, build_site, cover_need, preference, row, shopping, troop_need};
     use crate::fixture::{at, board};
     use crate::goal::Goals;
     use crate::jitter::Jitter;
@@ -523,16 +582,58 @@ mod tests {
     }
 
     #[test]
-    fn covered_troops_are_all_but_never_bought_and_heroes_least() {
+    fn a_full_troop_reserve_is_all_but_never_added_to_and_heroes_least() {
         let shop = spec_shop();
         for (taste, most) in [(KNIGHT, 0.0), (Taste { pressure: 1.0, enemy: 1.0, ..KNIGHT }, 0.1)] {
             let counts = buys_by_category(&shop, Allowance::unlimited(), 3_000, taste);
             let of = |category: &str| counts.get(category).copied().unwrap_or(0);
             let share = f64::from(of("reinforcements")) / f64::from(counts.values().sum::<u32>().max(1));
-            assert!(share <= most, "troops past one battle's worth stay at most {most} of buys, even losing to a stocked opponent: {counts:?}");
+            assert!(share <= most, "troops past a full reserve stay at most {most} of buys, even losing to a stocked opponent: {counts:?}");
             assert!(of("upgrades") > 0 && of("vehicles") > 0, "the money goes to the other categories: {counts:?}");
             assert!(of("heroes") < of("vehicles"), "heroes are the rarest buy: {counts:?}");
         }
+    }
+
+    #[test]
+    fn short_troops_wait_for_their_savings_until_they_are_boosted() {
+        use gc_domain::{Credits, TurnClose, TurnRecord};
+        let shop = spec_shop();
+        let pack = Allowance::new(&shop, &BTreeMap::new()).reserve();
+        let budget = 20_000;
+        let phase = |turn: u32, before: u32, after: u32, wealth: u64| TurnRecord {
+            turn,
+            troops_before: before,
+            closed: Some(TurnClose { troops: after, wealth: Credits::new(wealth), troops_spent: Credits::ZERO }),
+        };
+        let troop_buys = |ledger: &[TurnRecord]| {
+            (0..20)
+                .map(|seed| {
+                    let mut rng = ChaCha8Rng::seed_from_u64(seed);
+                    let purse = Purse::Budgeted { spent: &BTreeMap::new(), ledger };
+                    let picks = shopping(&shop, &Usability::full(), Allowance::new(&shop, &BTreeMap::new()), budget, KNIGHT, purse, &mut Jitter::new(0.0, &mut rng)).picks;
+                    let category = categories(&shop);
+                    picks.iter().filter(|pick| category[pick.item().as_str()] == "reinforcements").count()
+                })
+                .sum::<usize>()
+        };
+        let drained = [phase(1, pack, pack, budget - 10)];
+        assert_eq!(troop_buys(&drained), 0, "a battle just drained the troops: they rebuild only from new savings");
+        let long = [phase(1, pack, pack, budget - 30), phase(2, 0, 0, budget - 20), phase(3, 0, 0, budget - 10)];
+        assert!(troop_buys(&long) >= 20, "two short phases on, the free credits and the other savings rebuild them");
+    }
+
+    #[test]
+    fn a_reserve_grows_past_one_battle_more_slowly_with_each_pack() {
+        let shop = spec_shop();
+        let pack = crate::allowance::TEST_PACK;
+        let share = |stock: u32| {
+            let counts = buys_by_category(&shop, Allowance::stocked(stock), 3_000, KNIGHT);
+            f64::from(counts.get("reinforcements").copied().unwrap_or(0)) / f64::from(counts.values().sum::<u32>().max(1))
+        };
+        let (one, two, full) = (share(pack), share(2 * pack), share(3 * pack));
+        assert!(one > 0.05, "a side covering one battle still adds to its reserve: {one}");
+        assert!(one > two && two > full, "each pack held past the floor makes the next less wanted: {one} {two} {full}");
+        assert!((troop_need(pack, pack, 3 * pack) - STOCKPILE_NEED).abs() < 1e-9 && (troop_need(2 * pack, pack, 3 * pack) - STOCKPILE_NEED / 2.0).abs() < 1e-9);
     }
 
     #[test]

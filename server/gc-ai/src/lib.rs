@@ -104,6 +104,7 @@ impl Opponent {
         let wishes = Planner::new(&view, side, self.level)
             .knowing(enemy, enemy_view.shop.as_ref())
             .spending(spent)
+            .remembering(economy.ledger())
             .earning(income)
             .shopping_by(self.shop)
             .focused(self.focus)

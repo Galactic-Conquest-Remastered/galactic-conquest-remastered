@@ -12,6 +12,9 @@ use gc_domain::{ShopItemView, ShopView};
 
 /// Most upgrades may take of the side's lifetime shop spending, unless its troop reserve is covered.
 const UPGRADE_SHARE: f64 = 0.25;
+/// Packs of reinforcements a side may stock past which it saves and buys no more troops (user, 2026-12-13): a side
+/// that loses few troops builds a reserve up to this, for the player to wear down.
+const RESERVE_PACKS: u32 = 3;
 /// Upgrades category id.
 const UPGRADES: &str = "upgrades";
 /// Reinforcements category id.
@@ -58,10 +61,16 @@ impl Allowance {
         allowance
     }
 
-    /// An allowance that never holds upgrades back, its troop reserve covered.
+    /// An allowance that never holds upgrades back, its troop reserve full.
     #[cfg(test)]
     pub(crate) fn unlimited() -> Self {
-        Allowance { upgrades: 0, total: 0, stock: TEST_PACK, reserve: TEST_PACK }
+        Allowance { upgrades: 0, total: 0, stock: TEST_PACK * RESERVE_PACKS, reserve: TEST_PACK }
+    }
+
+    /// An allowance holding `stock` reinforcement spawns that never holds upgrades back.
+    #[cfg(test)]
+    pub(crate) fn stocked(stock: u32) -> Self {
+        Allowance { upgrades: 0, total: 0, stock, reserve: TEST_PACK }
     }
 
     /// An allowance with no troops in stock and upgrades never held back by their share.
@@ -78,6 +87,11 @@ impl Allowance {
     /// Reinforcement spawns that cover one battle: one plain pack.
     pub(crate) fn reserve(&self) -> u32 {
         self.reserve
+    }
+
+    /// Reinforcement spawns of a full reserve: [`RESERVE_PACKS`] plain packs.
+    pub(crate) fn stockpile(&self) -> u32 {
+        self.reserve.saturating_mul(RESERVE_PACKS)
     }
 
     /// True while the reinforcement stock is short of one battle's worth; the shops buy troops first until it is not.

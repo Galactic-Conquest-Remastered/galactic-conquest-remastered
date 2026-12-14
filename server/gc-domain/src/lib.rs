@@ -35,7 +35,7 @@ pub use clock::{Clock, PauseCause, Timer};
 pub use comeback::{COMEBACK_CATEGORY, COMEBACK_UPGRADE, Comeback, Streak};
 pub use command::{Actor, Command};
 pub use cx::Cx;
-pub use economy::{Economy, Market, Progress, Purchase};
+pub use economy::{Economy, Market, Progress, Purchase, TurnClose, TurnRecord};
 pub use event::{Event, IncomeSource};
 pub use health::{
     HEARTBEAT_DEGRADED_MS, HEARTBEAT_DISCONNECTED_MS, HEARTBEAT_LOSING_MS, Health, HealthStatus,
