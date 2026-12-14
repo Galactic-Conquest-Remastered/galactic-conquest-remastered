@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use gc_content::{Galaxy, Side, Slug};
-use gc_domain::{BotDifficulty, CampaignView, Command, ShopView};
+use gc_domain::{BotDifficulty, CampaignView, Command, ShopItemView, ShopView};
 use rand::RngCore;
 
 use crate::goal::Goals;
@@ -12,7 +12,7 @@ use crate::level::{Lookahead, Profile};
 use crate::map::Map;
 use crate::pressure;
 use crate::search;
-use crate::saving::{Basket, Saving};
+use crate::saving::{Basket, Fund, Saving};
 use crate::spend::{self, MAX_PURCHASES, Offer, Taste};
 use crate::state::{Jump, State};
 use crate::tactics;
@@ -22,6 +22,8 @@ use crate::win_shop::Manner;
 use crate::win_shop;
 use crate::ShopMind;
 
+/// Heroes category id.
+const HEROES: &str = "heroes";
 /// First turn on which the AI may buy a ship: the opening turns' credits all go to the shop.
 const FIRST_SHIP_TURN: u32 = 5;
 
@@ -42,6 +44,14 @@ pub(crate) struct Planner<'a> {
     spent: BTreeMap<Slug, u64>,
     /// Expected credits per turn (see `income`), which sets how dear a target a saver may save for.
     income: f64,
+    /// The hero fund a saving level keeps on top (see `saving`).
+    fund: Option<Fund>,
+    /// Credits the side has earned since the start, which fill the fund.
+    earned: u64,
+    /// Shop focus in place of the level's, when set.
+    focus: Option<f64>,
+    /// Saving reach in turns of income in place of the usual, when set.
+    reach: Option<f64>,
 }
 
 impl<'a> Planner<'a> {
@@ -55,7 +65,7 @@ impl<'a> Planner<'a> {
         let pressure = pressure::pressure(&view.history, side);
         // The cruel AI earns its level's factor on every credit, so it may buy that many times the usual rows.
         let max_buys = MAX_PURCHASES * if view.settings.cruel_ai { usize::try_from(level.cruel_factor()).unwrap_or(1) } else { 1 };
-        Planner { shop: view.shop.as_ref(), galaxy: &view.galaxy, turn: view.turn, map, state, goals, profile, pressure, enemy: 0.0, enemy_shop: None, mind: ShopMind::Weighted, max_buys, spent: BTreeMap::new(), income: 0.0 }
+        Planner { shop: view.shop.as_ref(), galaxy: &view.galaxy, turn: view.turn, map, state, goals, profile, pressure, enemy: 0.0, enemy_shop: None, mind: ShopMind::Weighted, max_buys, spent: BTreeMap::new(), income: 0.0, fund: None, earned: 0, focus: None, reach: None }
     }
 
     /// The planner told the credits the side has spent on each shop row over the campaign, which set its upgrade
@@ -72,6 +82,21 @@ impl<'a> Planner<'a> {
     /// The planner told the opponent's strength, 0 to 1 (see `intel`), and the opponent's shop.
     pub(crate) fn knowing(self, enemy: f64, enemy_shop: Option<&'a ShopView>) -> Self {
         Planner { enemy, enemy_shop, ..self }
+    }
+
+    /// The planner keeping a hero `fund` when its level saves, filled from the `earned` credits.
+    pub(crate) fn funding(self, fund: Option<Fund>, earned: u64) -> Self {
+        Planner { fund, earned, ..self }
+    }
+
+    /// The planner saving for targets up to `reach` turns of income in place of the usual, when set.
+    pub(crate) fn reaching(self, reach: Option<f64>) -> Self {
+        Planner { reach, ..self }
+    }
+
+    /// The planner drawing its buys with shop `focus` in place of its level's, when set.
+    pub(crate) fn focused(self, focus: Option<f64>) -> Self {
+        Planner { focus, ..self }
     }
 
     /// The planner shopping by `mind`.
@@ -123,16 +148,25 @@ impl<'a> Planner<'a> {
     /// saving level may keep credits for one target (see `saving`).
     fn shopping(&self, budget: u64, landing: Option<usize>, jitter: &mut Jitter<'_>) -> Basket {
         let Some(shop) = self.shop else { return Basket::default() };
-        let saving = Saving::new(self.income, self.profile.saves());
+        let spent_on_heroes: u64 = shop
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                ShopItemView::Unit { id, category, .. } if category == HEROES => self.spent.get(id).copied(),
+                _ => None,
+            })
+            .sum();
+        let balance = self.fund.map_or(0, |fund| fund.balance(self.earned, spent_on_heroes));
+        let saving = Saving::new(self.income, self.profile.saves()).with_fund(self.fund, balance).reaching(self.reach);
         let usability = Usability::coming(self.galaxy, &self.map, &self.state, self.goals.side(), landing);
         let allowance = Allowance::new(shop, &self.spent);
         match self.mind {
             ShopMind::Weighted => {
-                let taste = Taste { focus: self.profile.focus(), pressure: self.pressure, enemy: self.enemy, max_buys: self.max_buys };
+                let taste = Taste { focus: self.focus.unwrap_or(self.profile.focus()), pressure: self.pressure, enemy: self.enemy, max_buys: self.max_buys };
                 spend::shopping(shop, &usability, allowance, budget, taste, saving, jitter)
             }
             ShopMind::WinChance => {
-                let manner = Manner { focus: self.profile.focus(), max_buys: self.max_buys, saving };
+                let manner = Manner { focus: self.focus.unwrap_or(self.profile.focus()), max_buys: self.max_buys, saving };
                 win_shop::shopping(shop, self.enemy_shop, &usability, allowance, budget, manner, jitter)
             }
         }

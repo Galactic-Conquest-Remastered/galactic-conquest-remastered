@@ -8,7 +8,7 @@ pub mod legacy;
 use gc_content::{Content, PerSide, Side};
 use std::collections::BTreeMap;
 
-use gc_domain::{Actor, BotDifficulty, Command, Cx, Event, Phase, PlayerId, Report, ShopItemView, Viewer};
+use gc_domain::{Actor, BotDifficulty, Command, Cx, Event, IncomeSource, Phase, PlayerId, Report, ShopItemView, Viewer};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -18,12 +18,18 @@ use crate::support::{self, Driver, Options, seat};
 pub const TURN_CAP: u32 = 200;
 
 /// Who commands a side.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Commander {
     /// The strategic AI at a difficulty level.
     Ai(BotDifficulty),
     /// The strategic AI at a difficulty level, shopping by win chance per credit (`gc_ai::ShopMind::WinChance`).
     WinShop(BotDifficulty),
+    /// The strategic AI at a difficulty level keeping a savings fund for dearer rows (`gc_ai::Fund`).
+    Funded(BotDifficulty, gc_ai::Fund),
+    /// The strategic AI at a difficulty level drawing its buys with another shop focus.
+    Focused(BotDifficulty, f64),
+    /// The strategic AI at a difficulty level with another shop focus and saving reach in turns of income.
+    Tuned(BotDifficulty, f64, f64),
     /// The planner gc-ai shipped before the strategic AI.
     Legacy,
 }
@@ -76,6 +82,18 @@ pub struct Ending {
     pub turns: u32,
     /// Battles each side started as the attacker.
     pub attacks: PerSide<u32>,
+    /// Battles each side won, attacking or defending.
+    pub battles_won: PerSide<u32>,
+    /// Each side's earnings in order: the turn, the income source, and the credits.
+    pub earned: PerSide<Vec<(u32, IncomeSource, u64)>>,
+    /// Each side's treasury at the start of every turn's planning.
+    pub treasury: PerSide<Vec<u64>>,
+    /// Each side's reinforcement spawns in stock at the start of every turn's planning, by unit id.
+    pub troops: PerSide<Vec<BTreeMap<String, u32>>>,
+    /// What each side holds once it has shopped each turn, by category (see [`holdings`]), with the turn.
+    pub holdings: PerSide<Vec<(u32, BTreeMap<String, u32>)>>,
+    /// The stock each side lost in each of its battles, by unit id (the report's `used`; empty unless modeled).
+    pub lost: PerSide<Vec<BTreeMap<String, u32>>>,
 }
 
 impl Record {
@@ -90,14 +108,24 @@ impl Record {
 /// A singleplayer campaign whose host stepped off its side, so the AI commands both sides.
 #[must_use]
 pub fn ai_vs_ai(setup: Setup, seed: u64) -> Driver {
+    ai_vs_ai_with(setup, seed, &serde_json::Value::Null)
+}
+
+/// [`ai_vs_ai`] with the gameplay settings `gameplay` (a patch over the shipped balance; null for none).
+#[must_use]
+pub fn ai_vs_ai_with(setup: Setup, seed: u64, gameplay: &serde_json::Value) -> Driver {
+    let mut settings = if setup.cruel {
+        serde_json::json!({ "galaxyId": setup.galaxy, "winCondition": setup.win, "cruelAi": true, "botDifficulty": setup.difficulty })
+    } else {
+        serde_json::json!({ "galaxyId": setup.galaxy, "winCondition": setup.win })
+    };
+    if !gameplay.is_null() {
+        settings["gameplay"] = gameplay.clone();
+    }
     let options = Options {
         seats: vec![seat(0, Side::A)],
         singleplayer: true,
-        settings: if setup.cruel {
-            serde_json::json!({ "galaxyId": setup.galaxy, "winCondition": setup.win, "cruelAi": true, "botDifficulty": setup.difficulty })
-        } else {
-            serde_json::json!({ "galaxyId": setup.galaxy, "winCondition": setup.win })
-        },
+        settings,
         seed,
         ..Options::default()
     };
@@ -156,19 +184,74 @@ pub fn series(setup: Setup, hero: Commander, villain: Commander, games: u64) -> 
 
 /// Plays one campaign to a win or the turn cap.
 pub fn play(setup: Setup, seed: u64, commanders: PerSide<Commander>, content: &Content) -> Ending {
-    let mut driver = ai_vs_ai(setup, seed);
+    play_with(setup, seed, commanders, content, &serde_json::Value::Null, None)
+}
+
+/// How one side's battle odds are biased, the way a human outplays bots.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Edge {
+    /// The side's odds ratio in every battle times this factor; the shops still matter.
+    Odds(Side, f64),
+    /// The side wins every battle with this chance, attacking or defending, whatever the shops.
+    Fixed(Side, f64),
+}
+
+/// [`play`] with the gameplay settings `gameplay` (see [`ai_vs_ai_with`]) and `edge` biasing one side's battle odds.
+pub fn play_with(
+    setup: Setup,
+    seed: u64,
+    commanders: PerSide<Commander>,
+    content: &Content,
+    gameplay: &serde_json::Value,
+    edge: Option<Edge>,
+) -> Ending {
+    play_paid(setup, seed, commanders, content, gameplay, edge, None)
+}
+
+/// [`play_with`] with `stipend` paying one side a flat amount at the start of every turn (recorded as trade income).
+pub fn play_paid(
+    setup: Setup,
+    seed: u64,
+    commanders: PerSide<Commander>,
+    content: &Content,
+    gameplay: &serde_json::Value,
+    edge: Option<Edge>,
+    stipend: Option<(Side, u64)>,
+) -> Ending {
+    let mut driver = ai_vs_ai_with(setup, seed, gameplay);
     let mut rngs = PerSide::from_fn(|side| ChaCha8Rng::seed_from_u64(seed * 2 + u64::from(side == Side::B)));
     let mut coin = ChaCha8Rng::seed_from_u64(seed ^ 0x5eed);
     let mut bought: PerSide<BTreeMap<String, u32>> = PerSide::from_fn(|_| BTreeMap::new());
     let mut buys: PerSide<Vec<(u32, String)>> = PerSide::from_fn(|_| Vec::new());
     let mut attacks: PerSide<u32> = PerSide::from_fn(|_| 0);
+    let mut battles_won: PerSide<u32> = PerSide::from_fn(|_| 0);
+    let mut earned: PerSide<Vec<(u32, IncomeSource, u64)>> = PerSide::from_fn(|_| Vec::new());
+    let mut treasury: PerSide<Vec<u64>> = PerSide::from_fn(|_| Vec::new());
+    let mut troops: PerSide<Vec<BTreeMap<String, u32>>> = PerSide::from_fn(|_| Vec::new());
+    let mut held: PerSide<Vec<(u32, BTreeMap<String, u32>)>> = PerSide::from_fn(|_| Vec::new());
+    let mut lost: PerSide<Vec<BTreeMap<String, u32>>> = PerSide::from_fn(|_| Vec::new());
+    let mut planned = 0;
     while driver.campaign.turn().number <= TURN_CAP {
+        let turn = driver.campaign.turn().number;
         match &driver.campaign.turn().phase {
             Phase::Planning { .. } => {
+                if planned < turn {
+                    planned = turn;
+                    if let Some((side, amount)) = stipend {
+                        pay(&mut driver, side, amount);
+                        earned[side].push((turn, IncomeSource::Trade, amount));
+                    }
+                    for side in Side::BOTH {
+                        treasury[side].push(driver.credits(side));
+                        troops[side].push(troop_stock(&driver, side));
+                    }
+                }
                 for side in Side::BOTH {
                     if matches!(driver.campaign.turn().phase, Phase::Planning { .. }) && !driver.campaign.orders(side).done() {
-                        let turn = driver.campaign.turn().number;
-                        for command in command_turn(&mut driver, side, commanders[side], &mut rngs[side], content).1 {
+                        let (events, commands) = command_turn(&mut driver, side, commanders[side], &mut rngs[side], content);
+                        record_earnings(&mut earned, turn, &events);
+                        held[side].push((turn, holdings(&driver, side)));
+                        for command in commands {
                             if let Command::BuyItem { item } = command {
                                 *bought[side].entry(item.as_str().to_owned()).or_default() += 1;
                                 buys[side].push((turn, item.as_str().to_owned()));
@@ -180,17 +263,79 @@ pub fn play(setup: Setup, seed: u64, commanders: PerSide<Commander>, content: &C
             Phase::Battle { fight, .. } => {
                 let (attacker, defender, mode) = (fight.attacker, fight.defender, fight.mode.clone());
                 let (odds, report) = if setup.modeled { modeled(&driver, attacker, defender, &mode) } else { (0.5, Report::default()) };
+                let odds = match edge {
+                    None => odds,
+                    Some(Edge::Odds(side, factor)) => with_edge(odds, if side == attacker { factor } else { 1.0 / factor }),
+                    Some(Edge::Fixed(side, chance)) => if side == attacker { chance } else { 1.0 - chance },
+                };
                 attacks[attacker] += 1;
                 let winner = if coin.random::<f64>() < odds { attacker } else { defender };
-                driver.system(Command::ReportBattle { winner, report }).expect("the server reports the battle");
+                battles_won[winner] += 1;
+                for side in [attacker, defender] {
+                    lost[side].push(report.used[side].clone());
+                }
+                let events = driver.system(Command::ReportBattle { winner, report }).expect("the server reports the battle");
+                record_earnings(&mut earned, turn, &events);
             }
             _ => break,
         }
     }
     let turns = driver.campaign.turn().number.min(TURN_CAP);
     match driver.campaign.winner() {
-        Some(winner) => Ending { winner: Some(winner), finished: true, bought, buys, turns, attacks },
-        None => Ending { winner: planet_leader(&driver), finished: false, bought, buys, turns, attacks },
+        Some(winner) => Ending { winner: Some(winner), finished: true, bought, buys, turns, attacks, battles_won, earned, treasury, troops, holdings: held, lost },
+        None => Ending { winner: planet_leader(&driver), finished: false, bought, buys, turns, attacks, battles_won, earned, treasury, troops, holdings: held, lost },
+    }
+}
+
+/// The attacker's win chance `odds` with its odds ratio multiplied by `factor`.
+fn with_edge(odds: f64, factor: f64) -> f64 {
+    if odds <= 0.0 || odds >= 1.0 {
+        return odds;
+    }
+    let ratio = odds / (1.0 - odds) * factor;
+    ratio / (1.0 + ratio)
+}
+
+/// Adds `amount` to `side`'s treasury through a save round trip, since no command grants credits.
+fn pay(driver: &mut Driver, side: Side, amount: u64) {
+    let mut save = serde_json::to_value(&driver.campaign).expect("a campaign saves");
+    let credits = &mut save["economy"][if side == Side::A { "a" } else { "b" }]["credits"];
+    *credits = serde_json::json!(credits.as_u64().expect("the treasury is a number") + amount);
+    driver.campaign = serde_json::from_value(save).expect("the save loads");
+}
+
+/// What `side` holds, by category: spawns in stock for unit categories, rungs owned for upgrades.
+fn holdings(driver: &Driver, side: Side) -> BTreeMap<String, u32> {
+    let shop = driver.campaign.view(Viewer::Commander(side), driver.now()).shop.expect("a commander sees the shop");
+    let mut out = BTreeMap::new();
+    for item in shop.items {
+        let (category, count) = match item {
+            ShopItemView::Unit { category, owned, .. } => (category, owned),
+            ShopItemView::Upgrade { category, owned_index, .. } => (category, owned_index),
+        };
+        *out.entry(category).or_default() += count;
+    }
+    out
+}
+
+/// `side`'s reinforcement spawns in stock, by unit id.
+fn troop_stock(driver: &Driver, side: Side) -> BTreeMap<String, u32> {
+    let shop = driver.campaign.view(Viewer::Commander(side), driver.now()).shop.expect("a commander sees the shop");
+    shop.items
+        .into_iter()
+        .filter_map(|item| match item {
+            ShopItemView::Unit { id, category, owned, .. } if category == "reinforcements" => Some((id.as_str().to_owned(), owned)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Adds every `CreditsEarned` in `events` to `earned`, on `turn`.
+fn record_earnings(earned: &mut PerSide<Vec<(u32, IncomeSource, u64)>>, turn: u32, events: &[Event]) {
+    for event in events {
+        if let Event::CreditsEarned { side, amount, source, .. } = event {
+            earned[*side].push((turn, *source, amount.get()));
+        }
     }
 }
 
@@ -232,6 +377,9 @@ pub fn command_turn(driver: &mut Driver, side: Side, commander: Commander, rng: 
         match commander {
             Commander::Ai(level) => gc_ai::Opponent::new(level).plan(&driver.campaign, side, &mut cx),
             Commander::WinShop(level) => gc_ai::Opponent::new(level).with_shop(gc_ai::ShopMind::WinChance).plan(&driver.campaign, side, &mut cx),
+            Commander::Funded(level, fund) => gc_ai::Opponent::new(level).with_fund(fund).plan(&driver.campaign, side, &mut cx),
+            Commander::Focused(level, focus) => gc_ai::Opponent::new(level).with_focus(focus).plan(&driver.campaign, side, &mut cx),
+            Commander::Tuned(level, focus, reach) => gc_ai::Opponent::new(level).with_focus(focus).with_reach(reach).plan(&driver.campaign, side, &mut cx),
             Commander::Legacy => legacy::plan_turn(&driver.campaign, side, &mut cx),
         }
     };

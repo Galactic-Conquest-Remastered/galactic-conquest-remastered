@@ -2,7 +2,10 @@
 //!
 //! A row's value is its strength per credit: the category's weight (content prices already scale strength within a
 //! category) times how much the side still needs it. Need follows a response curve of the stock a row holds or the
-//! rungs an upgrade has reached, and falls with the buys already made from its category this turn. Reinforcements
+//! rungs an upgrade has reached, and falls with the buys already made from its category this turn. Reinforcements,
+//! vehicles and count-mode heroes are each worth almost nothing once the category's stock covers a battle (see
+//! [`cover_need`] and [`BATTLE_COVER`]), so the money past one battle's worth goes to the other categories or is
+//! saved (see `saving`). Reinforcements
 //! gain value as the side loses (pressure) and as the opponent's stock grows, the dearer, stronger rows most. Each
 //! buy is drawn at random, a category and then a row of it, in proportion to value raised to the level's focus, so
 //! every level mixes reinforcement types, upgrades and the odd hero, and a sharper level picks the best rows more
@@ -13,7 +16,7 @@ use std::collections::BTreeMap;
 use gc_content::{Side, Slug};
 use gc_domain::{ShopItemView, ShopView};
 
-use crate::allowance::Allowance;
+use crate::allowance::{Allowance, RESERVE_SPAWNS};
 use crate::curve::Curve;
 use crate::goal::{self, Goals};
 use crate::jitter::Jitter;
@@ -24,6 +27,8 @@ use crate::usable::Usability;
 
 /// Reinforcements category id.
 const REINFORCEMENTS: &str = "reinforcements";
+/// Heroes category id.
+const HEROES: &str = "heroes";
 /// Strength per credit by shop category id. Reinforcements are the strongest buy and give the enemy its variety;
 /// heroes sit idle in modes without heroes (Blast, Strike, Extraction) and bots must earn their battle points first.
 const CATEGORY_WEIGHTS: [(&str, f64); 4] = [(REINFORCEMENTS, 1.0), ("upgrades", 0.45), ("vehicles", 0.35), ("heroes", 0.25)];
@@ -35,6 +40,15 @@ const LASTING_BONUS: f64 = 1.5;
 /// take 4 to 13 reinforcement kits a battle, at most 3 alive per kit), then falling, so a 10-spawn pack takes a
 /// third off the next copy and stock spreads across types while a stocked reinforcement still outranks a fresh rung.
 const STOCK_NEED: Curve = Curve::FlatThenDrop { knee: 5.0, slope: 0.1 };
+/// Spawns of each count-mode category that cover one battle (user, 2026-12-13): troops the reserve, vehicles 2 and
+/// heroes 1, about what a side loses of them in a modeled battle.
+const BATTLE_COVER: [(&str, u32); 3] = [(REINFORCEMENTS, RESERVE_SPAWNS), ("vehicles", 2), (HEROES, 1)];
+/// Share of its value a category in [`BATTLE_COVER`] keeps once its whole stock covers a battle; it falls further
+/// with the square of the surplus (user, 2026-12-13: a side with one battle's worth should all but stop buying more).
+const COVERED_NEED: f64 = 0.02;
+/// Least value a row needs to be drawn once the reserve is bought: the rest of the budget stays in the treasury
+/// rather than buy rows worth next to nothing (covered troops).
+const MIN_DRAW_VALUE: f64 = 0.05;
 /// Need for an upgrade by the rungs it has reached.
 const RUNG_NEED: Curve = Curve::Decay { slope: 0.35 };
 /// Extra reinforcement weight against a fully stocked opponent (`Taste::enemy` at 1).
@@ -172,8 +186,9 @@ impl Row {
     }
 }
 
-/// A turn's shopping within `budget`, in three steps (see `saving`): reinforcement packs until the stock covers a
-/// battle, then the target bought first or its price kept, then the rest. Each buy is drawn at random: first a
+/// A turn's shopping within `budget`, in three steps after the fund (see `saving`): reinforcement packs until the
+/// stock covers a battle, then the target bought first or its price kept, then the rest. A side with a hero fund
+/// first buys the fund's hero once the balance covers it, or keeps the balance. Each buy is drawn at random: first a
 /// category by the value of its best affordable row, then a row of it by value, so a category with many rows (heroes)
 /// gets no more draws than one with few. A count-mode row may be drawn again. Each row's value is scaled by
 /// `usability`'s share of its category; upgrades are offered only while `allowance` allows them.
@@ -189,6 +204,22 @@ pub(crate) fn shopping(
     let rows: Vec<Row> = shop.items.iter().filter_map(row).collect();
     let cheapest = rows.iter().filter(|row| row.category == REINFORCEMENTS).map(|row| row.offer.price).min().unwrap_or(1);
     let mut cart = Cart { rows, usability, allowance, taste, cheapest, category_buys: BTreeMap::new(), left: budget, basket: Basket::default() };
+    let funded: Vec<(usize, u64, f64, bool)> = cart
+        .rows
+        .iter()
+        .enumerate()
+        .filter(|(_, row)| cart.open(row))
+        .map(|(index, row)| (index, row.offer.price, cart.value(row), row.category == HEROES))
+        .collect();
+    if let Some((index, price)) = saving::fund_target(&funded, saving) {
+        let kept = saving.fund_kept(cart.left, price);
+        if kept >= price {
+            cart.buy(index);
+        } else {
+            cart.basket.kept = kept;
+            cart.left -= kept;
+        }
+    }
     while cart.allowance.short() && cart.room() {
         let Some(drawn) = cart.draw(jitter, |row| row.category == REINFORCEMENTS) else { break };
         cart.buy(drawn);
@@ -201,15 +232,25 @@ pub(crate) fn shopping(
                 cart.buy(index);
             }
         } else {
-            cart.basket.kept = cart.left;
+            cart.basket.kept += cart.left;
             cart.left = 0;
         }
     }
     while cart.room() {
-        let Some(drawn) = cart.draw(jitter, |_| true) else { break };
+        let Some(drawn) = cart.draw(jitter, |row| cart.value(row) >= MIN_DRAW_VALUE) else { break };
         cart.buy(drawn);
     }
     cart.basket
+}
+
+/// The need for any more of a category when the side holds `stock` spawns of it and `cover` cover a battle: full
+/// while short of a battle, then [`COVERED_NEED`] falling with the square of the surplus.
+fn cover_need(stock: u32, cover: u32) -> f64 {
+    if stock < cover {
+        1.0
+    } else {
+        COVERED_NEED * (f64::from(cover) / f64::from(stock)).powi(2)
+    }
 }
 
 /// One turn's shopping in progress.
@@ -237,9 +278,26 @@ impl Cart<'_> {
         self.allowance.allows(&row.category, row.offer.price)
     }
 
-    /// `row`'s value per credit now.
+    /// `row`'s value per credit now; a count-mode row of a [`BATTLE_COVER`] category scaled by how far the category's
+    /// stock already covers a battle (troops counted as the allowance counts its reserve).
     fn value(&self, row: &Row) -> f64 {
-        row.value(self.taste, self.usability.of(&row.category), self.category_buys.get(&row.category).copied().unwrap_or(0), self.cheapest)
+        let cover = match (BATTLE_COVER.iter().find(|(category, _)| *category == row.category), row.need) {
+            (Some((category, cover)), Need::Stock { .. }) => cover_need(self.stock_of(category), *cover),
+            _ => 1.0,
+        };
+        cover * row.value(self.taste, self.usability.of(&row.category), self.category_buys.get(&row.category).copied().unwrap_or(0), self.cheapest)
+    }
+
+    /// Spawns in stock of the count-mode rows of `category`, this turn's buys included.
+    fn stock_of(&self, category: &str) -> u32 {
+        if category == REINFORCEMENTS {
+            return self.allowance.stock();
+        }
+        self.rows
+            .iter()
+            .filter(|row| row.category == category)
+            .map(|row| if let Need::Stock { owned, .. } = row.need { owned } else { 0 })
+            .sum()
     }
 
     /// A random affordable, open row that `keep` accepts: a category by its best row's value, then a row of it.
@@ -329,7 +387,7 @@ mod tests {
 
     use gc_content::Slug;
 
-    use super::{MAX_PURCHASES, Offer, Taste, build_site, preference, row, shopping};
+    use super::{COVERED_NEED, MAX_PURCHASES, Offer, RESERVE_SPAWNS, Taste, build_site, cover_need, preference, row, shopping};
     use crate::fixture::{at, board};
     use crate::goal::Goals;
     use crate::jitter::Jitter;
@@ -375,13 +433,13 @@ mod tests {
             .collect()
     }
 
-    /// Buys per category over DRAWS seeded turns of shopping with `budget`.
-    fn buys_by_category(shop: &ShopView, budget: u64, taste: Taste) -> BTreeMap<String, u32> {
+    /// Buys per category over DRAWS seeded turns of shopping with `budget` and `allowance`.
+    fn buys_by_category(shop: &ShopView, allowance: Allowance, budget: u64, taste: Taste) -> BTreeMap<String, u32> {
         let category = categories(shop);
         let mut counts = BTreeMap::new();
         for seed in 0..DRAWS {
             let mut rng = ChaCha8Rng::seed_from_u64(seed);
-            for pick in shopping(shop, &Usability::full(), Allowance::unlimited(), budget, taste, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks {
+            for pick in shopping(shop, &Usability::full(), allowance, budget, taste, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks {
                 *counts.entry(category[pick.item().as_str()].clone()).or_default() += 1;
             }
         }
@@ -413,15 +471,34 @@ mod tests {
     }
 
     #[test]
-    fn reinforcements_are_bought_most_and_heroes_least() {
+    fn an_empty_stock_buys_one_battle_of_troops_first() {
         let shop = spec_shop();
-        let counts = buys_by_category(&shop, 3_000, KNIGHT);
-        let of = |category: &str| counts.get(category).copied().unwrap_or(0);
-        for other in ["upgrades", "vehicles", "heroes"] {
-            assert!(of("reinforcements") > of(other), "reinforcements over {other}: {counts:?}");
+        for seed in 0..50 {
+            let mut rng = ChaCha8Rng::seed_from_u64(seed);
+            let picks = shopping(&shop, &Usability::full(), Allowance::empty_stock(), 3_000, KNIGHT, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks;
+            let category = categories(&shop);
+            assert_eq!(category[picks[0].item().as_str()], "reinforcements", "troops come first: {picks:?}");
         }
-        assert!(of("upgrades") > 0, "upgrades still get bought: {counts:?}");
-        assert!(of("heroes") < of("vehicles") || of("vehicles") == 0, "heroes are the rarest buy: {counts:?}");
+    }
+
+    #[test]
+    fn covered_troops_are_all_but_never_bought_and_heroes_least() {
+        let shop = spec_shop();
+        for (taste, most) in [(KNIGHT, 0.0), (Taste { pressure: 1.0, enemy: 1.0, ..KNIGHT }, 0.1)] {
+            let counts = buys_by_category(&shop, Allowance::unlimited(), 3_000, taste);
+            let of = |category: &str| counts.get(category).copied().unwrap_or(0);
+            let share = f64::from(of("reinforcements")) / f64::from(counts.values().sum::<u32>().max(1));
+            assert!(share <= most, "troops past one battle's worth stay at most {most} of buys, even losing to a stocked opponent: {counts:?}");
+            assert!(of("upgrades") > 0 && of("vehicles") > 0, "the money goes to the other categories: {counts:?}");
+            assert!(of("heroes") < of("vehicles"), "heroes are the rarest buy: {counts:?}");
+        }
+    }
+
+    #[test]
+    fn troop_need_drops_to_a_sliver_once_a_battle_is_covered() {
+        let cover = RESERVE_SPAWNS;
+        assert!((cover_need(0, cover) - 1.0).abs() < f64::EPSILON && (cover_need(cover - 1, cover) - 1.0).abs() < f64::EPSILON);
+        assert!(cover_need(cover, cover) <= COVERED_NEED && cover_need(2 * cover, cover) < cover_need(cover, cover));
     }
 
     #[test]
@@ -436,7 +513,7 @@ mod tests {
         let mut stocked_buys = 0;
         for seed in 0..DRAWS {
             let mut rng = ChaCha8Rng::seed_from_u64(seed);
-            for pick in shopping(&shop, &Usability::full(), Allowance::unlimited(), 3_000, KNIGHT, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks {
+            for pick in shopping(&shop, &Usability::full(), Allowance::empty_stock(), 3_000, KNIGHT, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks {
                 if pick.item().as_str() == fresh {
                     fresh_buys += 1;
                 } else if reinforcements.iter().any(|id| id == pick.item().as_str()) {
@@ -445,18 +522,6 @@ mod tests {
             }
         }
         assert!(fresh_buys > stocked_buys, "the empty type {fresh} ({fresh_buys}) beats the stocked ones ({stocked_buys})");
-    }
-
-    #[test]
-    fn losing_battles_tilts_buys_toward_reinforcements() {
-        let shop = spec_shop();
-        let share = |taste: Taste| {
-            let counts = buys_by_category(&shop, 3_000, taste);
-            f64::from(counts.get("reinforcements").copied().unwrap_or(0)) / f64::from(counts.values().sum::<u32>().max(1))
-        };
-        let calm = share(KNIGHT);
-        let pressed = share(Taste { pressure: 1.0, ..KNIGHT });
-        assert!(pressed > calm, "reinforcement share {calm:.2} rises to {pressed:.2} when losing");
     }
 
     #[test]
@@ -473,7 +538,7 @@ mod tests {
         let mut counts: BTreeMap<Slug, u32> = BTreeMap::new();
         for seed in 0..DRAWS {
             let mut rng = ChaCha8Rng::seed_from_u64(seed);
-            for pick in shopping(&shop, &Usability::full(), Allowance::unlimited(), 3_000, KNIGHT, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks {
+            for pick in shopping(&shop, &Usability::full(), Allowance::empty_stock(), 3_000, KNIGHT, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks {
                 *counts.entry(pick.item().clone()).or_default() += 1;
             }
         }
@@ -489,7 +554,7 @@ mod tests {
     }
 
     #[test]
-    fn a_stocked_opponent_tilts_buys_toward_reinforcements_and_the_dearer_ones() {
+    fn a_stocked_opponent_tilts_troop_buys_toward_the_dearer_ones() {
         let shop = spec_shop();
         let prices: BTreeMap<String, u64> = shop
             .items
@@ -503,42 +568,42 @@ mod tests {
         distinct.sort_unstable();
         distinct.dedup();
         assert!(distinct.len() >= 2, "arrange: reinforcement rows at two prices, got {prices:?}");
-        // Share of buys that are reinforcements, and the mean price of those.
-        let mix = |taste: Taste| {
-            let (mut all, mut count, mut spent) = (0u32, 0u32, 0u64);
+        // Mean price of the reinforcements bought from an empty stock.
+        let mean_price = |taste: Taste| {
+            let (mut count, mut spent) = (0u32, 0u64);
             for seed in 0..DRAWS {
                 let mut rng = ChaCha8Rng::seed_from_u64(seed);
-                for pick in shopping(&shop, &Usability::full(), Allowance::unlimited(), 3_000, taste, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks {
-                    all += 1;
+                for pick in shopping(&shop, &Usability::full(), Allowance::empty_stock(), 3_000, taste, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks {
                     if prices.contains_key(pick.item().as_str()) {
                         count += 1;
                         spent += pick.price();
                     }
                 }
             }
-            (f64::from(count) / f64::from(all.max(1)), u32::try_from(spent / u64::from(count.max(1))).unwrap_or(u32::MAX))
+            u32::try_from(spent / u64::from(count.max(1))).unwrap_or(u32::MAX)
         };
-        let (calm_share, calm_price) = mix(KNIGHT);
-        let (wary_share, wary_price) = mix(Taste { enemy: 1.0, ..KNIGHT });
-        assert!(wary_share > calm_share, "reinforcement share {calm_share:.2} rises to {wary_share:.2} against a stocked opponent");
+        let calm_price = mean_price(KNIGHT);
+        let wary_price = mean_price(Taste { enemy: 1.0, ..KNIGHT });
         assert!(wary_price > calm_price, "mean reinforcement price {calm_price} rises to {wary_price} against a stocked opponent");
     }
 
     #[test]
-    fn a_higher_buy_cap_spends_a_bigger_budget() {
+    fn the_buy_cap_limits_a_turns_buys() {
+        // Past one battle's worth a big budget buys only what is still needed, so a low cap is what binds here.
         let shop = spec_shop();
         let mut rng = ChaCha8Rng::seed_from_u64(3);
-        let usual = shopping(&shop, &Usability::full(), Allowance::unlimited(), 1_000_000, KNIGHT, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks;
+        let usual = shopping(&shop, &Usability::full(), Allowance::empty_stock(), 1_000_000, KNIGHT, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks;
         let mut rng = ChaCha8Rng::seed_from_u64(3);
-        let cruel = shopping(&shop, &Usability::full(), Allowance::unlimited(), 1_000_000, Taste { max_buys: 3 * MAX_PURCHASES, ..KNIGHT }, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks;
-        assert_eq!(usual.len(), MAX_PURCHASES);
-        assert!(cruel.len() > MAX_PURCHASES && cruel.len() <= 3 * MAX_PURCHASES, "cruel cap bought {}", cruel.len());
+        let capped = shopping(&shop, &Usability::full(), Allowance::empty_stock(), 1_000_000, Taste { max_buys: 2, ..KNIGHT }, Saving::never(), &mut Jitter::new(0.0, &mut rng)).picks;
+        assert!(usual.len() > 2 && usual.len() <= MAX_PURCHASES, "the usual cap bought {}", usual.len());
+        assert_eq!(capped.len(), 2);
     }
 
     #[test]
     fn a_sharper_focus_buys_fewer_heroes() {
         let shop = spec_shop();
-        let heroes = |focus: f64| buys_by_category(&shop, 6_000, Taste { focus, ..KNIGHT }).get("heroes").copied().unwrap_or(0);
+        // 4000 affords a hero alongside other rows; with more, every row worth buying fits and focus stops mattering.
+        let heroes = |focus: f64| buys_by_category(&shop, Allowance::unlimited(), 4_000, Taste { focus, ..KNIGHT }).get("heroes").copied().unwrap_or(0);
         assert!(heroes(4.0) < heroes(1.0), "master's focus buys fewer heroes than padawan's");
     }
 

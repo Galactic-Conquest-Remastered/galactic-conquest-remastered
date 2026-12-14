@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use gc_battle::{Host, Keys, Link, ShopLimits, plan};
 use gc_content::Side;
-use gc_domain::{Actor, BotDifficulty, CatalogItem, Command, Cx, Event, ModSync, PhaseName, PlayerId, SyncStatus};
+use gc_domain::{Actor, BotDifficulty, CatalogItem, Command, Cx, Event, ModSync, PhaseName, PlayerId, Report, SyncStatus};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 use support::{Driver, Options, seat};
@@ -24,9 +24,11 @@ const REINFORCEMENTS: &str = "reinforcements";
 const FIRST_SHIP_TURN: u32 = 5;
 /// Starting treasury in units for the stocked-human comparison: enough for the human to buy several packs.
 const STOCKED_START_UNITS: u32 = 40;
-/// Most credits a cruel AI may hold after its turn on average over a campaign (about one Death Trooper pack): its
-/// extra income becomes stock instead of a bank.
-const HOARD_LIMIT: u64 = 1_000;
+/// Reinforcement spawns of one row the AI's bots use in a reported battle (the arena's modeled use).
+const USED_PER_ROW: u32 = 10;
+/// Most credits a cruel AI may hold after its turn on average over a campaign (one hero's price): once a battle's
+/// troops are covered it saves toward a dear row (a hero) rather than build a bank.
+const HOARD_LIMIT: u64 = 2_500;
 
 /// The campaign options a test plays with.
 #[derive(Debug, Clone, Copy)]
@@ -151,6 +153,18 @@ fn human_stocks_up(driver: &mut Driver) {
     }
 }
 
+/// Reports the battle won by `winner` in which the AI side's bots use up to `USED_PER_ROW` of each reinforcement row
+/// it stocks, as bots spend their stock in a live battle.
+fn report_used(driver: &mut Driver, winner: Side) {
+    let mut report = Report::default();
+    for (item, stock) in driver.campaign.economy(Side::B).pool() {
+        if *stock > 0 && category_of(driver, item.as_str()) == REINFORCEMENTS {
+            report.used[Side::B].insert(item.as_str().to_owned(), (*stock).min(USED_PER_ROW));
+        }
+    }
+    driver.system(Command::ReportBattle { winner, report }).unwrap();
+}
+
 /// Plays a campaign at `level`: the AI plans, the human confirms, and battles alternate winners. Returns what the
 /// AI bought and how many battles were fought with AI reinforcement stock on hand.
 fn play(seed: u64, level: BotDifficulty, setup: Setup) -> (Bought, usize) {
@@ -175,7 +189,7 @@ fn play(seed: u64, level: BotDifficulty, setup: Setup) -> (Bought, usize) {
                 if pool.iter().any(|(item, stock)| *stock > 0 && category_of(&driver, item.as_str()) == REINFORCEMENTS) {
                     stocked_battles += 1;
                 }
-                driver.report(if step % 2 == 0 { Side::A } else { Side::B }).unwrap();
+                report_used(&mut driver, if step % 2 == 0 { Side::A } else { Side::B });
             }
             _ => break,
         }

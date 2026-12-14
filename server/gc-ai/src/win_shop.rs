@@ -347,10 +347,10 @@ mod tests {
     }
 
     #[test]
-    fn a_target_past_two_turns_of_income_is_not_saved_for() {
+    fn a_target_past_four_turns_of_income_is_not_saved_for() {
         let (ours, theirs) = (stocked_with_a_dear_gun_rung(Side::A), stocked_with_a_dear_gun_rung(Side::B));
-        let turn = basket(&ours, &theirs, 500, 1, Allowance::unlimited(), Saving::new(300.0, true));
-        assert_eq!(turn.kept, 0, "800 is past two turns of 300: {turn:?}");
+        let turn = basket(&ours, &theirs, 500, 1, Allowance::unlimited(), Saving::new(150.0, true));
+        assert_eq!(turn.kept, 0, "800 is past four turns of 150: {turn:?}");
     }
 
     #[test]
