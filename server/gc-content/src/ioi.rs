@@ -86,6 +86,19 @@ mod tests {
     }
 
     #[test]
+    fn every_co_op_battle_is_unsupported() {
+        let catalog = MapCatalog::shipped();
+        let ioi = Ioi::shipped(&catalog);
+        let co_op: Vec<&String> = catalog.mode_names().iter().filter(|mode| catalog.is_single_player_only(mode)).collect();
+        assert_eq!(co_op.len(), 2, "{co_op:?}");
+        for mode in co_op {
+            for map in catalog.maps_for(mode) {
+                assert!(!ioi.supports(&battle(&catalog, map, mode)), "{map} / {mode}");
+            }
+        }
+    }
+
+    #[test]
     fn a_battle_off_the_table_is_supported() {
         let catalog = MapCatalog::shipped();
         assert!(Ioi::shipped(&catalog).supports(&battle(&catalog, "Yavin 4", "Galactic Assault")));

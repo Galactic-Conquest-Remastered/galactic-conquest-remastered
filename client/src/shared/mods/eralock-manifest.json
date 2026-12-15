@@ -450,6 +450,21 @@
           "map": "Tatooine - Mos Eisley",
           "gamemode": "Supremacy",
           "reason": "vanilla Mode1 splash stall, no Mode1 bundle (same cell as the OT, Prequel and Sequel lists)"
+        },
+        {
+          "map": "Tatooine",
+          "gamemode": "Jetpack Cargo",
+          "reason": "Jetpack Cargo crashes at load on our Kyber.dll (0x1415264E4 / 0x1415AC163, 2026-12-15 sweep); never verified on this pack"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "Jetpack Cargo",
+          "reason": "Jetpack Cargo crashes at load on our Kyber.dll (0x1415264E4 / 0x1415AC163, 2026-12-15 sweep); never verified on this pack"
+        },
+        {
+          "map": "Bespin",
+          "gamemode": "Jetpack Cargo",
+          "reason": "Jetpack Cargo crashes at load on our Kyber.dll (0x1415264E4 / 0x1415AC163, 2026-12-15 sweep); never verified on this pack"
         }
       ]
     },
@@ -824,6 +839,21 @@
           "map": "Endor",
           "gamemode": "CO-OP Attack",
           "reason": "crash 0x140907359 during the IOI preround stall of Endor_01 Mode9 (2 of 3 runs on 2.4-ioi, checked live 2026-11-30; the stall itself is IOI baseline)"
+        },
+        {
+          "map": "Tatooine",
+          "gamemode": "Jetpack Cargo",
+          "reason": "Jetpack Cargo crashes at load on our Kyber.dll (0x1415264E4 / 0x1415AC163, 2026-12-15 sweep); never verified on this pack"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "Jetpack Cargo",
+          "reason": "Jetpack Cargo crashes at load on our Kyber.dll (0x1415264E4 / 0x1415AC163, 2026-12-15 sweep); never verified on this pack"
+        },
+        {
+          "map": "Bespin",
+          "gamemode": "Jetpack Cargo",
+          "reason": "Jetpack Cargo crashes at load on our Kyber.dll (0x1415264E4 / 0x1415AC163, 2026-12-15 sweep); never verified on this pack"
         }
       ]
     },
@@ -1474,6 +1504,21 @@
           "map": "Starkiller Base",
           "gamemode": "CO-OP Defend",
           "reason": "Empire on Team 1: co-op Team 1 bots spawn only as specials and heroes, never as troopers (checked live 2026-11-26)"
+        },
+        {
+          "map": "Tatooine",
+          "gamemode": "Jetpack Cargo",
+          "reason": "Jetpack Cargo crashes at load on our Kyber.dll (0x1415264E4 / 0x1415AC163, 2026-12-15 sweep); never verified on this pack"
+        },
+        {
+          "map": "Yavin 4",
+          "gamemode": "Jetpack Cargo",
+          "reason": "Jetpack Cargo crashes at load on our Kyber.dll (0x1415264E4 / 0x1415AC163, 2026-12-15 sweep); never verified on this pack"
+        },
+        {
+          "map": "Bespin",
+          "gamemode": "Jetpack Cargo",
+          "reason": "Jetpack Cargo crashes at load on our Kyber.dll (0x1415264E4 / 0x1415AC163, 2026-12-15 sweep); never verified on this pack"
         }
       ]
     },
