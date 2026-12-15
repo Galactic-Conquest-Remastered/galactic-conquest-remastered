@@ -50,7 +50,7 @@ import { CreditsWidget } from "./CreditsWidget.js";
 import { ConfirmDialog, PauseDialog } from "../ui/BfDialog";
 import { PauseClockSync } from "./hud/PauseClockSync.js";
 import { useHasChildren } from "./hud/useHasChildren.js";
-import { turnBarFill, turnMsLeft } from "./hud/turnClock.js";
+import { turnBarFill, turnMsLeft, turnUntimed } from "./hud/turnClock.js";
 import { SettingsScreen } from "../screens/SettingsScreen";
 import { BattleLiveBanner } from "./battle/BattleLiveBanner";
 import { BattleResultCard } from "./battle/BattleResultCard";
@@ -264,6 +264,7 @@ export function GalaxyHud({
   const selected = selectedId ? planetById(state, selectedId) : undefined;
 
   // While the finished turn plays out (or its battle runs) the clock is meaningless: the Time cell says so and the bar holds.
+  // A turn with no time limit (singleplayer) shows "No limit" and an empty bar.
   const turnStatus = state.phase === "resolving" ? "Resolving" : state.phase === "battle" ? "Battle" : null;
 
   // Counts down against server time; the bar shows the share of the whole turn used, so a new snapshot never restarts it.
@@ -567,6 +568,8 @@ export function GalaxyHud({
               <span className="gx-cmdr-mark gx-cmdr-mark--deciding" aria-hidden="true" />
               {turnStatus}
             </b>
+          ) : turnUntimed(state.turnClock) ? (
+            <b className="gx-timer-status">No limit</b>
           ) : (
             <b className="gx-timer-v">{formatTimer(secondsLeft)}</b>
           )}

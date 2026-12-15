@@ -1264,16 +1264,18 @@ export function CampaignSettingsScreen({
               }}
             />
           </SettingRow>
-          <SettingRow id="turnMinutes" label="Turn timer" focus={focus} onFocus={focusRow} error={fieldErrors.turnSeconds}>
-            <Slider
-              min={30}
-              max={300}
-              step={15}
-              value={Math.min(300, Math.max(30, gp.turnSeconds))}
-              valueLabel={formatTurnTimer(Math.min(300, Math.max(30, gp.turnSeconds)))}
-              onChange={(v) => applyGameplay({ turnSeconds: v })}
-            />
-          </SettingRow>
+          {!isSingleplayer ? (
+            <SettingRow id="turnMinutes" label="Turn timer" focus={focus} onFocus={focusRow} error={fieldErrors.turnSeconds}>
+              <Slider
+                min={30}
+                max={300}
+                step={15}
+                value={Math.min(300, Math.max(30, gp.turnSeconds))}
+                valueLabel={formatTurnTimer(Math.min(300, Math.max(30, gp.turnSeconds)))}
+                onChange={(v) => applyGameplay({ turnSeconds: v })}
+              />
+            </SettingRow>
+          ) : null}
           {!isSingleplayer ? (
             <>
               <div className="cs-sec">Elections</div>

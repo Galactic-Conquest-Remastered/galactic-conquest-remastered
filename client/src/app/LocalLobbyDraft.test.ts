@@ -17,10 +17,10 @@ describe("LocalLobbyDraft", () => {
     expect(store.getSnapshot().galaxyId).toBe(DEFAULT_GALAXY_ID);
   });
 
-  it("gives a new singleplayer campaign a 5 minute turn timer and shared stock, and leaves the multiplayer default alone", () => {
+  it("gives a new singleplayer campaign no turn timer and shared stock, and leaves the multiplayer default alone", () => {
     const store = LocalLobbyDraft.instance;
     store.resetSingleplayer("Solo");
-    expect(store.getSnapshot().gameplay.turnSeconds).toBe(300);
+    expect(store.getSnapshot().gameplay.turnSeconds).toBe(0);
     expect(store.getSnapshot().gameplay.modes).toEqual({ reinforcement: "count", vehicle: "count", hero: "count" });
     store.reset("Party");
     expect(store.getSnapshot().gameplay.turnSeconds).toBe(180);

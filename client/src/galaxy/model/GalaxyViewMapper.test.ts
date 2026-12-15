@@ -70,6 +70,14 @@ describe("GalaxyViewMapper", () => {
     const deadline = view.clock!.deadline!;
     const galaxy = GalaxyViewMapper.instance.map({ view, events: EventLog.empty(), nowMs: deadline - 12_500 });
     expect(galaxy.secondsLeft).toBe(13);
+    expect(galaxy.turnClock.lengthSeconds).toBe(view.settings.gameplay.turnSeconds);
+  });
+
+  it("gives a planning clock with no deadline or paused remainder no length, as singleplayer has no turn timer", async () => {
+    const view = await fixtureView();
+    const untimed = { ...view, clock: { ...view.clock!, deadline: null, pausedRemainingMs: null, secondsLeft: 0 } };
+    const galaxy = GalaxyViewMapper.instance.map({ view: untimed, events: EventLog.empty() });
+    expect(galaxy.turnClock.lengthSeconds).toBe(0);
   });
 
   it("turns destroy and capture events into numbered feeds with the battle's attacker", async () => {

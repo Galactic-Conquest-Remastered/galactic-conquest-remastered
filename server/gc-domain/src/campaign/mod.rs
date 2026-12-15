@@ -293,6 +293,12 @@ impl Campaign {
             .collect()
     }
 
+    /// Seconds each planning window lasts; 0 means no limit, and singleplayer never has one since nobody waits on the player.
+    #[must_use]
+    pub fn turn_seconds(&self) -> u32 {
+        if self.meta.hosting.singleplayer { 0 } else { self.meta.settings.gameplay.turn_seconds }
+    }
+
     /// The treasury `side` started the campaign with.
     #[must_use]
     pub fn starting_credits(&self, side: Side) -> u64 {

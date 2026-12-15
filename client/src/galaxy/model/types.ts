@@ -190,7 +190,7 @@ export type CommanderSuccessionView = {
 
 /** The planning clock as the HUD counts it down against server time. */
 export type TurnClockView = {
-  /** Full turn length from the settings; 0 without a time limit. */
+  /** Full turn length from the settings; 0 when planning has no time limit (always in singleplayer). */
   lengthSeconds: number;
   /** Running deadline in server ms, if any. */
   deadlineMs: number | null;

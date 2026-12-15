@@ -48,6 +48,8 @@ export type MockSessionOptions = {
   moveDemo?: boolean;
   /** Gives the viewer's side the comeback bonus after a short delay: on its first ship (`ship`) or on a respawn (`respawn`). */
   comebackDemo?: string;
+  /** Singleplayer preview: hosting marked singleplayer and a planning clock with no time limit, as the server sends it. */
+  singleplayer?: boolean;
 };
 
 /** Delay before the order preview lands, so the first snapshot seeds the notice diff. */
@@ -99,7 +101,8 @@ export class MockConquestSession extends ConquestSessionPort {
     const fixture = MockConquestSession.withElectionPreview(loaded, options.election);
     const shown = options.battleFailed ? MockConquestSession.withFailedServer(fixture) : fixture;
     const paused = options.waiting ? { ...shown, waitingFor: ["b" as const] } : shown;
-    const view = options.fullFleets ? MockConquestSession.withFullFleets(paused) : paused;
+    const filled = options.fullFleets ? MockConquestSession.withFullFleets(paused) : paused;
+    const view = options.singleplayer ? MockConquestSession.asSingleplayer(filled) : filled;
     ServerClock.instance.noteServerNow(view.serverTime);
     const store = new ConquestSessionStore(view.you?.id ?? playerID);
     const link = options.connHealth ? LINK_PREVIEWS[options.connHealth] : undefined;
@@ -300,6 +303,12 @@ export class MockConquestSession extends ConquestSessionPort {
     if (options.election === "ballot" || options.election === "closing" || options.election === "join") return "view-ballot";
     if (options.election === "closed" || options.election === "cooldown") return "view-ballot-closed";
     return `view-planning-seat${playerID}`;
+  }
+
+  /** The view as a singleplayer campaign: no turn timer, so a planning clock carries neither a deadline nor a paused remainder. */
+  private static asSingleplayer(view: CampaignView): CampaignView {
+    const clock = view.clock ? { ...view.clock, deadline: null, pausedRemainingMs: null, secondsLeft: 0 } : null;
+    return { ...view, hosting: { ...view.hosting, singleplayer: true }, clock };
   }
 
   /** The battle view with its server marked failed, as the server shows a launch that did not start. */

@@ -141,7 +141,7 @@ impl Campaign {
             immune_until_turn: office.immune_until_turn(),
             cooldown_until_turn: office.cooldown_until_turn(),
             show_live_tallies,
-            call_cutoff_seconds: (self.meta().settings.gameplay.turn_seconds > 0).then(|| call_cutoff_seconds(rules)),
+            call_cutoff_seconds: (self.turn_seconds() > 0).then(|| call_cutoff_seconds(rules)),
             last_result: office.last_result().map(|result| (result.winner.map(|id| self.seat_name(id)), result.quorum_met)),
             last_winner: office.last_result().and_then(|result| result.winner),
         }

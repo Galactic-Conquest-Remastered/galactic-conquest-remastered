@@ -389,6 +389,25 @@ fn with_turn_seconds_zero_there_is_no_deadline() {
 }
 
 #[test]
+fn singleplayer_has_no_deadline_even_with_turn_seconds_set_or_after_a_reload() {
+    let mut d = Driver::started(&Options {
+        seats: vec![seat(0, Side::A)],
+        singleplayer: true,
+        settings: json!({ "gameplay": { "turnSeconds": 120 } }),
+        ..Options::default()
+    });
+    assert_eq!(deadline(&d), None);
+    assert_eq!(remaining(&d), None);
+    d.advance(1_000_000_000);
+    d.system(Command::Tick).unwrap();
+    assert_eq!(d.campaign.turn().number, 1, "a singleplayer turn timed out");
+    d.system(Command::Reload).unwrap();
+    d.ok(0, Command::ResumeClock);
+    assert_eq!(deadline(&d), None, "a reloaded singleplayer save got a deadline");
+    assert_eq!(d.campaign.next_deadline(), None);
+}
+
+#[test]
 fn a_paused_clock_keeps_the_remaining_time_and_never_expires_while_paused() {
     let mut d = started(json!({}));
     d.advance(10_000);

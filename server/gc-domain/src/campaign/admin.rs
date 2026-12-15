@@ -197,7 +197,7 @@ impl Campaign {
     /// time on a host pause, and holds a battle until the host starts it again.
     pub(super) fn reload(&mut self, now: Millis) {
         self.meta.ended = None;
-        let turn_seconds = self.meta.settings.gameplay.turn_seconds;
+        let turn_seconds = self.turn_seconds();
         match &mut self.turn.phase {
             Phase::Planning { clock } => {
                 *clock = Clock::start(now, turn_seconds);

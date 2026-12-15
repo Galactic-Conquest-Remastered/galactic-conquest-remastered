@@ -34,7 +34,7 @@ impl Campaign {
             let troops = self.troop_stock(side);
             self.economy[side].open_turn_record(self.turn.number, troops);
         }
-        let clock = Clock::start(cx.now, self.meta.settings.gameplay.turn_seconds);
+        let clock = Clock::start(cx.now, self.turn_seconds());
         self.turn.phase = Phase::Planning { clock };
         self.emit(Event::TurnStarted { turn: self.turn.number });
         self.open_offices(cx.now);

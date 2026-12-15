@@ -33,8 +33,8 @@ const DEFAULT_DRAFT: LobbyDraftSnapshot = {
   network: DEFAULT_HOST_NETWORK,
 };
 
-/** Default planning timer of a new singleplayer campaign: 5 minutes. */
-const SINGLEPLAYER_TURN_SECONDS = 300;
+/** Planning timer of a new singleplayer campaign: none, since nobody waits on the player (the server ignores the setting there too). */
+const SINGLEPLAYER_TURN_SECONDS = 0;
 
 /** In-memory draft store with useSyncExternalStore subscription. */
 export class LocalLobbyDraft {
@@ -61,7 +61,7 @@ export class LocalLobbyDraft {
     this.emit();
   }
 
-  /** Resets the draft with singleplayer defaults (max bot fill on player team, reinforcements enabled, a 5 minute turn timer, shared stock like multiplayer). */
+  /** Resets the draft with singleplayer defaults (max bot fill on player team, reinforcements enabled, no turn timer, shared stock like multiplayer). */
   resetSingleplayer(name = "New campaign"): void {
     this.snapshot = {
       ...structuredClone(DEFAULT_DRAFT),

@@ -51,7 +51,7 @@ export class GalaxyViewMapper {
       resolutionActiveSide: view.resolvingSide,
       secondsLeft: this.secondsLeft(view, context.nowMs ?? Date.now()),
       turnClock: {
-        lengthSeconds: view.settings.gameplay.turnSeconds,
+        lengthSeconds: this.untimed(view) ? 0 : view.settings.gameplay.turnSeconds,
         deadlineMs: view.clock?.deadline ?? null,
         pausedRemainingMs: view.clock?.pausedRemainingMs ?? null,
       },
@@ -138,6 +138,12 @@ export class GalaxyViewMapper {
     if (clock.pausedRemainingMs !== null) return Math.ceil(clock.pausedRemainingMs / 1000);
     if (clock.deadline !== null) return Math.max(0, Math.ceil((clock.deadline - nowMs) / 1000));
     return clock.secondsLeft;
+  }
+
+  /** True when the planning clock runs with no time limit (singleplayer, or turnSeconds 0): neither a deadline nor a paused remainder. */
+  private untimed(view: CampaignView): boolean {
+    const clock = view.clock;
+    return clock !== null && clock.deadline === null && clock.pausedRemainingMs === null;
   }
 
   /** One side's fleet; enemy orders and votes arrive already hidden. */
