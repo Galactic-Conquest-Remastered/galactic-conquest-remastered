@@ -14,8 +14,3 @@ export function turnBarFill(clock: TurnClockView, nowMs: number): number {
   const used = 1 - turnMsLeft(clock, nowMs) / (clock.lengthSeconds * 1000);
   return Math.min(1, Math.max(0, used));
 }
-
-/** True when the turn has no time limit, so the HUD shows no countdown. */
-export function turnUntimed(clock: TurnClockView): boolean {
-  return clock.lengthSeconds <= 0;
-}

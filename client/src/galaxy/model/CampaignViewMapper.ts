@@ -5,6 +5,7 @@ import type {
   ActiveBonusView,
   CampaignSettingsSummaryView,
   CampaignStockGroupView,
+  CampaignTrendsView,
   CampaignViewState,
   MatchRosterRowView,
   PersonalRecordView,
@@ -50,7 +51,23 @@ export class CampaignViewMapper {
       personalRecord: this.personalRecord(view),
       scoreboard: this.scoreboard(view),
       roster: this.roster(view),
+      trends: this.trends(view),
     };
+  }
+
+  /** Both sides' trends as the server sent them; empty series when an older server sent none. */
+  private trends(view: CampaignView): CampaignTrendsView {
+    const side = (each: Side) => {
+      const trend = view.trends?.[each];
+      return {
+        factionName: view.factions[each].name,
+        turns: trend?.turns ?? [],
+        credits: trend?.credits ?? [],
+        troops: trend?.troops ?? [],
+        upgrades: trend?.upgrades ?? [],
+      };
+    };
+    return { viewerSide: view.you?.side ?? null, sides: { a: side("a"), b: side("b") } };
   }
 
   /** One row per bonus on worlds the side owns whose faction scope includes it. */

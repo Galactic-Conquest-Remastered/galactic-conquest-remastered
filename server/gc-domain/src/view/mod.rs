@@ -4,6 +4,7 @@ mod board;
 mod politics;
 mod rewards;
 mod shop;
+mod trend;
 
 use gc_content::{Galaxy, PerSide, Side};
 use serde::Serialize;
@@ -24,6 +25,7 @@ pub use board::{FleetView, HoldVotes, MyVote, PlanetView, ShipView, ShipVoter, S
 pub use politics::{CandidateView, CommanderRow, ElectionView, SuccessionView};
 pub use rewards::BonusView;
 pub use shop::{RungView, ShopItemView, ShopView};
+pub use trend::TrendView;
 
 /// Who is looking: a seat, or a spectator without one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -218,6 +220,8 @@ pub struct CampaignView {
     pub battle: BattleView,
     /// Finished battles.
     pub history: Vec<Record>,
+    /// Each side's credits, troops and upgrade rungs per turn, for the Campaign tab's graphs; both sides, live.
+    pub trends: PerSide<TrendView>,
     /// Every seat.
     pub players: Vec<PlayerRow>,
     /// Players whose mods are not yet synced (when the campaign has mods).
@@ -275,6 +279,7 @@ impl Campaign {
             stock: PerSide::from_fn(|each| (side == Some(each)).then(|| self.stock_view(each))),
             battle: self.battle_view(side, me),
             history: self.stats().history().to_vec(),
+            trends: PerSide::from_fn(|each| self.trend_view(each)),
             players: self.player_rows(),
             unsynced: self.unsynced(),
         }

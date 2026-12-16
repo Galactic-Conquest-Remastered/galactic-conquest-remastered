@@ -50,6 +50,8 @@ export type MockSessionOptions = {
   comebackDemo?: string;
   /** Singleplayer preview: hosting marked singleplayer and a planning clock with no time limit, as the server sends it. */
   singleplayer?: boolean;
+  /** History preview: 30 turns of made-up credits, troops and total upgrades per side in place of the fixture's one. */
+  longTrends?: boolean;
 };
 
 /** Delay before the order preview lands, so the first snapshot seeds the notice diff. */
@@ -102,7 +104,8 @@ export class MockConquestSession extends ConquestSessionPort {
     const shown = options.battleFailed ? MockConquestSession.withFailedServer(fixture) : fixture;
     const paused = options.waiting ? { ...shown, waitingFor: ["b" as const] } : shown;
     const filled = options.fullFleets ? MockConquestSession.withFullFleets(paused) : paused;
-    const view = options.singleplayer ? MockConquestSession.asSingleplayer(filled) : filled;
+    const solo = options.singleplayer ? MockConquestSession.asSingleplayer(filled) : filled;
+    const view = options.longTrends ? MockConquestSession.withLongTrends(solo) : solo;
     ServerClock.instance.noteServerNow(view.serverTime);
     const store = new ConquestSessionStore(view.you?.id ?? playerID);
     const link = options.connHealth ? LINK_PREVIEWS[options.connHealth] : undefined;
@@ -303,6 +306,18 @@ export class MockConquestSession extends ConquestSessionPort {
     if (options.election === "ballot" || options.election === "closing" || options.election === "join") return "view-ballot";
     if (options.election === "closed" || options.election === "cooldown") return "view-ballot-closed";
     return `view-planning-seat${playerID}`;
+  }
+
+  /** The view with 30 turns of made-up trends per side, shaped like a campaign that swings back and forth. */
+  private static withLongTrends(view: CampaignView): CampaignView {
+    const turns = Array.from({ length: 30 }, (_, index) => index + 1);
+    const side = (seed: number) => ({
+      turns,
+      credits: turns.map((turn) => Math.round(6000 + 2600 * Math.sin(turn / (4 + seed)) + turn * (90 - seed * 40))),
+      troops: turns.map((turn) => Math.max(0, Math.round(12 + 9 * Math.sin(turn / 3 + seed)))),
+      upgrades: turns.map((turn) => Math.floor((turn + seed * 5) / (3 + seed))),
+    });
+    return { ...view, trends: { a: side(0), b: side(1) } };
   }
 
   /** The view as a singleplayer campaign: no turn timer, so a planning clock carries neither a deadline nor a paused remainder. */

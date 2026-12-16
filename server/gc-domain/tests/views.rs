@@ -194,3 +194,62 @@ fn a_commander_has_no_shop_vote_of_their_own() {
     });
     assert_eq!(votes, Some(1));
 }
+
+#[test]
+fn both_sides_trends_reach_every_seat_with_the_open_turn_live_and_a_point_per_closed_turn() {
+    let mut driver = Driver::started(&Options {
+        settings: serde_json::json!({ "gameplay": { "startingUnits": 50 } }),
+        ..Options::default()
+    });
+    let enemy = driver
+        .campaign
+        .view(Viewer::Seat(PlayerId::new(1)), driver.now());
+    let a = &enemy.trends[Side::A];
+    assert_eq!(a.turns, vec![1], "turn 1 shows live before it closes");
+    assert_eq!(
+        a.credits,
+        vec![gc_domain::Credits::new(driver.credits(Side::A))]
+    );
+    assert_eq!(a.upgrades, vec![0], "no upgrade bought yet");
+
+    let commander = driver.commander_seat(Side::A);
+    driver.ok(
+        commander,
+        Command::BuyItem {
+            item: Driver::slug("gun-tier"),
+        },
+    );
+    let live = driver.campaign.view(Viewer::Spectator, driver.now());
+    assert_eq!(
+        live.trends[Side::A].upgrades,
+        vec![1],
+        "the bought rung counts toward the total live"
+    );
+    let credits_after_buy = driver.credits(Side::A);
+
+    driver.confirm_both();
+    let next = driver
+        .campaign
+        .view(Viewer::Seat(PlayerId::new(0)), driver.now());
+    assert_eq!(next.turn, 2);
+    assert_eq!(next.trends[Side::A].turns, vec![1, 2]);
+    assert_eq!(
+        next.trends[Side::A].credits[0],
+        gc_domain::Credits::new(credits_after_buy),
+        "turn 1 keeps its close"
+    );
+    assert_eq!(
+        next.trends[Side::B].turns,
+        vec![1, 2],
+        "the enemy side's trend is sent too"
+    );
+}
+
+#[test]
+fn an_economy_saved_before_trends_loads_with_an_empty_trend() {
+    let driver = Driver::started(&Options::default());
+    let mut saved = serde_json::to_value(driver.campaign.economy(Side::A)).unwrap();
+    saved.as_object_mut().unwrap().remove("trend");
+    let loaded: gc_domain::Economy = serde_json::from_value(saved).unwrap();
+    assert!(loaded.trend().is_empty());
+}

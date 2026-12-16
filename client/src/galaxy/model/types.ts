@@ -515,6 +515,23 @@ export type ActiveBonusView = {
   value: string;
 };
 
+/** One side's per-turn standing for the Campaign tab's History graph; the open planning turn is last and live. */
+export type SideTrendView = {
+  /** Faction name, for viewers without a side. */
+  factionName: string;
+  turns: number[];
+  credits: number[];
+  troops: number[];
+  /** Rungs owned across every upgrade. */
+  upgrades: number[];
+};
+
+/** Both sides' trends and the viewer's side, which the team picker calls "Your team". */
+export type CampaignTrendsView = {
+  viewerSide: Side | null;
+  sides: Record<Side, SideTrendView>;
+};
+
 export type CampaignViewState = {
   /** Bonuses on worlds the viewer's side owns. */
   activeBonuses: ActiveBonusView[];
@@ -531,6 +548,8 @@ export type CampaignViewState = {
   scoreboard: ScoreRowView[];
   /** Every player (both sides plus observers) for the Tab scoreboard. */
   roster: MatchRosterRowView[];
+  /** Both sides' per-turn credits, troops and total upgrades for the History subtab. */
+  trends: CampaignTrendsView;
 };
 
 export type GalaxyAggregateView = {

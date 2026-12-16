@@ -50,7 +50,7 @@ import { CreditsWidget } from "./CreditsWidget.js";
 import { ConfirmDialog, PauseDialog } from "../ui/BfDialog";
 import { PauseClockSync } from "./hud/PauseClockSync.js";
 import { useHasChildren } from "./hud/useHasChildren.js";
-import { turnBarFill, turnMsLeft, turnUntimed } from "./hud/turnClock.js";
+import { turnBarFill, turnMsLeft } from "./hud/turnClock.js";
 import { SettingsScreen } from "../screens/SettingsScreen";
 import { BattleLiveBanner } from "./battle/BattleLiveBanner";
 import { BattleResultCard } from "./battle/BattleResultCard";
@@ -264,7 +264,7 @@ export function GalaxyHud({
   const selected = selectedId ? planetById(state, selectedId) : undefined;
 
   // While the finished turn plays out (or its battle runs) the clock is meaningless: the Time cell says so and the bar holds.
-  // A turn with no time limit (singleplayer) shows "No limit" and an empty bar.
+  // Singleplayer turns have no time limit, so the widget drops its Time cell and bar.
   const turnStatus = state.phase === "resolving" ? "Resolving" : state.phase === "battle" ? "Battle" : null;
 
   // Counts down against server time; the bar shows the share of the whole turn used, so a new snapshot never restarts it.
@@ -543,7 +543,7 @@ export function GalaxyHud({
       ) : null}
       <div className="gx-hud-chrome">
       {singleplayer ? null : <CampaignChat placement="map" />}
-      <div className="gx-w gx-w--turn gx-hit">
+      <div className={`gx-w gx-w--turn gx-hit${singleplayer ? " is-untimed" : ""}`}>
         {viewerSide ? (
           <div
             className={`gx-cell gx-cell--emblem gx-cmdr--${SidePresentation.instance.visualSkin(viewerSide)}`}
@@ -561,20 +561,22 @@ export function GalaxyHud({
           <small>Turn</small>
           <b>{state.turn}</b>
         </div>
-        <div className="gx-cell">
-          <small>Time</small>
-          {turnStatus ? (
-            <b className="gx-timer-status">
-              <span className="gx-cmdr-mark gx-cmdr-mark--deciding" aria-hidden="true" />
-              {turnStatus}
-            </b>
-          ) : turnUntimed(state.turnClock) ? (
-            <b className="gx-timer-status">No limit</b>
-          ) : (
-            <b className="gx-timer-v">{formatTimer(secondsLeft)}</b>
-          )}
-        </div>
-        <div className="gx-turn-bar" ref={turnBarRef} />
+        {singleplayer ? null : (
+          <>
+            <div className="gx-cell">
+              <small>Time</small>
+              {turnStatus ? (
+                <b className="gx-timer-status">
+                  <span className="gx-cmdr-mark gx-cmdr-mark--deciding" aria-hidden="true" />
+                  {turnStatus}
+                </b>
+              ) : (
+                <b className="gx-timer-v">{formatTimer(secondsLeft)}</b>
+              )}
+            </div>
+            <div className="gx-turn-bar" ref={turnBarRef} />
+          </>
+        )}
       </div>
 
       {tab === "fleet" && !singleplayer ? (

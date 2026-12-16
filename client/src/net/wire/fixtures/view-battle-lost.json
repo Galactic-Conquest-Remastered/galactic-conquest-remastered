@@ -2095,6 +2095,44 @@
         "durationSeconds": 842.0
       }
     ],
+    "trends": {
+      "a": {
+        "turns": [
+          1,
+          2
+        ],
+        "credits": [
+          6000,
+          6230
+        ],
+        "troops": [
+          0,
+          0
+        ],
+        "upgrades": [
+          0,
+          0
+        ]
+      },
+      "b": {
+        "turns": [
+          1,
+          2
+        ],
+        "credits": [
+          6000,
+          6000
+        ],
+        "troops": [
+          0,
+          0
+        ],
+        "upgrades": [
+          0,
+          0
+        ]
+      }
+    },
     "players": [
       {
         "id": "0",

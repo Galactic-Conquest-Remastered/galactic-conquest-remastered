@@ -40,6 +40,20 @@ pub struct TurnClose {
     pub troops_spent: Credits,
 }
 
+/// A side's standing when one planning phase closed, kept for the whole campaign so the Campaign tab can graph it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrendPoint {
+    /// The turn number.
+    pub turn: u32,
+    /// Treasury.
+    pub credits: Credits,
+    /// Reinforcement spawns in stock, grants included, as the shop shows them.
+    pub troops: u32,
+    /// The rung each upgrade effectively stands at.
+    pub upgrades: BTreeMap<Slug, u32>,
+}
+
 /// Permanent and per-turn purchase counts for one shop row.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -85,6 +99,9 @@ pub struct Economy {
     /// The side's recent planning phases, oldest first; older saves lack it.
     #[serde(default)]
     ledger: Vec<TurnRecord>,
+    /// The side's standing at the close of every planning phase, oldest first; older saves lack it.
+    #[serde(default)]
+    trend: Vec<TrendPoint>,
 }
 
 /// A completed purchase, reported to the side as news.
@@ -122,6 +139,7 @@ impl Economy {
             unlocks: Vec::new(),
             votes: BTreeMap::new(),
             ledger: Vec::new(),
+            trend: Vec::new(),
         };
         economy.seed(catalog, loadout, balance);
         economy
@@ -237,6 +255,24 @@ impl Economy {
     #[must_use]
     pub fn ledger(&self) -> &[TurnRecord] {
         &self.ledger
+    }
+
+    /// The side's standing at the close of every planning phase so far, oldest first.
+    #[must_use]
+    pub fn trend(&self) -> &[TrendPoint] {
+        &self.trend
+    }
+
+    /// Records the side's standing at the close of a planning phase, replacing an earlier point for the same turn.
+    pub fn record_trend(&mut self, point: TrendPoint) {
+        if self
+            .trend
+            .last()
+            .is_some_and(|last| last.turn == point.turn)
+        {
+            self.trend.pop();
+        }
+        self.trend.push(point);
     }
 
     /// Treasury plus lifetime shop spending: everything the side has had to spend in the shop so far.

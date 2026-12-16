@@ -11,11 +11,51 @@
   color: #dde7ec;
 }
 
-.gx-camp-box {
+/* Subtab strip and box, centered as one column on the stage. */
+.gx-camp-col {
   position: absolute;
   left: 50%;
   top: 505px;
   transform: translate(-50%, -50%);
+  width: 1160px;
+}
+
+/* Subtabs: the shop's category tab look (accepted Shop subtabs). */
+.gx-camp-tabs {
+  display: flex;
+  justify-content: center;
+  height: 36px;
+  margin-bottom: 18px;
+}
+
+.gx-camp-tabs button {
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #808a90;
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: inset 1px 0 0 #3a4448;
+  cursor: pointer;
+}
+
+.gx-camp-tabs button.is-on {
+  color: #dde7ec;
+  border-bottom-color: #d2dce2;
+}
+
+.gx-camp-tabs button:hover,
+.gx-camp-tabs button:focus-visible {
+  color: #dde7ec;
+  outline: none;
+}
+
+.gx-camp-box {
+  position: relative;
   width: 1160px;
   border: 1px solid #d2dce2;
   background: rgba(0, 0, 0, 0.82);

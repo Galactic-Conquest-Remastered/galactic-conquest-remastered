@@ -1,6 +1,6 @@
 // The turn bar fills by the share of the turn used, so a new snapshot mid-turn never restarts it.
 import { describe, expect, it } from "vitest";
-import { turnBarFill, turnMsLeft, turnUntimed } from "./turnClock.js";
+import { turnBarFill, turnMsLeft } from "./turnClock.js";
 
 describe("turn clock", () => {
   it("fills by the share of the whole turn used, not of the time left when a snapshot arrived", () => {
@@ -19,6 +19,5 @@ describe("turn clock", () => {
     expect(turnBarFill(paused, 999_999)).toBe(0.75);
     const untimed = { lengthSeconds: 0, deadlineMs: null, pausedRemainingMs: null };
     expect([turnMsLeft(untimed, 5), turnBarFill(untimed, 5)]).toEqual([0, 0]);
-    expect([turnUntimed(untimed), turnUntimed(paused)]).toEqual([true, false]);
   });
 });

@@ -6,6 +6,7 @@ use super::Campaign;
 use crate::battle::{Fight, HostStatus, Report, Stage};
 use crate::clock::Clock;
 use crate::cx::Cx;
+use crate::economy::TrendPoint;
 use crate::event::{Event, IncomeSource};
 use crate::ids::{Credits, ShipId};
 use crate::phase::{Cursor, Phase};
@@ -46,11 +47,13 @@ impl Campaign {
         u32::try_from(players.div_ceil(2)).unwrap_or(u32::MAX).max(1)
     }
 
-    /// Ends planning: resolves first mover's orders, then the other side's.
+    /// Ends planning: records each side's standing, then resolves first mover's orders, then the other side's.
     pub(super) fn finish_planning(&mut self, cx: &mut Cx<'_>) {
         for side in Side::BOTH {
             let (troops, spent) = (self.troop_stock(side), self.troops_spent(side));
             self.economy[side].close_turn_record(troops, spent);
+            let point = self.trend_point(side);
+            self.economy[side].record_trend(point);
         }
         self.resolve(Cursor::for_turn(self.turn.number), cx);
     }
@@ -69,6 +72,29 @@ impl Campaign {
                 _ => None,
             })
             .fold(0, u32::saturating_add)
+    }
+
+    /// `side`'s standing now: treasury, reinforcement stock and the rung of every upgrade in its shop.
+    pub(crate) fn trend_point(&self, side: Side) -> TrendPoint {
+        let market = self.market(side);
+        let economy = &self.economy[side];
+        let upgrades = market
+            .catalog
+            .items
+            .iter()
+            .filter_map(|item| match item {
+                CatalogItem::Upgrade(upgrade) => {
+                    Some((upgrade.id.clone(), market.effective_rung(upgrade, economy)))
+                }
+                CatalogItem::Unit(_) => None,
+            })
+            .collect();
+        TrendPoint {
+            turn: self.turn.number,
+            credits: economy.credits(),
+            troops: self.troop_stock(side),
+            upgrades,
+        }
     }
 
     /// Credits `side` has spent on reinforcements over the campaign.

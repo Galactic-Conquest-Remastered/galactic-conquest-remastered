@@ -35,7 +35,7 @@ pub use clock::{Clock, PauseCause, Timer};
 pub use comeback::{COMEBACK_CATEGORY, COMEBACK_UPGRADE, Comeback, Streak};
 pub use command::{Actor, Command};
 pub use cx::Cx;
-pub use economy::{Economy, Market, Progress, Purchase, TurnClose, TurnRecord};
+pub use economy::{Economy, Market, Progress, Purchase, TrendPoint, TurnClose, TurnRecord};
 pub use event::{Event, IncomeSource};
 pub use health::{
     HEARTBEAT_DEGRADED_MS, HEARTBEAT_DISCONNECTED_MS, HEARTBEAT_LOSING_MS, Health, HealthStatus,
@@ -59,5 +59,6 @@ pub use stats::{Score, Standing, Stats};
 pub use view::{
     BattleKind, BattleView, BonusView, CampaignView, CandidateView, ClockView, CommanderRow,
     ElectionView, FleetView, HoldVotes, MyVote, PlanetView, PlayerRow, RungView, ShipView,
-    ShipVoter, ShipVotes, ShopItemView, ShopView, StockView, SuccessionView, Viewer, YouView,
+    ShipVoter, ShipVotes, ShopItemView, ShopView, StockView, SuccessionView, TrendView, Viewer,
+    YouView,
 };

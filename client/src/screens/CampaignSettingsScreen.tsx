@@ -224,20 +224,18 @@ const HELP: Record<string, Help> = {
   },
   botDifficulty: {
     title: "Bot difficulty",
-    body: "Bot aim from Padawan to Master.",
+    body: "How well bots shoot, from Padawan to Master.",
     facts: [
-      ["Default", "Knight (3)"],
-      ["Range", "Padawan (4) .. Master (2)"],
+      ["Default", "Knight"],
+      ["Range", "Padawan .. Master"],
     ],
   },
   aiDifficulty: {
     title: "AI difficulty",
-    body: "AI commander strategy and bot aim from Padawan to Master. More aim noise means bots miss more. Singleplayer fills both sides to the battle size with reinforcement bots.",
+    body: "How well the AI commander plans and how well bots shoot, from Padawan to Master. Singleplayer fills both sides to the battle size with reinforcement bots.",
     facts: [
       ["Default", "Knight"],
-      ["Padawan", "Aim noise 4"],
-      ["Knight", "Aim noise 3"],
-      ["Master", "Aim noise 2"],
+      ["Range", "Padawan .. Master"],
     ],
   },
   cruelAi: {

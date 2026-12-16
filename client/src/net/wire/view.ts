@@ -344,6 +344,16 @@ export type Comeback = z.infer<typeof ComebackSchema>;
 export const FactionCardSchema = z.object({ id: SlugSchema, name: z.string(), shipCost: CreditsSchema });
 export type FactionCard = z.infer<typeof FactionCardSchema>;
 
+/** One side's standing per turn in columns: index `i` of every list belongs to `turns[i]`; the open planning turn is last and live. */
+export const TrendViewSchema = z.object({
+  turns: z.array(CountSchema),
+  credits: z.array(CreditsSchema),
+  troops: z.array(CountSchema),
+  /** Rungs owned across every upgrade, one line on the graph. */
+  upgrades: z.array(CountSchema),
+});
+export type TrendView = z.infer<typeof TrendViewSchema>;
+
 /** Everything one viewer may see. */
 export const CampaignViewSchema = z.object({
   serverTime: MillisSchema,
@@ -377,6 +387,8 @@ export const CampaignViewSchema = z.object({
   stock: perSide(StockViewSchema.nullable()),
   battle: BattleViewSchema,
   history: z.array(RecordSchema),
+  /** Both sides' per-turn trends, live; older servers lack it. */
+  trends: perSide(TrendViewSchema).optional(),
   players: z.array(PlayerRowSchema),
   unsynced: z.array(PlayerIdSchema),
 });

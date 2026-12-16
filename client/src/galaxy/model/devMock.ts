@@ -9,7 +9,7 @@ export function isDevMockQuery(): boolean {
   return new URLSearchParams(window.location.search).has("mock");
 }
 
-/** Creates a mock session when the dev mock flag is set (`?player=0..3` picks the seat, `?battle=1` or `failed` a battle, `?waiting=1` paused planning, `?ships=full` full fleets, `?order=1` a commander order after load, `?chat=1` another player's chat line after load, `?credits=1` a looping buy and turn-end income for the credits ledger, `?moves=1` a ship flying a lane every 16 s, `?comeback=ship|respawn` the viewer side gaining the comeback bonus after load, `?singleplayer=1` a singleplayer campaign with no turn timer). */
+/** Creates a mock session when the dev mock flag is set (`?player=0..3` picks the seat, `?battle=1` or `failed` a battle, `?waiting=1` paused planning, `?ships=full` full fleets, `?order=1` a commander order after load, `?chat=1` another player's chat line after load, `?credits=1` a looping buy and turn-end income for the credits ledger, `?moves=1` a ship flying a lane every 16 s, `?comeback=ship|respawn` the viewer side gaining the comeback bonus after load, `?singleplayer=1` a singleplayer campaign with no turn timer, `?trends=long` 30 turns of graph data). */
 export async function createDevMockSessionIfRequested(): Promise<ConquestSessionPort | null> {
   if (!isDevMockQuery()) return null;
   const params = new URLSearchParams(window.location.search);
@@ -34,5 +34,6 @@ export async function createDevMockSessionIfRequested(): Promise<ConquestSession
     moveDemo: params.get("moves") === "1",
     comebackDemo: params.get("comeback") ?? undefined,
     singleplayer: params.get("singleplayer") === "1",
+    longTrends: params.get("trends") === "long",
   });
 }

@@ -1,0 +1,171 @@
+/* History subtab of the Campaign tab: pickers, key row, and the turn chart (BF2 End of Match panel look). */
+
+.gx-camp-history {
+  display: flex;
+  flex-direction: column;
+  /* Overview's header plus body, so the box keeps its size between subtabs. */
+  height: 547px;
+  padding: 24px 32px;
+}
+
+.gx-graph-picks {
+  display: flex;
+  justify-content: space-between;
+}
+
+.gx-graph-pick--team .cs-ctl {
+  width: 320px;
+}
+
+.gx-graph-pick--metric .cs-ctl {
+  width: 420px;
+}
+
+/* The settings segment outside its row: give it the hairline box its row normally draws. */
+.gx-graph-pick .cs-tg {
+  border: 1px solid #3a4448;
+}
+
+.gx-graph-pick .cs-tg button + button {
+  box-shadow: inset 1px 0 0 #3a4448;
+}
+
+.gx-graph-pick .cs-tg button:not(.is-on):hover,
+.gx-graph-pick .cs-tg button:not(.is-on):focus-visible {
+  color: var(--amber);
+  outline: none;
+}
+
+.gx-graph-key {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin: 22px 0 10px;
+  min-height: 28px;
+}
+
+.gx-graph-name {
+  font: 500 13px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.14em;
+  color: #808a90;
+}
+
+.gx-graph-now {
+  font: 700 26px/1 "Roboto Condensed", sans-serif;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: #f3f7f9;
+}
+
+.gx-graph-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 500 14px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  color: #808a90;
+}
+
+/* Chart. */
+
+.gx-trend {
+  position: relative;
+}
+
+.gx-trend-svg {
+  display: block;
+  overflow: visible;
+}
+
+.gx-trend-grid {
+  stroke: #2c3438;
+  stroke-width: 1;
+}
+
+.gx-trend-base {
+  stroke: #4a5357;
+  stroke-width: 1;
+}
+
+.gx-trend-xmark {
+  stroke: #4a5357;
+}
+
+.gx-trend-ytick,
+.gx-trend-xtick,
+.gx-trend-xname {
+  font: 500 12px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  fill: #808a90;
+  font-variant-numeric: tabular-nums;
+}
+
+.gx-trend-ytick,
+.gx-trend-xname {
+  text-anchor: end;
+}
+
+.gx-trend-xtick {
+  text-anchor: middle;
+}
+
+.gx-trend-cross {
+  stroke: #808a90;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.gx-trend-line path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.gx-trend-line circle {
+  fill: currentColor;
+  stroke: #000;
+  stroke-width: 2;
+}
+
+/* The line glows like the BF2 amber bars. */
+.gx-trend-line {
+  color: #ffb90a;
+  filter: drop-shadow(0 0 4px rgba(255, 140, 10, 0.55));
+}
+
+.gx-trend-tip {
+  position: absolute;
+  top: 8px;
+  min-width: 180px;
+  padding: 10px 14px;
+  border: 1px solid #9aa6ab;
+  background: rgba(0, 0, 0, 0.88);
+  pointer-events: none;
+}
+
+.gx-trend-tip-hd {
+  margin-bottom: 6px;
+  font: 500 12px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.14em;
+  color: #808a90;
+}
+
+.gx-trend-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 14px/22px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  color: #dde7ec;
+}
+
+.gx-trend-tip-row span {
+  flex: 1;
+}
+
+.gx-trend-tip-row b {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

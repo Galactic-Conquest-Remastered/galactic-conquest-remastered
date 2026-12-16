@@ -2036,6 +2036,36 @@
       "finalBattle": false
     },
     "history": [],
+    "trends": {
+      "a": {
+        "turns": [
+          1
+        ],
+        "credits": [
+          6000
+        ],
+        "troops": [
+          0
+        ],
+        "upgrades": [
+          0
+        ]
+      },
+      "b": {
+        "turns": [
+          1
+        ],
+        "credits": [
+          6000
+        ],
+        "troops": [
+          0
+        ],
+        "upgrades": [
+          0
+        ]
+      }
+    },
     "players": [
       {
         "id": "0",
