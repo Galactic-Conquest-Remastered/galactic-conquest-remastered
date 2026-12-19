@@ -45,6 +45,8 @@ Windows Defender and VirusTotal flag the app. This is likely because of the modi
 
 Claude helped write, refactor, and review the desktop client, campaign server, KYBER fork and Lua plugin edits, cross era combat, and docs under human direction. Game assets, ship models, fonts, and third-party tools are not AI-generated, and the app has no runtime AI features.
 
+For integration with existing mods, cross-era combat uses AI-assisted Frosty mods (`EraLock_*.fbmod`) built as a patch onto [Instant Online Improvements (IOI)](https://www.nexusmods.com/starwarsbattlefront22017/mods/3658) with the creator's permission. Battlefront+ support includes no such mod patches; reinforcement limiting is handled by our [KYBER fork](https://github.com/Galactic-Conquest-Remastered/Kyber) DLL modification rather than modifying Battlefront+ itself.
+
 ## Credits
 
 Menu sounds, shop pictures, star cards and planet art come from STAR WARS Battlefront II (2017). [SOURCES.md](SOURCES.md) lists everything, including the ship models and their authors.
