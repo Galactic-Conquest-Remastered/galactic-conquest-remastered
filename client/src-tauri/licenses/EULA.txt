@@ -69,11 +69,13 @@ The Software and these programs change your PC outside the installation folder:
   %ProgramData%\GalacticConquest\KyberModule, along with three files copied
   from the official Kyber launcher's folder, %ProgramData%\Kyber\Module.
   Battlefront II loads the Software's Kyber.dll from there.
-- When Maxima is first set up, it asks for administrator permission and
+- If no usable Maxima service is already installed (for example from the
+  official Kyber launcher), Maxima asks for administrator permission and
   installs the "Maxima Background Service", which runs with system privileges
   when needed.
-- Maxima also edits the Windows registry: it records itself as the EA (Origin)
-  client and takes over "qrc" links, which it uses for sign-in.
+- If no usable Maxima sign-in setup is already present in the Windows
+  registry, Maxima records itself as the EA (Origin) client and takes over
+  "qrc" links, which it uses for sign-in.
 
 Uninstalling the Software does not undo these changes.
 

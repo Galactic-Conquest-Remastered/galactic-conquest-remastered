@@ -5,7 +5,7 @@
       "id": "eralock-ot",
       "file": "EraLock_OT.fbmod",
       "name": "EraLock_OT",
-      "version": "4.8-ioi",
+      "version": "4.9-ioi",
       "factions": [
         "rebel-alliance",
         "galactic-empire"
@@ -98,7 +98,7 @@
       "id": "eralock-prequel",
       "file": "EraLock_Republic_CIS.fbmod",
       "name": "EraLock_Republic_CIS",
-      "version": "4.9-ioi",
+      "version": "5.0-ioi",
       "factions": [
         "galactic-republic",
         "separatist-alliance"
@@ -246,7 +246,7 @@
       "id": "eralock-sequel",
       "file": "EraLock_Resistance_FirstOrder.fbmod",
       "name": "EraLock_Resistance_FirstOrder",
-      "version": "4.7-ioi",
+      "version": "4.8-ioi",
       "factions": [
         "resistance",
         "first-order"
@@ -339,7 +339,7 @@
       "id": "eralock-rep-emp",
       "file": "EraLock_Republic_Empire.fbmod",
       "name": "EraLock_Republic_Empire",
-      "version": "2.4-ioi",
+      "version": "2.5-ioi",
       "factions": [
         "galactic-republic",
         "galactic-empire"
@@ -683,7 +683,7 @@
       "id": "eralock-rep-fo",
       "file": "EraLock_Republic_FirstOrder.fbmod",
       "name": "EraLock_Republic_FirstOrder",
-      "version": "2.4-ioi",
+      "version": "2.5-ioi",
       "factions": [
         "galactic-republic",
         "first-order"
@@ -1268,7 +1268,7 @@
       "id": "eralock-emp-cis",
       "file": "EraLock_Empire_CIS.fbmod",
       "name": "EraLock_Empire_CIS",
-      "version": "2.4-ioi",
+      "version": "2.5-ioi",
       "factions": [
         "galactic-empire",
         "separatist-alliance"
