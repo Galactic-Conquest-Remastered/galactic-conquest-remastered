@@ -29,8 +29,8 @@ export const IOI_MODS = [
   { name: "IOI - Instant Online Improvements V7.02", version: "7.02", fileSize: 35_310_482 },
   { name: "IOI CompatibilityPatch-20250605", version: "1", fileSize: 4_676_110 },
 ];
-/** Battlefront+ 11.1.02a (must be in the mods folder). */
-export const BFPLUS_MODS = [{ name: "Battlefront Plus", version: "11.1.02a", fileSize: 4_782_587_810 }];
+/** Battlefront+ 11.2.6 (must be in the mods folder). */
+export const BFPLUS_MODS = [{ name: "Battlefront Plus", version: "11.2.6", fileSize: 4_834_054_766 }];
 /** How often the watch loop checks the games. */
 const WATCH_EVERY_MS = 5_000;
 /** The joiner's Kyber log line once its client is in a level. */
