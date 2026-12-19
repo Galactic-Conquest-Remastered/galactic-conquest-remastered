@@ -37,6 +37,10 @@ Windows Defender and VirusTotal flag the app. This is likely because of the modi
 
 [![Galactic Conquest Remastered trailer](https://img.youtube.com/vi/AWPjb5NkJRk/hqdefault.jpg)](https://youtu.be/AWPjb5NkJRk)
 
+<a href="https://img.youtube.com/vi/AWPjb5NkJRk/hqdefault.jpg)](https://youtu.be/AWPjb5NkJRk">
+  <img src="https://img.youtube.com/vi/AWPjb5NkJRk/hqdefault.jpg)](https://youtu.be/AWPjb5NkJRk" alt="Galactic Conquest Remastered Trailer" width="100%">
+</a>
+
 ## Small Notes
 
 - **IOI is required for cross era battles** 
