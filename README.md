@@ -40,17 +40,10 @@ Windows Defender and VirusTotal flag the app. This is likely because of the modi
 - **Battlefront+ works, but not with IOI.** So battlefront+ doesnt work with cross era battles
 - **Expect bugs.** [Report them](https://github.com/Galactic-Conquest-Remastered/galactic-conquest-remastered/issues) and say what you did.
 
-## Privacy
-
-- The host's PC keeps the campaign, chat, player names, and EA and Kyber IDs. Kyber IDs are stored to put each player on their side's team in battle, credit their battle stats, and keep track of players you ban from GC matches.
-- In Direct mode, the app opens a port on the host's router, and everyone with the join code sees the host's IP (the join code IS the host's IP).
-- Epic, EA and Kyber see your IP when the app uses them.
-
-Details are in the [privacy notice](PRIVACY.md).
 
 ## AI disclosure
 
-Claude (Anthropic) helped write, refactor, and review the desktop client, campaign server, KYBER fork and Lua plugin edits, EraLock build scripts, and docs under human direction. Game assets, ship models, fonts, and third-party tools are not AI-generated, and the app has no runtime AI features.
+Claude helped write, refactor, and review the desktop client, campaign server, KYBER fork and Lua plugin edits, cross era combat, and docs under human direction. Game assets, ship models, fonts, and third-party tools are not AI-generated, and the app has no runtime AI features.
 
 ## Credits
 
@@ -67,3 +60,11 @@ Galactic Conquest is an unofficial, non-commercial fan project. It isn't affilia
 ## License
 
 Our code is [MIT](LICENSE). Third-party code, game assets and models are not, and keep their own terms.
+
+## Privacy
+
+- The host's PC keeps the campaign, chat, player names, and EA and Kyber IDs. Kyber IDs are stored to put each player on their side's team in battle, credit their battle stats, and keep track of players you ban from GC matches.
+- In Direct mode, the app opens a port on the host's router, and everyone with the join code sees the host's IP (the join code IS the host's IP).
+- Epic, EA and Kyber see your IP when the app uses them.
+
+Details are in the [privacy notice](PRIVACY.md).
