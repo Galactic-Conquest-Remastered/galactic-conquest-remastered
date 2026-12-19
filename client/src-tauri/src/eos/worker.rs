@@ -51,8 +51,6 @@ pub enum Command {
     ListingRemove,
     /// Find every advertised campaign.
     ListingSearch { reply: SearchReply },
-    /// Sign in now, so the first real command does not wait for it.
-    SignIn,
     /// Release the SDK and end the thread.
     Shutdown,
 }
@@ -442,12 +440,6 @@ impl Worker {
             }
             Command::ListingRemove => {
                 self.remove_listing();
-                return;
-            }
-            Command::SignIn => {
-                if matches!(self.login, Login::Idle) {
-                    self.begin_login();
-                }
                 return;
             }
             Command::Shutdown => return,

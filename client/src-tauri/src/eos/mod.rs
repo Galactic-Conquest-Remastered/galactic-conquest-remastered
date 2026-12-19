@@ -199,18 +199,6 @@ pub async fn listing_search() -> Result<Vec<ListedCampaign>, String> {
     }
 }
 
-/// Starts the EOS thread and signs in ahead of use; a build without EOS returns why.
-pub async fn warm_up() -> Result<(), String> {
-    #[cfg(windows)]
-    {
-        send(worker::Command::SignIn).await
-    }
-    #[cfg(not(windows))]
-    {
-        Err(unsupported())
-    }
-}
-
 /// Releases the SDK when the app exits.
 pub fn shutdown() {
     #[cfg(windows)]

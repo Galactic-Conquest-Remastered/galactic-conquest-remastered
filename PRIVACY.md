@@ -30,4 +30,4 @@ Data stays until it is deleted, and uninstalling does not remove it. To delete w
 
 ## Contact
 
-Open an issue on the [issue tracker](https://github.com/Galactic-Conquest-Remastered/galactic-conquest-remastered/issues). Issues are public, so leave out private details.
+Open an issue on the [issue tracker](https://github.com/Galactic-Conquest-Remastered/galactic-conquest-remastered/issues). Issues are public, so leave out private details; say that you would like to be contacted and a private way will be arranged.

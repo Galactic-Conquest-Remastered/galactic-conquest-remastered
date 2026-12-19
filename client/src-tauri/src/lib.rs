@@ -447,13 +447,6 @@ pub fn run() {
             }
             eos::set_resource_dir(resources.clone());
             kyber_cli::set_resource_dir(resources);
-            // Signs in to EOS in the background so the Lobbies tab and hosting do not wait for it later.
-            tauri::async_runtime::spawn(async {
-                match eos::warm_up().await {
-                    Ok(()) => app_log::info("eos", "started; signing in"),
-                    Err(reason) => app_log::info("eos", &format!("not started: {reason}")),
-                }
-            });
             // After the resource folder is known: finds the bundled CLI and installs the bundled Kyber.dll.
             let setup = kyber_cli::load_setup();
             if setup.ok {
