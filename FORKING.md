@@ -11,7 +11,7 @@ How to get a fork running on Windows.
 ## Get the code
 
 ```
-git clone --recurse-submodules https://github.com/harpcollins1999/galactic-conquest-remastered.git
+git clone --recurse-submodules https://github.com/Galactic-Conquest-Remastered/galactic-conquest-remastered.git
 cd galactic-conquest-remastered
 npm --prefix client install
 ```
@@ -32,7 +32,7 @@ Puts a stand-in file at every missing path. The app runs and looks unfinished. N
 
 ### From the installed app
 
-Install Galactic Conquest from the [releases page](https://github.com/harpcollins1999/galactic-conquest-remastered/releases), then:
+Install Galactic Conquest from the [releases page](https://github.com/Galactic-Conquest-Remastered/galactic-conquest-remastered/releases), then:
 
 ```
 npm run assets:import

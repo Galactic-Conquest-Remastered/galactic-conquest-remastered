@@ -799,8 +799,10 @@ zerovec 0.11.9 | Unicode-3.0 | https://github.com/unicode-org/icu4x
 zerovec-derive 0.11.7 | Unicode-3.0 | https://github.com/unicode-org/icu4x
 zmij 1.0.23 | MIT | https://github.com/dtolnay/zmij
 
-== npm packages in the app's interface (20) ==
+== npm packages in the app's interface (22) ==
 @babel/runtime 7.29.10 | MIT | https://github.com/babel/babel.git
+@fontsource/roboto 5.3.1 | OFL-1.1 | git+https://github.com/fontsource/font-files.git
+@fontsource/roboto-condensed 5.3.1 | OFL-1.1 | git+https://github.com/fontsource/font-files.git
 @react-three/fiber 9.8.1 | MIT | git+https://github.com/pmndrs/react-three-fiber.git
 @tauri-apps/api 2.12.2 | Apache-2.0 OR MIT | git+https://github.com/tauri-apps/tauri.git
 @tauri-apps/plugin-opener 2.7.0 | MIT OR Apache-2.0 | https://github.com/tauri-apps/plugins-workspace

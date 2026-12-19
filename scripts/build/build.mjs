@@ -51,6 +51,7 @@ function installerPreflight() {
     "THIRD-PARTY-NOTICES.md",
     "client/src-tauri/licenses/EULA.txt",
     "client/src-tauri/licenses/GPL-3.0.txt",
+    "client/src-tauri/licenses/OFL-1.1.txt",
     "client/src-tauri/licenses/UnRAR.txt",
     "client/src-tauri/licenses/dependencies.txt",
     "third_party/Kyber/Launcher/third_party/libs/UnRAR.dll",

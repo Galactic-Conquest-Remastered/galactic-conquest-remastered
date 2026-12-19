@@ -1,4 +1,10 @@
 /* Shared Galactic Conquest UI tokens and stage scaling. */
+@import "@fontsource/roboto/400.css";
+@import "@fontsource/roboto/500.css";
+@import "@fontsource/roboto-condensed/400.css";
+@import "@fontsource/roboto-condensed/500.css";
+@import "@fontsource/roboto-condensed/700.css";
+
 :root {
   /* Inset for full-screen washes/blurs inside the 1920x1080 stage: reaches past the stage into the letterbox
      margins of a non-16:9 window (the letterbox clips it to the window). Symmetric, so centered content stays put. */
@@ -41,7 +47,7 @@
 
 @font-face {
   font-family: Aurebesh;
-  src: url(https://cdn.jsdelivr.net/gh/silvinor/font-aurebesh@main/dist/AurebeshNL.ttf);
+  src: url(./assets/fonts/AurebeshNL.ttf) format("truetype");
 }
 
 * {

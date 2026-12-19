@@ -9,10 +9,10 @@ data is handled.
 
 The Software is a free fan-made game mode for Star Wars Battlefront II (2017).
 It is not affiliated with or endorsed by Electronic Arts, DICE, Lucasfilm,
-Disney, Epic Games, the Kyber project or Nexus Mods. Star Wars and Star Wars
-Battlefront are trademarks of their owners. You need your own legal copy of
-Star Wars Battlefront II and an EA account to use it. It is provided free of
-charge and is not for sale.
+Disney, Epic Games, Armchair Developers, KYBER or Nexus Mods. Star Wars and
+Star Wars Battlefront are trademarks of their owners. You need your own legal
+copy of Star Wars Battlefront II and an EA account to use it. It is provided
+free of charge and is not for sale.
 
 2. LICENSE
 
@@ -46,18 +46,22 @@ included only for this free, non-commercial fan project. You receive no
 ownership of it.
 
 That material stays under its owners' terms. This agreement does not grant
-or limit any rights to it. You may not sell the Software or use it
-commercially. This does not limit what a part's own license allows, such as
-the MIT License for our source code, the GNU General Public License for the
-programs in section 4, or the Creative Commons licenses of the ship models.
+or limit any rights to it. You may not sell or commercially use that
+third-party game content or the Software as packaged with it. This does not
+limit what a part's own license allows, such as the MIT License for our
+source code, the GNU General Public License for the programs in section 4, or
+the Creative Commons and Open Font licenses of the ship models and fonts.
 
 4. THIRD-PARTY PROGRAMS INSTALLED WITH THE SOFTWARE
 
-The installer includes Kyber (a game module and a command-line tool) and
-Maxima, which are free software under the GNU General Public License version
-3. They are separate programs, and you may use, study, change and share them
-under that license. The text of the license is in licenses\GPL-3.0.txt, and
-the source code is available as described in THIRD-PARTY-NOTICES.md.
+The installer includes a modified version of KYBER by Armchair Developers
+(a game module and a command-line tool) and Maxima, which are free software
+under the GNU General Public License version 3. They are separate programs,
+and you may use, study, change and share them under that license. The text
+of the license is in licenses\GPL-3.0.txt, and the source code is available
+as described in THIRD-PARTY-NOTICES.md. Connecting through KYBER's online
+services is also subject to KYBER's Terms of Service:
+https://kyber.gg/about/tos
 
 The Software and these programs change your PC outside the installation folder:
 
@@ -100,8 +104,9 @@ ALL LIABILITY RELATING TO THE EPIC MATERIALS IS DISCLAIMED, INCLUDING
 LIABILITY FOR SERVICE INTERRUPTION, LOST DATA OR INABILITY TO USE THEM.
 
 Epic is not a party to this agreement, owes you no support, and may change or
-stop its services at any time. Notices for third-party software inside the
-Epic SDK are in the "eos" folder of the installation.
+stop its services at any time. Epic is a third-party beneficiary of this
+section and may enforce it directly. Notices for third-party software inside
+the Epic SDK are in the "eos" folder of the installation.
 
 6. PLAYING ONLINE
 
@@ -114,9 +119,9 @@ campaign's host may remove or ban you.
 
 The authors collect nothing. A campaign's host stores your name, chat
 messages, EA name and Kyber ID. The services the Software connects to (Epic,
-EA, Kyber, Google Fonts, jsDelivr) see your IP address, and so do
-other players in Direct mode. These services may process data outside your
-country, including in the United States. PRIVACY.md has the details.
+EA and Kyber) see your IP address, and so do other players in Direct mode.
+These services may process data outside your country, including in the United
+States. PRIVACY.md has the details.
 
 8. NO WARRANTY AND LIMIT OF LIABILITY
 
@@ -133,4 +138,4 @@ liability that the law does not allow to be limited.
 
 These terms can change with new versions of the Software. Continuing to use a
 new version means you accept its terms. Questions:
-https://github.com/harpcollins1999/galactic-conquest-remastered/issues
+https://github.com/Galactic-Conquest-Remastered/galactic-conquest-remastered/issues

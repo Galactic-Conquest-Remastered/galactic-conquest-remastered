@@ -2,7 +2,7 @@
 
 Galactic Conquest's own code is under the MIT license (see `LICENSE`). Everything below keeps its owner's terms. The installer includes this file.
 
-Galactic Conquest is a free fan project, not affiliated with or endorsed by Electronic Arts, DICE, Lucasfilm, Disney, Epic Games, the Kyber project or Nexus Mods. Star Wars and Star Wars Battlefront are trademarks of their owners.
+Galactic Conquest is a free fan project, not affiliated with or endorsed by Electronic Arts, DICE, Lucasfilm, Disney, Epic Games, Armchair Developers, KYBER or Nexus Mods. Star Wars and Star Wars Battlefront are trademarks of their owners.
 
 ## GPLv3 programs in the installer
 
@@ -18,9 +18,9 @@ License: GNU General Public License v3.0, in `licenses\GPL-3.0.txt`.
 
 Source code:
 
-- Kyber (our fork): https://github.com/harpcollins1999/Kyber. Original: https://github.com/ArmchairDevelopers/Kyber.
+- KYBER by Armchair Developers: https://github.com/ArmchairDevelopers/Kyber (our fork: https://github.com/Galactic-Conquest-Remastered/Kyber; Terms of Service: https://kyber.gg/about/tos).
 - Maxima: https://github.com/ArmchairDevelopers/Maxima, at the commit the fork's `CLI/ThirdParty/Maxima` submodule points to.
-- How to build the command-line tool: `scripts/build/build-kyber-cli.ps1` in https://github.com/harpcollins1999/galactic-conquest-remastered.
+- How to build the command-line tool: `scripts/build/build-kyber-cli.ps1` in https://github.com/Galactic-Conquest-Remastered/galactic-conquest-remastered.
 
 ## Epic Online Services SDK
 
@@ -50,10 +50,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Fonts
 
-The app loads its fonts from the web at startup; they are not in the installer.
+The app bundles its fonts locally under the SIL Open Font License, Version 1.1 (`licenses\OFL-1.1.txt`):
 
-- Roboto and Roboto Condensed: Google Fonts, Apache License 2.0.
-- Aurebesh: `silvinor/font-aurebesh` through jsDelivr, used only as decoration.
+- Roboto and Roboto Condensed (`@fontsource/roboto`, `@fontsource/roboto-condensed`): Copyright 2011 The Roboto Project Authors.
+- Aurebesh (`silvinor/font-aurebesh`, `AurebeshNL.ttf`): Copyright (c) 2022, SilvinoR, with Reserved Font Name `AUREBESH`, used only as decoration.
 
 ## Models, sounds and images
 

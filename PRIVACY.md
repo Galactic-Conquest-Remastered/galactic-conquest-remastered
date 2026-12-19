@@ -21,7 +21,6 @@ When you join, the host's PC saves your player name, side, progress, chat messag
 | Epic Games | Epic relay hosting | Your IP address, an anonymous device ID, and the details of any campaign you list publicly. No Epic account is used. [Epic's privacy policy](https://legal.epicgames.com/epicgames/privacy-policy) |
 | EA | Signing in through Kyber and Maxima | Your EA sign-in. The app never sees your password. |
 | Kyber | Starting and joining battles | Connection and match data. Our Kyber build sends no crash reports; crash details stay in the local Kyber log. |
-| Google Fonts, jsDelivr | When the app starts | Your IP address. |
 
 These services may process data outside your country, including in the United States.
 
@@ -31,4 +30,4 @@ Data stays until it is deleted, and uninstalling does not remove it. To delete w
 
 ## Contact
 
-Open an issue on the [issue tracker](https://github.com/harpcollins1999/galactic-conquest-remastered/issues). Issues are public, so leave out private details.
+Open an issue on the [issue tracker](https://github.com/Galactic-Conquest-Remastered/galactic-conquest-remastered/issues). Issues are public, so leave out private details.
