@@ -33,13 +33,6 @@ This project is free to fork and modify, and we encourage it. The [forking guide
 
 Windows Defender and VirusTotal flag the app. This is likely because of the modified Kyber DLL that we install alongside the app. To check that code, look at our [fork](](https://github.com/harpcollins1999/Kyber))
 
-## Trailer
-
-[![Galactic Conquest Remastered trailer](https://img.youtube.com/vi/AWPjb5NkJRk/hqdefault.jpg)](https://youtu.be/AWPjb5NkJRk)
-
-<a href="https://img.youtube.com/vi/AWPjb5NkJRk/hqdefault.jpg)](https://youtu.be/AWPjb5NkJRk">
-  <img src="https://img.youtube.com/vi/AWPjb5NkJRk/hqdefault.jpg)](https://youtu.be/AWPjb5NkJRk" alt="Galactic Conquest Remastered Trailer" width="100%">
-</a>
 
 ## Small Notes
 
