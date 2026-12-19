@@ -267,9 +267,10 @@ mod tests {
     }
 
     #[test]
-    fn holding_pays_nothing_by_default() {
+    fn holding_pays_the_shipped_defence_share_by_default() {
         let (map, _, _) = board("spec-line", "all-planets", Side::A);
-        assert_eq!(map.payout(at(&map, "b2")).defend, PerSide::from_fn(|_| 0), "the shipped defence share is 0");
+        let defend = map.payout(at(&map, "b2")).defend;
+        assert!(defend[Side::A] > 0 && defend[Side::A] == defend[Side::B], "the shipped defence share is 0.4");
     }
 
     #[test]

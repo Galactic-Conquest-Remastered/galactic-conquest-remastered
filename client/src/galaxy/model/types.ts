@@ -550,6 +550,8 @@ export type CampaignViewState = {
   roster: MatchRosterRowView[];
   /** Both sides' per-turn credits, troops and total upgrades for the History subtab. */
   trends: CampaignTrendsView;
+  /** True when the campaign runs Battlefront+, which has no shop upgrades. */
+  battlefrontPlus: boolean;
 };
 
 export type GalaxyAggregateView = {

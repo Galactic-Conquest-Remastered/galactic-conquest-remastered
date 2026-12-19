@@ -52,6 +52,8 @@ export type MockSessionOptions = {
   singleplayer?: boolean;
   /** History preview: 30 turns of made-up credits, troops and total upgrades per side in place of the fixture's one. */
   longTrends?: boolean;
+  /** Battlefront+ preview: adds Battlefront Plus to the mock campaign mods. */
+  bfplus?: boolean;
 };
 
 /** Delay before the order preview lands, so the first snapshot seeds the notice diff. */
@@ -105,7 +107,8 @@ export class MockConquestSession extends ConquestSessionPort {
     const paused = options.waiting ? { ...shown, waitingFor: ["b" as const] } : shown;
     const filled = options.fullFleets ? MockConquestSession.withFullFleets(paused) : paused;
     const solo = options.singleplayer ? MockConquestSession.asSingleplayer(filled) : filled;
-    const view = options.longTrends ? MockConquestSession.withLongTrends(solo) : solo;
+    const modded = options.bfplus ? MockConquestSession.withBattlefrontPlus(solo) : solo;
+    const view = options.longTrends ? MockConquestSession.withLongTrends(modded) : modded;
     ServerClock.instance.noteServerNow(view.serverTime);
     const store = new ConquestSessionStore(view.you?.id ?? playerID);
     const link = options.connHealth ? LINK_PREVIEWS[options.connHealth] : undefined;
@@ -318,6 +321,17 @@ export class MockConquestSession extends ConquestSessionPort {
       upgrades: turns.map((turn) => Math.floor((turn + seed * 5) / (3 + seed))),
     });
     return { ...view, trends: { a: side(0), b: side(1) } };
+  }
+
+  /** The view as a Battlefront+ campaign, for previewing BF+ shop and History behavior. */
+  private static withBattlefrontPlus(view: CampaignView): CampaignView {
+    return {
+      ...view,
+      settings: {
+        ...view.settings,
+        mods: [...view.settings.mods, { name: "Battlefront Plus", version: "11.2.6" }],
+      },
+    };
   }
 
   /** The view as a singleplayer campaign: no turn timer, so a planning clock carries neither a deadline nor a paused remainder. */

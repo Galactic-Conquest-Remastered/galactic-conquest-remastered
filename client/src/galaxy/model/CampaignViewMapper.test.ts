@@ -35,4 +35,14 @@ describe("CampaignViewMapper", () => {
     expect(campaign.sideCredits).toBe(0);
     expect(campaign.canCallElection).toBe(false);
   });
+
+  it("marks battlefrontPlus when Battlefront+ is in the campaign mods", async () => {
+    const plain = await fixtureView();
+    expect(CampaignViewMapper.instance.map(plain).battlefrontPlus).toBe(false);
+    const bfPlus = {
+      ...plain,
+      settings: { ...plain.settings, mods: [{ name: "Battlefront Plus", version: "11.2.6" }] },
+    };
+    expect(CampaignViewMapper.instance.map(bfPlus).battlefrontPlus).toBe(true);
+  });
 });

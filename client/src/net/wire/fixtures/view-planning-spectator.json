@@ -46,7 +46,7 @@
         },
         "winReward": 1.0,
         "lossReward": 0.2,
-        "defendReward": 0.0,
+        "defendReward": 0.4,
         "conquerPercent": 50.0,
         "startingUnits": 6.0,
         "categoryDefaults": {

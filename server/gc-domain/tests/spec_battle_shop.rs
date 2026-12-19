@@ -361,13 +361,13 @@ fn a_taken_planet_pays_the_attacker_the_capture_and_the_defender_nothing() {
 }
 
 #[test]
-fn a_held_planet_pays_the_defender_nothing_by_default_and_the_attacker_the_loss() {
+fn a_held_planet_pays_the_defender_the_shipped_share_by_default_and_the_attacker_the_loss() {
     let mut d = started(json!({ "gameplay": { "rounding": { "step": 1, "mode": "nearest" } } }));
     ground_invasion_of_b2(&mut d);
     let before = (d.credits(Side::A), d.credits(Side::B));
     d.report(Side::B).unwrap();
     assert_eq!(d.credits(Side::A) - before.0, 100);
-    assert_eq!(d.credits(Side::B), before.1, "the shipped defence share is 0");
+    assert_eq!(d.credits(Side::B) - before.1, 120, "the shipped defence share is 0.4");
 }
 
 #[test]

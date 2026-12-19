@@ -59,7 +59,11 @@ export function CampaignPanel({ campaign, onBack }: CampaignPanelProps) {
           ))}
         </div>
         <div className="gx-camp-box gx-hit">
-          {subtab === "history" ? <CampaignHistory trends={campaign.trends} /> : <Overview campaign={campaign} />}
+          {subtab === "history" ? (
+            <CampaignHistory trends={campaign.trends} battlefrontPlus={campaign.battlefrontPlus} />
+          ) : (
+            <Overview campaign={campaign} />
+          )}
         </div>
       </div>
     </section>

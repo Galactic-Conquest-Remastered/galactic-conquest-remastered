@@ -327,7 +327,7 @@ const HELP: Record<string, Help> = {
   defendReward: {
     title: "Defence reward",
     body: "Share of the capture payout a side earns for holding its own world against a ground or space attack. The planet's multiplier and battle income count. Losing a world pays nothing.",
-    facts: [["Default", "0%"]],
+    facts: [["Default", "40%"]],
   },
   conquerPercent: {
     title: "Neutral capture",

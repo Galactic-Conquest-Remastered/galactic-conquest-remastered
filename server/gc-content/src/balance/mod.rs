@@ -513,7 +513,7 @@ impl Default for Balance {
             rounding: Rounding::default(),
             win_reward: 1.0,
             loss_reward: 0.2,
-            defend_reward: 0.0,
+            defend_reward: 0.4,
             conquer_percent: 50.0,
             starting_units: 1.0,
             category_defaults: CategoryCosts::default(),

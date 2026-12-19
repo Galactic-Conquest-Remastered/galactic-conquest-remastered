@@ -40,7 +40,7 @@ Defaults are from the shipped file.
 | `rounding.mode` | `"up"` | `"up"`, `"nearest"` or `"down"`. |
 | `winReward` | `1` | Units. The capture reward. Capture credits = round(`winReward` x planet `winMultiplier` x `scale`), then the attacker's battle income. Paid to the attacker that takes an owned world in a ground or space battle. The side that loses its world is paid nothing. Not negative. |
 | `lossReward` | `0.2` | Units. Paid to an attacker whose ground attack fails: round(`lossReward` x planet `lossMultiplier` x `scale`). Not negative. |
-| `defendReward` | `0` | Share of the capture payout. A side that holds its own world against a ground or space attack earns round(capture credits x `defendReward`), counting the planet multiplier and its battle income. `0` pays nothing. Not negative. |
+| `defendReward` | `0.4` | Share of the capture payout. A side that holds its own world against a ground or space attack earns round(capture credits x `defendReward`), counting the planet multiplier and its battle income. `0` pays nothing. Not negative. |
 | `conquerPercent` | `50` | 0 to 100. Percent of the capture reward paid for taking a neutral world. No multiplier or bonus applies to it. |
 | `startingUnits` | `0` (schema default `1`) | Starting treasury in units. Not negative. |
 | `categoryDefaults` | reinforcement `0.1`, vehicle `0.4`, hero `1.5` (schema default hero `1`) | Fallback unit cost per shop category. Not negative. |

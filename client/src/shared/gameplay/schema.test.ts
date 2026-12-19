@@ -13,6 +13,7 @@ describe("GameplayConfigSchema", () => {
       scale: 1000,
       winReward: 1,
       lossReward: 0.2,
+      defendReward: 0.4,
       conquerPercent: 50,
       startingUnits: 0,
       shipCost: 3,
