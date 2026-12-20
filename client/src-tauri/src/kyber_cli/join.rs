@@ -24,6 +24,10 @@ const JOIN_START_TIMEOUT: Duration = Duration::from_secs(60);
 const LOOKUP_FAILED: &str = "Kyber could not find the battle's server, so Battlefront did not join it. Try joining again.";
 
 static INTERFACE_PORT: Mutex<Option<u16>> = Mutex::new(None);
+// Per-launch 256-bit bearer token passed to Kyber.dll in KYBER_INTERFACE_TOKEN.
+static INTERFACE_TOKEN: Mutex<Option<String>> = Mutex::new(None);
+// Random bytes in a Kyber interface token.
+const INTERFACE_TOKEN_BYTES: usize = 32;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum JoinRoute {
@@ -60,6 +64,30 @@ pub fn remember_interface_port(port: u16) {
 // Port the running module should be listening on, if we launched it.
 pub fn interface_port() -> Option<u16> {
     *lock_port()
+}
+
+// Generates a fresh 256-bit hex token for the module's local gRPC interface.
+pub fn new_interface_token() -> Result<String, String> {
+    let mut bytes = [0u8; INTERFACE_TOKEN_BYTES];
+    getrandom::fill(&mut bytes).map_err(|error| format!("Could not generate a Kyber interface token: {error}"))?;
+    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+// Remembers the bearer token passed to the running module.
+pub fn remember_interface_token(token: String) {
+    *lock_interface_token() = Some(token);
+}
+
+// Bearer token for the running module's gRPC interface, if this app launched it.
+pub fn interface_token() -> Option<String> {
+    lock_interface_token().clone()
+}
+
+// Sets KYBER_INTERFACE_TOKEN on the child process when present.
+pub fn apply_interface_token_env(command: &mut Command, token: &str) {
+    if !token.is_empty() {
+        command.env("KYBER_INTERFACE_TOKEN", token);
+    }
 }
 
 // Picks RunningGame only when the module can accept a token-bearing JoinServer.
@@ -310,6 +338,11 @@ fn lock_port() -> std::sync::MutexGuard<'static, Option<u16>> {
     INTERFACE_PORT.lock().unwrap_or_else(|poison| poison.into_inner())
 }
 
+// Locks the remembered interface bearer token.
+fn lock_interface_token() -> std::sync::MutexGuard<'static, Option<String>> {
+    INTERFACE_TOKEN.lock().unwrap_or_else(|poison| poison.into_inner())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -397,5 +430,15 @@ mod tests {
         assert!(!cleaned.contains(secret));
         assert!(cleaned.contains("[redacted]"));
         assert_eq!(redact_text("plain", ""), "plain");
+    }
+
+    // Interface tokens are 64 lowercase hex characters and differ on every launch.
+    #[test]
+    fn interface_tokens_are_random_256_bit_hex() {
+        let first = new_interface_token().unwrap();
+        let second = new_interface_token().unwrap();
+        assert_eq!(first.len(), 64);
+        assert!(first.chars().all(|c| c.is_ascii_hexdigit()));
+        assert_ne!(first, second);
     }
 }

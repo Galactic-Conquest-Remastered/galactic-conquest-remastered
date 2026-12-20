@@ -1,5 +1,5 @@
 // Background music: a crossfading playlist bed (menu, GC ambient, GC battle), silent while the app window is unfocused.
-import { musicTracks, pickTracks, shuffleTracks, type MusicBucket, type MusicTrack } from "./musicTracks";
+import { loadMusicTracks, musicTracks, pickTracks, shuffleTracks, type MusicBucket, type MusicTrack } from "./musicTracks";
 import { isAppFocused, subscribeAppFocus } from "./appFocus";
 import { channelGain, masterVolume, musicVolume } from "./volume";
 
@@ -57,6 +57,10 @@ let bedDeck: Deck | null = null;
 /** Buffered element for the bed's next track, picked ahead of the crossfade. */
 let bedNext: { el: HTMLAudioElement; url: string } | null = null;
 const fadingDecks = new Set<Deck>();
+/** Track URLs that failed to load or decode, skipped by later picks until a catalog refresh. */
+const brokenUrls = new Set<string>();
+/** True once the current bed tried reloading music.json after every track failed. */
+let bedCatalogRefreshed = false;
 /** The ambient bed a battle took over, paused in place until that battle ends. */
 let parked: ParkedBed | null = null;
 let menuStarted = false;
@@ -160,18 +164,27 @@ function saveOpener(key: string, url: string): void {
   }
 }
 
+// Tracks eligible for playback after excluding any URLs that errored.
+function playableBedTracks(): MusicTrack[] {
+  return bedTracks.filter((t) => !brokenUrls.has(t.url));
+}
+
 // Next bed track from a shuffled pass: every track once per pass, no track twice in a row.
 function nextBedTrack(): MusicTrack | null {
   if (bedOpener) {
     const first = bedOpener;
     bedOpener = null;
-    bedLast = first.url;
-    return first;
+    if (!brokenUrls.has(first.url)) {
+      bedLast = first.url;
+      return first;
+    }
   }
-  if (bedTracks.length === 0) return null;
+  const eligible = playableBedTracks();
+  if (eligible.length === 0) return null;
+  bedQueue = bedQueue.filter((t) => !brokenUrls.has(t.url));
   if (bedQueue.length === 0) {
     const opening = bedLast === null;
-    bedQueue = shuffleTracks(bedTracks, opening ? readOpener(bedKey) : bedLast);
+    bedQueue = shuffleTracks(eligible, opening ? readOpener(bedKey) : bedLast);
     if (opening) saveOpener(bedKey, bedQueue[0].url);
   }
   const t = bedQueue.shift()!;
@@ -185,16 +198,53 @@ function dropBedNext(): void {
   bedNext = null;
 }
 
+// Re-fetches music.json once after every track in a bed failed, then retries playback.
+async function refreshCatalogAndRetry(key: string, bed: MusicBed, fadeS: number): Promise<void> {
+  const loaded = await loadMusicTracks();
+  if (!loaded || bedKey !== key || bedDeck !== null) return;
+  brokenUrls.clear();
+  bedTracks = selectBedTracks(musicTracks(), bed);
+  bedQueue = [];
+  bedLast = null;
+  startBedTrack(fadeS, bed);
+}
+
+// Preloads the next track ahead of the crossfade, discarding it if loading fails.
+function bufferNextTrack(): void {
+  const t = nextBedTrack();
+  if (!t) return;
+  const el = makeElement(t.url);
+  el.addEventListener(
+    "error",
+    () => {
+      brokenUrls.add(t.url);
+      if (bedNext?.el === el) dropBedNext();
+    },
+    { once: true },
+  );
+  bedNext = { el, url: t.url };
+}
+
 // Starts the bed's next track (buffered one if ready) and fades it in; the outgoing deck overlaps.
-function startBedTrack(fadeS: number): void {
+function startBedTrack(fadeS: number, bed?: MusicBed): void {
   let el: HTMLAudioElement;
-  if (bedNext) {
+  let trackUrl: string;
+  if (bedNext && !bedNext.el.error && !brokenUrls.has(bedNext.url)) {
     el = bedNext.el;
+    trackUrl = bedNext.url;
     bedNext = null;
   } else {
+    dropBedNext();
     const t = nextBedTrack();
-    if (!t) return;
+    if (!t) {
+      if (bed && !bedCatalogRefreshed) {
+        bedCatalogRefreshed = true;
+        void refreshCatalogAndRetry(bedKey, bed, fadeS);
+      }
+      return;
+    }
     el = makeElement(t.url);
+    trackUrl = t.url;
   }
   const key = bedKey;
   const deck = openDeck(el);
@@ -205,15 +255,24 @@ function startBedTrack(fadeS: number): void {
     handedOff = true;
     bedDeck = null;
     retireDeck(deck, TRACK_XFADE_S);
-    startBedTrack(TRACK_XFADE_S);
+    startBedTrack(TRACK_XFADE_S, bed);
   };
+  el.addEventListener(
+    "error",
+    () => {
+      brokenUrls.add(trackUrl);
+      if (handedOff || bedKey !== key || bedDeck !== deck) return;
+      handedOff = true;
+      bedDeck = null;
+      killElement(deck.el);
+      startBedTrack(fadeS, bed);
+    },
+    { once: true },
+  );
   el.addEventListener("timeupdate", () => {
     const left = el.duration - el.currentTime;
     if (!Number.isFinite(left) || bedKey !== key || bedDeck !== deck) return;
-    if (!bedNext && left <= PRELOAD_LEAD_S + TRACK_XFADE_S) {
-      const t = nextBedTrack();
-      if (t) bedNext = { el: makeElement(t.url), url: t.url };
-    }
+    if (!bedNext && left <= PRELOAD_LEAD_S + TRACK_XFADE_S) bufferNextTrack();
     if (left <= TRACK_XFADE_S) handOff();
   });
   el.addEventListener("ended", handOff);
@@ -227,6 +286,18 @@ function bedBuckets(bed: MusicBed): MusicBucket[] {
   if (bed.kind === "ambient") return ["ambient"];
   if (bed.kind === "battle") return ["battle"];
   return [];
+}
+
+/** Picks tracks for a bed, falling back across the bucket when a faction filter has no matches. */
+export function selectBedTracks(tracks: readonly MusicTrack[], bed: MusicBed): MusicTrack[] {
+  if (bed.kind === "none") return [];
+  if (bed.kind === "menu") return pickTracks(tracks, ["menu"], []);
+  const buckets = bedBuckets(bed);
+  const matching = pickTracks(tracks, buckets, bed.factions);
+  if (matching.length > 0) return matching;
+  const sameBucket = pickTracks(tracks, buckets, []);
+  if (sameBucket.length > 0) return sameBucket;
+  return bed.kind === "battle" ? pickTracks(tracks, ["final-battle"], []) : [];
 }
 
 // Stable identity of a bed, so repeated calls with the same bed keep the playing track.
@@ -292,14 +363,16 @@ function applyBed(bed: MusicBed, outS: number, inS: number): void {
   bedKey = key;
   bedLast = null;
   bedQueue = [];
-  bedTracks = pickTracks(musicTracks(), bedBuckets(bed), bed.kind === "ambient" || bed.kind === "battle" ? bed.factions : []);
-  // A final battle opens on one of its own tracks, then continues on the regular battle pool.
+  bedCatalogRefreshed = false;
+  bedTracks = selectBedTracks(musicTracks(), bed);
+  // A final battle opens on one of its own tracks (or any final-battle track), then continues on the regular battle pool.
   bedOpener = null;
   if (bed.kind === "battle" && bed.final) {
-    const finals = pickTracks(musicTracks(), ["final-battle"], bed.factions);
+    let finals = pickTracks(musicTracks(), ["final-battle"], bed.factions).filter((t) => !brokenUrls.has(t.url));
+    if (finals.length === 0) finals = pickTracks(musicTracks(), ["final-battle"], []).filter((t) => !brokenUrls.has(t.url));
     if (finals.length > 0) bedOpener = finals[Math.floor(Math.random() * finals.length)];
   }
-  startBedTrack(inS);
+  startBedTrack(inS, bed);
 }
 
 // Clears a pending galaxy start (the scope left the galaxy before it began).
@@ -427,4 +500,32 @@ function start(): void {
   started = true;
   setFocused(isAppFocused());
   subscribeAppFocus(setFocused);
+}
+
+/** Resets all active decks, timers, and module state (tests only). */
+export function resetMusicForTests(): void {
+  cancelGalaxyWait();
+  if (timer) window.clearInterval(timer);
+  timer = 0;
+  dropBedNext();
+  dropParked();
+  if (bedDeck) killElement(bedDeck.el);
+  bedDeck = null;
+  for (const deck of fadingDecks) killElement(deck.el);
+  fadingDecks.clear();
+  brokenUrls.clear();
+  bedCatalogRefreshed = false;
+  focusLevel = 0;
+  focusTarget = 0;
+  scope = "menu";
+  galaxyBed = null;
+  bedKey = "none";
+  bedTracks = [];
+  bedOpener = null;
+  bedLast = null;
+  bedQueue = [];
+  menuStarted = false;
+  menuFadeEndsAt = 0;
+  galaxyEntered = false;
+  started = false;
 }

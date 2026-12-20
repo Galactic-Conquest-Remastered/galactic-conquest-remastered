@@ -130,9 +130,9 @@ fn three_against_one(settings: Value) -> Driver {
 
 #[test]
 fn the_server_has_room_for_bots_to_even_up_the_larger_side() {
-    let balance = three_against_one(json!({ "maxPlayers": 4, "botFillTeams": true }));
+    let balance = three_against_one(json!({ "maxPlayers": 4, "botFillTeams": true, "botFillCapacity": false }));
     assert_eq!(plan(&balance.campaign, &content(), open_host(), keys()).unwrap().spec.max_players, 6, "3v3 needs 6 slots");
-    let off = three_against_one(json!({ "maxPlayers": 4 }));
+    let off = three_against_one(json!({ "maxPlayers": 4, "botFillCapacity": false }));
     assert_eq!(plan(&off.campaign, &content(), open_host(), keys()).unwrap().spec.max_players, 4, "no bots, no extra room");
 }
 
@@ -150,7 +150,7 @@ fn a_player_who_joins_mid_battle_is_in_the_roster_rows_the_link_sends() {
 
 #[test]
 fn the_server_and_the_plugin_get_the_same_clamped_player_cap() {
-    let driver = in_battle();
+    let driver = in_battle_with(json!({ "botFillCapacity": false }));
     let tiny = plan(&driver.campaign, &content(), Host { ingest_port: 1, link: Link::Dial(2), max_players: Some(1) }, keys()).unwrap();
     assert_eq!((tiny.spec.max_players, tiny.plugin.max_players), (2, 2), "a Kyber cap of 1 is raised to the minimum of 2");
     let open = plan(&driver.campaign, &content(), Host { ingest_port: 1, link: Link::Dial(2), max_players: None }, keys()).unwrap();
@@ -187,7 +187,12 @@ fn a_campaign_faction_the_content_lost_is_reported() {
 #[test]
 fn star_unlock_rung_drives_bot_card_rank_and_revokes_reinforcement_cards() {
     let mut driver = Driver::started(&Options {
-        settings: json!({ "gameplay": { "startingUnits": 20 } }),
+        settings: json!({
+            "gameplay": {
+                "startingUnits": 20,
+                "loadout": { "a": { "starUnlocks": 0 }, "b": { "starUnlocks": 0 } }
+            }
+        }),
         ..Options::default()
     });
     // Buy star-unlocks to rung 2 (native rank 5) on Side A only.
@@ -283,7 +288,7 @@ fn a_comeback_side_fights_with_one_more_of_every_hero_and_the_top_gun_tier() {
     assert_eq!(shop.budget[Side::B].get("vader"), Some(&0), "side b has no comeback and owns no Vader");
     let gear = shop.gear.unwrap();
     assert_eq!(gear.progression_tiers[Side::A].gun_tier, 4, "the top gun tier");
-    assert_eq!(gear.progression_tiers[Side::B].gun_tier, 0);
+    assert_eq!(gear.progression_tiers[Side::B].gun_tier, 2);
     assert!(gear.revoked_unlocks.a.len() < gear.revoked_unlocks.b.len(), "side a keeps its gun unlocks");
 }
 

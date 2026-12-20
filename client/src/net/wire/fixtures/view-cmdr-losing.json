@@ -38,7 +38,7 @@
       "lateJoin": "auto-balance",
       "allowAiReinforcements": false,
       "botFillTeams": false,
-      "botFillCapacity": false,
+      "botFillCapacity": true,
       "botDifficulty": "knight",
       "cruelAi": false,
       "debugSkipBattles": false,
@@ -52,8 +52,8 @@
           "mode": "up"
         },
         "winReward": 1.0,
-        "lossReward": 0.2,
-        "defendReward": 0.4,
+        "lossReward": 0.4,
+        "defendReward": 0.7,
         "conquerPercent": 50.0,
         "startingUnits": 6.0,
         "categoryDefaults": {
@@ -329,20 +329,106 @@
         },
         "loadout": {
           "a": {
-            "counts": {},
+            "counts": {
+              "cis-aqua-droid": 5,
+              "cis-combat-magnaguard": 5,
+              "cis-commando-droid": 5,
+              "cis-droideka": 5,
+              "cis-magnaguard-protector": 5,
+              "cis-rocket-trooper": 5,
+              "cis-super-battle-droid": 5,
+              "cis-tactical-droid": 5,
+              "empire-death-trooper": 5,
+              "empire-isb-agent": 5,
+              "empire-purge-trooper": 5,
+              "empire-rocket-trooper": 5,
+              "empire-royal-guard": 5,
+              "empire-shock-trooper": 5,
+              "empire-viper-probe-droid": 5,
+              "first-order-flametrooper": 5,
+              "first-order-guavian": 5,
+              "first-order-jet-trooper": 5,
+              "first-order-riot-control-trooper": 5,
+              "first-order-sith-trooper": 5,
+              "first-order-stormtrooper-commander": 5,
+              "rebel-commando": 5,
+              "rebel-ewok-hunter": 5,
+              "rebel-honor-guard": 5,
+              "rebel-pilot": 5,
+              "rebel-rocket-trooper": 5,
+              "rebel-saboteur": 5,
+              "rebel-wookiee-warrior": 5,
+              "republic-arc-trooper": 5,
+              "republic-clone-commando": 5,
+              "republic-clone-engineer": 5,
+              "republic-clone-flametrooper": 5,
+              "republic-clone-gunner": 5,
+              "republic-clone-sharpshooter": 5,
+              "republic-gungan-warrior": 5,
+              "republic-jump-trooper": 5,
+              "republic-wookiee-warrior": 5,
+              "resistance-combat-medic": 5,
+              "resistance-gunner": 5,
+              "resistance-jump-trooper": 5,
+              "resistance-smuggler": 5,
+              "resistance-spy": 5
+            },
             "unlocked": [],
-            "gunTier": 0,
+            "gunTier": 2,
             "attachmentTier": 0,
             "starLevel": 0,
-            "starUnlocks": 0
+            "starUnlocks": 1
           },
           "b": {
-            "counts": {},
+            "counts": {
+              "cis-aqua-droid": 5,
+              "cis-combat-magnaguard": 5,
+              "cis-commando-droid": 5,
+              "cis-droideka": 5,
+              "cis-magnaguard-protector": 5,
+              "cis-rocket-trooper": 5,
+              "cis-super-battle-droid": 5,
+              "cis-tactical-droid": 5,
+              "empire-death-trooper": 5,
+              "empire-isb-agent": 5,
+              "empire-purge-trooper": 5,
+              "empire-rocket-trooper": 5,
+              "empire-royal-guard": 5,
+              "empire-shock-trooper": 5,
+              "empire-viper-probe-droid": 5,
+              "first-order-flametrooper": 5,
+              "first-order-guavian": 5,
+              "first-order-jet-trooper": 5,
+              "first-order-riot-control-trooper": 5,
+              "first-order-sith-trooper": 5,
+              "first-order-stormtrooper-commander": 5,
+              "rebel-commando": 5,
+              "rebel-ewok-hunter": 5,
+              "rebel-honor-guard": 5,
+              "rebel-pilot": 5,
+              "rebel-rocket-trooper": 5,
+              "rebel-saboteur": 5,
+              "rebel-wookiee-warrior": 5,
+              "republic-arc-trooper": 5,
+              "republic-clone-commando": 5,
+              "republic-clone-engineer": 5,
+              "republic-clone-flametrooper": 5,
+              "republic-clone-gunner": 5,
+              "republic-clone-sharpshooter": 5,
+              "republic-gungan-warrior": 5,
+              "republic-jump-trooper": 5,
+              "republic-wookiee-warrior": 5,
+              "resistance-combat-medic": 5,
+              "resistance-gunner": 5,
+              "resistance-jump-trooper": 5,
+              "resistance-smuggler": 5,
+              "resistance-spy": 5
+            },
             "unlocked": [],
-            "gunTier": 0,
+            "gunTier": 2,
             "attachmentTier": 0,
             "starLevel": 0,
-            "starUnlocks": 0
+            "starUnlocks": 1
           }
         },
         "turnSeconds": 180,
@@ -1131,7 +1217,7 @@
         "fleetsPresent": [],
         "bonuses": [],
         "attackWin": 1400,
-        "attackLoss": 460,
+        "attackLoss": 920,
         "defend": 0,
         "conquer": 0
       },
@@ -1147,7 +1233,7 @@
         ],
         "bonuses": [],
         "attackWin": 810,
-        "attackLoss": 290,
+        "attackLoss": 580,
         "defend": 0,
         "conquer": 0
       },
@@ -1175,7 +1261,7 @@
           }
         ],
         "attackWin": 980,
-        "attackLoss": 290,
+        "attackLoss": 580,
         "defend": 0,
         "conquer": 0
       },
@@ -1189,7 +1275,7 @@
         "fleetsPresent": [],
         "bonuses": [],
         "attackWin": 810,
-        "attackLoss": 290,
+        "attackLoss": 580,
         "defend": 0,
         "conquer": 0
       },
@@ -1213,8 +1299,8 @@
           }
         ],
         "attackWin": 690,
-        "attackLoss": 230,
-        "defend": 280,
+        "attackLoss": 460,
+        "defend": 490,
         "conquer": 0
       },
       {
@@ -1227,8 +1313,8 @@
         "fleetsPresent": [],
         "bonuses": [],
         "attackWin": 690,
-        "attackLoss": 230,
-        "defend": 280,
+        "attackLoss": 460,
+        "defend": 490,
         "conquer": 0
       },
       {
@@ -1249,8 +1335,8 @@
           }
         ],
         "attackWin": 690,
-        "attackLoss": 230,
-        "defend": 280,
+        "attackLoss": 460,
+        "defend": 490,
         "conquer": 0
       },
       {
@@ -1277,8 +1363,8 @@
           }
         ],
         "attackWin": 690,
-        "attackLoss": 230,
-        "defend": 280,
+        "attackLoss": 460,
+        "defend": 490,
         "conquer": 0
       },
       {
@@ -1291,7 +1377,7 @@
         "fleetsPresent": [],
         "bonuses": [],
         "attackWin": 810,
-        "attackLoss": 290,
+        "attackLoss": 580,
         "defend": 0,
         "conquer": 0
       },
@@ -1305,7 +1391,7 @@
         "fleetsPresent": [],
         "bonuses": [],
         "attackWin": 810,
-        "attackLoss": 290,
+        "attackLoss": 580,
         "defend": 0,
         "conquer": 0
       },
@@ -1319,8 +1405,8 @@
         "fleetsPresent": [],
         "bonuses": [],
         "attackWin": 690,
-        "attackLoss": 230,
-        "defend": 280,
+        "attackLoss": 460,
+        "defend": 490,
         "conquer": 0
       },
       {
@@ -1333,7 +1419,7 @@
         "fleetsPresent": [],
         "bonuses": [],
         "attackWin": 810,
-        "attackLoss": 290,
+        "attackLoss": 580,
         "defend": 0,
         "conquer": 0
       },
@@ -1347,7 +1433,7 @@
         "fleetsPresent": [],
         "bonuses": [],
         "attackWin": 810,
-        "attackLoss": 290,
+        "attackLoss": 580,
         "defend": 0,
         "conquer": 0
       },
@@ -1361,8 +1447,8 @@
         "fleetsPresent": [],
         "bonuses": [],
         "attackWin": 1200,
-        "attackLoss": 410,
-        "defend": 460,
+        "attackLoss": 810,
+        "defend": 810,
         "conquer": 0
       },
       {
@@ -1375,8 +1461,8 @@
         "fleetsPresent": [],
         "bonuses": [],
         "attackWin": 690,
-        "attackLoss": 230,
-        "defend": 280,
+        "attackLoss": 460,
+        "defend": 490,
         "conquer": 0
       },
       {
@@ -1626,7 +1712,7 @@
     },
     "succession": null,
     "treasury": {
-      "a": 3190,
+      "a": 2490,
       "b": null
     },
     "shop": {
@@ -1657,7 +1743,7 @@
           "name": "Rocket Trooper",
           "category": "reinforcements",
           "cost": 650,
-          "owned": 0,
+          "owned": 5,
           "boughtThisRound": 0,
           "spentThisRound": 0,
           "votes": 1,
@@ -1665,7 +1751,7 @@
           "lockPlanet": null,
           "unlockMode": false,
           "packSize": 9,
-          "botOwned": 0,
+          "botOwned": 5,
           "botPackSize": 10,
           "botBoughtThisRound": 0,
           "unlimited": false,
@@ -1678,7 +1764,7 @@
           "name": "Wookiee Warrior",
           "category": "reinforcements",
           "cost": 550,
-          "owned": 0,
+          "owned": 5,
           "boughtThisRound": 0,
           "spentThisRound": 0,
           "votes": 0,
@@ -1686,7 +1772,7 @@
           "lockPlanet": null,
           "unlockMode": false,
           "packSize": 9,
-          "botOwned": 0,
+          "botOwned": 5,
           "botPackSize": 10,
           "botBoughtThisRound": 0,
           "unlimited": false,
@@ -1699,7 +1785,7 @@
           "name": "Ewok Hunter",
           "category": "reinforcements",
           "cost": 450,
-          "owned": 0,
+          "owned": 5,
           "boughtThisRound": 0,
           "spentThisRound": 0,
           "votes": 0,
@@ -1707,7 +1793,7 @@
           "lockPlanet": null,
           "unlockMode": false,
           "packSize": 9,
-          "botOwned": 0,
+          "botOwned": 5,
           "botPackSize": 10,
           "botBoughtThisRound": 0,
           "unlimited": false,
@@ -1880,9 +1966,9 @@
               "unlockRank": null
             }
           ],
-          "ownedIndex": 1,
+          "ownedIndex": 3,
           "boughtThisRound": 1,
-          "spentThisRound": 800,
+          "spentThisRound": 1500,
           "votes": 0,
           "myVote": false,
           "lockPlanet": null,
@@ -2009,7 +2095,7 @@
               "unlockRank": 20
             }
           ],
-          "ownedIndex": 0,
+          "ownedIndex": 1,
           "boughtThisRound": 0,
           "spentThisRound": 0,
           "votes": 0,
@@ -2048,7 +2134,20 @@
     },
     "stock": {
       "a": {
-        "pool": [],
+        "pool": [
+          [
+            "rebel-ewok-hunter",
+            5
+          ],
+          [
+            "rebel-rocket-trooper",
+            5
+          ],
+          [
+            "rebel-wookiee-warrior",
+            5
+          ]
+        ],
         "unlocks": []
       },
       "b": null
@@ -2128,15 +2227,15 @@
         ],
         "credits": [
           6000,
-          3190
+          2490
         ],
         "troops": [
-          0,
-          0
+          15,
+          15
         ],
         "upgrades": [
-          0,
-          1
+          3,
+          4
         ]
       },
       "b": {
@@ -2149,12 +2248,12 @@
           6000
         ],
         "troops": [
-          0,
-          0
+          15,
+          15
         ],
         "upgrades": [
-          0,
-          0
+          3,
+          3
         ]
       }
     },

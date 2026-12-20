@@ -312,7 +312,7 @@ describe("galaxyDraft", () => {
     expect(mixed.issues.some((m) => m.includes("single player"))).toBe(false);
   });
 
-  it("rejects duplicate bonuses per world and supports arbitrary custom matchup descriptors", () => {
+  it("rejects duplicate bonuses per world and snaps matchup descriptors to canonical presets", () => {
     expect(
       findBonusConflict([{ type: "battle-income", percent: 25 }], { type: "battle-income", percent: 10 }),
     ).not.toBeNull();
@@ -356,9 +356,18 @@ describe("galaxyDraft", () => {
     expect(validateGalaxyDraft(draft).valid).toBe(false);
 
     const revPreset = resolveMatchupKeyDescriptor("galactic-empire@rebel-alliance");
-    expect(revPreset.mode).toBe("custom");
-    expect(revPreset.factions?.a.id).toBe("galactic-empire");
-    expect(revPreset.factions?.b.id).toBe("rebel-alliance");
+    expect(revPreset.mode).toBe("preset");
+    expect(revPreset.key).toBe("rebel-alliance@galactic-empire");
+    expect(revPreset.factions?.a.id).toBe("rebel-alliance");
+    expect(revPreset.factions?.b.id).toBe("galactic-empire");
+
+    const revEmpireCis = resolveMatchupKeyDescriptor("galactic-empire@separatist-alliance");
+    expect(revEmpireCis.mode).toBe("preset");
+    expect(revEmpireCis.key).toBe("separatist-alliance@galactic-empire");
+
+    const unsupported = resolveMatchupKeyDescriptor("rebel-alliance@first-order");
+    expect(unsupported.mode).toBe("any");
+    expect(unsupported.key).toBe("any");
 
     const canonicalPreset = resolveMatchupKeyDescriptor("galactic-republic@separatist-alliance");
     expect(canonicalPreset.mode).toBe("preset");

@@ -21,6 +21,9 @@ const LEASE: Duration = Duration::from_secs(3600);
 /// How often leases are renewed: a third of the lease leaves two more tries before one lapses.
 const RENEW_EVERY: Duration = Duration::from_secs(1200);
 
+/// Longest app exit waits for the router to remove its port mapping and pinhole.
+const CLOSE_ON_EXIT_WITHIN: Duration = Duration::from_secs(2);
+
 /// What this PC can offer players, found without opening anything: shown in campaign settings.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -177,6 +180,21 @@ pub fn close_later(app: &AppHandle) {
             reach.close().await;
         }
     });
+}
+
+/// Closes any open router mappings synchronously with a short timeout; used when the app exits.
+pub fn close_now(app: &AppHandle) {
+    let Some(reach) = app.try_state::<Reach>() else { return };
+    let Some(held) = reach.lock().take() else { return };
+    held.renewal.abort();
+    let remove = async move {
+        let _ = tokio::time::timeout(CLOSE_ON_EXIT_WITHIN, held.openings.remove()).await;
+    };
+    if tokio::runtime::Handle::try_current().is_ok() {
+        let _ = std::thread::spawn(move || async_runtime::block_on(remove)).join();
+    } else {
+        async_runtime::block_on(remove);
+    }
 }
 
 /// Opens the router for players on `port` and returns the addresses for the join code.

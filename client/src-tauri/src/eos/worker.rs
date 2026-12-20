@@ -28,6 +28,8 @@ const IDLE_SLEEP: Duration = Duration::from_millis(5);
 const BUSY_SLEEP: Duration = Duration::from_millis(1);
 /// Packets read per pass, so a flood cannot starve ticking.
 const RECEIVE_BUDGET: usize = 512;
+/// Most peer id handles cached at once; inactive peers are pruned before refusing new ones.
+const MAX_PEERS: usize = 1024;
 /// EOS outgoing queue cap; a full queue pushes back on the sending streams.
 const OUTGOING_QUEUE_BYTES: u64 = 1 << 20;
 /// EOS incoming queue cap.
@@ -435,6 +437,7 @@ impl Worker {
                 for (peer, frame) in self.router.set_hosting(false) {
                     self.send(&peer, &frame);
                 }
+                self.prune_peers();
                 self.remove_listing();
                 return;
             }
@@ -552,6 +555,9 @@ impl Worker {
                     let name = ffi::closed_reason_name(reason);
                     crate::app_log::warn("eos", &format!("connection with {} closed: {name} ({reason})", short_id(&peer)));
                     self.router.peer_closed(&peer);
+                    if !self.router.has_peer(&peer) {
+                        self.peers.remove(&peer);
+                    }
                 }
                 Event::ConnectionEstablished { peer: Some(peer), reconnection, network } => {
                     let kind = if reconnection { "reconnected" } else { "connected" };
@@ -649,6 +655,27 @@ impl Worker {
         unsafe { (self.api.P2P_QueryNATType)(self.p2p, &options, self.client_data(), on_nat_type) };
     }
 
+    /// Drops cached peer handles that have no active streams left.
+    fn prune_peers(&mut self) {
+        self.peers.retain(|peer, _| self.router.has_peer(peer));
+    }
+
+    /// Caches `remote` for `peer`, pruning idle peers first; returns false when the table is still full.
+    fn remember_peer(&mut self, peer: &str, remote: ProductUserId) -> bool {
+        if let Some(slot) = self.peers.get_mut(peer) {
+            *slot = remote;
+            return true;
+        }
+        if self.peers.len() >= MAX_PEERS {
+            self.prune_peers();
+            if self.peers.len() >= MAX_PEERS {
+                return false;
+            }
+        }
+        self.peers.insert(peer.to_owned(), remote);
+        true
+    }
+
     /// Accepts a peer's connection while hosting; otherwise it is left unanswered.
     fn accept_connection(&mut self, peer: &str) {
         let short = short_id(peer);
@@ -664,7 +691,10 @@ impl Worker {
             crate::app_log::warn("eos", &format!("connection request from {short} ignored: invalid peer id"));
             return;
         }
-        self.peers.insert(peer.to_owned(), remote);
+        if !self.remember_peer(peer, remote) {
+            crate::app_log::warn("eos", &format!("connection request from {short} ignored: peer table full"));
+            return;
+        }
         let options = ffi::PeerConnectionOptions { ApiVersion: 1, LocalUserId: user, RemoteUserId: remote, SocketId: &self.socket };
         // SAFETY: the options live for the call.
         let result = unsafe { (self.api.P2P_AcceptConnection)(self.p2p, &options) };
@@ -707,8 +737,11 @@ impl Worker {
                 continue;
             }
             let Some(peer) = self.api.user_id_text(from) else { continue };
-            self.peers.entry(peer.clone()).or_insert(from);
-            let received = self.router.receive(&peer, &buffer[..length as usize]);
+            if !self.remember_peer(&peer, from) {
+                continue;
+            }
+            let len = (length as usize).min(MAX_PACKET);
+            let received = self.router.receive(&peer, &buffer[..len]);
             if let (Some(ends), Some(port)) = (received.accepted, self.host_port) {
                 self.runtime.spawn(bridge::serve_host(ends, port, peer.clone()));
             }

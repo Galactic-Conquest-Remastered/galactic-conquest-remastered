@@ -176,7 +176,7 @@ async fn host_server_async(port: u16, spec: &ListenSpec) -> Result<String, Strin
     let previous_id = registered_id(&before);
     let mut server = interface::server_client::ServerClient::new(channel.clone());
     server
-        .start_server(listen_request(spec))
+        .start_server(module_request(listen_request(spec))?)
         .await
         .map_err(|error| format!("Kyber StartServer failed: {error}"))?;
     let deadline = tokio::time::Instant::now() + spec.ready_timeout;
@@ -205,7 +205,7 @@ pub(super) fn leave_server(port: u16) -> Result<(), String> {
 async fn get_info(channel: &Channel) -> Result<interface::CommonState, String> {
     let mut common = interface::common_client::CommonClient::new(channel.clone());
     let response = common
-        .get_info(interface::Empty {})
+        .get_info(module_request(interface::Empty {})?)
         .await
         .map_err(|error| format!("Kyber GetInfo failed: {error}"))?;
     Ok(response.into_inner())
@@ -240,9 +240,9 @@ async fn run_command_async(port: u16, command: &str) -> Result<(), String> {
     let channel = module_channel(port, Duration::from_secs(5)).await?;
     let mut common = interface::common_client::CommonClient::new(channel);
     common
-        .run_command(interface::RunCommandRequest {
+        .run_command(module_request(interface::RunCommandRequest {
             command: command.to_string(),
-        })
+        })?)
         .await
         .map_err(|error| format!("Kyber RunCommand failed: {error}"))?;
     Ok(())
@@ -292,17 +292,33 @@ async fn signal_game(port: u16, call: &JoinCall) -> Result<(), String> {
         interface::JoinServerType::Direct
     };
     client
-        .join_server(interface::JoinServerRequest {
+        .join_server(module_request(interface::JoinServerRequest {
             id: Some(call.server_id.clone()),
             r#type: kind as i32,
             ip: call.ip.clone(),
             port: call.port,
             spectate: false,
             join_token: call.join_token.clone(),
-        })
+        })?)
         .await
         .map_err(|error| format!("Kyber JoinServer failed: {error}"))?;
     Ok(())
+}
+
+// Wraps a module RPC payload and attaches the per-launch bearer token when one is active.
+fn module_request<T>(payload: T) -> Result<Request<T>, String> {
+    module_request_with_token(payload, join::interface_token().as_deref())
+}
+
+// Wraps a module RPC payload with an explicit bearer token in `authorization`.
+fn module_request_with_token<T>(payload: T, token: Option<&str>) -> Result<Request<T>, String> {
+    let mut request = Request::new(payload);
+    if let Some(token) = token.filter(|token| !token.is_empty()) {
+        let value = MetadataValue::try_from(format!("Bearer {token}"))
+            .map_err(|_| "Invalid Kyber interface token.".to_string())?;
+        request.metadata_mut().insert("authorization", value);
+    }
+    Ok(request)
 }
 
 // Localhost channel to the injected module. Timeout is per RPC, not the whole poll.
@@ -336,9 +352,10 @@ fn insert_meta(request: &mut Request<()>, key: &'static str, value: &str) -> Res
     Ok(())
 }
 
-// Strips password, account token, and join token from a message before it leaves this module.
+// Strips password, account token, join token, and interface token from a message before it leaves this module.
 fn redact(text: &str, password: &str, kyber_token: &str, join_token: &str) -> String {
-    join::redact_secrets(text, &[password, kyber_token, join_token])
+    let interface_token = join::interface_token().unwrap_or_default();
+    join::redact_secrets(text, &[password, kyber_token, join_token, interface_token.as_str()])
 }
 
 #[cfg(test)]
@@ -364,6 +381,15 @@ mod tests {
         assert_eq!(request.max_players, 40);
         assert!(!request.proximity_chat);
         assert_eq!(request.password, "match-secret");
+    }
+
+    // Module requests carry the Bearer authorization metadata when a token is present.
+    #[test]
+    fn module_request_attaches_bearer_token() {
+        let with = module_request_with_token(interface::Empty {}, Some("abc123")).unwrap();
+        assert_eq!(with.metadata().get("authorization").and_then(|v| v.to_str().ok()), Some("Bearer abc123"));
+        let without = module_request_with_token(interface::Empty {}, None).unwrap();
+        assert!(without.metadata().get("authorization").is_none());
     }
 
     // Live: joins the game parked on GC_LIVE_JOIN_PORT to Kyber server GC_LIVE_SERVER_ID (password GC_LIVE_PASSWORD),

@@ -161,7 +161,7 @@ fn payout_applies_multipliers_then_bonuses_before_rounding() {
     let loser = balance.prices_for("empire", Some("rebels"));
     let input = PayoutInput { win_multiplier: 1.2, loss_multiplier: 2.0, winner_bonus_percent: 25.0, loser_bonus_percent: 0.0 };
     let payout = Payout::compute(&winner, &loser, input);
-    assert_eq!(payout, Payout { win: 1200, loss: 400, winner: 1500, loser: 400, held: 600 });
+    assert_eq!(payout, Payout { win: 1200, loss: 800, winner: 1500, loser: 800, held: 1100 });
 }
 
 #[test]
@@ -255,7 +255,7 @@ fn loadout_patch_merges_counts_and_replaces_unlocked() {
     assert_eq!(side_a.counts.get("luke"), Some(&1));
     assert_eq!(side_a.unlocked, vec!["x".to_owned()]);
     assert_eq!(side_a.gun_tier, 2);
-    assert_eq!(balance.loadout_of(Side::B), &Loadout::default());
+    assert_eq!(balance.loadout_of(Side::B), Balance::shipped().loadout_of(Side::B));
 }
 
 #[test]

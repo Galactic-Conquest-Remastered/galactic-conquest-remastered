@@ -46,13 +46,26 @@ struct Setup {
 /// The usual singleplayer setup: no mods, no cruel AI, a human who buys nothing, the default treasury.
 const PLAIN: Setup = Setup { bfplus: false, cruel: false, human_stocks: false, starting_units: None };
 
+/// Zeroes the shipped starting loadout so AI reinforcement-buying tests start from an empty stock.
+fn empty_loadout() -> serde_json::Value {
+    let counts: serde_json::Map<String, serde_json::Value> = gc_content::Balance::shipped()
+        .loadout_of(Side::A)
+        .counts
+        .keys()
+        .map(|k| (k.clone(), serde_json::json!(0)))
+        .collect();
+    let side = serde_json::json!({ "counts": counts, "gunTier": 0, "starUnlocks": 0 });
+    serde_json::json!({ "a": side, "b": side })
+}
+
 /// A singleplayer campaign on the shipped classic galaxy with `setup`: one human on side `a`, the AI on side `b`.
 fn singleplayer(seed: u64, level: BotDifficulty, setup: Setup) -> Driver {
     let bfplus = setup.bfplus;
-    let mut settings = serde_json::json!({ "botDifficulty": level, "galaxyId": "classic-galaxy", "cruelAi": setup.cruel });
+    let mut gameplay = serde_json::json!({ "loadout": empty_loadout() });
     if let Some(units) = setup.starting_units {
-        settings["gameplay"] = serde_json::json!({ "startingUnits": units });
+        gameplay["startingUnits"] = serde_json::json!(units);
     }
+    let mut settings = serde_json::json!({ "botDifficulty": level, "galaxyId": "classic-galaxy", "cruelAi": setup.cruel, "gameplay": gameplay });
     if bfplus {
         settings["mods"] = serde_json::json!([{ "name": "Battlefront Plus", "version": "11.1.02a" }]);
     }

@@ -246,49 +246,6 @@
   text-align: right;
 }
 
-/* BF II clipped-corner button, as on Select mission. */
-.lbx-join {
-  position: relative;
-  isolation: isolate;
-  margin-top: 30px;
-  padding: 13px 27px;
-  border: 0;
-  background: transparent;
-  color: var(--title);
-  font: 500 16px "Roboto Condensed", sans-serif;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.lbx-join::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border: 1px solid var(--line);
-  background: #000;
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
-}
-
-.lbx-join:hover:not(:disabled),
-.lbx-join:focus-visible {
-  color: var(--amber);
-  filter: var(--amber-scan-filter);
-  outline: none;
-}
-
-.lbx-join:hover:not(:disabled)::before,
-.lbx-join:focus-visible::before {
-  border-color: var(--amber);
-  background: var(--amber-scan-fill), #090401;
-}
-
-.lbx-join:disabled {
-  color: var(--muted);
-  cursor: default;
-}
-
 /* Search box (moved from the old Nexus browser styles). */
 .lbs-search {
   width: 340px;

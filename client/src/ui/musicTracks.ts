@@ -54,15 +54,22 @@ export function musicTracks(): readonly MusicTrack[] {
   return loadedTracks;
 }
 
-/** Reads the music list from game-assets once at start; a missing or bad list leaves the app without music. */
-export async function loadMusicTracks(): Promise<void> {
+/** Reads the music list from game-assets; returns true when loaded cleanly. */
+export async function loadMusicTracks(): Promise<boolean> {
   try {
     const res = await fetch(gameAsset(MUSIC_LIST));
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     loadedTracks = tracksFromPaths(MusicList.parse(await res.json()));
+    return true;
   } catch (err) {
     appLog("warn", "music", `No music list: ${describeError(err)}`);
+    return false;
   }
+}
+
+/** Replaces the loaded catalog (tests only). */
+export function setMusicTracksForTests(tracks: readonly MusicTrack[]): void {
+  loadedTracks = tracks;
 }
 
 // Tracks in the given buckets that fit any of the factions (all tracks when no factions are known).

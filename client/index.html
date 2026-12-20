@@ -37,6 +37,36 @@
             <feMergeNode in="SourceGraphic" />
           </feMerge>
         </filter>
+        <!-- Softer amber scanline halo for small tab labels and thin edges (HUD tabs, Hub category tabs). -->
+        <filter
+          id="bf-amber-glow-subtle"
+          filterUnits="userSpaceOnUse"
+          x="-24"
+          y="-24"
+          width="1100"
+          height="120"
+          color-interpolation-filters="sRGB"
+        >
+          <feMorphology in="SourceAlpha" operator="dilate" radius="0.45" result="dilated" />
+          <feGaussianBlur in="dilated" stdDeviation="3.5" result="blur" />
+          <feComponentTransfer in="blur" result="boostBlur">
+            <feFuncA type="linear" slope="0.58" intercept="0" />
+          </feComponentTransfer>
+          <feImage
+            x="0"
+            y="0"
+            width="4"
+            height="4"
+            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='4' height='2' fill='%23ff7b0f'/%3E%3Crect y='2' width='4' height='2' fill='%23b53400' fill-opacity='0.28'/%3E%3C/svg%3E"
+            result="scanTile"
+          />
+          <feTile in="scanTile" result="scanlines" />
+          <feComposite in="scanlines" in2="boostBlur" operator="in" result="halo" />
+          <feMerge>
+            <feMergeNode in="halo" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
         <!-- Bloom of a solid amber bar, from the BF2 rank bar: a wide soft halo that goes from orange to maroon as it
              fades, cut by 3px scanlines. The region is a fixed 60px margin (not a share of the box), so it covers bars
              up to 1280 x 400. -->

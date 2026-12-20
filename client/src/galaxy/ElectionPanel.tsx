@@ -14,6 +14,8 @@ import "./ElectionPanel.css";
 type ElectionPanelProps = {
   election: ElectionViewState;
   canCallElection: boolean;
+  /** True when the viewer currently commands their side (cannot stand or call elections). */
+  isCommander?: boolean;
   /** Current campaign turn, for the turns left on a call cooldown. */
   turn: number;
   /** Seconds left on the turn clock, for the late-turn call cutoff. */
@@ -28,7 +30,14 @@ function formatRemain(sec: number): string {
 }
 
 // Full-screen election call and ballot over the galaxy stage.
-export function ElectionPanel({ election, canCallElection, turn, turnSecondsLeft, onBack }: ElectionPanelProps) {
+export function ElectionPanel({
+  election,
+  canCallElection,
+  isCommander = false,
+  turn,
+  turnSecondsLeft,
+  onBack,
+}: ElectionPanelProps) {
   const commands = useCommands();
   const [selectedId, setSelectedId] = useState(
     election.myBallotCandidateId ?? election.candidates[0]?.id ?? "",
@@ -94,7 +103,7 @@ export function ElectionPanel({ election, canCallElection, turn, turnSecondsLeft
       {moveError ? <div className="gx-elec-err gx-hit">{moveError}</div> : null}
       <div className="gx-elec-stage">
         {election.status === "petition" ? (
-          <CallCard election={election} onStand={stand} />
+          <CallCard election={election} isCommander={isCommander} onStand={stand} />
         ) : null}
         {election.status === "ballot" ? (
           <BallotCard
@@ -111,6 +120,7 @@ export function ElectionPanel({ election, canCallElection, turn, turnSecondsLeft
           <IdleCard
             election={election}
             canCallElection={canCallElection}
+            isCommander={isCommander}
             turn={turn}
             tooLate={callTooLate(election, turnSecondsLeft)}
             onCall={callElection}
@@ -123,11 +133,12 @@ export function ElectionPanel({ election, canCallElection, turn, turnSecondsLeft
 
 type CallCardProps = {
   election: ElectionViewState;
+  isCommander: boolean;
   onStand: () => void;
 };
 
 // Centered petition card before the ballot opens.
-function CallCard({ election, onStand }: CallCardProps) {
+function CallCard({ election, isCommander, onStand }: CallCardProps) {
   return (
     <div className="gx-elec-box gx-elec-box--call gx-hit menu-enter-fade">
       <header className="gx-elec-hd">
@@ -153,7 +164,13 @@ function CallCard({ election, onStand }: CallCardProps) {
         </div>
         <div className="gx-elec-foot">
           <div className="gx-elec-note">Ballot opens at {election.standingNeed}</div>
-          <button type="button" className="gx-elec-act" onMouseEnter={playHoverSound} onClick={withClick(onStand)}>
+          <button
+            type="button"
+            className="gx-elec-act"
+            disabled={isCommander}
+            onMouseEnter={isCommander ? undefined : playHoverSound}
+            onClick={isCommander ? undefined : withClick(onStand)}
+          >
             Stand
           </button>
         </div>
@@ -165,6 +182,7 @@ function CallCard({ election, onStand }: CallCardProps) {
 type IdleCardProps = {
   election: ElectionViewState;
   canCallElection: boolean;
+  isCommander: boolean;
   turn: number;
   /** The turn ends before a full ballot plus the margin could finish. */
   tooLate: boolean;
@@ -181,7 +199,8 @@ function withClick(action: () => void): () => void {
 
 
 // Explains why a petition cannot be called from the resting election screen.
-function callBlockedNote(election: ElectionViewState, tooLate: boolean): string {
+function callBlockedNote(election: ElectionViewState, tooLate: boolean, isCommander: boolean): string {
+  if (isCommander) return "Commanders cannot call elections";
   if (tooLate || election.callBlockReason === "too-late") {
     return `Calls close ${election.callCutoffSeconds ?? election.ballotTotalSeconds} s before the turn ends`;
   }
@@ -198,8 +217,8 @@ function callBlockedNote(election: ElectionViewState, tooLate: boolean): string 
 }
 
 // Resting state with the call action and any call cooldown; commander info stays out of menus.
-function IdleCard({ election, canCallElection, turn, tooLate, onCall }: IdleCardProps) {
-  const blocked = !canCallElection || election.callBlockReason !== null || tooLate;
+function IdleCard({ election, canCallElection, isCommander, turn, tooLate, onCall }: IdleCardProps) {
+  const blocked = isCommander || !canCallElection || election.callBlockReason !== null || tooLate;
   const wait = callWait(election, turn);
   return (
     <div className="gx-elec-box gx-elec-box--call gx-hit menu-enter-fade">
@@ -221,14 +240,14 @@ function IdleCard({ election, canCallElection, turn, tooLate, onCall }: IdleCard
         ) : null}
         <div className={`gx-elec-foot${wait ? "" : " gx-elec-foot--flush"}`}>
           <div className={`gx-elec-note${blocked ? " is-blocked" : ""}`}>
-            {callBlockedNote(election, tooLate)}
+            {callBlockedNote(election, tooLate, isCommander)}
           </div>
           <button
             type="button"
             className="gx-elec-act"
             disabled={blocked}
             onMouseEnter={blocked ? undefined : playHoverSound}
-            onClick={withClick(onCall)}
+            onClick={blocked ? undefined : withClick(onCall)}
           >
             Call election
           </button>

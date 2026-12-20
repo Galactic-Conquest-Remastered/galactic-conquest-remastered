@@ -45,7 +45,7 @@ export class CampaignViewMapper {
       planetsOwned: side ? view.ownership[side] : 0,
       planetsTotal: view.planets.filter((planet) => planet.capturable).length,
       commanderName: side ? view.commanders[side].name : null,
-      canCallElection: view.election !== null && view.election.callBlock === null,
+      canCallElection: view.election !== null && view.election.callBlock === null && !(view.you?.isCommander ?? false),
       isCommander: view.you?.isCommander ?? false,
       stockGroups: side ? this.stockGroups(view, side) : [],
       settings: this.settingsSummary(view),

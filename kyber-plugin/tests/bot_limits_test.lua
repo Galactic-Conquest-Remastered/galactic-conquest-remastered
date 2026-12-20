@@ -71,17 +71,21 @@ T.test("bot limits: multiplayer bots fill what the mode's own player limits leav
     T.eq(groupCaps["Kits/Death-AP"], 8, "10 per team less 2 humans")
 end)
 
-T.test("bot limits: bots alive plus the stock left caps a kit, so a quota of 0 closes it", function()
+T.test("bot limits: bots alive plus the stock left caps a kit, and a quota of 0 closes it immediately", function()
     local match, limits = fakeMatch(function(raw)
         raw.botCaps = { perKit = 5, perTeam = 9 }
-        raw.botBudget.a.death = 1
+        raw.botBudget.a.death = 2
     end)
     limits.snapshot = snapshot()
     limits:onSpawn(player(7, 1, true), 1, "death", "reinforcements", true)
     match.botLedger:consume("a", "death")
     local kitCaps = limits:caps(match, 1, true, true)
-    T.eq(kitCaps["Kits/Death-AP"], 1, "the one bot alive keeps its slot, no new spawns")
+    T.eq(kitCaps["Kits/Death-AP"], 2, "1 alive plus 1 stock left allows one more spawn")
+    limits:onSpawn(player(8, 1, true), 1, "death", "reinforcements", true)
+    match.botLedger:consume("a", "death")
+    T.eq(limits:caps(match, 1, true, true)["Kits/Death-AP"], 0, "quota of 0 closes new spawns immediately")
     limits:onGone(player(7, 1, true))
+    limits:onGone(player(8, 1, true))
     T.eq(limits:caps(match, 1, true, true)["Kits/Death-AP"], 0)
 end)
 

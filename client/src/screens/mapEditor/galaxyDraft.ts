@@ -84,7 +84,7 @@ export type EditorGalaxyDraft = {
 export type EditorMatchupOption = {
   key: string;
   label: string;
-  group: "default" | "preset" | "custom";
+  group: "default" | "preset";
   factions: { a: { id: string; name: string }; b: { id: string; name: string } } | null;
 };
 
@@ -112,12 +112,12 @@ export type DraftValidation = {
 
 export type ResolvedMatchupDescriptor = {
   key: string;
-  mode: "any" | "preset" | "custom";
+  mode: "any" | "preset";
   presetName: string | null;
   factions: { a: { id: string; name: string }; b: { id: string; name: string } } | null;
 };
 
-// Resolves any editor matchup key ("any" or "<factionA>@<factionB>") into preset/custom metadata and faction names.
+// Resolves any editor matchup key ("any" or "<factionA>@<factionB>") to "any" or its canonical preset.
 export function resolveMatchupKeyDescriptor(matchupKey: string): ResolvedMatchupDescriptor {
   if (!matchupKey || matchupKey === "any" || !matchupKey.includes("@")) {
     return { key: "any", mode: "any", presetName: null, factions: null };
@@ -126,29 +126,25 @@ export function resolveMatchupKeyDescriptor(matchupKey: string): ResolvedMatchup
   if (!aId || !bId || aId === bId) {
     return { key: "any", mode: "any", presetName: null, factions: null };
   }
-  const catalog = ShippedCatalog.instance;
-  const aName = catalog.factionName(aId);
-  const bName = catalog.factionName(bId);
-  const preset = catalog.findPresetForPair(aId, bId);
-  const isCanonicalPreset = Boolean(
-    preset && preset.factions.a.id === aId && preset.factions.b.id === bId,
-  );
+  const preset = ShippedCatalog.instance.findPresetForPair(aId, bId);
+  if (!preset) {
+    return { key: "any", mode: "any", presetName: null, factions: null };
+  }
   return {
-    key: `${aId}@${bId}`,
-    mode: isCanonicalPreset ? "preset" : "custom",
-    presetName: isCanonicalPreset ? preset!.name : null,
+    key: `${preset.factions.a.id}@${preset.factions.b.id}`,
+    mode: "preset",
+    presetName: preset.name,
     factions: {
-      a: { id: aId, name: aName },
-      b: { id: bId, name: bName },
+      a: { id: preset.factions.a.id, name: preset.factions.a.name },
+      b: { id: preset.factions.b.id, name: preset.factions.b.name },
     },
   };
 }
 
-// Lists "Any faction (default)" followed by canonical preset pairs and cross-era pairs.
+// Lists "Any faction (default)" followed by canonical preset pairs.
 export function listEditorMatchupOptions(): EditorMatchupOption[] {
   const catalog = ShippedCatalog.instance;
   const presets = catalog.listMatchupPresets();
-  const factions = catalog.listFactions();
   const out: EditorMatchupOption[] = [
     {
       key: "any",
@@ -157,45 +153,13 @@ export function listEditorMatchupOptions(): EditorMatchupOption[] {
       factions: null,
     },
   ];
-  const seen = new Set<string>();
   for (const preset of presets) {
-    const key = `${preset.factions.a.id}@${preset.factions.b.id}`;
-    seen.add(`${preset.factions.a.id}\0${preset.factions.b.id}`);
-    seen.add(`${preset.factions.b.id}\0${preset.factions.a.id}`);
     out.push({
-      key,
+      key: `${preset.factions.a.id}@${preset.factions.b.id}`,
       label: `${preset.name} (${preset.factions.a.name} vs ${preset.factions.b.name})`,
       group: "preset",
       factions: preset.factions,
     });
-  }
-  const ordered = [
-    "rebel-alliance",
-    "galactic-empire",
-    "galactic-republic",
-    "separatist-alliance",
-    "resistance",
-    "first-order",
-  ].filter((id) => factions.some((f) => f.id === id));
-  for (let i = 0; i < ordered.length; i += 1) {
-    for (let j = i + 1; j < ordered.length; j += 1) {
-      const aId = ordered[i]!;
-      const bId = ordered[j]!;
-      if (seen.has(`${aId}\0${bId}`)) continue;
-      seen.add(`${aId}\0${bId}`);
-      seen.add(`${bId}\0${aId}`);
-      const aName = catalog.factionName(aId);
-      const bName = catalog.factionName(bId);
-      out.push({
-        key: `${aId}@${bId}`,
-        label: `${aName} vs ${bName}`,
-        group: "custom",
-        factions: {
-          a: { id: aId, name: aName },
-          b: { id: bId, name: bName },
-        },
-      });
-    }
   }
   return out;
 }

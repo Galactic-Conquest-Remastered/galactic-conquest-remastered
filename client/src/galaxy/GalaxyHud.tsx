@@ -597,8 +597,10 @@ export function GalaxyHud({
             setTab("fleet");
           }}
         >
-          <RouteIcon size={20} />
-          Galaxy
+          <span className="gx-tab-in">
+            <RouteIcon size={20} />
+            Galaxy
+          </span>
         </button>
         {shopEnabled ? (
           <button
@@ -611,8 +613,10 @@ export function GalaxyHud({
             }}
             disabled={!shop || locked}
           >
-            <UsersIcon />
-            Shop
+            <span className="gx-tab-in">
+              <UsersIcon />
+              Shop
+            </span>
           </button>
         ) : null}
         {!singleplayer ? (
@@ -626,8 +630,10 @@ export function GalaxyHud({
             }}
             disabled={!election || locked}
           >
-            <ElectionIcon />
-            Elections
+            <span className="gx-tab-in">
+              <ElectionIcon />
+              Elections
+            </span>
           </button>
         ) : null}
         <button
@@ -640,8 +646,10 @@ export function GalaxyHud({
           }}
           disabled={locked}
         >
-          <FlagIcon size={20} />
-          Campaign
+          <span className="gx-tab-in">
+            <FlagIcon size={20} />
+            Campaign
+          </span>
         </button>
       </div>
 
@@ -678,6 +686,7 @@ export function GalaxyHud({
             <ElectionCallNotice
               standing={election.standingCount}
               needed={election.standingNeed}
+              disabled={campaign.isCommander}
               onStand={() => {
                 void commands.stand();
                 if (!locked) setTab("election");
@@ -721,6 +730,7 @@ export function GalaxyHud({
         <ElectionPanel
           election={election}
           canCallElection={campaign.canCallElection}
+          isCommander={campaign.isCommander}
           turnSecondsLeft={secondsLeft}
           turn={state.turn}
           onBack={() => setTab("fleet")}

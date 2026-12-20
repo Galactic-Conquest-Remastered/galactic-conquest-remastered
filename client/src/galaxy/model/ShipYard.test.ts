@@ -12,10 +12,11 @@ function planet(view: GalaxyViewState, id: string) {
   return row;
 }
 
-/** The view with side A's newly bought ship (id 2, on the moncala shipyard) taken back out. */
+/** The view with side A's newly bought ship (id 2, on the moncala shipyard) taken back out and enough credits to buy one. */
 function withoutNewShip(view: GalaxyViewState): GalaxyViewState {
   const fleets = view.fleets.map((fleet) => (fleet.side === "a" ? { ...fleet, ships: fleet.ships.filter((ship) => ship.id !== "2") } : fleet));
-  return { ...view, fleets };
+  const treasury = { ...view.treasury, credits: Math.max(view.treasury.credits, 3000) };
+  return { ...view, fleets, treasury };
 }
 
 /** The view with a shipyard bonus added to one planet. */

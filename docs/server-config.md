@@ -92,7 +92,7 @@ Unknown keys here are ignored without a warning, so check spelling.
 | `botDifficulty` | `knight` | `padawan`, `knight` or `master`. Sets the campaign AI and bot aim together. |
 | `allowAiReinforcements` | `false` | Bots on human teams get their own copy of the reinforcement stock. |
 | `botFillTeams` | `false` | Fill uneven teams with bots. |
-| `botFillCapacity` | `false` | Fill matches with bots up to the battle size (see `battleSize`). |
+| `botFillCapacity` | `true` | Fill matches with bots up to the battle size (see `battleSize`). |
 | `cruelAi` | `false` | Singleplayer only: the AI side earns 3.5x battle credits instead of the usual AI's 2x, at every difficulty. Its starting treasury is the usual one. |
 | `debugSkipBattles` | `false` | Debug: skip Kyber and auto-win battles for the host side. |
 | `gameplay` | shipped balance | See [Gameplay config](gameplay-config.md). |

@@ -81,7 +81,11 @@ impl Frame {
         let id: [u8; 4] = rest.get(..4)?.try_into().ok()?;
         let kind = Kind::from_code(first & !FROM_DIALER)?;
         let payload = rest[4..].to_vec();
-        if kind != Kind::Data && !payload.is_empty() || payload.len() > MAX_PAYLOAD {
+        let bad_payload = match kind {
+            Kind::Data => payload.is_empty() || payload.len() > MAX_PAYLOAD,
+            Kind::Open | Kind::Finish | Kind::Reset => !payload.is_empty(),
+        };
+        if bad_payload {
             return None;
         }
         Some(Self { kind, from_dialer: first & FROM_DIALER != 0, stream: u32::from_be_bytes(id), payload })
@@ -112,6 +116,7 @@ mod tests {
         assert_eq!(Frame::decode(&[2, 0, 0]), None);
         assert_eq!(Frame::decode(&[9, 0, 0, 0, 1]), None);
         assert_eq!(Frame::decode(&[1, 0, 0, 0, 1, 42]), None, "only data frames carry bytes");
+        assert_eq!(Frame::decode(&[2, 0, 0, 0, 1]), None, "data frames must not be empty");
         let oversized = [&[2u8, 0, 0, 0, 1][..], &vec![0; MAX_PAYLOAD + 1]].concat();
         assert_eq!(Frame::decode(&oversized), None);
     }

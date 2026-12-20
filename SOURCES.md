@@ -91,4 +91,31 @@ Where the art, sound and models come from. Anything from STAR WARS Battlefront I
 
 ## Music
 
-Star Wars music is the property of Lucasfilm Ltd. and its respective owners.
+Star Wars music is the property of Lucasfilm Ltd., Electronic Arts, Disney, and its respective owners.
+
+| Track | Source | Composer / Credit |
+|---|---|---|
+| Across the Stars (Love Theme from Attack of the Clones) | *Star Wars: Episode II – Attack of the Clones* | John Williams |
+| Prequel Battle Cue *(exact cue unverified)* | *Star Wars* prequel trilogy | John Williams |
+| Anakin's Betrayal *(excerpt)* | *Star Wars: Episode III – Revenge of the Sith* | John Williams |
+| General Grievous | *Star Wars: Episode III – Revenge of the Sith* | John Williams |
+| The Immolation Scene *(full & excerpt)* | *Star Wars: Episode III – Revenge of the Sith* | John Williams |
+| Star Wars Main Title and A Galaxy Divided | *Star Wars: The Clone Wars* | Kevin Kiner (after John Williams) |
+| Battle of Christophsis | *Star Wars: The Clone Wars* (2008 film) | Kevin Kiner |
+| The Clones | *Star Wars: The Clone Wars* ([YouTube](https://www.youtube.com/watch?v=NWxTM6j_1vU)) | Kevin Kiner |
+| Resolute Hub | *LEGO Star Wars III: The Clone Wars* | Kevin Kiner / John Williams |
+| Galactic Conquest Theme | *Star Wars: Battlefront II* (2005) | John Williams (game medley) |
+| Ben's Death and TIE Fighter Attack | *Star Wars: Episode IV – A New Hope* | John Williams |
+| Binary Sunset (The Force Theme) | *Star Wars: Episode IV – A New Hope* | John Williams |
+| Princess Leia's Theme *(full & short)* | *Star Wars: Episode IV – A New Hope* | John Williams |
+| Tales of a Jedi Knight / Learn About the Force | *Star Wars: Episode IV – A New Hope* (SE) | John Williams |
+| The Hologram / Binary Sunset Medley | *Star Wars: Episode IV – A New Hope* ([YouTube](https://www.youtube.com/watch?v=iC5JjKZLSOs)) | John Williams |
+| The Battle of Hoth *(excerpt)* | *Star Wars: Episode V – The Empire Strikes Back* | John Williams |
+| The Imperial March (Darth Vader's Theme) | *Star Wars: Episode V – The Empire Strikes Back* | John Williams |
+| Alliance Assembly | *Star Wars: Episode VI – Return of the Jedi* ([YouTube](https://www.youtube.com/watch?v=fXEVQwqnW3Q)) | John Williams |
+| The Battle of Endor III | *Star Wars: Episode VI – Return of the Jedi* (SE) | John Williams |
+| March of the Resistance | *Star Wars: Episode VII – The Force Awakens* ([YouTube](https://www.youtube.com/watch?v=ueqKtype7Kk)) | John Williams |
+| Your Father Would Be Proud | *Rogue One: A Star Wars Story* | Michael Giacchino |
+| Romance | *Star Wars: The Old Republic* ([YouTube](https://www.youtube.com/watch?v=F6ZKwIujy3U)) | BioWare / Lucasfilm Ltd. |
+| The Mandalorian Blockade *(excerpt)* | *Star Wars: The Old Republic* | Mark Griskey, Wilbert Roget II, Gordy Haab, Lennie Moore |
+| The Occupation of Balmorra *(excerpt)* | *Star Wars: The Old Republic* | Lennie Moore, Mark Griskey, Jesse Harlin |

@@ -246,7 +246,7 @@ impl Settings {
             late_join: LateJoin::AutoBalance,
             allow_ai_reinforcements: false,
             bot_fill_teams: false,
-            bot_fill_capacity: false,
+            bot_fill_capacity: true,
             bot_difficulty: BotDifficulty::Knight,
             cruel_ai: false,
             debug_skip_battles: false,

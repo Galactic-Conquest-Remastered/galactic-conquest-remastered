@@ -22,9 +22,9 @@ export abstract class KyberLauncherPort {
   /** Leaves the match; `minimizeGame` also parks the game and focuses the Galactic Conquest window. */
   abstract showMainWindow(minimizeGame?: boolean): Promise<Result<void, Error>>;
 
-  /** Brings the parked game forward. The listen host is already in that process. */
-  presentGame(): Promise<Result<void, Error>> {
-    return Promise.resolve(Result.ok(undefined));
+  /** Brings the parked game forward when `maximize` is true; returns whether Battlefront is running. */
+  presentGame(_maximize = true): Promise<Result<boolean, Error>> {
+    return Promise.resolve(Result.ok(true));
   }
 
   /** Pre-warms Battlefront in the background parked at the main menu. */
@@ -78,11 +78,11 @@ export class TauriKyberLauncher extends KyberLauncherPort {
     }
   }
 
-  /** Asks the shell to raise Battlefront. No join, no password. */
-  override async presentGame(): Promise<Result<void, Error>> {
+  /** Asks the shell to raise Battlefront when `maximize` is true; returns whether the game is running. */
+  override async presentGame(maximize = true): Promise<Result<boolean, Error>> {
     try {
-      await invoke("kyber_present_game");
-      return Result.ok(undefined);
+      const running = await invoke<boolean>("kyber_present_game", { maximize });
+      return Result.ok(running);
     } catch (error) {
       return Result.err(new Error(errorText(error)));
     }

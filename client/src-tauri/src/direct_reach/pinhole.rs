@@ -4,7 +4,7 @@
 //! the hosting address itself. igd-next finds the router but cannot pick a source address, so the
 //! three SOAP calls are sent here.
 
-use std::net::{Ipv6Addr, SocketAddr, SocketAddrV6};
+use std::net::{IpAddr, Ipv6Addr, SocketAddr, SocketAddrV6};
 use std::time::Duration;
 
 use igd_next::aio::tokio::search_ipv6_firewall_gateway;
@@ -23,6 +23,8 @@ const CALL_WITHIN: Duration = Duration::from_secs(5);
 
 /// Largest router reply read; real replies are well under 2 KB.
 const MAX_REPLY_BYTES: u64 = 64 * 1024;
+/// Longest UPnP control path accepted from a router description.
+const MAX_CONTROL_PATH_BYTES: usize = 1024;
 
 /// The longest lease the service allows (`WANIPv6FirewallControl` caps it at a day).
 const MAX_LEASE_SECONDS: u64 = 86_400;
@@ -102,7 +104,11 @@ pub async fn open(host: Ipv6Host, port: u16, lease: Duration) -> Result<Pinhole,
     let found = search_ipv6_firewall_gateway(options)
         .await
         .map_err(|_| "The router does not offer IPv6 firewall control over UPnP.".to_owned())?;
-    let router = Router { address: found.addr, control_path: control_path(&found.control_url) };
+    if !is_lan_router(found.addr.ip(), host.address()) {
+        return Err("Ignored an IPv6 UPnP response pointing outside the local network.".to_owned());
+    }
+    let path = control_path(&found.control_url)?;
+    let router = Router { address: found.addr, control_path: path };
     let arguments = format!(
         "<RemoteHost></RemoteHost><RemotePort>0</RemotePort><InternalClient>{client}</InternalClient>\
          <InternalPort>{port}</InternalPort><Protocol>{TCP}</Protocol><LeaseTime>{lease}</LeaseTime>",
@@ -133,12 +139,37 @@ async fn exchange(source: Ipv6Addr, router: SocketAddr, request: &[u8]) -> Resul
     Ok(reply)
 }
 
-/// The path part of a control URL, which routers give as a path or a full URL.
-fn control_path(control_url: &str) -> String {
-    match control_url.split_once("://") {
+/// The path part of a control URL, refusing whitespace, control characters, or CR/LF that could inject HTTP headers.
+fn control_path(control_url: &str) -> Result<String, String> {
+    let path = match control_url.split_once("://") {
         Some((_, rest)) => rest.find('/').map_or_else(|| "/".to_owned(), |slash| rest[slash..].to_owned()),
         None if control_url.starts_with('/') => control_url.to_owned(),
         None => format!("/{control_url}"),
+    };
+    let safe = path.starts_with('/')
+        && path.len() <= MAX_CONTROL_PATH_BYTES
+        && !path.chars().any(|ch| ch.is_control() || ch.is_whitespace());
+    if safe {
+        Ok(path)
+    } else {
+        Err("The router returned an invalid UPnP control path.".to_owned())
+    }
+}
+
+/// True when `router` is a local-network address (link-local, ULA, private IPv4, or the host's own IPv6 `/64`).
+fn is_lan_router(router: IpAddr, host: Ipv6Addr) -> bool {
+    match router {
+        IpAddr::V6(v6) => {
+            if v6.is_loopback() || v6.is_unspecified() || v6.is_multicast() {
+                return false;
+            }
+            let first = v6.segments()[0];
+            let link_local = (first & 0xffc0) == 0xfe80;
+            let unique_local = (first & 0xfe00) == 0xfc00;
+            let same_subnet = v6.segments()[..4] == host.segments()[..4];
+            link_local || unique_local || same_subnet
+        }
+        IpAddr::V4(v4) => v4.is_private() || v4.is_link_local(),
     }
 }
 
@@ -169,9 +200,28 @@ mod tests {
 
     #[test]
     fn control_path_accepts_paths_and_full_urls() {
-        assert_eq!(control_path("/ctl/IP6FCtl"), "/ctl/IP6FCtl");
-        assert_eq!(control_path("ctl/IP6FCtl"), "/ctl/IP6FCtl");
-        assert_eq!(control_path("http://[fe80::1]:5000/ctl/IP6FCtl"), "/ctl/IP6FCtl");
+        assert_eq!(control_path("/ctl/IP6FCtl").as_deref(), Ok("/ctl/IP6FCtl"));
+        assert_eq!(control_path("ctl/IP6FCtl").as_deref(), Ok("/ctl/IP6FCtl"));
+        assert_eq!(control_path("http://[fe80::1]:5000/ctl/IP6FCtl").as_deref(), Ok("/ctl/IP6FCtl"));
+    }
+
+    #[test]
+    fn control_path_refuses_header_injection_and_whitespace() {
+        assert!(control_path("/ctl\r\nX-Evil: 1").is_err());
+        assert!(control_path("/ctl HTTP/1.1").is_err());
+        assert!(control_path("/ctl\0null").is_err());
+        assert!(control_path(&format!("/{}", "a".repeat(MAX_CONTROL_PATH_BYTES + 1))).is_err());
+    }
+
+    #[test]
+    fn router_targets_stay_on_the_local_network() {
+        let host: Ipv6Addr = "2600:1010:1234:5678::42".parse().unwrap();
+        for ok in ["fe80::1", "fd12:3456:789a::1", "2600:1010:1234:5678::1", "192.168.1.1", "10.0.0.1"] {
+            assert!(is_lan_router(ok.parse().unwrap(), host), "{ok} should be accepted");
+        }
+        for bad in ["::1", "::", "ff02::c", "2606:4700:4700::1111", "127.0.0.1", "8.8.8.8"] {
+            assert!(!is_lan_router(bad.parse().unwrap(), host), "{bad} should be refused");
+        }
     }
 
     #[test]

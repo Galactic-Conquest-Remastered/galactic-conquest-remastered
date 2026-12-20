@@ -34,6 +34,7 @@
     rgba(136, 34, 0, 0.04) 2px 4px
   );
   --amber-scan-filter: url(#bf-amber-glow);
+  --amber-scan-filter-subtle: url(#bf-amber-glow-subtle);
   /* Bloom around a solid amber bar: pair with `background: var(--amber-fill)`. */
   --amber-bar-filter: url(#bf-amber-bar-glow);
   --panel-hi: #222026;

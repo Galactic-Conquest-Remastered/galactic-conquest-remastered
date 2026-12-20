@@ -217,12 +217,44 @@
   padding: 0 5px;
 }
 
+.gx-tab-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  transition:
+    color 140ms ease-out,
+    filter 140ms ease-out;
+}
+
 .gx-tab:hover:not(:disabled),
 .gx-tab:focus-visible:not(:disabled),
 .gx-tab.is-on {
   color: var(--amber);
-  outline: 1px solid var(--amber);
-  outline-offset: -1px;
+  outline: none;
+  z-index: 1;
+}
+
+.gx-tab:hover:not(:disabled) .gx-tab-in,
+.gx-tab:focus-visible:not(:disabled) .gx-tab-in,
+.gx-tab.is-on .gx-tab-in {
+  filter: var(--amber-scan-filter-subtle);
+}
+
+.gx-tab:hover:not(:disabled)::after,
+.gx-tab:focus-visible:not(:disabled)::after,
+.gx-tab.is-on::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--amber);
+  filter: var(--amber-scan-filter-subtle);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gx-tab-in {
+    transition: none;
+  }
 }
 
 .gx-cell {

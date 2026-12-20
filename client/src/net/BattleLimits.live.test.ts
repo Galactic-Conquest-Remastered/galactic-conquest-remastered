@@ -41,14 +41,15 @@ import {
 import { readMatchConfig as readConfigIn, withoutDoubledLines, type MatchConfig } from "./testing/MatchConfig.js";
 import type { CampaignView } from "./wire/view.js";
 
-/** One era's campaign: its same-era matchup and a native world; `bfplus` plays it with Battlefront+ instead of IOI. */
-type Era = { id: string; factions: { a: string; b: string }; battle: TestBattle; bfplus?: boolean };
+/** One era's campaign: its matchup and world; `bfplus` plays Battlefront+, `expandedMaps` loads its EraLock mod, `buySideA` buys one unit for side A. */
+type Era = { id: string; factions: { a: string; b: string }; battle: TestBattle; bfplus?: boolean; expandedMaps?: boolean; buySideA?: string };
 
 const ERAS: Era[] = [
   { id: "ot", factions: { a: "rebel-alliance", b: "galactic-empire" }, battle: { map: "Death Star II", gamemode: "Blast" } },
   { id: "prequel", factions: { a: "galactic-republic", b: "separatist-alliance" }, battle: { map: "Kamino", gamemode: "Blast" } },
   { id: "sequel", factions: { a: "resistance", b: "first-order" }, battle: { map: "Takodana", gamemode: "Blast" } },
   { id: "bfplus", factions: { a: "rebel-alliance", b: "galactic-empire" }, battle: { map: "Death Star II", gamemode: "Galactic Assault" }, bfplus: true },
+  { id: "empire-cis", factions: { a: "galactic-empire", b: "separatist-alliance" }, battle: { map: "Death Star II", gamemode: "Strike" }, expandedMaps: true, buySideA: "empire-rocket-trooper" },
 ];
 /** The eras this run covers, from GC_LIMITS_ERAS (default the IOI ones). */
 const PICKED = new Set((process.env.GC_LIMITS_ERAS ?? "ot,prequel,sequel").split(",").map((id) => id.trim()));
@@ -378,6 +379,35 @@ function expectBotUseOnDeathOnly(ledger: BotLedger): void {
   expect(spawned, "bots took a reinforcement kit from their quota").toBeGreaterThan(0);
 }
 
+/** Buys one unit for side A from the host's seat (side A's commander) so side A's bots have quota to spend. */
+async function buyForSideA(campaign: Campaign, itemId: string): Promise<void> {
+  const result = await campaign.host.commands.buyItem(itemId);
+  if (result.isErr) throw new Error(`side A could not buy ${itemId}: ${JSON.stringify(result.error)}`);
+  note(`side A buys unit ${itemId}: ok`);
+  await waitFor(() => (Object.fromEntries(campaign.host.getSnapshot().view!.stock.a?.pool ?? [])[itemId] ?? 0) > 0, `side A's ${itemId} in its stock`, MINUTE);
+}
+
+/** Checks that no bot spawned a reinforcement kit for free (bp=0) during the opening 15 s of spawns, and when `requireAdoptTeam`
+ * is set, that Kyber.dll adopted missing cross-era bot kits into that team's ServerKitLimitationEntity. */
+function expectNoFreeOpeningBotSpecials(hostLog: string, requireAdoptTeam?: number): void {
+  const kitLines = [...hostLog.matchAll(/^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3})\].*GC_KIT team=(\d+) player=(\S+) kit=(\S+) bp=(\d+)/gm)];
+  if (kitLines.length === 0) return;
+  const firstMs = Date.parse(kitLines[0][1].replace(" ", "T"));
+  const freeOpening: string[] = [];
+  for (const match of kitLines) {
+    const atMs = Date.parse(match[1].replace(" ", "T"));
+    if (atMs - firstMs > 15_000) break;
+    const [, , team, player, kit, bp] = match;
+    if (Number(bp) === 0 && /\/Specials\//i.test(kit) && /(-AP|_AP|_COOP_AI)$/i.test(kit)) {
+      freeOpening.push(`team=${team} player=${player} kit=${kit} bp=${bp}`);
+    }
+  }
+  expect(freeOpening, "no bot reinforcement spawned at bp=0 in the opening wave").toEqual([]);
+  if (requireAdoptTeam !== undefined) {
+    expect(hostLog.includes(`[GCKitLim] adopt bot kit team=${requireAdoptTeam} `), `host adopted missing bot kit(s) into team ${requireAdoptTeam} KitLimitation`).toBe(true);
+  }
+}
+
 /** Checks each side's stock after the battle is its stock before less the use the plugin reported. */
 function expectStockDebited(before: Record<"a" | "b", StockCounts>, after: Record<"a" | "b", StockCounts>, used: BotLedger["used"]): void {
   for (const side of ["a", "b"] as const) {
@@ -417,13 +447,14 @@ describe.skipIf(!enabled)("Campaign limits in live battles over Direct", () => {
         {
           galaxy: { id: `headless-limits-${era.id}`, name: `Headless limits ${era.id}`, battle: era.battle },
           mods: era.bfplus ? BFPLUS_MODS : IOI_MODS,
-          settings: { factions: era.factions, allowAiReinforcements: true, gameplay: { startingUnits: STARTING_UNITS } },
+          settings: { factions: era.factions, expandedMaps: era.expandedMaps, allowAiReinforcements: true, gameplay: { startingUnits: STARTING_UNITS } },
           rigs: shared,
         },
         { rigs, sessions, started: (master) => masters.push(master) },
       );
       let bought = "";
       const battle = await startBattle(run, async () => {
+        if (era.buySideA) await buyForSideA(run, era.buySideA);
         if (era.bfplus) bought = await buyBfplusForSideB(run, era.factions.b);
         else await buyForSideB(run);
       });
@@ -471,6 +502,7 @@ describe.skipIf(!enabled)("Campaign limits in live battles over Direct", () => {
         expect(taken.length, "bots took a Battlefront+ reinforcement from their quota").toBeGreaterThan(0);
       }
       expect(ledger.overQuota, "no limited kit spawned past its stock or bot quota").toEqual([]);
+      expectNoFreeOpeningBotSpecials(run.hostRig.logText().slice(battle.hostMark), era.id === "empire-cis" ? 1 : undefined);
       expectBotUseOnDeathOnly(ledger);
       const stockAfter = { a: stockOf(run.host.getSnapshot().view!, "a"), b: stockOf(run.joiner.getSnapshot().view!, "b") };
       expectStockDebited(stockBefore, stockAfter, ledger.used);

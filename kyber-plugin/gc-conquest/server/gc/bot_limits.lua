@@ -182,7 +182,7 @@ function BotLimits:caps(match, teamId, allowed, heroesAllowed)
         if not MatchConfig.isLockedUnitId(unit.itemId) then
             local botRows = self:rowsFor(teamId, unit)
             local left = ledger:left(side, unit.itemId)
-            local stockCap = type(left) == "number" and self:alive(teamId, unit.itemId, true) + math.max(0, math.floor(left)) or nil
+            local stockCap = type(left) == "number" and (left <= 0 and 0 or self:alive(teamId, unit.itemId, true) + math.floor(left)) or nil
             local cap = nil
             if unit.category == REINFORCEMENTS or unit.category == VEHICLES then
                 local perKit, perTeam = self:baseCaps(teamId, unit.category)

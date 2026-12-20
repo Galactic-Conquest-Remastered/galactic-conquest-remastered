@@ -141,25 +141,44 @@
   );
 }
 
-.gx-ecn-btn:hover,
-.gx-ecn-btn:focus-visible {
+.gx-ecn-btn:hover:not(:disabled),
+.gx-ecn-btn:focus-visible:not(:disabled) {
   color: var(--amber);
   filter: var(--amber-scan-filter);
   outline: none;
 }
 
-.gx-ecn-btn:hover::before,
-.gx-ecn-btn:focus-visible::before {
+.gx-ecn-btn:hover:not(:disabled)::before,
+.gx-ecn-btn:focus-visible:not(:disabled)::before {
   border-color: var(--amber);
   background: var(--amber-scan-fill), #090401;
 }
 
-.gx-ecn-btn:hover::after,
-.gx-ecn-btn:focus-visible::after {
+.gx-ecn-btn:hover:not(:disabled)::after,
+.gx-ecn-btn:focus-visible:not(:disabled)::after {
   background: linear-gradient(
     to top right,
     transparent calc(50% - 0.6px),
     var(--amber) 50%,
+    transparent calc(50% + 0.6px)
+  );
+}
+
+.gx-ecn-btn:disabled {
+  color: #808a90;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.gx-ecn-btn:disabled::before {
+  border-color: #4a5357;
+}
+
+.gx-ecn-btn:disabled::after {
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.6px),
+    #4a5357 50%,
     transparent calc(50% + 0.6px)
   );
 }

@@ -220,9 +220,9 @@ const GameplayConfigObjectSchema = z.object({
   scale: z.number().positive().default(1000),
   rounding: RoundingSchema.default({ step: "magnitude", mode: "up" }),
   winReward: z.number().nonnegative().default(1),
-  lossReward: z.number().nonnegative().default(0.2),
+  lossReward: z.number().nonnegative().default(0.4),
   /** Share of the capture payout a side earns for holding its own world against an attack; 0 pays nothing. */
-  defendReward: z.number().nonnegative().default(0.4),
+  defendReward: z.number().nonnegative().default(0.7),
   /** Percent of the capture reward paid for taking a neutral world; no multiplier or bonus applies. */
   conquerPercent: z.number().min(0).max(100).default(50),
   startingUnits: z.number().nonnegative().default(1),

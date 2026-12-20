@@ -63,7 +63,7 @@ const CLASSIC_PRESET_DEFINITIONS: ReadonlyArray<{
   { id: "galactic-civil-war", name: "Rebels vs Empire", description: "Original trilogy", sameEra: true, a: "rebel-alliance", b: "galactic-empire" },
   { id: "clone-wars", name: "Republic vs Separatists", description: "Prequel era", sameEra: true, a: "galactic-republic", b: "separatist-alliance" },
   { id: "first-order-war", name: "Resistance vs First Order", description: "Sequel era", sameEra: true, a: "resistance", b: "first-order" },
-  { id: "empire-cis", name: "Empire vs Separatists", description: "Cross-era (EraLock)", sameEra: false, a: "galactic-empire", b: "separatist-alliance" },
+  { id: "empire-cis", name: "Empire vs Separatists", description: "Cross-era (EraLock)", sameEra: false, a: "separatist-alliance", b: "galactic-empire" },
   { id: "republic-empire", name: "Republic vs Empire", description: "Cross-era (EraLock)", sameEra: false, a: "galactic-republic", b: "galactic-empire" },
   { id: "republic-first-order", name: "Republic vs First Order", description: "Cross-era (EraLock)", sameEra: false, a: "galactic-republic", b: "first-order" },
 ];

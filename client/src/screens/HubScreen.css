@@ -105,10 +105,23 @@
   background: #fff;
 }
 
+.hub-tab-label {
+  display: inline-block;
+  transition:
+    color 140ms ease-out,
+    filter 140ms ease-out;
+}
+
 .hub-tab:hover,
 .hub-tab:focus-visible {
   color: var(--amber);
   outline: none;
+  z-index: 2;
+}
+
+.hub-tab:hover .hub-tab-label,
+.hub-tab:focus-visible .hub-tab-label {
+  filter: var(--amber-scan-filter-subtle);
 }
 
 .hub-tab:hover::before,
@@ -120,7 +133,14 @@
   bottom: 0;
   width: 3px;
   background: var(--amber);
+  filter: var(--amber-scan-filter-subtle);
   z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-tab-label {
+    transition: none;
+  }
 }
 
 .hub-stage {

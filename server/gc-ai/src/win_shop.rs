@@ -245,10 +245,17 @@ mod tests {
     /// Knight's shop focus.
     const FOCUS: f64 = 2.5;
 
-    /// Side `side`'s commander shop on the spec-line galaxy.
+    /// Side `side`'s commander shop on the spec-line galaxy, starting with empty stock.
     fn shop(side: Side) -> ShopView {
         let (_, _, view) = board("spec-line", "all-planets", side);
-        view.shop.expect("a commander sees its shop")
+        let mut shop = view.shop.expect("a commander sees its shop");
+        for item in &mut shop.items {
+            if let ShopItemView::Unit { owned, bot_owned, .. } = item {
+                *owned = 0;
+                *bot_owned = bot_owned.map(|_| 0);
+            }
+        }
+        shop
     }
 
     /// One seeded turn of shopping with `budget` against `enemy`, under `allowance` and `saving`.

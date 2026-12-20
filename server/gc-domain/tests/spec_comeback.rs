@@ -110,7 +110,12 @@ fn the_shop_shows_a_comeback_spawn_on_every_hero_and_the_top_gun_tier() {
             (ShopItemView::Upgrade { comeback_index: None, .. }, ShopItemView::Upgrade { id, tiers, owned_index, comeback_index, .. }) => {
                 let top = u32::try_from(tiers.len() - 1).unwrap();
                 assert_eq!(*comeback_index, (id.as_str() == "gun-tier").then_some(top), "{id}");
-                assert_eq!(*owned_index, 0, "the shop still sells the rungs: the bonus ends with the next win");
+                let expected_owned = match id.as_str() {
+                    "gun-tier" => 2,
+                    "star-unlocks" => 1,
+                    _ => 0,
+                };
+                assert_eq!(*owned_index, expected_owned, "the shop still sells the rungs: the bonus ends with the next win");
             }
             _ => panic!("rows changed shape or showed a comeback before it"),
         }

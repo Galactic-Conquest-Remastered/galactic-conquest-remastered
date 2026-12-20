@@ -141,7 +141,7 @@ export function HubScreen({
               onTab(item.id);
             }}
           >
-            {item.label}
+            <span className="hub-tab-label">{item.label}</span>
           </button>
         ))}
       </nav>

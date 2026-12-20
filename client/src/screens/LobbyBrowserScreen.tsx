@@ -223,18 +223,6 @@ export function LobbyBrowserScreen({ onJoin, joining, decode: decodeProp = false
               <b>{current.password ? "Required" : "None"}</b>
             </div>
           </div>
-          <button
-            type="button"
-            className="lbx-join"
-            disabled={joining}
-            onMouseEnter={playHoverSound}
-            onClick={() => {
-              playClickSound("soft");
-              onJoin(current);
-            }}
-          >
-            {joining ? "Joining" : "Join campaign"}
-          </button>
         </section>
       ) : null}
     </div>

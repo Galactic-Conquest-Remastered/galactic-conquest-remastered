@@ -13,6 +13,7 @@ class RecordingLauncher extends KyberLauncherPort {
   readonly mods: (ModIdentity[] | undefined)[] = [];
   showMainCount = 0;
   presentCount = 0;
+  gameRunning = true;
   readonly maximizes: (boolean | undefined)[] = [];
   readonly minimizes: (boolean | undefined)[] = [];
   failTimes = 0;
@@ -37,10 +38,11 @@ class RecordingLauncher extends KyberLauncherPort {
     return Result.ok(undefined);
   }
 
-  /** Counts a raise of the parked game. */
-  override async presentGame(): Promise<Result<void, Error>> {
-    this.presentCount += 1;
-    return Result.ok(undefined);
+  /** Counts a raise of the parked game when `maximize` is true and reports whether it is running. */
+  override async presentGame(maximize = true): Promise<Result<boolean, Error>> {
+    if (!this.gameRunning) return Result.ok(false);
+    if (maximize) this.presentCount += 1;
+    return Result.ok(true);
   }
 
   /** Counts focus requests. */
@@ -65,6 +67,7 @@ function harness(options?: {
   fetchFails?: number;
   launchFails?: number;
   listenHost?: boolean;
+  restartError?: string | null;
   windowSettings?: GameWindowSettings;
 }) {
   const notes: string[] = [];
@@ -72,7 +75,9 @@ function harness(options?: {
   const launcher = new RecordingLauncher();
   launcher.failTimes = options?.launchFails ?? 0;
   let fetches = 0;
+  let restarts = 0;
   let fetchFails = options?.fetchFails ?? 0;
+  let restartError = options?.restartError ?? null;
   const flow = new BattleJoinFlow({
     fetchTicket: async (serverId) => {
       fetches += 1;
@@ -88,10 +93,25 @@ function harness(options?: {
     },
     note: (message) => notes.push(message),
     isListenHost: () => options?.listenHost === true,
+    restartBattle: async () => {
+      restarts += 1;
+      if (restartError) return Result.err(new Error(restartError));
+      return Result.ok(undefined);
+    },
     mods: () => [{ name: "GC Plus", version: "2.4.1" }],
     windowSettings: options?.windowSettings && (() => options.windowSettings!),
   });
-  return { flow, notes, sleeps, launcher, fetchCount: () => fetches };
+  return {
+    flow,
+    notes,
+    sleeps,
+    launcher,
+    fetchCount: () => fetches,
+    restartCount: () => restarts,
+    setRestartError: (error: string | null) => {
+      restartError = error;
+    },
+  };
 }
 
 describe("BattleJoinFlow", () => {
@@ -199,6 +219,59 @@ describe("BattleJoinFlow", () => {
     const before = fetchCount();
     await flow.join();
     expect(fetchCount()).toBeGreaterThan(before);
+  });
+
+  it("restarts the listen-hosted battle on join() when Battlefront closed", async () => {
+    const { flow, launcher, restartCount } = harness({ listenHost: true });
+    await flow.onWatch(battle());
+    expect(flow.getState().kind).toBe("joined");
+    expect(launcher.presentCount).toBe(1);
+
+    // Clicking Rejoin while the game is still alive raises it without restarting.
+    await flow.join();
+    expect(launcher.presentCount).toBe(2);
+    expect(restartCount()).toBe(0);
+
+    // User closes Battlefront, then clicks Rejoin.
+    launcher.gameRunning = false;
+    await flow.join();
+    expect(restartCount()).toBe(1);
+    expect(flow.getState().kind).toBe("waiting");
+
+    // A stale ready snapshot before the server flips to starting stays waiting and does not double-restart.
+    await flow.onWatch(battle());
+    await flow.join();
+    expect(restartCount()).toBe(1);
+    expect(flow.getState().kind).toBe("waiting");
+
+    // Server enters starting (no unnecessary showMainWindow) and then ready once Battlefront boots.
+    await flow.onWatch(battle({ readyBattleKey: null }));
+    expect(launcher.showMainCount).toBe(0);
+    expect(flow.getState().kind).toBe("waiting");
+
+    launcher.gameRunning = true;
+    await flow.onWatch(battle());
+    expect(flow.getState().kind).toBe("joined");
+    expect(launcher.presentCount).toBe(3);
+  });
+
+  it("restarts a closed listen host even when autoMaximize is off, and retries after restart errors", async () => {
+    const { flow, launcher, restartCount, setRestartError } = harness({
+      listenHost: true,
+      windowSettings: { autoMaximize: false, autoMinimize: false },
+      restartError: "Disconnected",
+    });
+    await flow.onWatch(battle());
+    launcher.gameRunning = false;
+
+    await flow.join();
+    expect(restartCount()).toBe(1);
+    expect(flow.getState()).toEqual({ kind: "error", message: "Disconnected" });
+
+    setRestartError(null);
+    await flow.join();
+    expect(restartCount()).toBe(2);
+    expect(flow.getState().kind).toBe("waiting");
   });
 
   it("skips ticket fetch and launcher join when skipBattles debug mode is on", async () => {

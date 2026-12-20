@@ -16,6 +16,8 @@ pub type PeerId = String;
 const CHANNEL_DEPTH: usize = 64;
 /// Unread bytes one stream may queue before it is reset, so a slow reader cannot grow host memory.
 const MAX_BACKLOG_BYTES: usize = 1 << 20;
+/// Unread frames one stream may queue before it is reset, so tiny or control frames cannot grow the deque without bound.
+const MAX_BACKLOG_FRAMES: usize = 1024;
 /// Streams one peer may hold open on a host; gc-master allows 16 connections per address.
 pub const MAX_STREAMS_PER_PEER: usize = 16;
 /// Most streams peers may hold open on this host at once, whatever their number of identities.
@@ -102,13 +104,13 @@ impl Slot {
         (slot, StreamEnds { to_peer, from_peer })
     }
 
-    /// Queues a message for the task, failing when the backlog is over its cap.
+    /// Queues a message for the task, failing when the backlog is over its byte or frame cap.
     fn push(&mut self, message: Inbound) -> bool {
         if let Inbound::Data(bytes) = &message {
             self.backlog_bytes += bytes.len();
         }
         self.backlog.push_back(message);
-        self.backlog_bytes <= MAX_BACKLOG_BYTES
+        self.backlog_bytes <= MAX_BACKLOG_BYTES && self.backlog.len() <= MAX_BACKLOG_FRAMES
     }
 
     /// Moves backlog into the task's channel until it is full.
@@ -199,9 +201,20 @@ impl Router {
             return self.accept(key, frame.from_dialer);
         }
         let Some(slot) = self.slots.get_mut(&key) else { return Received::default() };
+        if slot.dead {
+            return Received::default();
+        }
         let within_cap = match frame.kind {
-            Kind::Data => slot.push(Inbound::Data(frame.payload)),
+            Kind::Data => {
+                if slot.got_finish {
+                    return Received::default();
+                }
+                slot.push(Inbound::Data(frame.payload))
+            }
             Kind::Finish => {
+                if slot.got_finish {
+                    return Received::default();
+                }
                 slot.got_finish = true;
                 slot.push(Inbound::Finish)
             }
@@ -286,6 +299,11 @@ impl Router {
         }
     }
 
+    /// True while `peer` has any non-dead stream in the table.
+    pub fn has_peer(&self, peer: &str) -> bool {
+        self.slots.iter().any(|(key, slot)| key.peer == peer && !slot.dead)
+    }
+
     /// Number of open streams.
     #[cfg(test)]
     pub fn len(&self) -> usize {
@@ -333,5 +351,38 @@ mod review_tests {
             }
         }
         assert!(accepted <= 256, "the host accepted {accepted} streams with no total cap");
+    }
+
+    /// Tiny data frames on a stalled stream hit the frame cap and reset the stream instead of growing memory forever.
+    #[test]
+    fn tiny_data_frames_are_capped_by_frame_count() {
+        let mut router = Router::default();
+        router.set_hosting(true);
+        let open = Frame::control(Kind::Open, true, 1).encode();
+        let _ends = router.receive("peer", &open).accepted.expect("accepted");
+        let tiny = Frame { kind: Kind::Data, from_dialer: true, stream: 1, payload: vec![b'x'] }.encode();
+        let mut reset_at = None;
+        for index in 0..=(MAX_BACKLOG_FRAMES + 4) {
+            if router.receive("peer", &tiny).reply.is_some() {
+                reset_at = Some(index);
+                break;
+            }
+        }
+        assert_eq!(reset_at, Some(MAX_BACKLOG_FRAMES), "stream did not reset when the frame backlog hit its cap");
+    }
+
+    /// Repeated finish frames on a stalled stream are ignored after the first one.
+    #[test]
+    fn duplicate_finish_frames_do_not_grow_the_backlog() {
+        let mut router = Router::default();
+        router.set_hosting(true);
+        let open = Frame::control(Kind::Open, true, 1).encode();
+        let _ends = router.receive("peer", &open).accepted.expect("accepted");
+        let finish = Frame::control(Kind::Finish, true, 1).encode();
+        for _ in 0..(MAX_BACKLOG_FRAMES * 2) {
+            assert!(router.receive("peer", &finish).reply.is_none());
+        }
+        let slot = router.slots.values().next().expect("slot");
+        assert_eq!(slot.backlog.len(), 1);
     }
 }

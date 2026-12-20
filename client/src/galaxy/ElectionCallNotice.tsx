@@ -6,6 +6,8 @@ import "./ElectionCallNotice.css";
 type ElectionCallNoticeProps = {
   standing: number;
   needed: number;
+  /** True when the viewer cannot stand (commander). */
+  disabled?: boolean;
   onStand: () => void;
   onDismiss: () => void;
   /** Sliding out; set by `NoticeSlot`. */
@@ -16,6 +18,7 @@ type ElectionCallNoticeProps = {
 export function ElectionCallNotice({
   standing,
   needed,
+  disabled = false,
   onStand,
   onDismiss,
   leaving,
@@ -67,11 +70,16 @@ export function ElectionCallNotice({
       <button
         type="button"
         className="gx-ecn-btn"
-        onMouseEnter={playHoverSound}
-        onClick={() => {
-          playClickSound("soft");
-          onStand();
-        }}
+        disabled={disabled}
+        onMouseEnter={disabled ? undefined : playHoverSound}
+        onClick={
+          disabled
+            ? undefined
+            : () => {
+                playClickSound("soft");
+                onStand();
+              }
+        }
       >
         Stand
       </button>

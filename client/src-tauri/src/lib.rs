@@ -91,12 +91,17 @@ fn kyber_identity() -> kyber_cli::KyberIdentity {
     kyber_cli::identity()
 }
 
-// Brings the parked Battlefront window forward. The listen host is already in that process.
+// Brings the parked Battlefront window forward when `maximize` is true; reports whether the game is running.
 #[tauri::command]
-async fn kyber_present_game() -> Result<(), String> {
-    run_blocking(|| {
-        present_game();
-        Ok(())
+async fn kyber_present_game(maximize: Option<bool>) -> Result<bool, String> {
+    run_blocking(move || {
+        if current_session_pid().is_none() {
+            return Ok(false);
+        }
+        if maximize.unwrap_or(true) {
+            present_game();
+        }
+        Ok(true)
     })
     .await
 }
@@ -383,9 +388,10 @@ fn kill_session(_app: &tauri::AppHandle) {
     kyber_cli::stop();
 }
 
-// Quitting cancels any pending boot and kills Battlefront and kyber_cli with us.
-fn shutdown_session() {
+// Quitting cancels any pending boot, closes router port openings, and kills Battlefront and kyber_cli with us.
+fn shutdown_session(app: &tauri::AppHandle) {
     kyber_cli::request_shutdown();
+    direct_reach::close_now(app);
     master_server::shutdown();
     eos::shutdown();
     #[cfg(windows)]
@@ -506,19 +512,19 @@ pub fn run() {
         .on_window_event(|window, event| match (window.label(), event) {
             // Cancel any pending boot right when closing begins, then tear down on destroy.
             ("main", WindowEvent::CloseRequested { .. }) => {
-                shutdown_session();
+                shutdown_session(window.app_handle());
             }
             ("main", WindowEvent::Destroyed) => {
-                shutdown_session();
+                shutdown_session(window.app_handle());
                 window.app_handle().exit(0);
             }
             _ => {}
         })
         .build(context)
         .expect("error while building tauri application");
-    app.run(|_app, event| {
+    app.run(|app, event| {
         if let RunEvent::Exit = event {
-            shutdown_session();
+            shutdown_session(app);
         }
     });
 }

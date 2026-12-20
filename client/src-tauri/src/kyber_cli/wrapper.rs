@@ -62,7 +62,12 @@ pub fn start(options: &StartGameOptions) -> Result<u32, KyberError> {
     }
     let log_tag = options.interface_port.as_deref().unwrap_or("default");
     let log_path = log_path(log_tag)?;
-    let mut child = launch(&options, &log_path)?;
+    let interface_token = join::new_interface_token().map_err(|message| KyberError {
+        code: KyberErrorCode::StartFailed,
+        message,
+    })?;
+    join::remember_interface_token(interface_token.clone());
+    let mut child = launch(&options, &interface_token, &log_path)?;
     BOOT_CLI_PID.store(child.id(), Ordering::SeqCst);
     let secret = options.password.clone().unwrap_or_default();
     let result = wait_for_ready(&mut child, &log_path, &secret);
@@ -120,9 +125,14 @@ pub fn start_hosted(spec: &HostedLaunch) -> Result<HostedGame, KyberError> {
         message: format!("Could not reserve a Kyber interface port: {error}"),
     })?;
     join::remember_interface_port(port);
+    let interface_token = join::new_interface_token().map_err(|message| KyberError {
+        code: KyberErrorCode::StartFailed,
+        message,
+    })?;
+    join::remember_interface_token(interface_token.clone());
     let port_tag = port.to_string();
     let log_path = log_path(&port_tag)?;
-    let mut child = launch_hosted(spec, port, module_path_arg(), &log_path)?;
+    let mut child = launch_hosted(spec, port, &interface_token, module_path_arg(), &log_path)?;
     BOOT_CLI_PID.store(child.id(), Ordering::SeqCst);
     let result = wait_for_hosted(&mut child, &log_path, port, spec.ready_timeout, &spec.password);
     BOOT_CLI_PID.store(0, Ordering::SeqCst);
@@ -219,7 +229,7 @@ fn log_path(port_tag: &str) -> Result<PathBuf, KyberError> {
 }
 
 // Spawns kyber_cli with its output going to a file. A pipe would kill the CLI once we stopped reading it.
-fn launch(options: &StartGameOptions, log_path: &Path) -> Result<Child, KyberError> {
+fn launch(options: &StartGameOptions, interface_token: &str, log_path: &Path) -> Result<Child, KyberError> {
     let cli = cli_path()?;
     let directory = cli.parent().unwrap_or(Path::new(".")).to_path_buf();
     let start_error = |error: std::io::Error| KyberError {
@@ -235,8 +245,9 @@ fn launch(options: &StartGameOptions, log_path: &Path) -> Result<Child, KyberErr
         .stdin(Stdio::null())
         .stdout(stdout)
         .stderr(stderr);
-    // Password is an env var on this child only. It is not an argument and not written here.
+    // Password and interface token are env vars on this child only. They are never arguments or logged.
     apply_password_env(&mut command, options.password.as_deref());
+    join::apply_interface_token_env(&mut command, interface_token);
     let plugin_dir = ensure_local_plugin().map_err(|error| KyberError {
         code: KyberErrorCode::StartFailed,
         message: error,
@@ -448,7 +459,13 @@ fn copy_plugin_tree(source: &Path, dest: &Path) -> Result<(), String> {
 }
 
 // Spawns start_game --host-name. Stdout goes to a file so the CLI stays alive.
-fn launch_hosted(spec: &HostedLaunch, port: u16, module_path: Option<String>, log_path: &Path) -> Result<Child, KyberError> {
+fn launch_hosted(
+    spec: &HostedLaunch,
+    port: u16,
+    interface_token: &str,
+    module_path: Option<String>,
+    log_path: &Path,
+) -> Result<Child, KyberError> {
     let cli = cli_path()?;
     let directory = cli.parent().unwrap_or(Path::new(".")).to_path_buf();
     let start_error = |error: std::io::Error| KyberError {
@@ -465,6 +482,7 @@ fn launch_hosted(spec: &HostedLaunch, port: u16, module_path: Option<String>, lo
         .stdout(stdout)
         .stderr(stderr);
     apply_password_env(&mut command, Some(&spec.password));
+    join::apply_interface_token_env(&mut command, interface_token);
     let (key, value) = plugin_env(spec).map_err(|error| KyberError {
         code: KyberErrorCode::StartFailed,
         message: error,

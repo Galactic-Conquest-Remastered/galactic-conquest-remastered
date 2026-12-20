@@ -13,8 +13,11 @@ describe("CampaignViewMapper", () => {
 
   it("reads credits, ownership, and commander from the view", async () => {
     const campaign = CampaignViewMapper.instance.map(await fixtureView());
-    expect(campaign).toMatchObject({ sideCredits: 3190, planetsOwned: 7, commanderName: "Dev_Rebel", isCommander: true });
-    expect(campaign.canCallElection).toBe(true);
+    expect(campaign).toMatchObject({ sideCredits: 2490, planetsOwned: 7, commanderName: "Dev_Rebel", isCommander: true });
+    expect(campaign.canCallElection).toBe(false);
+    const nonCommander = CampaignViewMapper.instance.map(await fixtureView("view-planning-seat2"));
+    expect(nonCommander.isCommander).toBe(false);
+    expect(nonCommander.canCallElection).toBe(true);
   });
 
   it("formats the viewer's record from the server standings", async () => {

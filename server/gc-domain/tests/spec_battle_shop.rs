@@ -7,10 +7,37 @@ use gc_domain::{Command, HostStatus, PhaseName, PlayerId, PlayerStat, Reject, Re
 use serde_json::{Value, json};
 use support::{Driver, Options, seat};
 
+/// Zeroes the shipped starting loadout when a test doesn't specify one, so shop specs start from empty stock.
+fn with_empty_loadout(mut settings: Value) -> Value {
+    let has_loadout = settings
+        .get("gameplay")
+        .and_then(|g| g.get("loadout"))
+        .is_some();
+    if !has_loadout {
+        let counts: serde_json::Map<String, Value> = gc_content::Balance::shipped()
+            .loadout_of(Side::A)
+            .counts
+            .keys()
+            .map(|k| (k.clone(), json!(0)))
+            .collect();
+        let side = json!({ "counts": counts, "gunTier": 0, "starUnlocks": 0 });
+        let gameplay = settings
+            .as_object_mut()
+            .expect("settings object")
+            .entry("gameplay")
+            .or_insert_with(|| json!({}));
+        gameplay
+            .as_object_mut()
+            .expect("gameplay object")
+            .insert("loadout".to_owned(), json!({ "a": side, "b": side }));
+    }
+    settings
+}
+
 /// A started 1v1 with the given settings.
 fn started(settings: Value) -> Driver {
     Driver::started(&Options {
-        settings,
+        settings: with_empty_loadout(settings),
         ..Options::default()
     })
 }
@@ -18,7 +45,7 @@ fn started(settings: Value) -> Driver {
 /// Four seats: 0 and 2 on a (0 commands), 1 and 3 on b (1 commands).
 fn crowded(settings: Value) -> Driver {
     let mut d = Driver::lobby(&Options {
-        settings,
+        settings: with_empty_loadout(settings),
         seats: vec![
             seat(0, Side::A),
             seat(1, Side::B),
@@ -366,8 +393,8 @@ fn a_held_planet_pays_the_defender_the_shipped_share_by_default_and_the_attacker
     ground_invasion_of_b2(&mut d);
     let before = (d.credits(Side::A), d.credits(Side::B));
     d.report(Side::B).unwrap();
-    assert_eq!(d.credits(Side::A) - before.0, 100);
-    assert_eq!(d.credits(Side::B) - before.1, 120, "the shipped defence share is 0.4");
+    assert_eq!(d.credits(Side::A) - before.0, 200, "the shipped loss share is 0.4");
+    assert_eq!(d.credits(Side::B) - before.1, 210, "the shipped defence share is 0.7");
 }
 
 #[test]
@@ -376,7 +403,7 @@ fn a_held_planet_pays_the_defender_its_share_of_the_capture() {
     ground_invasion_of_b2(&mut d);
     let before = (d.credits(Side::A), d.credits(Side::B));
     d.report(Side::B).unwrap();
-    assert_eq!(d.credits(Side::A) - before.0, 100);
+    assert_eq!(d.credits(Side::A) - before.0, 200);
     assert_eq!(d.credits(Side::B) - before.1, 150, "half of the capture reward times the planet's win multiplier");
 }
 
@@ -414,6 +441,32 @@ fn a_held_space_defense_pays_the_defender_its_share_and_the_attacker_nothing() {
     d.report(Side::B).unwrap();
     assert_eq!(d.credits(Side::A), before.0);
     assert_eq!(d.credits(Side::B) - before.1, 200, "half of the capture reward times bcap's win multiplier");
+}
+
+#[test]
+fn a_waypoint_orbit_battle_pays_standard_win_and_loss_rewards() {
+    let setup = || {
+        let mut d = started(json!({ "gameplay": { "rounding": { "step": 1, "mode": "nearest" } } }));
+        d.order(Side::A, "a2").unwrap();
+        d.order(Side::B, "b2").unwrap();
+        d.confirm_both();
+        d.order(Side::A, "w1").unwrap();
+        d.order(Side::B, "w1").unwrap();
+        d.confirm_both();
+        assert_eq!(fight(&d), Some(("w1".to_owned(), Side::A, Stage::Orbit)));
+        d
+    };
+    let mut attacker_wins = setup();
+    let before = (attacker_wins.credits(Side::A), attacker_wins.credits(Side::B));
+    attacker_wins.report(Side::A).unwrap();
+    assert_eq!(attacker_wins.credits(Side::A) - before.0, 1000, "waypoint winner earns the standard win reward");
+    assert_eq!(attacker_wins.credits(Side::B) - before.1, 400, "waypoint loser earns the standard loss reward");
+
+    let mut defender_wins = setup();
+    let before = (defender_wins.credits(Side::A), defender_wins.credits(Side::B));
+    defender_wins.report(Side::B).unwrap();
+    assert_eq!(defender_wins.credits(Side::B) - before.1, 1000, "waypoint winner earns the standard win reward");
+    assert_eq!(defender_wins.credits(Side::A) - before.0, 400, "waypoint loser earns the standard loss reward");
 }
 
 #[test]
@@ -779,7 +832,7 @@ fn bots_filling_the_lobby_never_count_toward_pack_size() {
     let mut single = Driver::started(&Options {
         singleplayer: true,
         seats: vec![seat(0, Side::A)],
-        settings,
+        settings: with_empty_loadout(settings),
         ..Options::default()
     });
     buy(&mut single, Side::A, "rebel-rocket-trooper").unwrap();
@@ -797,7 +850,7 @@ fn with_six_players_per_side_a_reinforcement_pack_holds_ten_and_a_hero_stays_one
         .collect();
     let mut d = Driver::lobby(&Options {
         seats,
-        settings: json!({ "gameplay": { "startingUnits": 5 } }),
+        settings: with_empty_loadout(json!({ "gameplay": { "startingUnits": 5 } })),
         ..Options::default()
     });
     d.ok(
@@ -1321,7 +1374,7 @@ fn the_ai_side_buys_the_bot_pack_into_its_one_stock() {
     let mut s = Driver::started(&Options {
         singleplayer: true,
         seats: vec![seat(0, Side::A)],
-        settings: json!({ "gameplay": { "startingUnits": 20, "packScaling": { "bots": { "reinforcements": 9, "vehicles": 3 } } } }),
+        settings: with_empty_loadout(json!({ "gameplay": { "startingUnits": 20, "packScaling": { "bots": { "reinforcements": 9, "vehicles": 3 } } } })),
         ..Options::default()
     });
     s.send(gc_domain::Actor::Ai(Side::B), Command::BuyItem { item: Driver::slug("empire-rocket-trooper") }).unwrap();

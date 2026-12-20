@@ -126,7 +126,7 @@ export const CampaignSettingsSchema = z.object({
   lateJoin: LateJoinSchema.default("auto-balance"),
   allowAiReinforcements: z.boolean().default(false),
   botFillTeams: z.boolean().default(false),
-  botFillCapacity: z.boolean().default(false),
+  botFillCapacity: z.boolean().default(true),
   botDifficulty: BotDifficultySchema.default("knight"),
   /** Singleplayer: the AI starts with and earns more credits, x2 padawan, x3 knight, x4 master. */
   cruelAi: z.boolean().default(false),

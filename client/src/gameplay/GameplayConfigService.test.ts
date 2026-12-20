@@ -31,7 +31,7 @@ describe("GameplayConfigService", () => {
     expect(service.shipCredits(DEFAULT_GAMEPLAY)).toBe(3000);
     expect(service.itemCredits(DEFAULT_GAMEPLAY, "galactic-empire", "empire-death-trooper", "reinforcements")).toBe(1000);
     expect(service.winCredits(DEFAULT_GAMEPLAY, 1.2)).toBe(1200);
-    expect(service.lossCredits(DEFAULT_GAMEPLAY, 2)).toBe(400);
+    expect(service.lossCredits(DEFAULT_GAMEPLAY, 2)).toBe(800);
   });
 
   it("scales shop, upgrade, and fleet credits by the price multiplier", () => {

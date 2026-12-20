@@ -220,7 +220,7 @@ const HELP: Record<string, Help> = {
       ["Balance teams", "Fill smaller side to match larger."],
       ["Fill to max", "Fill both sides to max players in every mode, whether the mode is 8v8, 20v20 or any other size."],
     ],
-    facts: [["Default", "Off"]],
+    facts: [["Default", "Fill to mode"]],
   },
   botDifficulty: {
     title: "Bot difficulty",

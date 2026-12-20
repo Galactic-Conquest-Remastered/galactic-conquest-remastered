@@ -226,8 +226,8 @@
           ]
         }
       ],
-      "winMultiplier": 2,
-      "lossMultiplier": 1.75
+      "winMultiplier": 1.3,
+      "lossMultiplier": 1
     },
     {
       "id": "yavin",
@@ -357,7 +357,7 @@
           ]
         }
       ],
-      "winMultiplier": 2,
+      "winMultiplier": 3,
       "lossMultiplier": 1
     },
     {
@@ -755,7 +755,7 @@
           ]
         }
       ],
-      "winMultiplier": 0.6,
+      "winMultiplier": 1,
       "lossMultiplier": 1
     },
     {
@@ -825,7 +825,7 @@
           ]
         }
       ],
-      "winMultiplier": 0.6,
+      "winMultiplier": 2,
       "lossMultiplier": 1
     },
     {
@@ -1071,7 +1071,7 @@
           ]
         }
       ],
-      "winMultiplier": 0.6,
+      "winMultiplier": 1,
       "lossMultiplier": 1
     },
     {
@@ -1728,7 +1728,7 @@
           "owner": "a"
         },
         "kashyyyk": {
-          "owner": "a"
+          "owner": null
         },
         "felucia": {
           "owner": null,
@@ -1745,22 +1745,28 @@
           "owner": "b"
         },
         "yavin": {
-          "owner": null,
+          "owner": "b",
           "capital": null
         },
         "endor": {
-          "owner": null,
+          "owner": "a",
           "capital": null
         },
         "ajan-kloss": {
-          "owner": null,
+          "owner": "b",
           "capital": null
         },
         "mustafar": {
-          "owner": "b"
+          "owner": "a"
         },
         "jakku": {
-          "owner": null
+          "owner": "a"
+        },
+        "hoth": {
+          "owner": "b"
+        },
+        "bespin": {
+          "owner": "a"
         }
       },
       "fleetStart": {
@@ -1775,20 +1781,20 @@
           "capital": "a"
         },
         "takodana": {
-          "owner": "a"
+          "owner": null
         },
         "crait": {
           "owner": "a"
         },
         "starkiller-base": {
           "owner": "b",
-          "capital": "b"
+          "capital": null
         },
         "jakku": {
           "owner": "b"
         },
         "yavin": {
-          "owner": null,
+          "owner": "a",
           "capital": null
         },
         "felucia": {
@@ -1800,28 +1806,119 @@
           "capital": null
         },
         "geonosis": {
-          "owner": null,
+          "owner": "a",
           "capital": null
         },
         "endor": {
-          "owner": null,
+          "owner": "b",
           "capital": null
         },
         "coruscant": {
-          "owner": null,
-          "capital": null
+          "owner": "b",
+          "capital": "b"
         },
         "mustafar": {
           "owner": "b"
         },
         "naboo": {
-          "owner": null,
+          "owner": "b",
           "capital": null
+        },
+        "kamino": {
+          "owner": "a"
         }
       },
       "fleetStart": {
-        "a": "ajan-kloss",
-        "b": "starkiller-base"
+        "a": "hoth",
+        "b": "coruscant"
+      }
+    },
+    "separatist-alliance@galactic-empire": {
+      "planets": {
+        "scarif": {
+          "owner": "a"
+        },
+        "kamino": {
+          "owner": "b"
+        }
+      }
+    },
+    "galactic-republic@galactic-empire": {
+      "planets": {
+        "hoth": {
+          "owner": "a",
+          "capital": "a"
+        },
+        "tatooine": {
+          "owner": "b"
+        },
+        "endor": {
+          "owner": "b",
+          "capital": null
+        },
+        "yavin": {
+          "owner": "b"
+        },
+        "bespin": {
+          "owner": "b"
+        },
+        "kessel": {
+          "owner": null
+        },
+        "naboo": {
+          "owner": "b"
+        },
+        "kashyyyk": {
+          "owner": null
+        },
+        "kamino": {
+          "owner": null
+        },
+        "scarif": {
+          "owner": "a"
+        },
+        "geonosis": {
+          "owner": "a"
+        },
+        "felucia": {
+          "owner": "a"
+        },
+        "jakku": {
+          "owner": "b"
+        },
+        "takodana": {
+          "owner": null
+        },
+        "crait": {
+          "owner": "a"
+        },
+        "ajan-kloss": {
+          "owner": "b"
+        },
+        "starkiller-base": {
+          "owner": null
+        },
+        "mustafar": {
+          "owner": "b"
+        },
+        "coruscant": {
+          "owner": "b",
+          "capital": "b"
+        }
+      },
+      "fleetStart": {
+        "a": "hoth",
+        "b": "coruscant"
+      }
+    },
+    "galactic-republic@first-order": {
+      "planets": {
+        "bespin": {
+          "owner": "b"
+        },
+        "coruscant": {
+          "owner": "a"
+        }
       }
     }
   },

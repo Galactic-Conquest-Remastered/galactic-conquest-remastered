@@ -1,5 +1,8 @@
 // Checks music path tagging, the game-assets music list, and faction filtering.
+import { existsSync, openSync, readdirSync, readFileSync, readSync, closeSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { selectBedTracks } from "./music";
 import { parseTrackPath, pickTracks, shuffleTracks, tracksFromPaths, type MusicTrack } from "./musicTracks";
 
 // A music list as the build writes it: one track per bucket, plus an any-faction and an other-era ambient track.
@@ -74,5 +77,67 @@ describe("musicTracks", () => {
     const tracks: MusicTrack[] = Array.from({ length: 8 }, (_, i) => ({ url: `t${i}`, name: `t${i}`, bucket: "ambient", factions: [] }));
     const orders = new Set(Array.from({ length: 20 }, () => shuffleTracks(tracks, null).map((t) => t.url).join()));
     expect(orders.size).toBeGreaterThan(1);
+  });
+});
+
+// Reads every shipped faction id from content/factions/*.faction.json.
+function shippedFactionIds(rootDir: string): string[] {
+  const dir = join(rootDir, "content", "factions");
+  return readdirSync(dir)
+    .filter((name) => name.endsWith(".faction.json"))
+    .map((name) => (JSON.parse(readFileSync(join(dir, name), "utf8")) as { id: string }).id)
+    .sort();
+}
+
+// Reads the first 4 bytes of a file to verify the Ogg container header.
+function readMagic(file: string): string {
+  const fd = openSync(file, "r");
+  try {
+    const buf = Buffer.alloc(4);
+    const n = readSync(fd, buf, 0, 4, 0);
+    return buf.subarray(0, n).toString("latin1");
+  } finally {
+    closeSync(fd);
+  }
+}
+
+const repoRoot = resolve(process.cwd(), "..");
+const gameAssetsDir = join(repoRoot, "client", "game-assets");
+const musicListPath = join(gameAssetsDir, "music.json");
+const hasInstalledMusic = existsSync(join(gameAssetsDir, "music")) && existsSync(musicListPath);
+
+describe.skipIf(!hasInstalledMusic)("game-assets music coverage across every matchup", () => {
+  it("keeps music.json synced to non-empty Ogg files for menu, ambient, and battle", () => {
+    const listed = JSON.parse(readFileSync(musicListPath, "utf8")) as string[];
+    const tracks = tracksFromPaths(listed);
+    expect(tracks.length).toBe(listed.length);
+    for (const path of listed) {
+      const full = join(gameAssetsDir, path);
+      expect(existsSync(full), `${path} missing on disk`).toBe(true);
+      expect(statSync(full).size, `${path} empty`).toBeGreaterThan(0);
+      expect(readMagic(full), `${path} is not OggS`).toBe("OggS");
+    }
+    expect(selectBedTracks(tracks, { kind: "menu" }).length).toBeGreaterThan(0);
+  });
+
+  it("provides ambient and battle tracks for every faction and every matchup pair", () => {
+    const listed = JSON.parse(readFileSync(musicListPath, "utf8")) as string[];
+    const tracks = tracksFromPaths(listed);
+    const factions = shippedFactionIds(repoRoot);
+    expect(factions.length).toBeGreaterThanOrEqual(6);
+
+    for (const a of factions) {
+      for (const b of factions) {
+        if (a === b) continue;
+        for (const viewFactions of [[a], [b], [a, b]]) {
+          const ambient = selectBedTracks(tracks, { kind: "ambient", factions: viewFactions });
+          const battle = selectBedTracks(tracks, { kind: "battle", factions: viewFactions, final: false });
+          const finalBattle = selectBedTracks(tracks, { kind: "battle", factions: viewFactions, final: true });
+          expect(ambient.length, `${a} vs ${b} (${viewFactions.join("+")}) ambient`).toBeGreaterThan(0);
+          expect(battle.length, `${a} vs ${b} (${viewFactions.join("+")}) battle`).toBeGreaterThan(0);
+          expect(finalBattle.length, `${a} vs ${b} (${viewFactions.join("+")}) final battle`).toBeGreaterThan(0);
+        }
+      }
+    }
   });
 });

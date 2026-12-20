@@ -8,6 +8,7 @@ import type { ModIdentity } from "../mods/types.js";
 import type { Side } from "../net/wire/primitives.js";
 import type { CampaignView } from "../net/wire/view.js";
 import { BattleJoinTicket } from "../net/BattleJoinTicket.js";
+import { CommandErrorText } from "../net/CommandErrorText.js";
 import type { ConquestSessionPort } from "../net/ConquestSessionPort.js";
 import { useConquestSession } from "../net/hooks/ConquestProvider.js";
 import { useCampaignView } from "../net/hooks/useCampaignView.js";
@@ -47,6 +48,8 @@ export type BattleJoinDeps = {
   note: (message: string) => void;
   /** This process is the listen server, so it must not call JoinServer. */
   isListenHost?: () => boolean;
+  /** Restarts the hosted battle server when the listen host's Battlefront is no longer running. */
+  restartBattle?: () => Promise<Result<void, Error>>;
   /** Server mod list passed to the game on join. */
   mods?: () => ModIdentity[];
   /** Whether the game window may be moved by itself; both on when omitted. */
@@ -60,6 +63,7 @@ export class BattleJoinFlow {
   private state: BattleJoinState = { kind: "idle" };
   private pendingServerId: string | null = null;
   private activeServerId: string | null = null;
+  private restartingServerId: string | null = null;
   private generation = 0;
 
   constructor(private readonly deps: BattleJoinDeps) {}
@@ -102,13 +106,16 @@ export class BattleJoinFlow {
       const serverId = watch.readyBattleKey;
       if (!serverId) return this.state;
       if (this.deps.isListenHost?.()) {
+        if (this.restartingServerId === serverId) {
+          return this.state;
+        }
         if (this.activeServerId === serverId && this.state.kind === "joined") {
           return this.state;
         }
         this.pendingServerId = serverId;
         this.activeServerId = serverId;
         this.setState({ kind: "joined" });
-        await this.presentHostedGame();
+        if (this.windowSettings().autoMaximize) await this.deps.launcher.presentGame(true);
         return this.state;
       }
       if (this.activeServerId === serverId && this.state.kind === "joined") {
@@ -124,6 +131,7 @@ export class BattleJoinFlow {
       return this.state;
     }
     if (watch.phase === "battle" && this.sideEligible(watch) && !watch.readyBattleKey) {
+      this.restartingServerId = null;
       if (this.inMatch()) await this.finishBattle();
       this.setState({ kind: "waiting" });
       return this.state;
@@ -134,7 +142,7 @@ export class BattleJoinFlow {
     return this.state;
   }
 
-  /** Retries the current server after an error. */
+  /** Retries the current server after an error, or restarts a listen-hosted battle when Battlefront closed. */
   async join(): Promise<void> {
     const serverId = this.pendingServerId;
     if (!serverId) {
@@ -142,9 +150,32 @@ export class BattleJoinFlow {
       return;
     }
     if (this.deps.isListenHost?.()) {
-      this.activeServerId = serverId;
-      this.setState({ kind: "joined" });
-      await this.presentHostedGame();
+      if (this.restartingServerId === serverId) return;
+      const gen = this.generation;
+      const presented = await this.deps.launcher.presentGame(this.windowSettings().autoMaximize);
+      if (gen !== this.generation) return;
+      if (presented.isErr) {
+        this.setState({ kind: "error", message: this.redact(presented.error.message, "") });
+        return;
+      }
+      if (presented.value) {
+        this.activeServerId = serverId;
+        this.setState({ kind: "joined" });
+        return;
+      }
+      if (!this.deps.restartBattle) {
+        this.setState({ kind: "error", message: "Battlefront is not running." });
+        return;
+      }
+      this.restartingServerId = serverId;
+      this.activeServerId = null;
+      this.setState({ kind: "waiting" });
+      const restarted = await this.deps.restartBattle();
+      if (gen !== this.generation) return;
+      if (restarted.isErr) {
+        this.restartingServerId = null;
+        this.setState({ kind: "error", message: this.redact(restarted.error.message, "") });
+      }
       return;
     }
     if (this.activeServerId === serverId && this.state.kind === "joined") return;
@@ -160,11 +191,6 @@ export class BattleJoinFlow {
   /** The player's window choices, read at the moment they apply. */
   private windowSettings(): GameWindowSettings {
     return this.deps.windowSettings?.() ?? DEFAULT_GAME_WINDOW_SETTINGS;
-  }
-
-  /** Brings the listen host's game forward unless auto maximize is off. */
-  private async presentHostedGame(): Promise<void> {
-    if (this.windowSettings().autoMaximize) await this.deps.launcher.presentGame();
   }
 
   /** Viewer side is one of the battle's sides, including a synced observer. */
@@ -242,6 +268,7 @@ export class BattleJoinFlow {
     this.generation += 1;
     this.pendingServerId = null;
     this.activeServerId = null;
+    this.restartingServerId = null;
     const shown = await this.deps.launcher.showMainWindow(this.windowSettings().autoMinimize);
     if (shown.isErr) this.deps.note(this.redact(shown.error.message, ""));
     this.setState({ kind: "idle" });
@@ -281,6 +308,7 @@ class BattleJoinRuntime {
       sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
       note: () => {},
       isListenHost: () => ListenHost.instance.isActive(),
+      restartBattle: () => restartLiveBattle(session),
       mods: () => localLaunchModList(session.getSnapshot().view),
       windowSettings: getGameWindowSettings,
     });
@@ -356,6 +384,13 @@ async function fetchLiveTicket(session: ConquestSessionPort): Promise<Result<Tic
   const seat = session.seat();
   if (!seat) return Result.err(new Error("No campaign session to join from."));
   return BattleJoinTicket.fetch(seat);
+}
+
+/** Asks gc-master to restart the hosted battle server when Battlefront is closed. */
+async function restartLiveBattle(session: ConquestSessionPort): Promise<Result<void, Error>> {
+  const sent = await session.commands.retryBattleServer();
+  if (sent.isOk) return Result.ok(undefined);
+  return Result.err(new Error(CommandErrorText.instance.of(sent.error)));
 }
 
 /** Join status for the active session, including automatic enter and leave; `enabled` false watches nothing. */

@@ -494,10 +494,17 @@ mod tests {
     /// Draws per statistical check.
     const DRAWS: u64 = 300;
 
-    /// The spec-line commander shop of side A.
+    /// The spec-line commander shop of side A, starting with empty stock.
     fn spec_shop() -> ShopView {
         let (_, _, view) = board("spec-line", "all-planets", Side::A);
-        view.shop.expect("a commander sees its shop")
+        let mut shop = view.shop.expect("a commander sees its shop");
+        for item in &mut shop.items {
+            if let ShopItemView::Unit { owned, bot_owned, .. } = item {
+                *owned = 0;
+                *bot_owned = bot_owned.map(|_| 0);
+            }
+        }
+        shop
     }
 
     /// The category of each shop row id.
