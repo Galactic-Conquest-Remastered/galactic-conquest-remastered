@@ -98,21 +98,25 @@ export function PlanetMesh({
   const voteRef = useRef<Sprite>(null);
   const labelSide = planet.capturable ? planet.owner : territory;
   const ownerFactionId = labelSide ? factions?.[labelSide]?.id : undefined;
+  const opponentFactionId = labelSide ? factions?.[labelSide === "a" ? "b" : "a"]?.id : undefined;
   const callout = useMemo(
-    () => calloutSprite(planet, ownerFactionId, planet.capturable ? null : labelSide),
-    [ownerFactionId, planet, labelSide],
+    () => calloutSprite(planet, ownerFactionId, planet.capturable ? null : labelSide, opponentFactionId),
+    [ownerFactionId, opponentFactionId, planet, labelSide],
   );
   const emblem = useMemo(
-    () => (planet.capturable && planet.owner !== null ? emblemSprite(planet.owner, assets, ownerFactionId) : null),
-    [planet.capturable, planet.owner, ownerFactionId, assets],
+    () =>
+      planet.capturable && planet.owner !== null
+        ? emblemSprite(planet.owner, assets, ownerFactionId, opponentFactionId)
+        : null,
+    [planet.capturable, planet.owner, ownerFactionId, opponentFactionId, assets],
   );
   const voteBadge = useMemo(
     () => (voteCount > 0 ? voteBadgeSprite(voteCount, voteTier) : null),
     [voteCount, voteTier],
   );
   const ring = useMemo(
-    () => ringMaterial(planet.capturable ? planet.owner : null, ownerFactionId),
-    [ownerFactionId, planet.capturable, planet.owner],
+    () => ringMaterial(planet.capturable ? planet.owner : null, ownerFactionId, opponentFactionId),
+    [ownerFactionId, opponentFactionId, planet.capturable, planet.owner],
   );
   // Name and hex follow the globe's size so a small world is not dwarfed by its labels; waypoints have no globe.
   const labelScale = planet.capturable ? planetLabelScale(planet) : { emblem: 1, name: 1 };
@@ -179,7 +183,14 @@ export function PlanetMesh({
     const settled = !playing && MotionGate.instance.isCaptureSettled(planet.id, planet.ownerAfterCapture !== undefined);
     const toSide = playing ? playing.action.toSide : settled ? (planet.ownerAfterCapture ?? null) : undefined;
     const incoming =
-      toSide !== undefined ? calloutSprite({ ...planet, owner: toSide }, toSide ? factions?.[toSide]?.id : undefined) : null;
+      toSide !== undefined
+        ? calloutSprite(
+            { ...planet, owner: toSide },
+            toSide ? factions?.[toSide]?.id : undefined,
+            null,
+            toSide ? factions?.[toSide === "a" ? "b" : "a"]?.id : undefined,
+          )
+        : null;
     const toSprite = toRef.current;
     if (toSprite) {
       if (incoming) {

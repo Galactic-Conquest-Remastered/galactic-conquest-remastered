@@ -23,6 +23,12 @@ const MENU_LOAD_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(18
 
 // The mods the parked Battlefront was started with; a battle that needs others restarts it.
 static PARKED_MODS: std::sync::Mutex<Option<Vec<(String, String)>>> = std::sync::Mutex::new(None);
+// True while the game sits parked at the menu between matches (never during an active battle).
+static PARKED_IDLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+// True while WorldRender.Enable 0 and the parked FPS cap have been applied to the game.
+static PARKED_THROTTLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+// Serializes throttle toggles so an unthrottle cannot race ahead of a slow throttle RPC.
+static THROTTLE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 // A mod list as sorted (name, version) pairs, so order does not matter.
 fn mod_key(mods: &[crate::mods::ModIdentity]) -> Vec<(String, String)> {
@@ -40,6 +46,94 @@ pub fn same_mods(left: &[crate::mods::ModIdentity], right: &[crate::mods::ModIde
 pub fn remember_parked_mods(mods: &[crate::mods::ModIdentity]) {
     *PARKED_MODS.lock().unwrap_or_else(|poison| poison.into_inner()) = Some(mod_key(mods));
     *hosted() = None;
+    PARKED_THROTTLED.store(false, std::sync::atomic::Ordering::SeqCst);
+}
+
+// Marks whether Battlefront is parked idle at the menu (safe to throttle when minimized).
+pub fn set_parked_idle(idle: bool) {
+    PARKED_IDLE.store(idle, std::sync::atomic::Ordering::SeqCst);
+}
+
+// True while Battlefront is parked at the menu and not in or entering a battle.
+pub fn is_parked_idle() -> bool {
+    PARKED_IDLE.load(std::sync::atomic::Ordering::SeqCst)
+}
+
+// Suspends or restores Frostbite's 3D world renderer and FPS cap via Kyber's direct in-memory toggle
+// so a parked, minimized Battlefront cannot spin at 100% GPU via DXGI_STATUS_OCCLUDED and always restores cleanly.
+pub fn set_parked_throttle(throttled: bool) -> bool {
+    let _guard = THROTTLE_LOCK.lock().unwrap_or_else(|poison| poison.into_inner());
+    let was = PARKED_THROTTLED.load(std::sync::atomic::Ordering::SeqCst);
+    if throttled && !is_parked_idle() {
+        return false;
+    }
+    #[cfg(windows)]
+    if throttled && crate::bf2_window::in_front() {
+        return false;
+    }
+    if !throttled && !was {
+        return true;
+    }
+    let Some(port) = join::interface_port() else {
+        if !throttled {
+            PARKED_THROTTLED.store(false, std::sync::atomic::Ordering::SeqCst);
+        }
+        return !throttled;
+    };
+    if !join::port_open(port) {
+        if !throttled {
+            PARKED_THROTTLED.store(false, std::sync::atomic::Ordering::SeqCst);
+        }
+        return !throttled;
+    }
+    let cmd = if throttled {
+        "Kyber.SetParkedThrottle 1"
+    } else {
+        "Kyber.SetParkedThrottle 0"
+    };
+    if let Err(error) = grpc::run_command(port, cmd) {
+        crate::app_log::info("bf2", &format!("parked throttle ({throttled}) {cmd} skipped: {error}"));
+        return false;
+    }
+    PARKED_THROTTLED.store(throttled, std::sync::atomic::Ordering::SeqCst);
+    crate::app_log::info(
+        "bf2",
+        if throttled {
+            "throttled parked Battlefront (Kyber.SetParkedThrottle 1)"
+        } else {
+            "restored parked Battlefront (Kyber.SetParkedThrottle 0)"
+        },
+    );
+    true
+}
+
+// Applies parked throttling on a worker thread so WinEvent hooks and UI commands never block on gRPC.
+// Waits until FrontEnd finishes loading before pacing GameRenderer::Render so the loading screen stays fast
+// (BELOW_NORMAL_PRIORITY_CLASS keeps the Galaxy Map smooth during boot, when BF2 GPU usage is ~0%).
+pub fn set_parked_throttle_async(throttled: bool) {
+    if !throttled {
+        std::thread::spawn(|| {
+            set_parked_throttle(false);
+        });
+        return;
+    }
+    let epoch = boot_epoch();
+    std::thread::spawn(move || {
+        let deadline = std::time::Instant::now() + MENU_LOAD_TIMEOUT;
+        while is_parked_idle() && !is_shutting_down() && boot_epoch() == epoch {
+            let port_ready = join::interface_port().is_some_and(join::port_open);
+            let loaded = module_log::is_level_loaded();
+            if port_ready && loaded {
+                if set_parked_throttle(true) {
+                    return;
+                }
+            }
+            if std::time::Instant::now() >= deadline {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        }
+    });
 }
 
 /// The server the running Battlefront hosts: the password and player cap it was started with, which a level change
@@ -86,6 +180,7 @@ pub fn is_interface_open() -> bool {
 // a player leaving it), and stops any bot fill still feeding that server. A host's server stops, so its next battle
 // starts a new one. A game that is not running, or sits at the menu, has nothing to leave.
 pub fn leave_battle() -> Result<(), String> {
+    set_parked_idle(true);
     bots::begin();
     let Some(port) = join::interface_port() else {
         log_leave("skipped: no remembered Kyber interface port");

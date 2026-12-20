@@ -1,7 +1,14 @@
 // Which collection the campaign settings picker shows as selected.
 import { describe, expect, it } from "vitest";
-import type { ModCatalog } from "../catalog/ModCatalogStore.js";
-import { activeCatalog, CATALOG_CUSTOM, CATALOG_NONE, catalogFocusForMods, catalogFocusKey } from "./CatalogPicker.js";
+import { catalogModKey, type ModCatalog } from "../catalog/ModCatalogStore.js";
+import {
+  activeCatalog,
+  CATALOG_CUSTOM,
+  CATALOG_NONE,
+  catalogFocusForMods,
+  catalogFocusKey,
+  missingModCount,
+} from "./CatalogPicker.js";
 
 const mod = (name: string) => ({ name, version: "1" });
 const skin = (m: { name: string }) => m.name === "Skin";
@@ -30,5 +37,17 @@ describe("activeCatalog", () => {
   it("falls back to No mods or the current list", () => {
     expect(catalogFocusForMods([], all, null, skin)).toBe(CATALOG_NONE);
     expect(catalogFocusForMods([mod("Z")], all, "pack", skin)).toBe(CATALOG_CUSTOM);
+  });
+});
+
+describe("missingModCount", () => {
+  it("returns 0 while the installed library has not loaded", () => {
+    expect(missingModCount(pack.mods, undefined)).toBe(0);
+  });
+
+  it("counts mods missing from the installed set", () => {
+    const installed = new Set([catalogModKey(mod("X"))]);
+    expect(missingModCount(pack.mods, installed)).toBe(2);
+    expect(missingModCount([mod("X")], installed)).toBe(0);
   });
 });

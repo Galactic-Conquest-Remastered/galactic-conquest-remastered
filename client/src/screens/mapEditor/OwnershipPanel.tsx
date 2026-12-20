@@ -28,8 +28,8 @@ export function OwnershipPanel({
   onClose,
 }: OwnershipPanelProps) {
   const matchup = useMemo(() => resolveMatchupKeyDescriptor(matchupKey), [matchupKey]);
-  const colorA = factionPalette("a", matchup.factions?.a.id).labelHex;
-  const colorB = factionPalette("b", matchup.factions?.b.id).labelHex;
+  const colorA = factionPalette("a", matchup.factions?.a.id, matchup.factions?.b.id).labelHex;
+  const colorB = factionPalette("b", matchup.factions?.b.id, matchup.factions?.a.id).labelHex;
   const scope = matchup.mode === "any" ? "the base galaxy" : "this matchup";
 
   return (

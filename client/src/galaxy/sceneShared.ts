@@ -174,17 +174,17 @@ export function laneHeight(planet: { radius: number; capturable: boolean }): num
 }
 
 /** Label tint for a planet owner slot and faction. Neutral sites use the muted grey. */
-export function labelHex(side: Side | null, factionId?: string | null): string {
+export function labelHex(side: Side | null, factionId?: string | null, opponentFactionId?: string | null): string {
   if (side === null) return NEUTRAL_HEX;
-  return factionPalette(side, factionId).labelHex;
+  return factionPalette(side, factionId, opponentFactionId).labelHex;
 }
 
 /** Raycast stub that makes a mesh or sprite unpickable. */
 export function noRaycast(): void {}
 
 /** Faction color hex for a side slot and faction. */
-export function sideHex(side: Side, factionId?: string | null): string {
-  return factionPalette(side, factionId).hex;
+export function sideHex(side: Side, factionId?: string | null, opponentFactionId?: string | null): string {
+  return factionPalette(side, factionId, opponentFactionId).hex;
 }
 
 /** Stable 0..1 hash of an id, used to seed per-planet variation. */

@@ -51,10 +51,26 @@
   box-shadow: inset 0 0 0 3px #000;
 }
 
+.cp-name-wrap {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .cp-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.cp-warn-icon {
+  flex-shrink: 0;
+  color: var(--bad);
+}
+
+.cp-row.is-miss .cp-name {
+  color: var(--bad);
 }
 
 .cp-sub {
@@ -176,5 +192,10 @@
 .cp-mod.is-dim .cp-mod-name b,
 .cp-mod.is-dim .cp-idx {
   opacity: 0.45;
+}
+
+/* Uninstalled mod indicator inside collection details. */
+.cp-mod.is-miss .cp-mod-size {
+  color: var(--bad);
 }
 

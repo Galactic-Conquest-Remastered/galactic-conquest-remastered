@@ -79,8 +79,14 @@ export function PlanetCaptureFx({
       turnFocusRef.current = { active: true, x: planet.x, z: planet.z, dist, fast: false };
     }
     const base = visualRadius(planet) * RING_SCALE;
-    const fromColor = rawColor(labelHex(view.action.fromSide, state.factions[view.action.fromSide ?? "a"]?.id));
-    const toColor = rawColor(labelHex(view.action.toSide, state.factions[view.action.toSide].id));
+    const fromSide = view.action.fromSide ?? "a";
+    const fromColor = rawColor(
+      labelHex(view.action.fromSide, state.factions[fromSide]?.id, state.factions[fromSide === "a" ? "b" : "a"]?.id),
+    );
+    const toSide = view.action.toSide;
+    const toColor = rawColor(
+      labelHex(toSide, state.factions[toSide].id, state.factions[toSide === "a" ? "b" : "a"].id),
+    );
     const t = view.t;
     const blend = fromColor.clone().lerp(toColor, easeOut(t));
 

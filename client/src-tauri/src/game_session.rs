@@ -5,8 +5,9 @@ use std::thread;
 use tauri::{AppHandle, Emitter};
 use windows_sys::Win32::Foundation::CloseHandle;
 use windows_sys::Win32::System::Threading::{
-    GetExitCodeProcess, INFINITE, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
-    PROCESS_TERMINATE, TerminateProcess, WaitForSingleObject,
+    BELOW_NORMAL_PRIORITY_CLASS, GetExitCodeProcess, INFINITE, NORMAL_PRIORITY_CLASS, OpenProcess,
+    PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+    SetPriorityClass, TerminateProcess, WaitForSingleObject,
 };
 
 use crate::bf2_window;
@@ -30,7 +31,13 @@ pub fn begin(app: &AppHandle, pid: u32) -> Result<(), String> {
         return Ok(());
     }
     replace_previous();
-    let process = unsafe { OpenProcess(PROCESS_SYNCHRONIZE | PROCESS_TERMINATE, 0, pid) };
+    let process = unsafe {
+        OpenProcess(
+            PROCESS_SYNCHRONIZE | PROCESS_TERMINATE | PROCESS_SET_INFORMATION,
+            0,
+            pid,
+        )
+    };
     if process.is_null() {
         return Err(format!("Could not open the Battlefront process ({pid})."));
     }
@@ -44,9 +51,32 @@ pub fn begin(app: &AppHandle, pid: u32) -> Result<(), String> {
         pid,
         Arc::new(move |front| {
             crate::app_log::info("bf2", if front { "Battlefront is in front of the map" } else { "Battlefront left the front" });
+            if front {
+                set_background_priority(false);
+                kyber_cli::set_parked_throttle_async(false);
+            } else if kyber_cli::is_parked_idle() {
+                set_background_priority(true);
+                kyber_cli::set_parked_throttle_async(true);
+            }
             let _ = notify.emit_to("main", FRONT_EVENT, front);
         }),
     )
+}
+
+// Lowers or restores the tracked Battlefront process priority so a parked game does not starve the map.
+pub fn set_background_priority(background: bool) {
+    let guard = lock();
+    let Some(session) = guard.as_ref() else {
+        return;
+    };
+    let class = if background {
+        BELOW_NORMAL_PRIORITY_CLASS
+    } else {
+        NORMAL_PRIORITY_CLASS
+    };
+    unsafe {
+        SetPriorityClass(session.process as _, class);
+    }
 }
 
 // Returns the tracked Battlefront pid when the process is still alive.

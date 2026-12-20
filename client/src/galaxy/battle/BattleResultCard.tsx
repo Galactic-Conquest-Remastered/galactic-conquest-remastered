@@ -13,6 +13,7 @@ const SPECTATOR_AUTO_DISMISS_MS = 4200;
 type Props = {
   result: BattleLastResultView;
   winnerFactionId?: string;
+  loserFactionId?: string;
   /** Name of the viewer's own faction, shown on victory/defeat banners. */
   viewerFactionName?: string;
   /** Called once this card's display time (or an explicit close) ends, releasing the next battle's banner. */
@@ -26,9 +27,16 @@ function resultTitle(outcome: BattleLastResultView["outcome"]): { title: string;
 }
 
 // Result card for the battle that just ended; the parent remounts it (new `key`) per historyCount.
-export function BattleResultCard({ result, winnerFactionId, viewerFactionName, onDismiss }: Props) {
+export function BattleResultCard({ result, winnerFactionId, loserFactionId, viewerFactionName, onDismiss }: Props) {
   if (result.outcome === "spectator") {
-    return <SpectatorResultCard result={result} winnerFactionId={winnerFactionId} onDismiss={onDismiss} />;
+    return (
+      <SpectatorResultCard
+        result={result}
+        winnerFactionId={winnerFactionId}
+        loserFactionId={loserFactionId}
+        onDismiss={onDismiss}
+      />
+    );
   }
   // The banner always names the viewer's own team, never the opponent that won a defeat.
   return <VictoryBanner tone={result.outcome} factionName={viewerFactionName ?? result.winnerName} onDismiss={onDismiss} />;
@@ -36,12 +44,12 @@ export function BattleResultCard({ result, winnerFactionId, viewerFactionName, o
 
 // Dismissible "<faction> won" line for a non-participant; auto-dismisses too, so it never blocks the
 // next battle's banner if the viewer does not click it away.
-function SpectatorResultCard({ result, winnerFactionId, onDismiss }: Omit<Props, "result"> & { result: BattleLastResultView }) {
+function SpectatorResultCard({ result, winnerFactionId, loserFactionId, onDismiss }: Omit<Props, "result"> & { result: BattleLastResultView }) {
   useEffect(() => {
     const timer = window.setTimeout(onDismiss, SPECTATOR_AUTO_DISMISS_MS);
     return () => window.clearTimeout(timer);
   }, [onDismiss]);
-  const winnerHex = factionPalette(result.winner, winnerFactionId).labelHex;
+  const winnerHex = factionPalette(result.winner, winnerFactionId, loserFactionId).labelHex;
   const showStats = result.eliminations != null && result.deaths != null;
   return (
     <div className="bt-slot">

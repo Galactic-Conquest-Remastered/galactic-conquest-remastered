@@ -125,12 +125,13 @@ function drawHex(
   side: Side,
   factionId: string | null | undefined,
   emblem: HTMLImageElement,
+  opponentFactionId?: string | null,
 ): void {
   hexPath(ctx, cx, cy, HEX_H);
-  ctx.fillStyle = labelHex(side, factionId);
+  ctx.fillStyle = labelHex(side, factionId, opponentFactionId);
   ctx.fill();
   hexPath(ctx, cx, cy, HEX_H - 12);
-  ctx.fillStyle = factionPalette(side, factionId).hexFill;
+  ctx.fillStyle = factionPalette(side, factionId, opponentFactionId).hexFill;
   ctx.fill();
   const e = HEX_H * 0.46;
   ctx.drawImage(emblem, cx - e / 2, cy - e / 2, e, e);
@@ -139,13 +140,21 @@ function drawHex(
 // Name label to the right of a site: white or owner-tinted title, black contrast shadow, short underline.
 // A capital adds a small tracked "CAPITAL" line under the rule, like a BF2 card's name, rule, stat line.
 // A waypoint's name takes the side whose territory it sits in (`waypointSide`), else the muted grey.
-export function calloutSprite(planet: Planet, ownerFactionId?: string | null, waypointSide: Side | null = null): CalloutSprite {
+export function calloutSprite(
+  planet: Planet,
+  ownerFactionId?: string | null,
+  waypointSide: Side | null = null,
+  opponentFactionId?: string | null,
+): CalloutSprite {
   if (!planet.capturable) {
-    return waypointSprite(planet.name, waypointSide === null ? WAYPOINT_NAME : labelHex(waypointSide, ownerFactionId));
+    return waypointSprite(
+      planet.name,
+      waypointSide === null ? WAYPOINT_NAME : labelHex(waypointSide, ownerFactionId, opponentFactionId),
+    );
   }
   const name = planet.name.toUpperCase();
   const isCap = Boolean(planet.isCapital);
-  const key = `${planet.owner ?? "neutral"}:${ownerFactionId ?? ""}:${name}:${isCap ? "cap" : "std"}:ink`;
+  const key = `${planet.owner ?? "neutral"}:${ownerFactionId ?? ""}:${opponentFactionId ?? ""}:${name}:${isCap ? "cap" : "std"}:ink`;
   const hit = calloutCache.get(key);
   if (hit) return hit;
 
@@ -164,7 +173,7 @@ export function calloutSprite(planet: Planet, ownerFactionId?: string | null, wa
   canvas.height = baseHeight + extra * 2;
   const top = PAD + extra;
 
-  const tint = labelHex(planet.owner, ownerFactionId);
+  const tint = labelHex(planet.owner, ownerFactionId, opponentFactionId);
   const fill = planet.owner === null ? TITLE : tint;
   ctx.textBaseline = "top";
   ctx.font = NAME_FONT;
@@ -207,15 +216,28 @@ export function calloutSprite(planet: Planet, ownerFactionId?: string | null, wa
 }
 
 // Faction hex: thick colored edge, faction fill, white emblem.
-export function emblemSprite(owner: Side, assets: SpriteAssets, ownerFactionId?: string | null): CalloutSprite {
-  const key = `emblem:${owner}:${ownerFactionId ?? ""}:hex`;
+export function emblemSprite(
+  owner: Side,
+  assets: SpriteAssets,
+  ownerFactionId?: string | null,
+  opponentFactionId?: string | null,
+): CalloutSprite {
+  const key = `emblem:${owner}:${ownerFactionId ?? ""}:${opponentFactionId ?? ""}:hex`;
   const hit = calloutCache.get(key);
   if (hit) return hit;
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(HEX_W + PAD * 2);
   canvas.height = HEX_H + PAD * 2;
   const ctx = canvas.getContext("2d")!;
-  drawHex(ctx, canvas.width / 2, canvas.height / 2, owner, ownerFactionId, emblemFor(assets, owner, ownerFactionId));
+  drawHex(
+    ctx,
+    canvas.width / 2,
+    canvas.height / 2,
+    owner,
+    ownerFactionId,
+    emblemFor(assets, owner, ownerFactionId),
+    opponentFactionId,
+  );
   const sprite = { material: spriteMaterial(canvas, true), aspect: canvas.width / canvas.height };
   calloutCache.set(key, sprite);
   return sprite;
@@ -321,15 +343,19 @@ export function voteBadgeSprite(count: number, tier: RouteTier): CalloutSprite {
 }
 
 // Thin owner ring that hugs the site silhouette. Null owner draws the neutral grey ring.
-export function ringMaterial(side: Side | null, factionId?: string | null): SpriteMaterial {
-  const key = `${side ?? "neutral"}:${factionId ?? ""}`;
+export function ringMaterial(
+  side: Side | null,
+  factionId?: string | null,
+  opponentFactionId?: string | null,
+): SpriteMaterial {
+  const key = `${side ?? "neutral"}:${factionId ?? ""}:${opponentFactionId ?? ""}`;
   const hit = ringCache.get(key);
   if (hit) return hit;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = RING_PX;
   const ctx = canvas.getContext("2d")!;
   const c = RING_PX / 2;
-  const hex = labelHex(side, factionId);
+  const hex = labelHex(side, factionId, opponentFactionId);
   ctx.strokeStyle = hex;
   ctx.shadowColor = hex;
   ctx.shadowBlur = 8;

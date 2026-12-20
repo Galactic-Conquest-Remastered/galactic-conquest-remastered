@@ -57,7 +57,9 @@ export function ShipComebackFx({ state }: { state: GalaxyState }) {
       for (const part of parts) if (part) part.visible = false;
       return;
     }
-    const color = rawColor(labelHex(action.side, state.factions[action.side]?.id));
+    const color = rawColor(
+      labelHex(action.side, state.factions[action.side]?.id, state.factions[action.side === "a" ? "b" : "a"]?.id),
+    );
     const base = anchor.length * RING_PER_LENGTH;
 
     if (hold.current) {

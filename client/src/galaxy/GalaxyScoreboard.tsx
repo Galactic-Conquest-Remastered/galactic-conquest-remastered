@@ -118,7 +118,13 @@ function CommanderRow({ commander, factions, own, singleplayer }: RowProps) {
   return (
     <div
       className={`gx-cmdr-row gx-cmdr--${skin}${own ? " is-own" : ""}${commander.playerId === null && !singleplayer ? " is-vacant" : ""}${rowConnClass}`}
-      style={{ "--side": factionPalette(commander.side, faction.id).hex } as CSSProperties}
+      style={{
+        "--side": factionPalette(
+          commander.side,
+          faction.id,
+          factions[commander.side === "a" ? "b" : "a"].id,
+        ).hex,
+      } as CSSProperties}
     >
       <i className="gx-cmdr-hex" aria-hidden="true">
         <FactionEmblem factionId={faction.id} size={18} />

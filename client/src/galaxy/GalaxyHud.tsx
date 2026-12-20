@@ -348,7 +348,13 @@ export function GalaxyHud({
     ) : null;
 
   const hudStyle = viewerSide
-    ? ({ "--viewer-side": factionPalette(viewerSide, state.factions[viewerSide].id).labelHex } as CSSProperties)
+    ? ({
+        "--viewer-side": factionPalette(
+          viewerSide,
+          state.factions[viewerSide].id,
+          state.factions[viewerSide === "a" ? "b" : "a"].id,
+        ).labelHex,
+      } as CSSProperties)
     : undefined;
 
   // The previous battle's result card (if pending) takes priority: a chained second battle's live
@@ -534,6 +540,7 @@ export function GalaxyHud({
           key={state.battle.historyCount}
           result={pendingResult}
           winnerFactionId={state.factions[pendingResult.winner].id}
+          loserFactionId={state.factions[pendingResult.winner === "a" ? "b" : "a"].id}
           viewerFactionName={viewerSide ? factionLabel(state, viewerSide) : undefined}
           onDismiss={() => {
             setAckedResultCount(state.battle.historyCount);
@@ -550,7 +557,13 @@ export function GalaxyHud({
             title={state.factions[viewerSide].name}
           >
             <i
-              style={{ background: factionPalette(viewerSide, state.factions[viewerSide].id).hex }}
+              style={{
+                background: factionPalette(
+                  viewerSide,
+                  state.factions[viewerSide].id,
+                  state.factions[viewerSide === "a" ? "b" : "a"].id,
+                ).hex,
+              }}
               aria-hidden="true"
             >
               <FactionEmblem factionId={state.factions[viewerSide].id} size={24} />
@@ -858,7 +871,13 @@ function PlanetPanel({ planet, state }: PlanetPanelProps) {
             <>
               <span
                 className={`gx-own-hex gx-own-hex--${ownerSkin}`}
-                style={{ background: factionPalette(owner, state.factions[owner].id).hex }}
+                style={{
+                  background: factionPalette(
+                    owner,
+                    state.factions[owner].id,
+                    state.factions[owner === "a" ? "b" : "a"].id,
+                  ).hex,
+                }}
               >
                 <FactionEmblem factionId={state.factions[owner].id} size={12} />
               </span>

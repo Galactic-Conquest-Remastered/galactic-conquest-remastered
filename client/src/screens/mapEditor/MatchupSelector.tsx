@@ -69,8 +69,8 @@ export function MatchupSelector({
     a: presets[0]?.factions.a ?? { id: "rebel-alliance", name: "Rebel Alliance" },
     b: presets[0]?.factions.b ?? { id: "galactic-empire", name: "Galactic Empire" },
   };
-  const colorA = factionPalette("a", activeFactions.a.id).labelHex;
-  const colorB = factionPalette("b", activeFactions.b.id).labelHex;
+  const colorA = factionPalette("a", activeFactions.a.id, activeFactions.b.id).labelHex;
+  const colorB = factionPalette("b", activeFactions.b.id, activeFactions.a.id).labelHex;
 
   function stepPreset(dir: -1 | 1) {
     if (presets.length === 0) return;

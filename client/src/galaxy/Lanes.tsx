@@ -171,7 +171,9 @@ function geometryFromQuads(quads: Quad[]): BufferGeometry {
 
 // Lane tint from the territory owners of its ends: side color, white when one end is owned, grey when neutral.
 function territoryColor(ownerA: Side | null, ownerB: Side | null, factions: GalaxyState["factions"]): Color {
-  if (ownerA !== null && ownerA === ownerB) return rawColor(labelHex(ownerA, factions[ownerA].id));
+  if (ownerA !== null && ownerA === ownerB) {
+    return rawColor(labelHex(ownerA, factions[ownerA].id, factions[ownerA === "a" ? "b" : "a"].id));
+  }
   return ownerA !== null || ownerB !== null ? WHITE : GREY;
 }
 

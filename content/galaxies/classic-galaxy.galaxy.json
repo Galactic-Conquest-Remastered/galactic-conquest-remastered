@@ -1356,21 +1356,27 @@
     "galactic-republic@separatist-alliance": {
       "planets": {
         "coruscant": {
-          "owner": "a"
+          "owner": "a",
+          "capital": "a"
         },
         "dagobah": {
           "owner": "b"
         },
         "endor": {
           "owner": "a",
-          "capital": "a"
+          "capital": null
         },
         "felucia": {
-          "owner": "b"
+          "owner": null,
+          "capital": null
+        },
+        "geonosis": {
+          "owner": "b",
+          "capital": "b"
         },
         "hoth": {
           "owner": "b",
-          "capital": "b"
+          "capital": null
         },
         "kashyyyk": {
           "owner": null
@@ -1387,28 +1393,145 @@
         "polis-massa": {
           "owner": "b"
         },
+        "scarif": {
+          "owner": "b"
+        },
+        "star18": {
+          "owner": "a"
+        },
         "tatooine": {
-          "owner": null
+          "owner": "b"
         },
         "utapau": {
           "owner": "a"
         },
         "yavin": {
-          "owner": "b"
-        },
-        "star18": {
-          "owner": "b"
-        },
-        "scarif": {
-          "owner": null
-        },
-        "geonosis": {
-          "owner": "b"
+          "owner": "b",
+          "capital": null
         }
       },
       "fleetStart": {
         "a": "coruscant",
-        "b": "dagobah"
+        "b": "geonosis"
+      }
+    },
+    "resistance@first-order": {
+      "planets": {
+        "coruscant": {
+          "owner": "b",
+          "capital": "b"
+        },
+        "endor": {
+          "owner": "b",
+          "capital": null
+        },
+        "felucia": {
+          "owner": null,
+          "capital": null
+        },
+        "geonosis": {
+          "owner": "a",
+          "capital": null
+        },
+        "hoth": {
+          "owner": "a",
+          "capital": "a"
+        },
+        "kashyyyk": {
+          "owner": null,
+          "capital": null
+        },
+        "mustafar": {
+          "owner": "b"
+        },
+        "naboo": {
+          "owner": "b",
+          "capital": null
+        },
+        "yavin": {
+          "owner": "a",
+          "capital": null
+        }
+      },
+      "fleetStart": {
+        "a": "hoth",
+        "b": "coruscant"
+      }
+    },
+    "separatist-alliance@galactic-empire": {
+      "planets": {
+        "scarif": {
+          "owner": "a"
+        },
+        "tatooine": {
+          "owner": "a"
+        }
+      }
+    },
+    "galactic-republic@galactic-empire": {
+      "planets": {
+        "coruscant": {
+          "owner": "b",
+          "capital": "b"
+        },
+        "dagobah": {
+          "owner": "a"
+        },
+        "endor": {
+          "owner": "b",
+          "capital": null
+        },
+        "felucia": {
+          "owner": "a"
+        },
+        "geonosis": {
+          "owner": "a"
+        },
+        "hoth": {
+          "owner": "a",
+          "capital": "a"
+        },
+        "kashyyyk": {
+          "owner": null
+        },
+        "mustafar": {
+          "owner": "b"
+        },
+        "mygeeto": {
+          "owner": null
+        },
+        "naboo": {
+          "owner": "b"
+        },
+        "polis-massa": {
+          "owner": "a"
+        },
+        "scarif": {
+          "owner": "a"
+        },
+        "star18": {
+          "owner": "a"
+        },
+        "tatooine": {
+          "owner": "b"
+        },
+        "utapau": {
+          "owner": "b"
+        },
+        "yavin": {
+          "owner": "b"
+        }
+      },
+      "fleetStart": {
+        "a": "hoth",
+        "b": "coruscant"
+      }
+    },
+    "galactic-republic@first-order": {
+      "planets": {
+        "coruscant": {
+          "owner": "a"
+        }
       }
     }
   },

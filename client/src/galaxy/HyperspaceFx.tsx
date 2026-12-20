@@ -199,7 +199,9 @@ export function HyperspaceFx({ state }: { state: GalaxyState }) {
       entryAt,
       exitAt,
       dir,
-      color: rawColor(labelHex(side, state.factions[side].id)).lerp(HYPER_BLUE, 0.5),
+      color: rawColor(
+        labelHex(side, state.factions[side].id, state.factions[side === "a" ? "b" : "a"].id),
+      ).lerp(HYPER_BLUE, 0.5),
     };
     return route.current;
   };

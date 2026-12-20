@@ -212,6 +212,8 @@ pub fn join_match(
         return Err(join_error("Kyber join password is empty."));
     }
     let _boot_guard = super::lock_boot();
+    super::set_parked_idle(false);
+    super::set_parked_throttle(false);
     let raw_mods = raw_mods_for(mods).map_err(|message| join_error(&message))?;
     let port = interface_port();
     let open = port.map(port_open).unwrap_or(false);

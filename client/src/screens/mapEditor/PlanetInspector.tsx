@@ -222,8 +222,8 @@ export function PlanetInspector(props: PlanetInspectorProps) {
       ? bonusManualFactions
       : undefined;
   const activeMatchup = useMemo(() => resolveMatchupKeyDescriptor(matchupKey), [matchupKey]);
-  const colorA = factionPalette("a", activeMatchup.factions?.a.id).labelHex;
-  const colorB = factionPalette("b", activeMatchup.factions?.b.id).labelHex;
+  const colorA = factionPalette("a", activeMatchup.factions?.a.id, activeMatchup.factions?.b.id).labelHex;
+  const colorB = factionPalette("b", activeMatchup.factions?.b.id, activeMatchup.factions?.a.id).labelHex;
   const effControl = useMemo(
     () => getEffectivePlanetControl(draft, planet, matchupKey),
     [draft, matchupKey, planet],

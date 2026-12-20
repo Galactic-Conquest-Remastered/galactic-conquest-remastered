@@ -44,6 +44,7 @@ type ShipMark = { x: number; z: number; radius: number; side: Side };
 type SelectionMarkersProps = {
   selected?: Planet;
   ownerFactionId?: string;
+  opponentFactionId?: string;
   hovered?: Planet;
   /** Hull that already holds this turn's move, when it is not the selection. */
   mover?: ShipMark | null;
@@ -71,10 +72,10 @@ function OrbitTicks({ scale }: { scale: number }) {
   );
 }
 
-export function SelectionMarkers({ selected, ownerFactionId, hovered, mover = null }: SelectionMarkersProps) {
+export function SelectionMarkers({ selected, ownerFactionId, opponentFactionId, hovered, mover = null }: SelectionMarkersProps) {
   // Reticle matches the idle owner ring; parked ships do not recolor it.
   if (selected) {
-    const hex = labelHex(selected.owner, ownerFactionId);
+    const hex = labelHex(selected.owner, ownerFactionId, opponentFactionId);
     BOLD_MATERIAL.color.set(hex);
     TICK_MATERIAL.color.set(hex);
   }

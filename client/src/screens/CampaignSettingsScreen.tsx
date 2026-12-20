@@ -40,8 +40,8 @@ import {
   type ModsLockedReason,
 } from "../mods/settings/CatalogPicker.js";
 import type { ModSyncCount } from "../mods/settings/ModSettingsViewMapper.js";
-import { campaignMods, hasBattlefrontPlus, useModCatalogs, type ModCatalog } from "../mods/catalog/ModCatalogStore.js";
-import { useIsCosmeticMod } from "../mods/container/hooks.js";
+import { campaignMods, catalogModKey, hasBattlefrontPlus, useModCatalogs, type ModCatalog } from "../mods/catalog/ModCatalogStore.js";
+import { useInstalledLibrary, useIsCosmeticMod } from "../mods/container/hooks.js";
 import { PickedCollection, usePickedCollectionId } from "../mods/catalog/PickedCollection.js";
 import { defaultCatalog } from "../mods/defaultCollectionDraft.js";
 import type { ServerModEntry } from "../mods/types.js";
@@ -484,6 +484,11 @@ export function CampaignSettingsScreen({
   const { backThen } = useCardTransit();
   const catalogs = useModCatalogs();
   const isCosmetic = useIsCosmeticMod();
+  const librarySnapshot = useInstalledLibrary();
+  const installedMods = useMemo(
+    () => (librarySnapshot ? new Set(librarySnapshot.map(catalogModKey)) : undefined),
+    [librarySnapshot],
+  );
   const pickedId = usePickedCollectionId();
   // Without a wrapper (dev preview) the picker keeps its own selection.
   const [localMods, setLocalMods] = useState<readonly ServerModEntry[]>([]);
@@ -1326,6 +1331,7 @@ export function CampaignSettingsScreen({
         mods={mods}
         pickedId={pickedId}
         isCosmetic={isCosmetic}
+        installed={installedMods}
         editable={modsEditable}
         lockedReason={modsLockedReason}
         focusKey={focus}
@@ -1476,6 +1482,7 @@ export function CampaignSettingsScreen({
               focusKey={focus}
               syncSummary={modSyncSummary}
               isCosmetic={isCosmetic}
+              installed={installedMods}
             />
           ) : (
             <>

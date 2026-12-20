@@ -144,7 +144,13 @@ export function ShipDestroyFx({
     }
     const blasting = view.t >= DESTROY_LEAD_IN;
     const e = Math.min(1, Math.max(0, (view.t - DESTROY_LEAD_IN) / (1 - DESTROY_LEAD_IN)));
-    const side = rawColor(labelHex(view.action.side, state.factions[view.action.side].id));
+    const side = rawColor(
+      labelHex(
+        view.action.side,
+        state.factions[view.action.side].id,
+        state.factions[view.action.side === "a" ? "b" : "a"].id,
+      ),
+    );
     const size = at.length;
 
     // White-hot flash: instant spike that decays quickly.

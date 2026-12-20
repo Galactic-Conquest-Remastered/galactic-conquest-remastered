@@ -300,6 +300,7 @@ function GalaxyContents({
       <SelectionMarkers
         selected={selected}
         ownerFactionId={selected?.owner ? state.factions[selected.owner]?.id : undefined}
+        opponentFactionId={selected?.owner ? state.factions[selected.owner === "a" ? "b" : "a"]?.id : undefined}
         hovered={hovered}
         mover={moverMark && state.viewerSide ? { ...moverMark, side: state.viewerSide } : null}
       />
@@ -470,10 +471,20 @@ export function GalaxyScene(props: GalaxySceneProps) {
         key: `${row.side}:${row.id}`,
         side: row.side,
         fleetId: row.id,
-        hex: factionPalette(row.side, props.state.factions[row.side]?.id).labelHex,
+        hex: factionPalette(
+          row.side,
+          props.state.factions[row.side]?.id,
+          props.state.factions[row.side === "a" ? "b" : "a"]?.id,
+        ).labelHex,
       }));
   }, [hullBadges, motionBusy, props.editor, props.state, viewerSide]);
-  const viewerHex = viewerSide ? factionPalette(viewerSide, props.state.factions[viewerSide]?.id).labelHex : undefined;
+  const viewerHex = viewerSide
+    ? factionPalette(
+        viewerSide,
+        props.state.factions[viewerSide]?.id,
+        props.state.factions[viewerSide === "a" ? "b" : "a"]?.id,
+      ).labelHex
+    : undefined;
   // No WebGL frames while Battlefront is in front (not minimized) or our window is hidden: the game gets the GPU.
   const mapOnScreen = useMapOnScreen();
   const drawing = active && mapOnScreen;

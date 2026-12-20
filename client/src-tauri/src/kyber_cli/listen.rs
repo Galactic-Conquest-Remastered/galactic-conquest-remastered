@@ -119,6 +119,8 @@ pub struct ListenOutcome {
 // this call launched while the boot lock is still held.
 pub fn start_listen(start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), String>) -> Result<ListenOutcome, String> {
     let _boot_guard = super::lock_boot();
+    super::set_parked_idle(false);
+    super::set_parked_throttle(false);
     let password = start.password.clone();
     let generation = bots::begin();
     let cursor = module_log::log_cursor();

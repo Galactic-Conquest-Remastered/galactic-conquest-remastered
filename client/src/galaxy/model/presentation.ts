@@ -61,11 +61,40 @@ export const FACTION_COLORS: Record<string, FactionPalette> = {
   },
 };
 
-/** Returns the faction palette for `factionId` or falls back to the slot palette. */
+/** Override palette for the Republic vs First Order matchup so the two reds don't clash. */
+const REPUBLIC_VS_FO_COLORS: Record<string, FactionPalette> = {
+  "galactic-republic": {
+    hex: "#2f7ee8",
+    labelHex: "#62a8ff",
+    hexFill: "#081c36",
+  },
+  "first-order": {
+    hex: "#c62f1d",
+    labelHex: "#ee5240",
+    hexFill: "#2a0b07",
+  },
+};
+
+/** True when the two sides are Galactic Republic vs First Order (in either order). */
+export function isRepublicVsFirstOrder(
+  factionId?: string | null,
+  opponentFactionId?: string | null,
+): boolean {
+  return (
+    (factionId === "galactic-republic" && opponentFactionId === "first-order") ||
+    (factionId === "first-order" && opponentFactionId === "galactic-republic")
+  );
+}
+
+/** Returns the faction palette for `factionId` (with matchup contrast override when Republic faces First Order). */
 export function factionPalette(
   side: Side,
   factionId?: string | null,
+  opponentFactionId?: string | null,
 ): FactionPalette {
+  if (factionId && isRepublicVsFirstOrder(factionId, opponentFactionId)) {
+    return REPUBLIC_VS_FO_COLORS[factionId];
+  }
   if (factionId && FACTION_COLORS[factionId]) return FACTION_COLORS[factionId];
   return SIDE_SLOT_COLORS[side];
 }

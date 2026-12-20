@@ -30,7 +30,8 @@ export class SidePresentation {
   /** Builds display metadata for one side slot. */
   display(source: FactionSource, side: Side): SideDisplay {
     const faction = source.factions[side];
-    const palette = factionPalette(side, faction.id);
+    const opponent = source.factions[side === "a" ? "b" : "a"];
+    const palette = factionPalette(side, faction.id, opponent.id);
     return {
       side,
       factionId: faction.id,

@@ -155,6 +155,8 @@ async fn show_main_window(app: tauri::AppHandle, minimize_game: bool) -> Result<
     window.unminimize().map_err(|error| error.to_string())?;
     window.show().map_err(|error| error.to_string())?;
     hand_off_game(&window);
+    set_game_background_priority(true);
+    kyber_cli::set_parked_throttle_async(true);
     window.set_focus().map_err(|error| error.to_string())?;
     Ok(())
 }
@@ -200,6 +202,9 @@ async fn launch_match(
         kyber_cli::remember_parked_mods(&mods);
         begin_session(&app_for_boot, pid)?;
         resume_park();
+        kyber_cli::set_parked_idle(true);
+        set_game_background_priority(true);
+        kyber_cli::set_parked_throttle_async(true);
         Ok(pid)
     })
     .await
@@ -346,12 +351,25 @@ fn current_session_pid() -> Option<u32> {
 // Brings Battlefront forward once. Does not keep taking focus.
 #[cfg(windows)]
 fn present_game() {
+    kyber_cli::set_parked_idle(false);
+    set_game_background_priority(false);
+    kyber_cli::set_parked_throttle_async(false);
     bf2_window::present();
 }
 
 // Non-Windows builds have no game window to raise.
 #[cfg(not(windows))]
 fn present_game() {}
+
+// Lowers or restores the tracked Battlefront process priority on Windows.
+#[cfg(windows)]
+fn set_game_background_priority(background: bool) {
+    game_session::set_background_priority(background);
+}
+
+// Non-Windows builds have no tracked Battlefront process.
+#[cfg(not(windows))]
+fn set_game_background_priority(_background: bool) {}
 
 // Minimizes Battlefront once. Does not keep minimizing it.
 #[cfg(windows)]

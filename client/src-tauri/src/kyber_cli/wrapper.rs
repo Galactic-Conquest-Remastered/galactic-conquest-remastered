@@ -70,7 +70,8 @@ pub fn start(options: &StartGameOptions) -> Result<u32, KyberError> {
     let mut child = launch(&options, &interface_token, &log_path)?;
     BOOT_CLI_PID.store(child.id(), Ordering::SeqCst);
     let secret = options.password.clone().unwrap_or_default();
-    let result = wait_for_ready(&mut child, &log_path, &secret);
+    let background = options.server_id.is_none();
+    let result = wait_for_ready(&mut child, &log_path, &secret, background);
     BOOT_CLI_PID.store(0, Ordering::SeqCst);
     if is_shutting_down() {
         let _ = child.kill();
@@ -288,9 +289,10 @@ fn boot_abort(closing: bool, cancelled: bool, waited: std::time::Duration) -> Op
 
 // Polls the log until Kyber is running in the game, a known error shows up, the CLI exits, or the boot is cancelled
 // or times out (then the CLI tree and any game it started are killed).
-fn wait_for_ready(child: &mut Child, log_path: &Path, secret: &str) -> Result<u32, String> {
+fn wait_for_ready(child: &mut Child, log_path: &Path, secret: &str, background: bool) -> Result<u32, String> {
     let epoch = boot_epoch();
     let started = std::time::Instant::now();
+    let mut lowered_priority = false;
     loop {
         if let Some(reason) = boot_abort(is_shutting_down(), boot_epoch() != epoch, started.elapsed()) {
             kill_tree(child.id());
@@ -307,6 +309,10 @@ fn wait_for_ready(child: &mut Child, log_path: &Path, secret: &str) -> Result<u3
         }
         if let Some(pid) = parse_pid(&log) {
             PENDING_GAME_PID.store(pid, Ordering::SeqCst);
+            if background && !lowered_priority {
+                lowered_priority = true;
+                set_pid_background_priority(pid);
+            }
             if log.contains(READY_MARKER) {
                 return Ok(pid);
             }
@@ -560,6 +566,28 @@ fn hide_window(command: &mut Command) {
     #[cfg(not(windows))]
     {
         let _ = command;
+    }
+}
+
+// Lowers a booting background Battlefront's priority so startup does not starve the foreground galaxy map.
+fn set_pid_background_priority(pid: u32) {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::CloseHandle;
+        use windows_sys::Win32::System::Threading::{
+            BELOW_NORMAL_PRIORITY_CLASS, OpenProcess, PROCESS_SET_INFORMATION, SetPriorityClass,
+        };
+        unsafe {
+            let handle = OpenProcess(PROCESS_SET_INFORMATION, 0, pid);
+            if !handle.is_null() {
+                SetPriorityClass(handle, BELOW_NORMAL_PRIORITY_CLASS);
+                CloseHandle(handle);
+            }
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = pid;
     }
 }
 
