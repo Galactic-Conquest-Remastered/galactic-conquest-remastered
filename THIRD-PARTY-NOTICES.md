@@ -10,7 +10,7 @@ These are separate programs. Galactic Conquest runs them and talks to them over 
 
 | File | What it is |
 |---|---|
-| `Kyber.dll` | Our fork of the Kyber game module. The app copies it to `%ProgramData%\GalacticConquest\KyberModule\` when it starts, and Battlefront II loads it from there. The voice library, bundle index and certificate beside it are copied from the official Kyber launcher's folder, not shipped. |
+| `Kyber.dll` | Our fork of the Kyber game module (disables crash uploads, throttles minimized rendering, clears reinforcement HUD across level changes, and disables the AFK kick while hosting a GC plugin campaign). The app copies it to `%ProgramData%\GalacticConquest\KyberModule\` when it starts, and Battlefront II loads it from there. The voice library, bundle index and certificate beside it are copied from the official Kyber launcher's folder, not shipped. |
 | `kyber-cli\kyber_cli.exe`, `kyber-cli\rust_lib.dll` | The Kyber command-line tool. Signs in with EA and starts the game. |
 | `kyber-cli\maxima-service.exe`, `kyber-cli\maxima-bootstrap.exe` | Maxima, an EA app launcher library the Kyber tool uses. |
 

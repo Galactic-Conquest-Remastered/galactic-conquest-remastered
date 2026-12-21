@@ -274,7 +274,7 @@ impl Campaign {
             commanders: PerSide::from_fn(|each| self.commander_row(each, now)),
             succession: side.and_then(|side| self.succession_view(side, me)),
             treasury: PerSide::from_fn(|each| (side == Some(each)).then(|| self.economy(each).credits())),
-            shop: side.filter(|_| self.meta().settings.shop_enabled).map(|side| self.shop_view(side, me)),
+            shop: side.filter(|_| self.meta().settings.shop_is_on()).map(|side| self.shop_view(side, me)),
             election: side.map(|side| self.election_view(side, me)),
             stock: PerSide::from_fn(|each| (side == Some(each)).then(|| self.stock_view(each))),
             battle: self.battle_view(side, me),

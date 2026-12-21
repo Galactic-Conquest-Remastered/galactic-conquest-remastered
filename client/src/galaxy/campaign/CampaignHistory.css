@@ -21,10 +21,6 @@
   width: 420px;
 }
 
-.gx-graph-pick--metric.is-two .cs-ctl {
-  width: 320px;
-}
-
 /* The settings segment outside its row: give it the hairline box its row normally draws. */
 .gx-graph-pick .cs-tg {
   border: 1px solid #3a4448;

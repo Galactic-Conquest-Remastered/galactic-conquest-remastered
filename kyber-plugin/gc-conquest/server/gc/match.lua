@@ -138,6 +138,7 @@ function Match:countSpawn(player)
     end
     if limitsTeam ~= nil then
         AiPolicy.pushBotLimits(self, limitsTeam, false)
+        AiPolicy.pushKitQuotas(self, limitsTeam, false)
     end
     if left == nil then
         -- A limited kit spawned with nothing left in its ledger: the limit leaked (the battle tests fail on this line).
@@ -150,7 +151,7 @@ function Match:countSpawn(player)
         local pool = ledger == self.botLedger and " pool=bots" or ""
         print("gc-conquest: bot spawn consumed " .. tostring(itemId) .. " side=" .. tostring(side) .. " left=" .. tostring(left) .. pool)
     end
-    AiPolicy.pushKitQuotas(self, row.team)
+    AiPolicy.pushKitQuotas(self, row.team, false)
     self.sync:broadcastSide(side, { [itemId] = true })
     if ledger == self.botLedger then
         return
@@ -165,6 +166,7 @@ function Match:countKitDeath(victim)
     local limitsTeam = self.botLimits:onGone(victim)
     if limitsTeam ~= nil then
         AiPolicy.pushBotLimits(self, limitsTeam, false)
+        AiPolicy.pushKitQuotas(self, limitsTeam, false)
     end
     local row = self.roster:snapshot(victim)
     if row == nil then

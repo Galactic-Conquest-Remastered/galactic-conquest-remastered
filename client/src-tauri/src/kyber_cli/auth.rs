@@ -30,7 +30,6 @@ const RESTARTED: &str = "EA sign-in was restarted.";
 static RUNNING: Mutex<Option<Running>> = Mutex::new(None);
 // Numbers each get_token run, so a cancelled run's waiter never claims the run that replaced it.
 static NEXT_RUN: AtomicU64 = AtomicU64::new(0);
-static TOKEN: Mutex<Option<String>> = Mutex::new(None);
 static IDENTITY: Mutex<KyberIdentity> = Mutex::new(KyberIdentity {
     persona_name: None,
     kyber_user_id: None,
@@ -202,20 +201,12 @@ pub fn identity() -> KyberIdentity {
     lock_identity().clone()
 }
 
-// In-memory Kyber account token for CreateJoinToken. Never written to disk or logs.
-pub(super) fn cached_token() -> Option<String> {
-    lock_token().clone()
-}
-
-// Stores the Kyber user id, the name servers see (else the EA persona) and the opaque token.
+// Stores the Kyber user id and the name servers see (else the EA persona).
 fn remember_login(log: &str) -> KyberIdentity {
     let identity = KyberIdentity {
         persona_name: value_after(log, USER_NAME_MARKER).or_else(|| parse_persona_name(log)),
         kyber_user_id: value_after(log, USER_ID_MARKER).filter(|id| !id.chars().any(char::is_whitespace)),
     };
-    if let Some(token) = parse_kyber_token(log) {
-        *lock_token() = Some(token);
-    }
     *lock_identity() = identity.clone();
     identity
 }
@@ -245,11 +236,6 @@ fn value_after(log: &str, marker: &str) -> Option<String> {
     } else {
         Some(value.to_string())
     }
-}
-
-// Locks the cached token.
-fn lock_token() -> std::sync::MutexGuard<'static, Option<String>> {
-    TOKEN.lock().unwrap_or_else(|poison| poison.into_inner())
 }
 
 // Locks the cached identity.

@@ -524,3 +524,33 @@ T.test("review: plugin event bodies match the committed Lua-to-Rust contract fix
     table.sort(stale)
     T.eq(stale, {}, "plugin bodies differ from server/gc-battle/tests/fixtures/plugin (rerun with GC_WRITE_FIXTURES=1)")
 end)
+
+T.test("review: a missing gc-config after a match idles the plugin and suppresses bots until the next battle", function()
+    local env = run(function(env, files)
+        local ada = startMatch(env, files)
+        env:fire("Level:Complete")
+        tick(env, 1)
+        -- Staging clears gc-config.lua on battle end, then hold_on_server reloads the map.
+        files["gc-config"] = nil
+        env:fire("Level:Loaded", "Levels/MP/Hoth/Hoth", "Mode5")
+        tick(env, 5)
+        -- A spurious Level:Complete during idle hold must not emit a match event.
+        env:fire("Level:Complete")
+        tick(env, 1)
+        -- Next battle writes a fresh gc-config.lua and loads the next map while Ada stayed connected.
+        local nextConfig = Scenarios.baseConfig()
+        nextConfig.matchKey = "battle-2"
+        files["gc-config"] = function()
+            return nextConfig
+        end
+        env:fire("Level:Loaded", "Levels/MP/Naboo/Naboo", "Mode1")
+        tick(env, 1)
+        env:fire("Level:Complete")
+        tick(env, 1)
+        T.ok(ada ~= nil)
+    end)
+    T.ok(#linesWith(env.trace, "Execute AutoPlayers.AllowAddAutoFillPlayers 0") > 0, "idle hold suppresses bots")
+    local bodies = events(env.trace)
+    T.eq(#bodies, 2, "only the two battles posted match-end (idle hold never ended or leaked)")
+    T.eq(bodies[2].matchKey, "battle-2")
+end)

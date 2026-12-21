@@ -126,8 +126,8 @@
         "purchase": {
           "item": "gun-tier",
           "name": "Gun tier",
-          "tierLabel": "3",
-          "price": 1500,
+          "tierLabel": "2",
+          "price": 1300,
           "exhausted": true
         }
       }

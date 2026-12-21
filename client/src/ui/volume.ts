@@ -41,7 +41,7 @@ function readVolume(storageKey: string, defaultValue: number): number {
 }
 
 export const masterVolume = volumeSetting("gc.masterVolume", 100);
-export const musicVolume = volumeSetting("gc.musicVolume", 60);
+export const musicVolume = volumeSetting("gc.musicVolume", 100);
 export const effectsVolume = volumeSetting("gc.effectsVolume", 100);
 
 // Output gain of one channel under the master slider, squared for an even perceived ramp.

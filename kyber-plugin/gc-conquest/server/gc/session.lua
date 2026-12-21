@@ -208,7 +208,14 @@ function Session:onLevelLoaded(level, mode)
     end
     self.modeName = type(mode) == "string" and mode or ""
     self.delivery:forgetAll()
-    self:reloadConfig()
+    if not self:reloadConfig() then
+        self.active = false
+        self.heldEvents = {}
+        self:closeLink()
+        self.match = Match.new(MatchConfig.empty(), self.delivery, self.unlockMask, false)
+        self.lobby:suppressIdle()
+        return
+    end
     local match = self.match
     match.onLevel = true
     AiPolicy.push(match, self.active, true)
@@ -322,6 +329,7 @@ function Session:onDisconnect(player)
     local limitsTeam = match.botLimits:onGone(player)
     if limitsTeam ~= nil then
         AiPolicy.pushBotLimits(match, limitsTeam, false)
+        AiPolicy.pushKitQuotas(match, limitsTeam, false)
     end
     match.sync:forget(player)
     AiPolicy.push(match, self.active, false)

@@ -38,42 +38,6 @@
       }
     },
     {
-      "id": "first-order-stormtrooper-commander",
-      "name": "Stormtrooper Commander",
-      "category": "reinforcements",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_Mod/Gameplay/Kits/FirstOrderCaptain/Kits/Kit_Special_FirstOrderCaptain",
-          "A0_Mod/Gameplay/Kits/FirstOrderCaptain/Autoplayer/Kit_Special_FirstOrderCaptain_AP"
-        ]
-      }
-    },
-    {
-      "id": "first-order-guavian",
-      "name": "Guavian Security",
-      "category": "reinforcements",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_Mod/Kits/Kit_Special_Guavian",
-          "A0_Mod/Autoplayer/Kit_Special_Guavian_AP"
-        ]
-      }
-    },
-    {
-      "id": "first-order-riot-control-trooper",
-      "name": "Riot Control Trooper",
-      "category": "reinforcements",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_Mod/Gameplay/Kits/RiotControlTrooper/Kits/Kit_Special_RiotControlTrooper",
-          "A0_Mod/Gameplay/Kits/RiotControlTrooper/Autoplayer/Kit_Special_RiotControlTrooper_AP"
-        ]
-      }
-    },
-    {
       "id": "first-order-at-st",
       "name": "First Order AT-ST",
       "category": "vehicles",
@@ -127,30 +91,6 @@
           "Gameplay/Kits/Hero/Emperor/Kit_Hero_Emperor",
           "S7_2/Gameplay/Kits/Hero/Emperor/Kit_Hero_Emperor-AP",
           "S7_2/Gameplay/Kits/Hero/Emperor/Kit_Hero_Emperor-AP-EP9"
-        ]
-      }
-    },
-    {
-      "id": "cardinal",
-      "name": "Captain Cardinal",
-      "category": "heroes",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_Mod/Gameplay/Kits/CaptainCardinal/Kits/Kit_Hero_CaptainCardinal",
-          "A0_Mod/Gameplay/Kits/CaptainCardinal/Autoplayer/Kit_Hero_CaptainCardinal_AP"
-        ]
-      }
-    },
-    {
-      "id": "pyre",
-      "name": "Commander Pyre",
-      "category": "heroes",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_Mod/Gameplay/Kits/CommanderPyre/Kits/Kit_Hero_CommanderPyre",
-          "A0_Mod/Gameplay/Kits/CommanderPyre/Autoplayer/Kit_Hero_CommanderPyre_AP"
         ]
       }
     }

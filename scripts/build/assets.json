@@ -152,10 +152,6 @@
       "title": "Shop unit pictures",
       "files": [
         {
-          "path": "client/game-assets/shop/fullbody/ahsoka.png",
-          "use": "Shop card: ahsoka"
-        },
-        {
           "path": "client/game-assets/shop/fullbody/anakin.png",
           "use": "Shop card: anakin"
         },
@@ -184,28 +180,12 @@
           "use": "Shop card: bossk"
         },
         {
-          "path": "client/game-assets/shop/fullbody/cal-kestis.png",
-          "use": "Shop card: cal-kestis"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/cardinal.png",
-          "use": "Shop card: cardinal"
-        },
-        {
           "path": "client/game-assets/shop/fullbody/chewbacca.png",
           "use": "Shop card: chewbacca"
         },
         {
           "path": "client/game-assets/shop/fullbody/cis-aat.png",
           "use": "Shop card: cis-aat"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/cis-aqua-droid.png",
-          "use": "Shop card: cis-aqua-droid"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/cis-combat-magnaguard.png",
-          "use": "Shop card: cis-combat-magnaguard"
         },
         {
           "path": "client/game-assets/shop/fullbody/cis-commando-droid.png",
@@ -216,36 +196,12 @@
           "use": "Shop card: cis-droideka"
         },
         {
-          "path": "client/game-assets/shop/fullbody/cis-magnaguard-protector.png",
-          "use": "Shop card: cis-magnaguard-protector"
-        },
-        {
           "path": "client/game-assets/shop/fullbody/cis-rocket-trooper.png",
           "use": "Shop card: cis-rocket-trooper"
         },
         {
           "path": "client/game-assets/shop/fullbody/cis-super-battle-droid.png",
           "use": "Shop card: cis-super-battle-droid"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/cis-tactical-droid.png",
-          "use": "Shop card: cis-tactical-droid"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/cody.png",
-          "use": "Shop card: cody"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/dagan-gera.png",
-          "use": "Shop card: dagan-gera"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/dengar.png",
-          "use": "Shop card: dengar"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/din-djarin.png",
-          "use": "Shop card: din-djarin"
         },
         {
           "path": "client/game-assets/shop/fullbody/dooku.png",
@@ -264,24 +220,8 @@
           "use": "Shop card: empire-isb-agent"
         },
         {
-          "path": "client/game-assets/shop/fullbody/empire-purge-trooper.png",
-          "use": "Shop card: empire-purge-trooper"
-        },
-        {
           "path": "client/game-assets/shop/fullbody/empire-rocket-trooper.png",
           "use": "Shop card: empire-rocket-trooper"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/empire-royal-guard.png",
-          "use": "Shop card: empire-royal-guard"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/empire-shock-trooper.png",
-          "use": "Shop card: empire-shock-trooper"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/empire-viper-probe-droid.png",
-          "use": "Shop card: empire-viper-probe-droid"
         },
         {
           "path": "client/game-assets/shop/fullbody/finn.png",
@@ -292,28 +232,12 @@
           "use": "Shop card: first-order-flametrooper"
         },
         {
-          "path": "client/game-assets/shop/fullbody/first-order-guavian.png",
-          "use": "Shop card: first-order-guavian"
-        },
-        {
           "path": "client/game-assets/shop/fullbody/first-order-jet-trooper.png",
           "use": "Shop card: first-order-jet-trooper"
         },
         {
-          "path": "client/game-assets/shop/fullbody/first-order-riot-control-trooper.png",
-          "use": "Shop card: first-order-riot-control-trooper"
-        },
-        {
           "path": "client/game-assets/shop/fullbody/first-order-sith-trooper.png",
           "use": "Shop card: first-order-sith-trooper"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/first-order-stormtrooper-commander.png",
-          "use": "Shop card: first-order-stormtrooper-commander"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/greedo.png",
-          "use": "Shop card: greedo"
         },
         {
           "path": "client/game-assets/shop/fullbody/grievous.png",
@@ -324,20 +248,8 @@
           "use": "Shop card: han"
         },
         {
-          "path": "client/game-assets/shop/fullbody/hunter.png",
-          "use": "Shop card: hunter"
-        },
-        {
           "path": "client/game-assets/shop/fullbody/iden.png",
           "use": "Shop card: iden"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/ig-88.png",
-          "use": "Shop card: ig-88"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/jango.png",
-          "use": "Shop card: jango"
         },
         {
           "path": "client/game-assets/shop/fullbody/kylo.png",
@@ -360,56 +272,20 @@
           "use": "Shop card: maul"
         },
         {
-          "path": "client/game-assets/shop/fullbody/maz-kanata.png",
-          "use": "Shop card: maz-kanata"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/merrin.png",
-          "use": "Shop card: merrin"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/nien-nunb.png",
-          "use": "Shop card: nien-nunb"
-        },
-        {
           "path": "client/game-assets/shop/fullbody/obi-wan.png",
           "use": "Shop card: obi-wan"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/padme.png",
-          "use": "Shop card: padme"
         },
         {
           "path": "client/game-assets/shop/fullbody/phasma.png",
           "use": "Shop card: phasma"
         },
         {
-          "path": "client/game-assets/shop/fullbody/pyre.png",
-          "use": "Shop card: pyre"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/rebel-commando.png",
-          "use": "Shop card: rebel-commando"
-        },
-        {
           "path": "client/game-assets/shop/fullbody/rebel-ewok-hunter.png",
           "use": "Shop card: rebel-ewok-hunter"
         },
         {
-          "path": "client/game-assets/shop/fullbody/rebel-honor-guard.png",
-          "use": "Shop card: rebel-honor-guard"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/rebel-pilot.png",
-          "use": "Shop card: rebel-pilot"
-        },
-        {
           "path": "client/game-assets/shop/fullbody/rebel-rocket-trooper.png",
           "use": "Shop card: rebel-rocket-trooper"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/rebel-saboteur.png",
-          "use": "Shop card: rebel-saboteur"
         },
         {
           "path": "client/game-assets/shop/fullbody/republic-arc-trooper.png",
@@ -420,36 +296,12 @@
           "use": "Shop card: republic-clone-commando"
         },
         {
-          "path": "client/game-assets/shop/fullbody/republic-clone-engineer.png",
-          "use": "Shop card: republic-clone-engineer"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/republic-clone-flametrooper.png",
-          "use": "Shop card: republic-clone-flametrooper"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/republic-clone-gunner.png",
-          "use": "Shop card: republic-clone-gunner"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/republic-clone-sharpshooter.png",
-          "use": "Shop card: republic-clone-sharpshooter"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/republic-gungan-warrior.png",
-          "use": "Shop card: republic-gungan-warrior"
-        },
-        {
           "path": "client/game-assets/shop/fullbody/republic-jump-trooper.png",
           "use": "Shop card: republic-jump-trooper"
         },
         {
           "path": "client/game-assets/shop/fullbody/republic-tx-130.png",
           "use": "Shop card: republic-tx-130"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/resistance-combat-medic.png",
-          "use": "Shop card: resistance-combat-medic"
         },
         {
           "path": "client/game-assets/shop/fullbody/resistance-gunner.png",
@@ -460,40 +312,16 @@
           "use": "Shop card: resistance-jump-trooper"
         },
         {
-          "path": "client/game-assets/shop/fullbody/resistance-smuggler.png",
-          "use": "Shop card: resistance-smuggler"
-        },
-        {
           "path": "client/game-assets/shop/fullbody/resistance-spy.png",
           "use": "Shop card: resistance-spy"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/rex.png",
-          "use": "Shop card: rex"
         },
         {
           "path": "client/game-assets/shop/fullbody/rey.png",
           "use": "Shop card: rey"
         },
         {
-          "path": "client/game-assets/shop/fullbody/second-sister.png",
-          "use": "Shop card: second-sister"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/shriv.png",
-          "use": "Shop card: shriv"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/thrawn.png",
-          "use": "Shop card: thrawn"
-        },
-        {
           "path": "client/game-assets/shop/fullbody/vader.png",
           "use": "Shop card: vader"
-        },
-        {
-          "path": "client/game-assets/shop/fullbody/ventress.png",
-          "use": "Shop card: ventress"
         },
         {
           "path": "client/game-assets/shop/fullbody/wookiee-warrior.png",

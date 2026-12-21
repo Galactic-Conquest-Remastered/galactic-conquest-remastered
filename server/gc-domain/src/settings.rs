@@ -1,6 +1,6 @@
 //! Host campaign settings: era factions, maps, galaxy, win rule, lobby size, bots, shop, mods, and balance.
 
-use gc_content::{Balance, Content, Era, PerSide, Playable, RequiredMod, Side, Slug};
+use gc_content::{Balance, Content, Era, PerSide, Playable, Side, Slug};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -136,7 +136,8 @@ impl ModEntry {
         self.name.to_lowercase().contains("instant online improvements")
     }
 
-    /// True for Battlefront+ or one of its own parts (`Battlefront Plus`, `BF+`, `BFPlus-…`), as the client tells.
+    /// True for Battlefront+ or one of its own parts (`Battlefront Plus`, `BF+`, `BFPlus-…`), as the client tells. The
+    /// shop does not run with it.
     #[must_use]
     pub fn is_battlefront_plus(&self) -> bool {
         names_battlefront_plus(&self.name)
@@ -244,7 +245,7 @@ impl Settings {
             max_players: PLAYER_RANGE.1,
             battle_size: BattleSize::Vanilla,
             late_join: LateJoin::AutoBalance,
-            allow_ai_reinforcements: false,
+            allow_ai_reinforcements: true,
             bot_fill_teams: false,
             bot_fill_capacity: true,
             bot_difficulty: BotDifficulty::Knight,
@@ -316,7 +317,7 @@ impl Settings {
     /// EraLock, an unknown galaxy, a capital
     /// win on a map without capitals, or mismatched upgrade ladders. Battle coverage depends on the hosting
     /// and is checked by [`Settings::check_coverage`].
-    pub fn validated(self, content: &Content) -> Result<Self, SettingsError> {
+    pub fn validated(mut self, content: &Content) -> Result<Self, SettingsError> {
         self.check_fields()?;
         let galaxy = content.galaxy(self.galaxy_id.as_str()).ok_or_else(|| {
             let available: Vec<String> = content.galaxies().map(|entry| entry.value.id().to_string()).collect();
@@ -365,6 +366,7 @@ impl Settings {
         if let Some(issue) = ladders.first() {
             return Err(SettingsError(issue.message().to_owned()));
         }
+        self.without_unsupported_shop();
         Ok(self)
     }
 
@@ -407,15 +409,16 @@ impl Settings {
         self.mods.iter().any(ModEntry::is_ioi)
     }
 
-    /// The item-gating mods in the mod list: only items they require, or none, are offered.
+    /// True when the mod list carries Battlefront+, which the shop does not support.
     #[must_use]
-    pub fn content_mods(&self) -> Vec<RequiredMod> {
-        RequiredMod::ALL
-            .into_iter()
-            .filter(|required| match required {
-                RequiredMod::BattlefrontPlus => self.mods.iter().any(ModEntry::is_battlefront_plus),
-            })
-            .collect()
+    pub fn runs_battlefront_plus(&self) -> bool {
+        self.mods.iter().any(ModEntry::is_battlefront_plus)
+    }
+
+    /// True when sides can buy from the shop: the host left it on and the mod list has no Battlefront+.
+    #[must_use]
+    pub fn shop_is_on(&self) -> bool {
+        self.shop_enabled && !self.runs_battlefront_plus()
     }
 
     /// True when the mod list carries IOI 7.02, which expanded maps need.
@@ -448,6 +451,13 @@ impl Settings {
             return Err(SettingsError(format!("At most {MAX_MODS} mods")));
         }
         self.mods.iter().try_for_each(ModEntry::check).map_err(SettingsError)
+    }
+
+    /// Turns the shop off when the mod list carries Battlefront+, so the saved flag matches what the shop does.
+    pub fn without_unsupported_shop(&mut self) {
+        if self.runs_battlefront_plus() {
+            self.shop_enabled = false;
+        }
     }
 }
 
@@ -493,11 +503,13 @@ mod tests {
     }
 
     #[test]
-    fn only_a_battlefront_plus_mod_list_offers_its_items() {
+    fn a_battlefront_plus_mod_list_turns_the_shop_off() {
         let mut settings = Settings::defaults();
-        assert_eq!(settings.content_mods(), []);
+        assert!(settings.shop_is_on());
         settings.mods = vec![ModEntry { name: "Battlefront Plus".to_owned(), version: "11.1.02a".to_owned(), file_size: None }];
-        assert_eq!(settings.content_mods(), [RequiredMod::BattlefrontPlus]);
+        assert!(!settings.shop_is_on(), "the flag alone cannot bring the shop back");
+        settings.without_unsupported_shop();
+        assert!(!settings.shop_enabled);
     }
 
     #[test]

@@ -20,14 +20,8 @@ fn main() {
     }
     tonic_build::configure()
         .build_server(false)
-        .compile_protos(
-            &[
-                "proto/kyber_interface_min.proto",
-                "proto/kyber_api_min.proto",
-            ],
-            &["proto"],
-        )
-        .expect("compile kyber join protos");
+        .compile_protos(&["proto/kyber_interface_min.proto"], &["proto"])
+        .expect("compile kyber interface proto");
     embed_eos_settings();
     // tauri_build does not watch the icons, and our own rerun lines above turn off cargo's default watch.
     println!("cargo:rerun-if-changed=icons");

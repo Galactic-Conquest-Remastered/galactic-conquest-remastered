@@ -17,6 +17,7 @@ import {
 } from "./app/index.js";
 import { nextUniqueCampaignName } from "./app/campaignName.js";
 import { BattleJoinHost } from "./app/BattleJoin.js";
+import { ListenHost } from "./app/ListenHost.js";
 import { LocalSaves } from "./app/LocalSaves.js";
 import { TauriKyberLauncher } from "./app/KyberLauncherPort.js";
 import { AppProfile } from "./app/AppProfile.js";
@@ -489,6 +490,8 @@ function App() {
   // Confirms the prompt on screen: shows the next one, or starts the held campaign after the last.
   function proceedPendingStart() {
     if (!pendingStart) return;
+    // Confirming the Battlefront+ prompt turns the shop off for this campaign.
+    if (pendingStart.warnings[0]?.kind === "battlefront-plus-shop") LocalLobbyDraft.instance.patch({ shopEnabled: false });
     const warnings = pendingStart.warnings.slice(1);
     if (warnings.length > 0) {
       setPendingStart({ ...pendingStart, warnings });
@@ -686,6 +689,7 @@ function App() {
       if (!view || view.phase === "lobby") return;
       prewarmedSessionRef.current = conquestSession;
       if (view.settings.debugSkipBattles) return;
+      if (!ListenHost.instance.isActive()) return;
       if (view.phase === "battle" && view.battle.kind === "ready") {
         return;
       }
@@ -1377,6 +1381,16 @@ function App() {
             title={disconnectPrompt}
             onReconnect={() => void reconnectCampaign()}
             onLeave={() => setDisconnectPrompt(null)}
+          />
+        )}
+        {startWarning?.kind === "battlefront-plus-shop" && (
+          <ConfirmDialog
+            aur="Battlefront+"
+            title="Shop unavailable"
+            detail="Battlefront+ isn't compatible with the shop. This campaign will run with the shop turned off."
+            confirm="Confirm and proceed"
+            onCancel={() => setPendingStart(null)}
+            onConfirm={proceedPendingStart}
           />
         )}
         {startWarning?.kind === "ioi-version" && (

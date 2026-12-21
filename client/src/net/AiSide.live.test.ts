@@ -4,11 +4,10 @@
 // the same save with Kyber on and the human attacks until a battle on the chosen map and mode runs on this PC's game.
 // The test reads the AI side's stock from the match config and the host's plugin lines, and fails when the AI holds no
 // reinforcement, its bots never spawn one, a kit spawns past its stock, or the use reported is not the kits that died.
-// Opt in with GC_LIVE_BATTLE=1 (`npm run test:ai-side`). It needs EA sign-in and the campaign's mods in the mods folder.
+// Opt in with GC_LIVE_BATTLE=1 (`npm run test:ai-side`). It needs EA sign-in and the campaign's mods (IOI) in the mods folder.
 // Settings, all optional:
 //   GC_AI_SIDE_TURN      turn the live battle starts from (default 8); earlier turns are fast-forwarded
 //   GC_AI_SIDE_BATTLE    "<map>/<mode>" every world fights (default "Death Star II/Galactic Assault")
-//   GC_AI_SIDE_MODS      bfplus or ioi (default bfplus)
 //   GC_AI_SIDE_LEVEL     padawan, knight or master (default knight)
 //   GC_AI_SIDE_CRUEL     1 for the cruel AI
 //   GC_AI_SIDE_FACTIONS  "<human faction>,<AI faction>" (default "rebel-alliance,galactic-empire")
@@ -23,7 +22,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { ConquestSession } from "./ConquestSession.js";
 import { BattleRig } from "./testing/BattleRig.js";
 import { GcMaster } from "./testing/GcMaster.js";
-import { BFPLUS_MODS, HOST_STOPPED_LINE, IOI_MODS, MINUTE, checkGames, note, signIn, waitFor } from "./testing/LiveCampaign.js";
+import { HOST_STOPPED_LINE, IOI_MODS, MINUTE, checkGames, note, signIn, waitFor } from "./testing/LiveCampaign.js";
 import { readMatchConfig, withoutDoubledLines, type MatchConfig } from "./testing/MatchConfig.js";
 import { fastForward, goLive, openSingleplayer, startLiveBattle, waitForLiveEnd, type Winners } from "./testing/SingleplayerCampaign.js";
 
@@ -36,7 +35,6 @@ function setting<T extends string>(name: string, fallback: T, allowed: readonly 
 
 const TURN = Number(process.env.GC_AI_SIDE_TURN ?? "8");
 const [MAP, MODE] = (process.env.GC_AI_SIDE_BATTLE ?? "Death Star II/Galactic Assault").split("/").map((part) => part.trim());
-const MODS = setting("GC_AI_SIDE_MODS", "bfplus", ["bfplus", "ioi"] as const);
 const LEVEL = setting("GC_AI_SIDE_LEVEL", "knight", ["padawan", "knight", "master"] as const);
 const CRUEL = process.env.GC_AI_SIDE_CRUEL === "1";
 const [HUMAN_FACTION, AI_FACTION] = (process.env.GC_AI_SIDE_FACTIONS ?? "rebel-alliance,galactic-empire").split(",").map((part) => part.trim());
@@ -108,14 +106,14 @@ describe.skipIf(!enabled)("AI-side bots in a live singleplayer battle", () => {
     await rig?.stop();
   });
 
-  const label = `turn ${TURN}, ${MAP} ${MODE}, ${MODS}, ${LEVEL}${CRUEL ? " cruel" : ""} ${AI_FACTION}, ${TIMESCALE}x`;
+  const label = `turn ${TURN}, ${MAP} ${MODE}, ${LEVEL}${CRUEL ? " cruel" : ""} ${AI_FACTION}, ${TIMESCALE}x`;
   it(`AI-side bots spawn the reinforcements the AI bought, within its stock (${label})`, { timeout: 90 * MINUTE }, async () => {
     if (!rig) throw new Error("The rig did not start");
     const campaign = await openSingleplayer(
       rig,
       {
         galaxy: { id: "headless-ai-side", name: "Headless AI side", battle: { map: MAP, gamemode: MODE } },
-        mods: MODS === "bfplus" ? BFPLUS_MODS : IOI_MODS,
+        mods: IOI_MODS,
         settings: { factions: { a: HUMAN_FACTION, b: AI_FACTION }, botDifficulty: LEVEL, cruelAi: CRUEL },
       },
       { sessions, started: (master) => masters.push(master) },

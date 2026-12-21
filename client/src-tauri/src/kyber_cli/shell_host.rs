@@ -1,6 +1,6 @@
 //! Loopback HTTP the master calls to start a listen server in this desktop session.
 //!
-//! Requests are served one at a time, and `POST /battle/stop` leaves whatever battle runs. Only the
+//! Requests are served one at a time, and `POST /battle/stop` moves the running battle to idle hold. Only the
 //! gc-master this app spawned may call: a request needs the per-session bearer token, the exact
 //! loopback `Host` (no DNS rebinding), no `Origin` (no web page), and a JSON body, and a start may
 //! only name the plugin folder this app staged.
@@ -44,9 +44,9 @@ impl BattleShell for LiveShell {
         listen::start_listen(request, |pid| (self.on_game)(pid))
     }
 
-    /// Leaves the battle for the menu.
+    /// Ends the battle in the host's game: keeps the server live in idle hold for the next battle.
     fn stop(&self) -> Result<(), String> {
-        super::leave_battle()
+        super::hold_on_server()
     }
 }
 

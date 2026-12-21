@@ -39,54 +39,6 @@
       }
     },
     {
-      "id": "rebel-honor-guard",
-      "name": "Honor Guard",
-      "category": "reinforcements",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_Mophead/Gameplay/Kits/HonorGuard/Kits/Kit_Special_HonorGuard",
-          "A0_Mophead/Gameplay/Kits/HonorGuard/Autoplayer/Kit_Special_HonorGuard_AP"
-        ]
-      }
-    },
-    {
-      "id": "rebel-saboteur",
-      "name": "Rebel Saboteur",
-      "category": "reinforcements",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_Mod/Gameplay/Kits/RebelSaboteur/Kits/Kit_Special_RebelSaboteur",
-          "A0_Mod/Gameplay/Kits/RebelSaboteur/Autoplayer/Kit_Special_RebelSaboteur_AP"
-        ]
-      }
-    },
-    {
-      "id": "rebel-commando",
-      "name": "Rebel Commando",
-      "category": "reinforcements",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_RebelCommando/Kits/Kit_Special_RebelCommando",
-          "A0_RebelCommando/Autoplayer/Kit_Special_RebelCommando_AP"
-        ]
-      }
-    },
-    {
-      "id": "rebel-pilot",
-      "name": "Rebel Pilot",
-      "category": "reinforcements",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_Mod/Gameplay/Kits/RebelPilot/Kits/Kit_Special_RebelPilot",
-          "A0_Mod/Gameplay/Kits/RebelPilot/Autoplayer/Kit_Special_RebelPilot_AP"
-        ]
-      }
-    },
-    {
       "id": "rebel-at-rt",
       "name": "AT-RT",
       "category": "vehicles",
@@ -173,54 +125,6 @@
         "kits": [
           "Gameplay/Kits/Hero/Yoda/Kit_Hero_Yoda",
           "S7_2/Gameplay/Kits/Hero/Yoda/Kit_Hero_Yoda_AP"
-        ]
-      }
-    },
-    {
-      "id": "cal-kestis",
-      "name": "Cal Kestis",
-      "category": "heroes",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_JFO/CalKestis/gameplay/Kits/CalKestis/Kits/Kit_Hero_CalKestis",
-          "A0_JFO/CalKestis/gameplay/Kits/CalKestis/Autoplayer/Kit_Hero_CalKestis_AP"
-        ]
-      }
-    },
-    {
-      "id": "merrin",
-      "name": "Merrin",
-      "category": "heroes",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_Merrin/Kits/Kit_Hero_Merrin",
-          "A0_Merrin/Autoplayer/Kit_Hero_Merrin_AP"
-        ]
-      }
-    },
-    {
-      "id": "din-djarin",
-      "name": "Din Djarin",
-      "category": "heroes",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_Mod/Gameplay/Kits/DinDjarin/Kits/Kit_Hero_DinDjarin",
-          "A0_Mod/Gameplay/Kits/DinDjarin/Autoplayer/Kit_Hero_DinDjarin_AP"
-        ]
-      }
-    },
-    {
-      "id": "nien-nunb",
-      "name": "Nien Nunb",
-      "category": "heroes",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "August_OR/Kits/NienNunb/Kits/Kit_Hero_NienNunb",
-          "August_OR/Kits/NienNunb/Autoplayer/Kit_Hero_NienNunb_AP"
         ]
       }
     }

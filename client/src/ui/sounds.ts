@@ -33,7 +33,8 @@ type ClipKind = keyof typeof CLIP_URL;
 // SamplerNodeConfigData.Amplitude from each SoundPatchConfigurationAsset.
 const CLIP_GAIN: Record<ClipKind, number> = {
   hover: 0.016,
-  hard: 0.2,
+  // -17.5 dB (10^(-17.5/20) ≈ 0.1334) instead of the raw 0.2 (-14 dB) patch amplitude.
+  hard: 0.1334,
   soft: 0.1,
   victory: 0.6,
   defeat: 0.6,

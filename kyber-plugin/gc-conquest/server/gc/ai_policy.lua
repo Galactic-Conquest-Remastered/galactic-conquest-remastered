@@ -28,8 +28,23 @@ function AiPolicy.isIoiLoaded()
     return ok and loaded == true
 end
 
--- Sends one team's live kit quotas (kit name -> remaining count) to the AI hook, from the ledger its bots spend.
-function AiPolicy.pushKitQuotas(match, teamId)
+-- Stable string signature of a kit-quota map for change detection.
+local function quotaSignature(quotas)
+    local keys = {}
+    for key in pairs(quotas) do
+        keys[#keys + 1] = key
+    end
+    table.sort(keys)
+    local parts = {}
+    for _, key in ipairs(keys) do
+        parts[#parts + 1] = key .. "=" .. tostring(quotas[key])
+    end
+    return table.concat(parts, ";")
+end
+
+-- Sends one team's live kit quotas (kit name -> remaining spawnable count) to the AI hook, clamped by both the
+-- ledger its bots spend and the simultaneous per-kit / per-team alive caps. Skips unchanged pushes unless `force`.
+function AiPolicy.pushKitQuotas(match, teamId, force)
     if Console == nil or Console.SetTeamKitQuotas == nil then
         return
     end
@@ -41,8 +56,14 @@ function AiPolicy.pushKitQuotas(match, teamId)
     local quotas = {}
     for _, unit in ipairs(match.config:sideUnits(side)) do
         local left = ledger:left(side, unit.itemId)
-        if type(left) == "number" then
-            local clamped = math.max(0, math.floor(left))
+        local clamped = type(left) == "number" and math.max(0, math.floor(left)) or nil
+        if match.botLimits ~= nil then
+            local slots = match.botLimits:spawnSlots(teamId, unit)
+            if slots ~= nil then
+                clamped = clamped == nil and slots or math.min(clamped, slots)
+            end
+        end
+        if clamped ~= nil then
             for _, asset in ipairs(unit.assetNames) do
                 if type(asset) == "string" and asset ~= "" then
                     quotas[asset] = clamped
@@ -50,6 +71,12 @@ function AiPolicy.pushKitQuotas(match, teamId)
             end
         end
     end
+    local sig = quotaSignature(quotas)
+    match.lastQuotaSig = match.lastQuotaSig or {}
+    if not force and match.lastQuotaSig[teamId] == sig then
+        return
+    end
+    match.lastQuotaSig[teamId] = sig
     pcall(function()
         Console.SetTeamKitQuotas(teamId, quotas)
     end)
@@ -135,11 +162,11 @@ function AiPolicy.push(match, active, reset)
                 Console.SetTeamFallbackKits(k1, k2)
             end)
         end
-        AiPolicy.pushKitQuotas(match, 1)
-        AiPolicy.pushKitQuotas(match, 2)
     end
     match.botLimits:refresh()
     match.botLimits:reconcile()
+    AiPolicy.pushKitQuotas(match, 1, reset == true)
+    AiPolicy.pushKitQuotas(match, 2, reset == true)
     AiPolicy.pushBotLimits(match, 1, reset == true)
     AiPolicy.pushBotLimits(match, 2, reset == true)
 end

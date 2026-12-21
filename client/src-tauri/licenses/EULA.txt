@@ -76,6 +76,10 @@ The Software and these programs change your PC outside the installation folder:
 - If no usable Maxima sign-in setup is already present in the Windows
   registry, Maxima records itself as the EA (Origin) client and takes over
   "qrc" links, which it uses for sign-in.
+- The Software stages its gc-conquest battle plugin in
+  %LOCALAPPDATA%\BattlefrontGC and, while hosting or holding between
+  battles, may launch and throttle Battlefront II minimized in the
+  background.
 
 Uninstalling the Software does not undo these changes.
 
@@ -115,7 +119,8 @@ the Epic SDK are in the "eos" folder of the installation.
 Do not impersonate another person, get into a campaign or account you are not
 allowed to use, disrupt other players or online services, or use chat to
 harass people, share unlawful content or post someone's private information. A
-campaign's host may remove or ban you.
+campaign's host may remove or ban you, and hosts are responsible for
+moderating their persistent server under KYBER's Server Host Policy.
 
 7. YOUR DATA
 

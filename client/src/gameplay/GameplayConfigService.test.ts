@@ -43,26 +43,6 @@ describe("GameplayConfigService", () => {
     expect(service.winCredits(doubled.value, 1)).toBe(1000);
   });
 
-  it("prices reinforcements from the Battlefront+ table only when the campaign runs it", () => {
-    const bfPlus = { battlefrontPlus: true };
-    const credits = (config: typeof DEFAULT_GAMEPLAY, item: string, category: "reinforcements" | "heroes", mods?: { battlefrontPlus: boolean }) =>
-      service.itemCredits(config, "galactic-empire", item, category, undefined, mods);
-    expect(credits(DEFAULT_GAMEPLAY, "empire-death-trooper", "reinforcements")).toBe(1000);
-    expect(credits(DEFAULT_GAMEPLAY, "empire-death-trooper", "reinforcements", bfPlus)).toBe(1000);
-    expect(credits(DEFAULT_GAMEPLAY, "empire-isb-agent", "reinforcements", bfPlus)).toBe(750);
-    expect(credits(DEFAULT_GAMEPLAY, "empire-isb-agent", "reinforcements")).toBe(800);
-    expect(credits(DEFAULT_GAMEPLAY, "vader", "heroes", bfPlus)).toBe(4500);
-    const host = service.applyPatch(DEFAULT_GAMEPLAY, {
-      factionDefaults: { "galactic-empire": { itemCosts: { "empire-death-trooper": 2 } } },
-      modCosts: { "battlefront-plus": { itemCosts: { "empire-isb-agent": 0.6 } } },
-    });
-    expect(host.isOk).toBe(true);
-    if (!host.isOk) return;
-    expect(credits(host.value, "empire-death-trooper", "reinforcements", bfPlus)).toBe(2000);
-    expect(credits(host.value, "empire-isb-agent", "reinforcements", bfPlus)).toBe(600);
-    expect(host.value.modCosts["battlefront-plus"]?.itemCosts["empire-rocket-trooper"]).toBe(1);
-  });
-
   it("prices a purchase from the unlock tables only in unlock mode", () => {
     expect(service.itemCredits(DEFAULT_GAMEPLAY, "rebel-alliance", "luke", "heroes")).toBe(3500);
     const unlock = service.applyPatch(DEFAULT_GAMEPLAY, {

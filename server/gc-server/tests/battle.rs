@@ -210,6 +210,33 @@ async fn an_unreachable_shell_fails_the_launch_and_a_retry_launches_again() {
 }
 
 #[tokio::test]
+async fn retrying_a_live_battle_stops_the_old_server_and_launches_a_fresh_one() {
+    let (url, calls) = fake_shell(SHELL_TOKEN).await;
+    let ingest = Arc::new(Ingest::default());
+    let port = ingest::serve(Arc::clone(&ingest)).await.unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let mut harness = Harness::new(shell_host(&url, 30, dir.path()), Arc::clone(&ingest), port);
+    let mut driver = campaign_in_battle();
+
+    harness.battles.reconcile(&driver.campaign, 0);
+    assert_eq!(harness.battles.launch(&driver.campaign, &support::content()), None);
+    let first = harness.next_launch().await;
+    let ready = harness.battles.launched(first).unwrap();
+    driver.system(ready).unwrap();
+    let old_ticket = harness.battles.ticket().unwrap().clone();
+
+    driver.system(Command::SetBattleHost(HostStatus::Starting)).unwrap();
+    harness.battles.reconcile(&driver.campaign, 10_000);
+    assert!(harness.battles.wake().is_some_and(|at| at <= tokio::time::Instant::now()), "a live retry launches at once");
+    assert_eq!(harness.battles.launch(&driver.campaign, &support::content()), None);
+    let second = harness.next_launch().await;
+    let restarted = harness.battles.launched(second).unwrap();
+    assert_eq!(restarted, Command::SetBattleHost(HostStatus::Ready { server_id: "srv-1".to_owned() }));
+    assert_ne!(harness.battles.ticket().unwrap().password, old_ticket.password);
+    assert_eq!(calls.lock().unwrap().stopped, 1, "restarting stopped the previous server first");
+}
+
+#[tokio::test]
 async fn debug_skip_resolves_without_a_server() {
     let mut harness = Harness::offline(BattleHost::Manual);
     let mut driver = Driver::started(&Options { settings: json!({ "debugSkipBattles": true }), ..Options::default() });

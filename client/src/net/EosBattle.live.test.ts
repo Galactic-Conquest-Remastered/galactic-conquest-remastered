@@ -13,12 +13,12 @@ import {
   MINUTE,
   SETTLE_MS,
   joinBattle,
-  leaveToMenu,
+  logMarks,
   note,
   openCampaign,
   startBattle,
   waitForBattleEnd,
-  waitForHostAtMenu,
+  waitForHold,
   watchGames,
   type Campaign,
 } from "./testing/LiveCampaign.js";
@@ -53,11 +53,11 @@ describe.skipIf(!enabled)("A live battle with the campaign over EOS", () => {
     if (!run) throw new Error("The campaign did not open");
     const battle = await startBattle(run);
     await joinBattle(run, battle);
+    const joined = logMarks(run);
     const ended = await waitForBattleEnd(run, battle.historyBefore);
     expect(ended.battle?.kind === "failed", "the battle ended with a result").toBe(false);
     note("gc-master recorded the battle's result over the EOS campaign link");
-    await leaveToMenu(run);
-    await waitForHostAtMenu(run, battle.hostMark);
+    await waitForHold(run, joined);
     await watchGames(run, SETTLE_MS, "games to settle after the battle");
   });
 });

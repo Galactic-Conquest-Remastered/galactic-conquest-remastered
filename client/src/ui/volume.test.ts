@@ -21,6 +21,8 @@ describe("volume sliders", () => {
 
   it("scales music and effects by the master slider", () => {
     expect(channelGain(effectsVolume)).toBe(1);
+    expect(channelGain(musicVolume)).toBe(1);
+    musicVolume.set(60);
     expect(channelGain(musicVolume)).toBeCloseTo(0.36);
     masterVolume.set(50);
     expect(channelGain(effectsVolume)).toBeCloseTo(0.25);

@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use super::{Balance, CategoryCostOverride, CategoryCosts, EconomyOverride, ModCosts, RoundingMode, SpawnMode, Step};
-use crate::faction::{ItemCategory, RequiredMod};
+use super::{Balance, CategoryCostOverride, CategoryCosts, EconomyOverride, RoundingMode, SpawnMode, Step};
+use crate::faction::ItemCategory;
 
 /// Tolerance that keeps float noise from pushing an exact step over a rounding boundary.
 const ROUNDING_EPSILON: f64 = 1e-9;
@@ -79,7 +79,7 @@ impl Balance {
     /// Price lookups for `faction` playing against `enemy` (matchup > faction default > global).
     #[must_use]
     pub fn prices_for<'a>(&'a self, faction: &'a str, enemy: Option<&'a str>) -> Prices<'a> {
-        Prices { balance: self, faction, enemy, mods: &[] }
+        Prices { balance: self, faction, enemy }
     }
 
     /// The spawn mode of a shop category; upgrades and unknown categories count.
@@ -168,14 +168,6 @@ impl CostTable {
             Self::Unlock => layer.unlock_category_defaults,
         }
     }
-
-    /// One mod's item table.
-    fn mod_items(self, costs: &ModCosts) -> &BTreeMap<String, f64> {
-        match self {
-            Self::Stock => &costs.item_costs,
-            Self::Unlock => &costs.unlock_costs,
-        }
-    }
 }
 
 /// Cost lookups for one faction and its opponent, layered matchup > faction default > global.
@@ -184,16 +176,9 @@ pub struct Prices<'a> {
     balance: &'a Balance,
     faction: &'a str,
     enemy: Option<&'a str>,
-    mods: &'a [RequiredMod],
 }
 
 impl<'a> Prices<'a> {
-    /// The same lookups for a campaign running `mods`, whose default item prices replace the flat item tables.
-    #[must_use]
-    pub fn with_mods(self, mods: &'a [RequiredMod]) -> Self {
-        Self { mods, ..self }
-    }
-
     /// The balance the prices come from.
     #[must_use]
     pub fn balance(&self) -> &'a Balance {
@@ -219,7 +204,7 @@ impl<'a> Prices<'a> {
     /// Stock (count-mode) unit cost of one faction item.
     ///
     /// Precedence: matchup item, flat `own@enemy/item`, matchup category, faction item,
-    /// flat `faction/item`, faction category, a running mod's item, flat `item`, then the global category default.
+    /// flat `faction/item`, faction category, flat `item`, then the global category default.
     #[must_use]
     pub fn item_units(&self, item: &str, category: ItemCategory) -> f64 {
         self.units_in(CostTable::Stock, item, category)
@@ -268,10 +253,6 @@ impl<'a> Prices<'a> {
             .or_else(|| faction.and_then(item_of))
             .or_else(|| flat.get(&format!("{}/{item}", self.faction)).copied())
             .or_else(|| faction.and_then(category_of))
-            .or_else(|| {
-                let mod_costs = &self.balance.mod_costs;
-                self.mods.iter().find_map(|id| mod_costs.get(id).and_then(|costs| table.mod_items(costs).get(item).copied()))
-            })
             .or_else(|| flat.get(item).copied())
             .unwrap_or_else(|| table.global_categories(self.balance).of(category))
     }

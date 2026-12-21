@@ -40,7 +40,7 @@ import {
   type ModsLockedReason,
 } from "../mods/settings/CatalogPicker.js";
 import type { ModSyncCount } from "../mods/settings/ModSettingsViewMapper.js";
-import { campaignMods, catalogModKey, hasBattlefrontPlus, useModCatalogs, type ModCatalog } from "../mods/catalog/ModCatalogStore.js";
+import { campaignMods, catalogModKey, useModCatalogs, type ModCatalog } from "../mods/catalog/ModCatalogStore.js";
 import { useInstalledLibrary, useIsCosmeticMod } from "../mods/container/hooks.js";
 import { PickedCollection, usePickedCollectionId } from "../mods/catalog/PickedCollection.js";
 import { defaultCatalog } from "../mods/defaultCollectionDraft.js";
@@ -132,7 +132,7 @@ const GAMEPLAY_GROUPS: { id: GroupId; label: string }[] = [
 // First focused row of each group.
 const GROUP_FOCUS: Record<GroupId, string> = {
   campaign: "name",
-  economy: "scale",
+  economy: "startCredits",
   forces: "startingKit",
   turns: "maxShips",
   mods: "requireMods",
@@ -310,15 +310,6 @@ const HELP: Record<string, Help> = {
     body: "Each side’s opening credits.",
     facts: [["Default", "0"]],
   },
-  scale: {
-    title: "Economy scale",
-    body: "Credits for capturing an enemy world. All shop prices and payouts scale by this.",
-    facts: [
-      ["Default", "1000"],
-      ["Range", "100 – 10000"],
-    ],
-  },
-
   lossReward: {
     title: "Loss reward",
     body: "Share of the capture payout an attacker earns when its ground attack fails.",
@@ -381,17 +372,17 @@ const HELP: Record<string, Help> = {
   },
   shipCost: {
     title: "Fleet cost",
-    body: "Fleet price in units, multiplied by economy scale.",
+    body: "Fleet price in units. One unit is the credits paid for a capture.",
     facts: [["Default", "1.5 units"]],
   },
   itemCost: {
     title: "Unit cost",
-    body: "Shop price per unit purchase, multiplied by economy scale.",
+    body: "Shop price per unit purchase, in capture units.",
     facts: [["Unit", "1 = capture"]],
   },
   tierCost: {
     title: "Upgrade price",
-    body: "Price of an upgrade tier, multiplied by economy scale.",
+    body: "Price of an upgrade tier, in capture units.",
     facts: [["Unit", "1 = capture"]],
   },
   requireMods: {
@@ -1147,17 +1138,6 @@ export function CampaignSettingsScreen({
     if (pane === "economy") {
       return (
         <>
-          <div className="cs-sec">Currency</div>
-          <SettingRow id="scale" label="Economy scale" focus={focus} onFocus={focusRow}>
-            <Slider
-              min={100}
-              max={10000}
-              step={100}
-              value={gp.scale}
-              onChange={(v) => applyGameplay({ scale: v })}
-              suffix=" credits"
-            />
-          </SettingRow>
           <div className="cs-sec">Payouts</div>
           <SettingRow id="startCredits" label="Starting credits" focus={focus} onFocus={focusRow} error={fieldErrors.startingCredits}>
             <Slider
@@ -1567,7 +1547,6 @@ export function CampaignSettingsScreen({
         <StartingKitModal
           sides={sides}
           gp={gp}
-          battlefrontPlus={hasBattlefrontPlus(mods)}
           onApplyLoadout={applyLoadout}
           onClose={() => setStartingKitOpen(false)}
         />
@@ -1584,7 +1563,6 @@ export function CampaignSettingsScreen({
         <CostsModal
           sides={sides}
           gp={gp}
-          battlefrontPlus={hasBattlefrontPlus(mods)}
           onApplyGameplay={applyGameplay}
           onClose={() => setCostsOpen(false)}
         />

@@ -16,7 +16,7 @@ describe("ShopViewMapper", () => {
       finished: false,
     });
     const gun = shop.upgradesByCategory.upgrades?.find((row) => row.id === "gun-tier");
-    expect(gun).toMatchObject({ ownedIndex: 3, boughtThisRound: 1 });
+    expect(gun).toMatchObject({ ownedIndex: 2, boughtThisRound: 1 });
     expect(gun?.tiers[0]?.color).toBeDefined();
   });
 

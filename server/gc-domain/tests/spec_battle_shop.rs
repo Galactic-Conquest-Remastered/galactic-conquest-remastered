@@ -621,16 +621,6 @@ fn listed_unit_prices_are_unit_cost_times_scale() {
 }
 
 #[test]
-fn a_battlefront_plus_campaign_lists_reinforcements_at_the_mod_prices() {
-    let bf_plus = json!([{ "name": "Battlefront Plus", "version": "11.1.02a" }]);
-    let d = started(json!({ "mods": bf_plus }));
-    assert_eq!(listed(&d, Side::B, "empire-death-trooper"), 1000, "2,000 BP at 2,000 BP per 1,000 cr");
-    assert_eq!(listed(&d, Side::B, "empire-isb-agent"), 750, "1,500 BP");
-    assert_eq!(listed(&d, Side::B, "vader"), 4500, "heroes keep the flat price");
-    assert_eq!(listed(&started(json!({})), Side::B, "empire-isb-agent"), 800);
-}
-
-#[test]
 fn only_the_sides_commander_buys_and_only_from_its_own_catalog() {
     let mut d = crowded(json!({}));
     assert_eq!(
@@ -1403,14 +1393,6 @@ fn bonus_items(d: &Driver, id: &str) -> Vec<String> {
     let view = d.campaign.view(gc_domain::Viewer::Commander(Side::A), d.now());
     let planet = view.planets.iter().find(|planet| planet.id.as_str() == id).expect("the planet is in the view");
     planet.bonuses.iter().filter_map(|bonus| serde_json::to_value(bonus).ok()?.get("itemId")?.as_str().map(str::to_owned)).collect()
-}
-
-#[test]
-fn bonuses_on_battlefront_plus_units_show_only_when_the_campaign_runs_the_mod() {
-    let plain = started(json!({ "galaxyId": "spec-bfplus-bonus" }));
-    assert_eq!(bonus_items(&plain, "b2"), ["empire-rocket-trooper"], "BF+ units are not sold without the mod");
-    let bf_plus = started(json!({ "galaxyId": "spec-bfplus-bonus", "mods": [{ "name": "Battlefront Plus", "version": "11.1.02a" }] }));
-    assert_eq!(bonus_items(&bf_plus, "b2"), ["empire-purge-trooper", "empire-shock-trooper", "empire-rocket-trooper"]);
 }
 
 /// The first count-mode reinforcement in a side's catalog.

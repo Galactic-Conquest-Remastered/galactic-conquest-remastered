@@ -111,7 +111,7 @@ fn the_shop_shows_a_comeback_spawn_on_every_hero_and_the_top_gun_tier() {
                 let top = u32::try_from(tiers.len() - 1).unwrap();
                 assert_eq!(*comeback_index, (id.as_str() == "gun-tier").then_some(top), "{id}");
                 let expected_owned = match id.as_str() {
-                    "gun-tier" => 2,
+                    "gun-tier" => 1,
                     "star-unlocks" => 1,
                     _ => 0,
                 };

@@ -1,5 +1,4 @@
 // Maps the view's stock, standings, settings, and owned bonuses into the Campaign tab and scoreboards.
-import { hasBattlefrontPlus } from "../../mods/catalog/ModCatalogStore.js";
 import type { Side } from "../../net/wire/primitives.js";
 import type { BonusView, CampaignView, PlayerRow, Score } from "../../net/wire/view.js";
 import type {
@@ -53,7 +52,6 @@ export class CampaignViewMapper {
       scoreboard: this.scoreboard(view),
       roster: this.roster(view),
       trends: this.trends(view),
-      battlefrontPlus: hasBattlefrontPlus(view.settings.mods),
     };
   }
 

@@ -9,7 +9,7 @@ export type MatchConfig = {
   budget: Record<"a" | "b", Record<string, number>>;
   botBudget: Record<"a" | "b", Record<string, number>>;
   units: Array<{ itemId: string; side: "a" | "b" | null; assetNames: string[]; category: string }>;
-  /** Left out when a campaign mod adds gear the shop cannot gate (Battlefront+). */
+  /** Gun and star-card limits; absent when the shop is off. */
   revokedUnlocks?: { a: number[]; b: number[] };
   starLevels?: { a: number; b: number };
   progressionTiers?: Record<"a" | "b", { gunTier: number; attachmentTier: number; cardRank: number }>;

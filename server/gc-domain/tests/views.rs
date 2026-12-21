@@ -210,7 +210,7 @@ fn both_sides_trends_reach_every_seat_with_the_open_turn_live_and_a_point_per_cl
         a.credits,
         vec![gc_domain::Credits::new(driver.credits(Side::A))]
     );
-    assert_eq!(a.upgrades, vec![3], "only the starting gun and star-unlock rungs");
+    assert_eq!(a.upgrades, vec![2], "only the starting gun and star-unlock rungs");
 
     let commander = driver.commander_seat(Side::A);
     driver.ok(
@@ -222,7 +222,7 @@ fn both_sides_trends_reach_every_seat_with_the_open_turn_live_and_a_point_per_cl
     let live = driver.campaign.view(Viewer::Spectator, driver.now());
     assert_eq!(
         live.trends[Side::A].upgrades,
-        vec![4],
+        vec![3],
         "the bought rung counts toward the total live"
     );
     let credits_after_buy = driver.credits(Side::A);

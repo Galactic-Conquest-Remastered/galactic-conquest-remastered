@@ -25,7 +25,7 @@ mod unlocks;
 mod unsupported;
 
 pub use balance::{
-    Balance, BotPacks, CategoryCostOverride, CategoryCosts, CategoryModes, EconomyOverride, ElectionRules, Loadout, ModCosts,
+    Balance, BotPacks, CategoryCostOverride, CategoryCosts, CategoryModes, EconomyOverride, ElectionRules, Loadout,
     PackFormula, PackScaling, PatchError, Payout, PayoutInput, Prices, Rounding, RoundingMode, SpawnMode, Step,
     TierPriceOverride, TierPrices,
 };
@@ -35,7 +35,7 @@ pub use bonus::{
     ship_percent_off, trade_units,
 };
 pub use era_lock::{EraLock, EraLocks, NoSupportedBattle, supported};
-pub use faction::{Faction, FactionKyber, Item, ItemCategory, ItemKits, RequiredMod, TrooperClass, parse_faction};
+pub use faction::{Faction, FactionKyber, Item, ItemCategory, ItemKits, TrooperClass, parse_faction};
 pub use galaxy::{
     CapitalOverride, FleetStartOverride, Galaxy, Layout, Look, MIN_PLANET_SEPARATION, MatchupOverride, OwnerOverride, Planet, PlanetId,
     PlanetOverride, parse_galaxy,

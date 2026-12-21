@@ -12,12 +12,12 @@ import {
   IOI_MODS,
   MINUTE,
   joinBattle,
-  leaveToMenu,
+  logMarks,
   note,
   openCampaign,
   startBattle,
   waitForBattleEnd,
-  waitForHostAtMenu,
+  waitForHold,
   type Campaign,
 } from "./testing/LiveCampaign.js";
 
@@ -49,9 +49,9 @@ describe.skipIf(!enabled)("Battlefront after a battle (live)", () => {
     if (!run) throw new Error("The campaign did not open");
     const battle = await startBattle(run);
     await joinBattle(run, battle);
+    const joined = logMarks(run);
     await waitForBattleEnd(run, battle.historyBefore);
-    await leaveToMenu(run);
-    await waitForHostAtMenu(run, battle.hostMark);
+    await waitForHold(run, joined);
 
     const game = run.hostRig.liveGames()[0];
     if (game === undefined) throw new Error("The host's game is not running after the battle");

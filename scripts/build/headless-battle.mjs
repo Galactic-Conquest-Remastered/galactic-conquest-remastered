@@ -1,5 +1,5 @@
 // Builds gc-master and the battle rig, then runs a live headless two-PC battle test: client/src/net/HeadlessBattle.live.test.ts,
-// or with `--suite limits` first, client/src/net/BattleLimits.live.test.ts (`--suite bfplus`: its Battlefront+ case only, `--suite faults`: JoinFaults.live.test.ts, `--suite eos-battle`: EosBattle.live.test.ts, `--suite after-battle`: AfterBattle.live.test.ts, `--suite lag`: KyberLag.live.test.ts, `--suite sample`: GameUpdateSample.live.test.ts, `--suite ai-side`: AiSide.live.test.ts).
+// or with `--suite limits` first, client/src/net/BattleLimits.live.test.ts (`--suite faults`: JoinFaults.live.test.ts, `--suite eos-battle`: EosBattle.live.test.ts, `--suite after-battle`: AfterBattle.live.test.ts, `--suite lag`: KyberLag.live.test.ts, `--suite sample`: GameUpdateSample.live.test.ts, `--suite ai-side`: AiSide.live.test.ts).
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { clampFutureMtimes } from "./mtime.mjs";
@@ -28,8 +28,6 @@ run("cargo build --example battle_rig", tauriDir);
 const SUITES = {
   battle: { file: "src/net/HeadlessBattle.live.test.ts" },
   limits: { file: "src/net/BattleLimits.live.test.ts" },
-  // Battlefront+ only: shop limits, the reinforcement table, and bots held to their BF+ reinforcement quota.
-  bfplus: { file: "src/net/BattleLimits.live.test.ts", env: { GC_LIMITS_ERAS: "bfplus" } },
   faults: { file: "src/net/JoinFaults.live.test.ts" },
   "eos-battle": { file: "src/net/EosBattle.live.test.ts" },
   "after-battle": { file: "src/net/AfterBattle.live.test.ts" },

@@ -17,13 +17,13 @@ import {
   MINUTE,
   SETTLE_MS,
   joinBattle,
-  leaveToMenu,
+  logMarks,
   note,
   openCampaign,
   startBattle,
   startRigs,
   waitForBattleEnd,
-  waitForHostAtMenu,
+  waitForHold,
   watchGames,
   type TestBattle,
 } from "./testing/LiveCampaign.js";
@@ -110,9 +110,9 @@ describe.skipIf(!enabled)(`Update sample: ${TIER_ID} battles over Direct (live)`
       if (TIER.eraLock) expect(loaded, "the tier's EraLock pack").toContain(TIER.eraLock);
       const battle = await startBattle(run);
       await joinBattle(run, battle);
+      const joined = logMarks(run);
       const ended = await waitForBattleEnd(run, battle.historyBefore);
-      await leaveToMenu(run);
-      await waitForHostAtMenu(run, battle.hostMark);
+      await waitForHold(run, joined);
       await watchGames(run, SETTLE_MS, "games to settle after the battle");
       expect(ended.battle.historyCount, "battle recorded").toBeGreaterThan(battle.historyBefore);
       expect(run.joinerRig.logHasSince(battle.joinerMark, LIMITS_LINE), "the joiner's client got its limits").toBe(true);

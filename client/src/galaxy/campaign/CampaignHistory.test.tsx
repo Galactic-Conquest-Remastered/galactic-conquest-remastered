@@ -1,4 +1,4 @@
-// History subtab checks: standard campaigns show Upgrades, Battlefront+ omits it.
+// History subtab checks: the metric picker lists Credits, Troops and Upgrades.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -38,18 +38,5 @@ describe("CampaignHistory", () => {
   it("shows Credits, Troops, and Upgrades for standard campaigns", async () => {
     await act(async () => root.render(createElement(CampaignHistory, { trends: TRENDS })));
     expect(metricLabels()).toEqual(["Credits", "Troops", "Upgrades"]);
-  });
-
-  it("hides Upgrades and falls back to Credits in Battlefront+ campaigns", async () => {
-    await act(async () => root.render(createElement(CampaignHistory, { trends: TRENDS, battlefrontPlus: false })));
-    const upgradesButton = [...host.querySelectorAll<HTMLButtonElement>(".gx-graph-pick--metric button")].find(
-      (button) => button.textContent === "Upgrades",
-    );
-    await act(async () => upgradesButton?.click());
-    expect(host.querySelector(".gx-graph-name")?.textContent).toBe("Upgrades");
-
-    await act(async () => root.render(createElement(CampaignHistory, { trends: TRENDS, battlefrontPlus: true })));
-    expect(metricLabels()).toEqual(["Credits", "Troops"]);
-    expect(host.querySelector(".gx-graph-name")?.textContent).toBe("Credits");
   });
 });

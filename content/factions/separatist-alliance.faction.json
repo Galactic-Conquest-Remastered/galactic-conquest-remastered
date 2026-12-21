@@ -49,54 +49,6 @@
       }
     },
     {
-      "id": "cis-aqua-droid",
-      "name": "Aqua Droid",
-      "category": "reinforcements",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_Cade/Gameplay/Kits/Special/AquaDroid/Kit/Kit_Special_AquaDroid",
-          "A0_Cade/Gameplay/Kits/Special/AquaDroid/Autoplayer/Kit_Special_AquaDroid_AP"
-        ]
-      }
-    },
-    {
-      "id": "cis-tactical-droid",
-      "name": "Tactical Droid",
-      "category": "reinforcements",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_Mod/Gameplay/Kits/TacticalDroid/Kits/Kit_Special_TacticalDroid",
-          "A0_Mod/Gameplay/Kits/TacticalDroid/Autoplayer/Kit_Special_TacticalDroid_AP"
-        ]
-      }
-    },
-    {
-      "id": "cis-combat-magnaguard",
-      "name": "Combat MagnaGuard",
-      "category": "reinforcements",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "a0_mophead/magnarange/magnaguard/Kits/Kit_Special_MagnaGuard_a2",
-          "a0_mophead/magnarange/magnaguard/Autoplayer/Kit_Special_MagnaGuard_a2_AP"
-        ]
-      }
-    },
-    {
-      "id": "cis-magnaguard-protector",
-      "name": "MagnaGuard Protector",
-      "category": "reinforcements",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_MagnaStaff/Kits/Kit_Special_MagnaStaff",
-          "A0_MagnaStaff/Autoplayer/Kit_Special_MagnaStaff_AP"
-        ]
-      }
-    },
-    {
       "id": "cis-aat",
       "name": "AAT",
       "category": "vehicles",
@@ -140,42 +92,6 @@
           "S7_2/Gameplay/Kits/AP/Heroes/Kit_Hero_Maul_AP",
           "S7_2/Gameplay/Kits/AP/Heroes/Kit_Hero_Maul_AP-OT",
           "gameplay/kits/ap/heroes/kit_hero_maul_ap"
-        ]
-      }
-    },
-    {
-      "id": "ventress",
-      "name": "Asajj Ventress",
-      "category": "heroes",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_Ventress/Kits/Kit_Hero_Ventress",
-          "A0_Ventress/Autoplayer/Kit_Hero_Ventress_AP"
-        ]
-      }
-    },
-    {
-      "id": "jango",
-      "name": "Jango Fett",
-      "category": "heroes",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_Mod/Gameplay/Kits/JangoFett/Kits/Kit_Hero_JangoFett",
-          "A0_Mod/Gameplay/Kits/JangoFett/Autoplayer/Kit_Hero_JangoFett_AP"
-        ]
-      }
-    },
-    {
-      "id": "dagan-gera",
-      "name": "Dagan Gera",
-      "category": "heroes",
-      "requires": "battlefront-plus",
-      "kyber": {
-        "kits": [
-          "A0_Mod/Kits/Kit_Hero_Dagan",
-          "A0_Mod/Autoplayer/Kit_Hero_Dagan_AP"
         ]
       }
     }

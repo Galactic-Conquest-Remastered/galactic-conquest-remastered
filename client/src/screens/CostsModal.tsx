@@ -72,8 +72,6 @@ function upgradeRungLabel(row: TierRowDef, index: number): string {
 export type CostsModalProps = {
   sides: readonly { key: "a" | "b"; faction: { id: string; name: string } }[];
   gp: GameplayConfig;
-  /** True when the campaign mods include Battlefront+: its items are listed and the gun and star-card page is gone. */
-  battlefrontPlus: boolean;
   onApplyGameplay: (patch: Record<string, unknown>) => void;
   onClose: () => void;
 };
@@ -82,11 +80,9 @@ export type CostsModalProps = {
 export function CostsModal({
   sides,
   gp,
-  battlefrontPlus,
   onApplyGameplay,
   onClose,
 }: CostsModalProps) {
-  const factionSubs = battlefrontPlus ? FACTION_SUBS.filter((sub) => sub.id !== "upgrades") : FACTION_SUBS;
   // 0 = Side A, 1 = Side B.
   const [pageIdx, setPageIdx] = useState(0);
   const [subPage, setSubPage] = useState<FactionSubId>("reinforcements");
@@ -113,9 +109,7 @@ export function CostsModal({
     factionId: string,
     category: "reinforcements" | "vehicles" | "heroes",
   ) {
-    const items = ShippedCatalog.instance
-      .factionItems(factionId, { battlefrontPlus })
-      .filter((item) => item.category === category);
+    const items = ShippedCatalog.instance.factionItems(factionId).filter((item) => item.category === category);
     const subLabel = FACTION_SUBS.find((s) => s.id === category)?.label ?? category;
     const override = gp.factionDefaults[factionId];
     const hasOverride = PRICE_FIELDS.some((field) => override?.[field] !== undefined);
@@ -157,16 +151,12 @@ export function CostsModal({
               item.id,
               item.category as FactionItemCategory,
               gp,
-              undefined,
-              { battlefrontPlus },
             );
             const cr = Economy.instance.creditsForItem(
               factionId,
               item.id,
               item.category as FactionItemCategory,
               gp,
-              undefined,
-              { battlefrontPlus },
             );
             return (
               <SettingRow
@@ -339,7 +329,7 @@ export function CostsModal({
         </div>
 
         <div className="skm-subs menu-enter-fade" role="tablist" aria-label="Faction cost categories">
-          {factionSubs.map((sub) => (
+          {FACTION_SUBS.map((sub) => (
             <button
               key={sub.id}
               type="button"

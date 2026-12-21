@@ -60,8 +60,8 @@ fn native_maps_load_no_eralock_and_give_team_one_to_the_eras_light_faction() {
 
 #[test]
 fn with_the_shop_off_the_plugin_config_carries_no_shop_limits() {
-    let shop_on = plan(&in_battle().campaign, &content(), open_host(), keys()).unwrap().plugin;
-    let shop_off = plan(&in_battle_with(json!({ "shopEnabled": false })).campaign, &content(), open_host(), keys()).unwrap().plugin;
+    let shop_on = plan(&in_battle_with(json!({ "allowAiReinforcements": false })).campaign, &content(), open_host(), keys()).unwrap().plugin;
+    let shop_off = plan(&in_battle_with(json!({ "allowAiReinforcements": false, "shopEnabled": false })).campaign, &content(), open_host(), keys()).unwrap().plugin;
     assert!(shop_on.shop.is_some() && shop_off.shop.is_none());
     assert!(!shop_on.allow_ai_reinforcements && shop_off.allow_ai_reinforcements, "no stock to guard from bots");
     let lua = shop_off.to_lua();
@@ -70,52 +70,20 @@ fn with_the_shop_off_the_plugin_config_carries_no_shop_limits() {
     }
 }
 
-/// Battlefront+ items are sold and limited only when the mod list has Battlefront+; another era's are then locked.
+/// Battlefront+ is not supported by the shop: a campaign with it runs with the shop off, whatever the host set.
 #[test]
-fn battlefront_plus_items_are_sold_and_limited_only_with_battlefront_plus() {
-    let stock = in_battle();
-    let mut modded = Driver::started(&Options { settings: json!({ "mods": [{ "name": "Battlefront Plus", "version": "11.1.02a" }] }), ..Options::default() });
-    let seats: Vec<PlayerId> = modded.campaign.roster().iter().map(|(id, _)| id).collect();
-    for id in seats {
-        let report = ModSync { status: SyncStatus::Synced, synced: 1, total: 1 };
-        modded.send(Actor::Player(id), Command::ReportModSync(report)).unwrap();
-    }
-    modded.order(Side::A, "bcap").unwrap();
-    modded.confirm_both();
-    let units = |driver: &Driver| plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin.shop.unwrap().units;
-    let sells = |driver: &Driver, id: &str| driver.campaign.snapshot().catalogs[Side::A].find(id).is_some();
-    assert!(!sells(&stock, "rebel-honor-guard") && sells(&modded, "rebel-honor-guard"));
-    assert!(sells(&stock, "rebel-rocket-trooper") && sells(&modded, "rebel-rocket-trooper"));
-    let stock_units = units(&stock);
-    assert!(stock_units.iter().all(|row| !row.item_id.contains("honor-guard") && !row.item_id.contains("ahsoka")), "no BF+ rows");
-    let modded_units = units(&modded);
-    let honor_guard = modded_units.iter().find(|row| row.item_id == "rebel-honor-guard").expect("a BF+ reinforcement row");
-    assert_eq!(honor_guard.side, Some(Side::A));
-    assert!(honor_guard.asset_names.iter().any(|kit| kit.ends_with("Kit_Special_HonorGuard_AP")), "bots' kit is limited too");
-    assert!(modded_units.iter().any(|row| row.item_id == "__locked:galactic-republic:ahsoka"), "another era's BF+ hero is locked");
-}
-
-/// Battlefront+ adds guns and star cards with no unlock bits: its campaigns sell no gear upgrades and send no gear limits.
-#[test]
-fn battlefront_plus_campaigns_sell_no_gear_and_leave_gear_unlimited() {
-    let mut modded = Driver::started(&Options { settings: json!({ "mods": [{ "name": "BF+", "version": "1" }] }), ..Options::default() });
+fn a_battlefront_plus_campaign_runs_with_the_shop_off() {
+    let mut modded = Driver::started(&Options { settings: json!({ "shopEnabled": true, "mods": [{ "name": "BF+", "version": "1" }] }), ..Options::default() });
     let seats: Vec<PlayerId> = modded.campaign.roster().iter().map(|(id, _)| id).collect();
     for id in seats {
         modded.send(Actor::Player(id), Command::ReportModSync(ModSync { status: SyncStatus::Synced, synced: 1, total: 1 })).unwrap();
     }
-    for upgrade in ["gun-tier", "gun-attachments", "star-level", "star-unlocks"] {
-        assert!(modded.campaign.snapshot().catalogs[Side::A].find(upgrade).is_none(), "{upgrade}");
-        assert!(in_battle().campaign.snapshot().catalogs[Side::A].find(upgrade).is_some(), "{upgrade}");
-    }
+    assert!(!modded.campaign.meta().settings.shop_enabled, "the saved flag follows the mod list");
     modded.order(Side::A, "bcap").unwrap();
     modded.confirm_both();
     let config = plan(&modded.campaign, &content(), open_host(), keys()).unwrap().plugin;
-    assert!(config.shop.as_ref().unwrap().gear.is_none());
-    let lua = config.to_lua();
-    assert!(lua.contains("units"), "reinforcements stay limited");
-    for key in ["revokedUnlocks", "starLevels", "progressionTiers"] {
-        assert!(!lua.contains(key), "{key}");
-    }
+    assert!(config.shop.is_none());
+    assert!(config.allow_ai_reinforcements, "no stock to guard from bots");
 }
 
 /// A 4-player battle whose side `a` seats three players (one offline) against one on `b`.
@@ -203,7 +171,7 @@ fn star_unlock_rung_drives_bot_card_rank_and_revokes_reinforcement_cards() {
     driver.confirm_both();
 
     let shop = plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin.shop.expect("shop on");
-    let shop = shop.gear.expect("stock gear is limited");
+    let shop = shop.gear;
     assert_eq!(shop.progression_tiers[Side::A].card_rank, 2, "bot progression carries the 0..4 shop rung, not native rank 5");
     assert_eq!(shop.progression_tiers[Side::B].card_rank, 0);
     // Enforcer BonusHealth (bit 630, rank 10) is revoked on both; Enforcer WeaponModActiveTime (bit 631, rank 5) is unlocked on A only.
@@ -286,9 +254,9 @@ fn a_comeback_side_fights_with_one_more_of_every_hero_and_the_top_gun_tier() {
     assert_eq!(shop.budget[Side::A].get("luke"), Some(&2), "the owned Luke plus the comeback one");
     assert_eq!(shop.budget[Side::A].get("leia"), Some(&1), "a hero the side never bought");
     assert_eq!(shop.budget[Side::B].get("vader"), Some(&0), "side b has no comeback and owns no Vader");
-    let gear = shop.gear.unwrap();
+    let gear = shop.gear;
     assert_eq!(gear.progression_tiers[Side::A].gun_tier, 4, "the top gun tier");
-    assert_eq!(gear.progression_tiers[Side::B].gun_tier, 2);
+    assert_eq!(gear.progression_tiers[Side::B].gun_tier, 1);
     assert!(gear.revoked_unlocks.a.len() < gear.revoked_unlocks.b.len(), "side a keeps its gun unlocks");
 }
 

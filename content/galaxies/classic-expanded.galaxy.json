@@ -15,22 +15,22 @@
           {
             "map": "Hoth",
             "gamemode": "Galactic Assault",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Hoth",
             "gamemode": "Supremacy",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Hoth",
             "gamemode": "Blast",
-            "weight": 0.25
+            "weight": 0.35
           },
           {
             "map": "Hoth",
             "gamemode": "Strike",
-            "weight": 0.25
+            "weight": 0.35
           }
         ]
       },
@@ -68,14 +68,6 @@
           "factions": [
             "rebel-alliance"
           ]
-        },
-        {
-          "type": "shop-discount",
-          "itemId": "empire-viper-probe-droid",
-          "percent": 20,
-          "factions": [
-            "galactic-empire"
-          ]
         }
       ],
       "winMultiplier": 2,
@@ -95,27 +87,27 @@
           {
             "map": "Tatooine",
             "gamemode": "Supremacy",
-            "weight": 0.17
+            "weight": 0.15
           },
           {
             "map": "Tatooine - Mos Eisley",
             "gamemode": "Blast",
-            "weight": 0.17
+            "weight": 0.175
           },
           {
             "map": "Tatooine",
             "gamemode": "Strike",
-            "weight": 0.17
+            "weight": 0.175
           },
           {
             "map": "Jabba's Palace",
             "gamemode": "Extraction",
-            "weight": 0.17
+            "weight": 0.175
           },
           {
             "map": "Tatooine",
             "gamemode": "Jetpack Cargo",
-            "weight": 0.17
+            "weight": 0.175
           }
         ]
       },
@@ -177,17 +169,17 @@
           {
             "map": "Endor",
             "gamemode": "Galactic Assault",
-            "weight": 0.34
+            "weight": 0.3
           },
           {
             "map": "Endor - Research Station 9",
             "gamemode": "Blast",
-            "weight": 0.33
+            "weight": 0.35
           },
           {
             "map": "Endor",
             "gamemode": "Strike",
-            "weight": 0.33
+            "weight": 0.35
           }
         ]
       },
@@ -238,27 +230,27 @@
           {
             "map": "Yavin 4",
             "gamemode": "Galactic Assault",
-            "weight": 0.2
+            "weight": 0.15
           },
           {
             "map": "Yavin 4",
             "gamemode": "Supremacy",
-            "weight": 0.2
+            "weight": 0.15
           },
           {
             "map": "Yavin 4",
             "gamemode": "Blast",
-            "weight": 0.2
+            "weight": 0.2334
           },
           {
             "map": "Yavin 4",
             "gamemode": "Strike",
-            "weight": 0.2
+            "weight": 0.2333
           },
           {
             "map": "Yavin 4",
             "gamemode": "Jetpack Cargo",
-            "weight": 0.2
+            "weight": 0.2333
           }
         ]
       },
@@ -287,21 +279,6 @@
           "type": "grant",
           "itemId": "empire-death-trooper",
           "qty": 3,
-          "factions": [
-            "galactic-empire"
-          ]
-        },
-        {
-          "type": "unlock",
-          "itemId": "rebel-pilot",
-          "factions": [
-            "rebel-alliance"
-          ]
-        },
-        {
-          "type": "grant",
-          "itemId": "empire-shock-trooper",
-          "qty": 4,
           "factions": [
             "galactic-empire"
           ]
@@ -347,14 +324,6 @@
         {
           "type": "trade-hub",
           "units": 0.15
-        },
-        {
-          "type": "shop-discount",
-          "itemId": "republic-clone-engineer",
-          "percent": 20,
-          "factions": [
-            "galactic-republic"
-          ]
         }
       ],
       "winMultiplier": 3,
@@ -396,14 +365,6 @@
           "factions": [
             "galactic-empire"
           ]
-        },
-        {
-          "type": "grant",
-          "itemId": "rebel-saboteur",
-          "qty": 5,
-          "factions": [
-            "rebel-alliance"
-          ]
         }
       ],
       "winMultiplier": 2,
@@ -418,22 +379,22 @@
           {
             "map": "Naboo",
             "gamemode": "Galactic Assault",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Naboo",
             "gamemode": "Supremacy",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Naboo - Theed Palace",
             "gamemode": "Blast",
-            "weight": 0.25
+            "weight": 0.35
           },
           {
             "map": "Naboo",
             "gamemode": "Strike",
-            "weight": 0.25
+            "weight": 0.35
           }
         ]
       },
@@ -456,20 +417,6 @@
             "galactic-republic",
             "first-order"
           ]
-        },
-        {
-          "type": "unlock",
-          "itemId": "rebel-honor-guard",
-          "factions": [
-            "rebel-alliance"
-          ]
-        },
-        {
-          "type": "unlock",
-          "itemId": "republic-gungan-warrior",
-          "factions": [
-            "galactic-republic"
-          ]
         }
       ],
       "winMultiplier": 1,
@@ -483,22 +430,22 @@
           {
             "map": "Kashyyyk",
             "gamemode": "Galactic Assault",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Kashyyyk",
             "gamemode": "Supremacy",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Kashyyyk",
             "gamemode": "Blast",
-            "weight": 0.25
+            "weight": 0.35
           },
           {
             "map": "Kashyyyk",
             "gamemode": "Strike",
-            "weight": 0.25
+            "weight": 0.35
           }
         ]
       },
@@ -582,27 +529,6 @@
           "factions": [
             "galactic-republic"
           ]
-        },
-        {
-          "type": "unlock",
-          "itemId": "empire-shock-trooper",
-          "factions": [
-            "galactic-empire"
-          ]
-        },
-        {
-          "type": "unlock",
-          "itemId": "resistance-smuggler",
-          "factions": [
-            "resistance"
-          ]
-        },
-        {
-          "type": "unlock",
-          "itemId": "first-order-guavian",
-          "factions": [
-            "first-order"
-          ]
         }
       ],
       "winMultiplier": 1,
@@ -616,22 +542,22 @@
           {
             "map": "Kamino",
             "gamemode": "Galactic Assault",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Kamino",
             "gamemode": "Supremacy",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Kamino",
             "gamemode": "Blast",
-            "weight": 0.25
+            "weight": 0.35
           },
           {
             "map": "Kamino",
             "gamemode": "Strike",
-            "weight": 0.25
+            "weight": 0.35
           }
         ]
       },
@@ -673,13 +599,6 @@
           "percent": 20,
           "factions": [
             "galactic-republic"
-          ]
-        },
-        {
-          "type": "unlock",
-          "itemId": "cis-aqua-droid",
-          "factions": [
-            "separatist-alliance"
           ]
         }
       ],
@@ -746,13 +665,6 @@
           "factions": [
             "rebel-alliance"
           ]
-        },
-        {
-          "type": "unlock",
-          "itemId": "rebel-saboteur",
-          "factions": [
-            "rebel-alliance"
-          ]
         }
       ],
       "winMultiplier": 1,
@@ -767,17 +679,17 @@
           {
             "map": "Geonosis",
             "gamemode": "Galactic Assault",
-            "weight": 0.34
+            "weight": 0.15
           },
           {
             "map": "Geonosis",
             "gamemode": "Supremacy",
-            "weight": 0.33
+            "weight": 0.15
           },
           {
             "map": "Geonosis",
             "gamemode": "Blast",
-            "weight": 0.33
+            "weight": 0.7
           }
         ]
       },
@@ -809,20 +721,6 @@
         {
           "type": "shipyard",
           "percent": 20
-        },
-        {
-          "type": "unlock",
-          "itemId": "republic-clone-flametrooper",
-          "factions": [
-            "galactic-republic"
-          ]
-        },
-        {
-          "type": "unlock",
-          "itemId": "cis-magnaguard-protector",
-          "factions": [
-            "separatist-alliance"
-          ]
         }
       ],
       "winMultiplier": 2,
@@ -837,12 +735,12 @@
           {
             "map": "Felucia",
             "gamemode": "Supremacy",
-            "weight": 0.5
+            "weight": 0.3
           },
           {
             "map": "Felucia",
             "gamemode": "Heroes Versus Villains",
-            "weight": 0.5
+            "weight": 0.7
           }
         ]
       },
@@ -872,22 +770,22 @@
           {
             "map": "Jakku",
             "gamemode": "Galactic Assault",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Jakku",
             "gamemode": "Supremacy",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Jakku",
             "gamemode": "Blast",
-            "weight": 0.25
+            "weight": 0.35
           },
           {
             "map": "Jakku",
             "gamemode": "Strike",
-            "weight": 0.25
+            "weight": 0.35
           }
         ]
       },
@@ -926,22 +824,22 @@
           {
             "map": "Takodana",
             "gamemode": "Galactic Assault",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Takodana",
             "gamemode": "Supremacy",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Takodana",
             "gamemode": "Blast",
-            "weight": 0.25
+            "weight": 0.35
           },
           {
             "map": "Takodana",
             "gamemode": "Strike",
-            "weight": 0.25
+            "weight": 0.35
           }
         ]
       },
@@ -981,22 +879,22 @@
           {
             "map": "Crait",
             "gamemode": "Galactic Assault",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Crait",
             "gamemode": "Supremacy",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Crait",
             "gamemode": "Blast",
-            "weight": 0.25
+            "weight": 0.35
           },
           {
             "map": "Crait",
             "gamemode": "Strike",
-            "weight": 0.25
+            "weight": 0.35
           }
         ]
       },
@@ -1037,12 +935,12 @@
           {
             "map": "Ajan Kloss",
             "gamemode": "Supremacy",
-            "weight": 0.5
+            "weight": 0.3
           },
           {
             "map": "Ajan Kloss",
             "gamemode": "Heroes Versus Villains",
-            "weight": 0.5
+            "weight": 0.7
           }
         ]
       },
@@ -1082,22 +980,22 @@
           {
             "map": "Starkiller Base",
             "gamemode": "Galactic Assault",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Starkiller Base",
             "gamemode": "Supremacy",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Starkiller Base",
             "gamemode": "Blast",
-            "weight": 0.25
+            "weight": 0.35
           },
           {
             "map": "Starkiller Base",
             "gamemode": "Strike",
-            "weight": 0.25
+            "weight": 0.35
           }
         ]
       },
@@ -1148,14 +1046,6 @@
           "factions": [
             "galactic-empire"
           ]
-        },
-        {
-          "type": "grant",
-          "itemId": "empire-purge-trooper",
-          "qty": 4,
-          "factions": [
-            "galactic-empire"
-          ]
         }
       ],
       "winMultiplier": 1.5,
@@ -1170,22 +1060,22 @@
           {
             "map": "Death Star II",
             "gamemode": "Strike",
-            "weight": 0.25
+            "weight": 0.35
           },
           {
             "map": "Death Star II",
             "gamemode": "Blast",
-            "weight": 0.25
+            "weight": 0.35
           },
           {
             "map": "Death Star II",
             "gamemode": "Supremacy",
-            "weight": 0.25
+            "weight": 0.15
           },
           {
             "map": "Death Star II",
             "gamemode": "Galactic Assault",
-            "weight": 0.25
+            "weight": 0.15
           }
         ]
       },
@@ -1314,13 +1204,6 @@
           "qty": 15,
           "factions": [
             "resistance"
-          ]
-        },
-        {
-          "type": "unlock",
-          "itemId": "empire-royal-guard",
-          "factions": [
-            "galactic-empire"
           ]
         }
       ],

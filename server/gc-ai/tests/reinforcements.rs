@@ -1,6 +1,5 @@
 //! The AI side buys reinforcements in a singleplayer campaign, more of them than anything else and of several types,
-//! buys no ship in the opening turns, and its battles hand that stock to its bots; with and without Battlefront+ and
-//! the cruel AI.
+//! buys no ship in the opening turns, and its battles hand that stock to its bots; with and without the cruel AI.
 
 #[path = "../../gc-domain/tests/support/mod.rs"]
 mod support;
@@ -9,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use gc_battle::{Host, Keys, Link, ShopLimits, plan};
 use gc_content::Side;
-use gc_domain::{Actor, BotDifficulty, CatalogItem, Command, Cx, Event, ModSync, PhaseName, PlayerId, Report, SyncStatus};
+use gc_domain::{Actor, BotDifficulty, CatalogItem, Command, Cx, Event, PhaseName, Report};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 use support::{Driver, Options, seat};
@@ -33,8 +32,6 @@ const HOARD_LIMIT: u64 = 2_500;
 /// The campaign options a test plays with.
 #[derive(Debug, Clone, Copy)]
 struct Setup {
-    /// Battlefront+ in the mod list, synced by the human's seat.
-    bfplus: bool,
     /// The cruel AI: the AI side earns two to four times the battle credits and waits between ship buys.
     cruel: bool,
     /// The human buys a pack of every reinforcement it can afford each turn, so the AI faces a stocked opponent.
@@ -44,7 +41,7 @@ struct Setup {
 }
 
 /// The usual singleplayer setup: no mods, no cruel AI, a human who buys nothing, the default treasury.
-const PLAIN: Setup = Setup { bfplus: false, cruel: false, human_stocks: false, starting_units: None };
+const PLAIN: Setup = Setup { cruel: false, human_stocks: false, starting_units: None };
 
 /// Zeroes the shipped starting loadout so AI reinforcement-buying tests start from an empty stock.
 fn empty_loadout() -> serde_json::Value {
@@ -60,22 +57,13 @@ fn empty_loadout() -> serde_json::Value {
 
 /// A singleplayer campaign on the shipped classic galaxy with `setup`: one human on side `a`, the AI on side `b`.
 fn singleplayer(seed: u64, level: BotDifficulty, setup: Setup) -> Driver {
-    let bfplus = setup.bfplus;
     let mut gameplay = serde_json::json!({ "loadout": empty_loadout() });
     if let Some(units) = setup.starting_units {
         gameplay["startingUnits"] = serde_json::json!(units);
     }
-    let mut settings = serde_json::json!({ "botDifficulty": level, "galaxyId": "classic-galaxy", "cruelAi": setup.cruel, "gameplay": gameplay });
-    if bfplus {
-        settings["mods"] = serde_json::json!([{ "name": "Battlefront Plus", "version": "11.1.02a" }]);
-    }
+    let settings = serde_json::json!({ "botDifficulty": level, "galaxyId": "classic-galaxy", "cruelAi": setup.cruel, "gameplay": gameplay });
     let options = Options { seats: vec![seat(0, Side::A)], singleplayer: true, settings, seed, ..Options::default() };
-    let mut driver = Driver::started(&options);
-    let seats: Vec<PlayerId> = driver.campaign.roster().iter().map(|(id, _)| id).collect();
-    for id in seats.into_iter().filter(|_| bfplus) {
-        driver.send(Actor::Player(id), Command::ReportModSync(ModSync { status: SyncStatus::Synced, synced: 1, total: 1 })).unwrap();
-    }
-    driver
+    Driver::started(&options)
 }
 
 /// What the AI bought over a campaign.
@@ -239,24 +227,14 @@ fn assert_reinforcement_heavy(setup: Setup, min_varied: usize) {
 
 #[test]
 fn the_ai_buys_mostly_reinforcements_of_several_types_and_its_bots_get_them() {
-    // Without Battlefront+ the classic Empire sells two reinforcements until it holds Scarif, and the dearer one
+    // The classic Empire sells two reinforcements until it holds Scarif, and the dearer one
     // (Death Trooper, 1000) is often out of a turn's budget, so half the campaigns mixing types is the bar.
     assert_reinforcement_heavy(PLAIN, 3);
 }
 
 #[test]
-fn a_battlefront_plus_ai_buys_mostly_reinforcements_not_heroes() {
-    assert_reinforcement_heavy(Setup { bfplus: true, ..PLAIN }, 4);
-}
-
-#[test]
 fn a_cruel_ai_spends_its_extra_credits_mostly_on_reinforcements() {
     assert_reinforcement_heavy(Setup { cruel: true, ..PLAIN }, 3);
-}
-
-#[test]
-fn a_cruel_battlefront_plus_ai_spends_its_extra_credits_mostly_on_reinforcements() {
-    assert_reinforcement_heavy(Setup { bfplus: true, cruel: true, ..PLAIN }, 4);
 }
 
 #[test]

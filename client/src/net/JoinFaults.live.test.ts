@@ -1,8 +1,6 @@
 // @vitest-environment node
-// Live, headless two-PC join faults over Direct: a server lookup that fails in the joiner's game (Kyber switch
-// GC_FAULT_LOOKUP_FAILS) must be sent again by the app until the joiner gets in, and a parked game that hangs must fail
-// the join with an error instead of waiting forever, after which a join with the hung game closed relaunches Battlefront
-// and gets in. Each case has its own rigs, as the lookup switch would also fail the relaunched game's first lookup. Opt in
+// Live, headless join recovery over Direct: when a running joiner game hangs between battles, the next battle join
+// detects the dead module RPC and relaunches Battlefront through kyber_cli to rejoin the persistent server. Opt in
 // with GC_LIVE_BATTLE=1 (`npm run test:faults`); it needs EA sign-in, IOI in the mods folder, and two games on this PC.
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,14 +14,17 @@ import {
   IOI_MODS,
   MINUTE,
   SETTLE_MS,
+  guardGames,
   joinBattle,
-  leaveToMenu,
+  logMarks,
   note,
   openCampaign,
+  playMidBattle,
   startBattle,
   startRigs,
+  waitFor,
   waitForBattleEnd,
-  waitForHostAtMenu,
+  waitForHold,
   watchGames,
   type Campaign,
 } from "./testing/LiveCampaign.js";
@@ -32,11 +33,6 @@ import {
 const GALAXY = { id: "headless-faults", name: "Headless faults", battle: { map: "Death Star II", gamemode: "Blast" } };
 /** Blast's kill target for the host's game. */
 const HOST_ENV = { GC_BLAST_SCORE_LIMIT: "10" };
-/** The Kyber line each failed lookup logs, and the game's own line for a server it could not find. */
-const FAULT_LINE = "[GCFault] failing server lookup";
-const NOT_FOUND = (serverId: string): string => `[Client] Server ${serverId} not found`;
-/** Longest a join into a hung game may take to fail: the app's gRPC call to the game gives up after 5 s. */
-const HUNG_JOIN_LIMIT_MS = 2 * MINUTE;
 
 const enabled = process.env.GC_LIVE_BATTLE === "1" && GcMaster.available() && BattleRig.available();
 
@@ -50,11 +46,10 @@ async function openFaultCampaign(track: Tracked, prefix: string, joinerEnv: Reco
   return openCampaign({ galaxy: GALAXY, mods: IOI_MODS, rigs }, { rigs: track.rigs, sessions: track.sessions, started: (master) => track.masters.push(master) });
 }
 
-/** Lets the battle run to its end and both games return to the menu. */
-async function finishBattle(run: Campaign, historyBefore: number, hostMark: number): Promise<void> {
+/** Lets the battle run to its end and both games enter the persistent idle hold. */
+async function finishBattle(run: Campaign, historyBefore: number, joined: { hostMark: number; joinerMark: number }): Promise<void> {
   await waitForBattleEnd(run, historyBefore);
-  await leaveToMenu(run);
-  await waitForHostAtMenu(run, hostMark);
+  await waitForHold(run, joined);
   await watchGames(run, SETTLE_MS, "games to settle after the battle");
 }
 
@@ -66,34 +61,7 @@ async function stopTracked(track: Tracked): Promise<void> {
 }
 
 describe.skipIf(!enabled)("Join faults in live battles over Direct", () => {
-  describe("a failed server lookup", () => {
-    const track: Tracked = { rigs: [], sessions: [], masters: [] };
-    let run: Campaign | undefined;
-
-    beforeAll(async () => {
-      run = await openFaultCampaign(track, "gc-faults-lookup-", { GC_FAULT_LOOKUP_FAILS: "1" });
-    }, 15 * MINUTE);
-
-    afterAll(async () => stopTracked(track));
-
-    it("is sent again by the app and the joiner gets in", { timeout: 45 * MINUTE }, async () => {
-      if (!run) throw new Error("The campaign did not open");
-      const battle = await startBattle(run);
-      await joinBattle(run, battle);
-      const text = run.joinerRig.logText().slice(battle.joinerMark);
-      const fault = text.indexOf(FAULT_LINE);
-      expect(fault, "the joiner's game failed its first server lookup").toBeGreaterThanOrEqual(0);
-      const missing = /\[Client\] Server (\S+) not found/.exec(text.slice(fault));
-      expect(missing, "the game logged the failed lookup as a missing server").not.toBeNull();
-      const serverId = missing![1];
-      const retried = text.indexOf(`[Client] Joining server ${serverId}`, fault + text.slice(fault).indexOf(NOT_FOUND(serverId)));
-      expect(retried, "the app sent the join again after the failed lookup").toBeGreaterThan(fault);
-      note(`the joiner's first lookup of ${serverId} failed and the app's next attempt joined`);
-      await finishBattle(run, battle.historyBefore, battle.hostMark);
-    });
-  });
-
-  describe("a hung parked game", () => {
+  describe("a hung running game", () => {
     const track: Tracked = { rigs: [], sessions: [], masters: [] };
     let run: Campaign | undefined;
 
@@ -103,28 +71,93 @@ describe.skipIf(!enabled)("Join faults in live battles over Direct", () => {
 
     afterAll(async () => stopTracked(track));
 
-    it("fails the join with an error, and a join after it is closed relaunches Battlefront", { timeout: 45 * MINUTE }, async () => {
+    it("relaunches Battlefront for the next battle when the previous game stops responding", { timeout: 45 * MINUTE }, async () => {
       if (!run) throw new Error("The campaign did not open");
-      const battle = await startBattle(run);
-      const parked = run.joinerRig.liveGames()[0];
-      if (parked === undefined) throw new Error("The joiner has no parked game");
-      run.joinerRig.freezeGame(parked);
-      note(`froze the joiner's parked game ${parked}`);
-      const ticket = await BattleJoinTicket.fetch(run.joiner.seat()!);
-      if (ticket.isErr) throw ticket.error;
-      const started = Date.now();
-      const failure = await run.joinerRig.join(ticket.value.serverId, ticket.value.password, run.mods).then(
-        () => undefined,
-        (error: unknown) => error,
-      );
-      const elapsed = Date.now() - started;
-      note(`join into the hung game ended after ${Math.round(elapsed / 1000)} s: ${String(failure)}`);
-      expect(failure, "the join into a hung game failed").toBeDefined();
-      expect(elapsed, "the join into a hung game failed in time").toBeLessThan(HUNG_JOIN_LIMIT_MS);
-      run.joinerRig.endGame(parked);
-      await joinBattle(run, battle);
-      expect(run.joinerRig.liveGames().filter((pid) => pid !== parked).length, "the app relaunched Battlefront for the join").toBe(1);
-      await finishBattle(run, battle.historyBefore, battle.hostMark);
+      const first = await startBattle(run);
+      await joinBattle(run, first);
+      const joined = logMarks(run);
+      await finishBattle(run, first.historyBefore, joined);
+
+      const stuck = run.joinerRig.liveGames()[0];
+      if (stuck === undefined) throw new Error("The joiner has no running game after battle 1");
+      run.joinerRig.freezeGame(stuck);
+      note(`froze the joiner's running game ${stuck}`);
+
+      const second = await startBattle(run);
+      await joinBattle(run, second);
+      const relaunched = run.joinerRig.liveGames().filter((pid) => pid !== stuck);
+      expect(relaunched.length, "the app relaunched Battlefront for the next battle").toBe(1);
+      await finishBattle(run, second.historyBefore, logMarks(run));
+    });
+  });
+
+  describe("a crashed host game", () => {
+    const track: Tracked = { rigs: [], sessions: [], masters: [] };
+    let run: Campaign | undefined;
+    let restartedServerId: string | undefined;
+
+    beforeAll(async () => {
+      run = await openFaultCampaign(track, "gc-faults-host-", {});
+    }, 15 * MINUTE);
+
+    afterAll(async () => stopTracked(track));
+
+    it("restarts the battle server when the host closes Battlefront mid-battle and lets the joiner rejoin", { timeout: 45 * MINUTE }, async () => {
+      if (!run) throw new Error("The campaign did not open");
+      const liveRun = run;
+      const first = await startBattle(liveRun);
+      await joinBattle(liveRun, first);
+      await playMidBattle(liveRun, first);
+
+      const oldTicket = await BattleJoinTicket.fetch(liveRun.joiner.seat()!);
+      if (oldTicket.isErr) throw oldTicket.error;
+      const oldHostPid = liveRun.hostRig.liveGames()[0];
+      if (oldHostPid === undefined) throw new Error("The host has no running game during battle 1");
+
+      // Simulate the host closing/crashing Battlefront mid-battle.
+      liveRun.hostRig.endGame(oldHostPid);
+      note(`killed the host's battle 1 game ${oldHostPid} (server ${oldTicket.value.serverId})`);
+
+      // Host triggers Rejoin -> retryBattleServer() cold-boots Battlefront and starts a new server.
+      const restartMarks = logMarks(liveRun);
+      const retryResult = await liveRun.host.commands.retryBattleServer();
+      expect(retryResult.isOk, "retryBattleServer accepted by master").toBe(true);
+
+      const guard = guardGames(liveRun);
+      const battleKind = () => liveRun.joiner.getSnapshot().view?.battle.kind;
+      await waitFor(() => battleKind() === "ready" || battleKind() === "failed", "restarted battle server", 15 * MINUTE, guard);
+      const restartedBattle = liveRun.joiner.getSnapshot().view!.battle;
+      if (restartedBattle.kind === "failed") throw new Error(`restarted battle failed: ${restartedBattle.kyberError ?? "no reason"}`);
+
+      const newTicket = await BattleJoinTicket.fetch(liveRun.joiner.seat()!);
+      if (newTicket.isErr) throw newTicket.error;
+      restartedServerId = newTicket.value.serverId;
+      expect(restartedServerId, "restarting creates a new Kyber server id").not.toBe(oldTicket.value.serverId);
+
+      const newHostPid = liveRun.hostRig.liveGames()[0];
+      expect(newHostPid, "host launched a new Battlefront process").toBeDefined();
+      expect(newHostPid).not.toBe(oldHostPid);
+      note(`host restarted into ${restartedServerId} (pid ${newHostPid}); joiner rejoining`);
+
+      await joinBattle(liveRun, { historyBefore: first.historyBefore, ...restartMarks });
+      await finishBattle(liveRun, first.historyBefore, logMarks(liveRun));
+    });
+
+    it("starts a fresh persistent server for the next battle when the host closes Battlefront while holding", { timeout: 45 * MINUTE }, async () => {
+      if (!run) throw new Error("The campaign did not open");
+      const heldHostPid = run.hostRig.liveGames()[0];
+      if (heldHostPid === undefined) throw new Error("The host has no running game in idle hold");
+      run.hostRig.endGame(heldHostPid);
+      note(`killed the host's held game ${heldHostPid} between battles`);
+
+      const second = await startBattle(run);
+      const secondTicket = await BattleJoinTicket.fetch(run.joiner.seat()!);
+      if (secondTicket.isErr) throw secondTicket.error;
+      expect(secondTicket.value.serverId, "battle 2 started a fresh Kyber server").not.toBe(restartedServerId);
+      expect(run.hostRig.liveGames()[0], "host cold-booted a new Battlefront process").not.toBe(heldHostPid);
+
+      await joinBattle(run, second);
+      await finishBattle(run, second.historyBefore, logMarks(run));
     });
   });
 });

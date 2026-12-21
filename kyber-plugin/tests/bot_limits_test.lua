@@ -228,3 +228,52 @@ T.test("bot limits: bots always try a hero in singleplayer, and multiplayer keep
     T.eq(setting("HeroSpawnProbability", true), "1")
     T.eq(setting("HeroSpawnProbability_Gameplay", false), nil)
 end)
+
+T.test("bot limits: pushKitQuotas clamps by perKit and perTeam alive counts and skips unchanged pushes", function()
+    local AiPolicy = require("gc/ai_policy")
+    local savedConsole = Console
+    local calls = {}
+    Console = {
+        SetTeamKitQuotas = function(teamId, quotas)
+            calls[#calls + 1] = { teamId = teamId, quotas = quotas }
+        end,
+    }
+    local ok, err = pcall(function()
+        local match, limits = fakeMatch(function(raw)
+            raw.botCaps = { perKit = 2, perTeam = 2 }
+            raw.botBudget = { a = { death = 100, vader = 0, atst = 0 }, b = {} }
+        end)
+        match.botLimits = limits
+
+        AiPolicy.pushKitQuotas(match, 1, true)
+        T.eq(#calls, 1)
+        T.eq(calls[1].quotas["Kits/Death-AP"], 2)
+
+        -- Unchanged state skips redundant push.
+        AiPolicy.pushKitQuotas(match, 1, false)
+        T.eq(#calls, 1)
+
+        -- Two alive holders (1 human + 1 bot) drop the quota to 0 so GCAiKit removes the kit.
+        local human = player(1, 1, false)
+        local bot = player(2, 1, true)
+        limits:onSpawn(human, 1, "death", "reinforcements", false)
+        AiPolicy.pushKitQuotas(match, 1, false)
+        T.eq(#calls, 2)
+        T.eq(calls[2].quotas["Kits/Death-AP"], 1)
+
+        limits:onSpawn(bot, 1, "death", "reinforcements", true)
+        AiPolicy.pushKitQuotas(match, 1, false)
+        T.eq(#calls, 3)
+        T.eq(calls[3].quotas["Kits/Death-AP"], 0)
+
+        -- When the bot dies, one slot re-opens.
+        limits:onGone(bot)
+        AiPolicy.pushKitQuotas(match, 1, false)
+        T.eq(#calls, 4)
+        T.eq(calls[4].quotas["Kits/Death-AP"], 1)
+    end)
+    Console = savedConsole
+    if not ok then
+        error(err, 0)
+    end
+end)

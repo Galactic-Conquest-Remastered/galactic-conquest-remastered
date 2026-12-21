@@ -76,7 +76,7 @@ impl Campaign {
 
     /// Refuses shop commands when the host turned the shop off.
     pub(super) fn shop_open(&self) -> Result<(), Reject> {
-        if self.meta.settings.shop_enabled { Ok(()) } else { Err(Reject::ShopDisabled) }
+        if self.meta.settings.shop_is_on() { Ok(()) } else { Err(Reject::ShopDisabled) }
     }
 
     /// Buys a shop row or the next upgrade rung outright for this turn's battles.

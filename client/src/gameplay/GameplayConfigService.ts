@@ -1,7 +1,7 @@
 // Import, export, patch, and resolved-credit helpers for a gameplay config file.
 import { Result } from "true-myth";
 import type { FactionItemCategory } from "@shared/faction/sharedRules.js";
-import { Economy, type ContentMods } from "@shared/gameplay/economy.js";
+import { Economy } from "@shared/gameplay/economy.js";
 import {
   DEFAULT_GAMEPLAY,
   GameplayConfigSchema,
@@ -83,7 +83,6 @@ export class GameplayConfigService {
     itemId: string,
     category: FactionItemCategory,
     enemyFactionId?: string,
-    mods?: ContentMods,
   ): number {
     return Economy.instance.creditsForItem(
       factionId,
@@ -91,7 +90,6 @@ export class GameplayConfigService {
       category,
       config,
       enemyFactionId,
-      mods,
     );
   }
 

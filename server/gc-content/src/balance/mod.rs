@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::faction::{ItemCategory, RequiredMod};
+use crate::faction::ItemCategory;
 use crate::issue::Issue;
 use crate::{PerSide, Side};
 
@@ -291,16 +291,6 @@ impl EconomyOverride {
     }
 }
 
-/// Default item prices a mod brings: they replace the flat item tables in campaigns that run the mod.
-#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
-#[serde(default, rename_all = "camelCase")]
-pub struct ModCosts {
-    /// Per-item stock costs in units, keyed by item id.
-    pub item_costs: BTreeMap<String, f64>,
-    /// Per-item unlock-mode costs in units, keyed by item id.
-    pub unlock_costs: BTreeMap<String, f64>,
-}
-
 /// Whether bought units are counted copies or a one-time side-wide unlock.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -477,10 +467,6 @@ pub struct Balance {
     pub unlock_category_defaults: CategoryCosts,
     /// Unlock-mode item costs in units, keyed like `item_costs`.
     pub unlock_costs: BTreeMap<String, f64>,
-    /// Default item prices per mod, used over the flat item tables when the campaign runs that mod; files without
-    /// the key get the shipped tables.
-    #[serde(default = "shipped_mod_costs")]
-    pub mod_costs: BTreeMap<RequiredMod, ModCosts>,
     /// Ship cost in units.
     pub ship_cost: f64,
     /// Multiplies every shop, upgrade, and ship price at once (positive; 1 keeps the listed prices).
@@ -520,7 +506,6 @@ impl Default for Balance {
             item_costs: BTreeMap::new(),
             unlock_category_defaults: CategoryCosts::unlock_default(),
             unlock_costs: BTreeMap::new(),
-            mod_costs: BTreeMap::new(),
             ship_cost: 1.5,
             price_multiplier: 1.0,
             tiers: TierPrices::default(),
@@ -556,7 +541,6 @@ impl Balance {
         rest.item_costs.clear();
         rest.unlock_category_defaults = CategoryCosts::default();
         rest.unlock_costs.clear();
-        rest.mod_costs.clear();
         rest.ship_cost = 0.0;
         rest.price_multiplier = 1.0;
         rest.tiers = TierPrices::default();
@@ -597,11 +581,6 @@ impl Balance {
         }
         need(self.item_costs.values().all(|cost| *cost >= 0.0), "itemCosts", "Item costs must not be negative");
         need(self.unlock_costs.values().all(|cost| *cost >= 0.0), "unlockCosts", "Unlock costs must not be negative");
-        need(
-            self.mod_costs.values().all(|costs| costs.item_costs.values().chain(costs.unlock_costs.values()).all(|cost| *cost >= 0.0)),
-            "modCosts",
-            "Mod costs must not be negative",
-        );
         need(self.tiers.ladders().iter().all(|(_, ladder)| ladder.iter().all(|v| *v >= 0.0)), "tiers", "Must not be negative");
         need(self.turn_seconds <= 3600, "turnSeconds", "Must be between 0 and 3600");
         need((1..=16).contains(&self.max_ships), "maxShips", "Must be between 1 and 16");
@@ -649,17 +628,6 @@ impl Balance {
     pub fn loadout_of(&self, side: Side) -> &Loadout {
         &self.loadout[side]
     }
-}
-
-/// The mod price tables of the shipped balance, for gameplay files written before mods had their own prices.
-fn shipped_mod_costs() -> BTreeMap<RequiredMod, ModCosts> {
-    #[derive(Deserialize)]
-    #[serde(rename_all = "camelCase")]
-    /// Just the `modCosts` key of the shipped file.
-    struct Shipped {
-        mod_costs: BTreeMap<RequiredMod, ModCosts>,
-    }
-    serde_json::from_str::<Shipped>(SHIPPED).expect("shipped default.gameplay.json has modCosts").mod_costs
 }
 
 /// Issues for negative numbers inside one economy override.

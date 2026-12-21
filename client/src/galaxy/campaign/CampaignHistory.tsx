@@ -26,17 +26,13 @@ const SERIES: Record<Metric, { values: (trend: SideTrendView) => number[]; forma
 
 type CampaignHistoryProps = {
   trends: CampaignTrendsView;
-  /** True when the campaign runs Battlefront+, which has no upgrades to graph. */
-  battlefrontPlus?: boolean;
 };
 
 // Team and metric pickers over the chart of the picked side.
-export function CampaignHistory({ trends, battlefrontPlus = false }: CampaignHistoryProps) {
+export function CampaignHistory({ trends }: CampaignHistoryProps) {
   const own = trends.viewerSide;
   const [side, setSide] = useState<Side>(own ?? "a");
   const [metric, setMetric] = useState<Metric>("credits");
-  const metrics = battlefrontPlus ? METRICS.filter((each) => each.id !== "upgrades") : METRICS;
-  const activeMetric: Metric = battlefrontPlus && metric === "upgrades" ? "credits" : metric;
   const teams: readonly { id: Side; label: string }[] = own
     ? [
         { id: own, label: "Your team" },
@@ -48,9 +44,9 @@ export function CampaignHistory({ trends, battlefrontPlus = false }: CampaignHis
       ];
   const trend = trends.sides[side];
   const teamLabel = teams.find((team) => team.id === side)?.label ?? "";
-  const label = metrics.find((each) => each.id === activeMetric)?.label ?? "";
-  const { format, whole } = SERIES[activeMetric];
-  const values = SERIES[activeMetric].values(trend);
+  const label = METRICS.find((each) => each.id === metric)?.label ?? "";
+  const { format, whole } = SERIES[metric];
+  const values = SERIES[metric].values(trend);
   const latest = values[values.length - 1] ?? 0;
 
   return (
@@ -59,8 +55,8 @@ export function CampaignHistory({ trends, battlefrontPlus = false }: CampaignHis
         <div className="gx-graph-pick gx-graph-pick--team">
           <Segment value={side} options={teams} onChange={setSide} />
         </div>
-        <div className={`gx-graph-pick gx-graph-pick--metric${metrics.length === 2 ? " is-two" : ""}`}>
-          <Segment value={activeMetric} options={metrics} onChange={setMetric} />
+        <div className={`gx-graph-pick gx-graph-pick--metric`}>
+          <Segment value={metric} options={METRICS} onChange={setMetric} />
         </div>
       </div>
       {trend.turns.length === 0 ? (

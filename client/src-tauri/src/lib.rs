@@ -139,13 +139,11 @@ async fn kyber_join_server(
     Ok(())
 }
 
-// Leaves any active Kyber match. With
-// `minimize_game`, also minimizes Battlefront once and hands the foreground to our window.
+// Keeps Battlefront alive on its persistent server; with `minimize_game`, minimizes Battlefront once, throttles
+// parked rendering, and hands the foreground to our window.
 #[tauri::command]
 async fn show_main_window(app: tauri::AppHandle, minimize_game: bool) -> Result<(), String> {
-    if let Err(error) = run_blocking(kyber_cli::leave_battle).await {
-        app_log::error("battle", &error);
-    }
+    kyber_cli::set_parked_idle(true);
     if !minimize_game {
         return Ok(());
     }

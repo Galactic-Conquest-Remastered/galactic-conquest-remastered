@@ -13,7 +13,7 @@ describe("CampaignViewMapper", () => {
 
   it("reads credits, ownership, and commander from the view", async () => {
     const campaign = CampaignViewMapper.instance.map(await fixtureView());
-    expect(campaign).toMatchObject({ sideCredits: 2490, planetsOwned: 7, commanderName: "Dev_Rebel", isCommander: true });
+    expect(campaign).toMatchObject({ sideCredits: 2690, planetsOwned: 7, commanderName: "Dev_Rebel", isCommander: true });
     expect(campaign.canCallElection).toBe(false);
     const nonCommander = CampaignViewMapper.instance.map(await fixtureView("view-planning-seat2"));
     expect(nonCommander.isCommander).toBe(false);
@@ -37,15 +37,5 @@ describe("CampaignViewMapper", () => {
     expect(campaign.activeBonuses).toEqual([]);
     expect(campaign.sideCredits).toBe(0);
     expect(campaign.canCallElection).toBe(false);
-  });
-
-  it("marks battlefrontPlus when Battlefront+ is in the campaign mods", async () => {
-    const plain = await fixtureView();
-    expect(CampaignViewMapper.instance.map(plain).battlefrontPlus).toBe(false);
-    const bfPlus = {
-      ...plain,
-      settings: { ...plain.settings, mods: [{ name: "Battlefront Plus", version: "11.2.6" }] },
-    };
-    expect(CampaignViewMapper.instance.map(bfPlus).battlefrontPlus).toBe(true);
   });
 });

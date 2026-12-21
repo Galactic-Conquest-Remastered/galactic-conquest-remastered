@@ -142,7 +142,7 @@ export class BattleJoinFlow {
     return this.state;
   }
 
-  /** Retries the current server after an error, or restarts a listen-hosted battle when Battlefront closed. */
+  /** Retries the current server after an error, forces a rejoin when joined, or restarts a closed host battle. */
   async join(): Promise<void> {
     const serverId = this.pendingServerId;
     if (!serverId) {
@@ -178,8 +178,8 @@ export class BattleJoinFlow {
       }
       return;
     }
-    if (this.activeServerId === serverId && this.state.kind === "joined") return;
-    this.pendingServerId = null;
+    if (this.state.kind === "joining" || this.state.kind === "waiting") return;
+    this.activeServerId = null;
     await this.attemptJoin(serverId);
   }
 

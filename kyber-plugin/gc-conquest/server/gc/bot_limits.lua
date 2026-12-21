@@ -169,6 +169,32 @@ function BotLimits:baseCaps(teamId, category)
     return perKit, perTeam
 end
 
+-- Remaining simultaneous bot slots for `unit` on `teamId` under per-kit and per-team caps, or nil when uncapped.
+function BotLimits:spawnSlots(teamId, unit)
+    local slots = nil
+    local aliveInKit = self:alive(teamId, unit.itemId, true) + self:alive(teamId, unit.itemId, false)
+    if unit.category == REINFORCEMENTS or unit.category == VEHICLES then
+        local botRows = self:rowsFor(teamId, unit)
+        local perKit, perTeam = self:baseCaps(teamId, unit.category)
+        local kitCap = perKit(unit) or (botRows[1] and botRows[1].max)
+        if kitCap ~= nil then
+            slots = math.max(0, kitCap - aliveInKit)
+        end
+        local teamCap = perTeam(unit)
+        if teamCap ~= nil then
+            local aliveInCat = self:alive(teamId, nil, true, unit.category) + self:alive(teamId, nil, false, unit.category)
+            local teamSlots = math.max(0, teamCap - aliveInCat)
+            slots = slots == nil and teamSlots or math.min(slots, teamSlots)
+        end
+    elseif unit.category == HEROES then
+        local botRows = self:rowsFor(teamId, unit)
+        if #botRows > 0 and type(botRows[1].max) == "number" and botRows[1].max > 0 then
+            slots = math.max(0, botRows[1].max - aliveInKit)
+        end
+    end
+    return slots
+end
+
 -- The kit and group caps for teamId's bots. allowed is false when bots there may not take reinforcements or
 -- vehicles, and heroesAllowed false when they may not play heroes.
 function BotLimits:caps(match, teamId, allowed, heroesAllowed)

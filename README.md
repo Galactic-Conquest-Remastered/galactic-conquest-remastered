@@ -11,7 +11,7 @@ This mod aims to give galactic conquest the more modern vibe of battlefront 2017
 
 - **Full Singleplayer and Multiplayer Support** Fight an AI opponent in singleplayer, or host public lobbies to play with and against your friends
 - **Cross era battles** Fight with your factions on ANY map belonging to any era (Instant online improvements only)
-- **No server setup** The app starts the kyber servers and puts you and your friends in the match automatically using the kyber CLI tools.
+- **No server setup** The app keeps a Kyber server running for your campaign and puts you and your friends in the match automatically. No having to hop back and forth between two apps.
 - **Strategic features** Win credits from battles and use them to buy reinforcements and upgrades for your troops
 - **Map editor** Make your own custom galactic maps and share them with others
 
@@ -51,8 +51,9 @@ Our code is [MIT](LICENSE). Third-party code, game assets and models are not, an
 - The host's PC keeps the campaign, chat, player names, and EA and Kyber IDs. Kyber IDs are stored to put each player on their side's team in battle, credit their battle stats, and keep track of players you ban from GC matches.
 - In Direct mode, the app opens a port on the host's router, and everyone with the join code sees the host's IP (the join code IS the host's IP).
 - Epic, EA and Kyber see your IP when the app uses them.
+- Battles run Battlefront II in the background using our modified Kyber DLL, bundled Kyber/Maxima tools, and local plugin.
 
-Details are in the [privacy notice](PRIVACY.md).
+Details are in the [privacy notice](PRIVACY.md), [EULA](client/src-tauri/licenses/EULA.txt), and [third-party notices](THIRD-PARTY-NOTICES.md).
 
 ## Bug reporting
 
@@ -62,4 +63,4 @@ Details are in the [privacy notice](PRIVACY.md).
 
 Claude helped write, refactor, and review the desktop client, campaign server, KYBER fork and Lua plugin edits, cross era combat, and docs under human direction. Game assets, ship models, fonts, and third-party tools are not AI-generated, and the app has no runtime AI features.
 
-For integration with existing mods, cross-era combat uses AI-assisted Frosty mods (`EraLock_*.fbmod`) built as a patch onto [Instant Online Improvements (IOI)](https://www.nexusmods.com/starwarsbattlefront22017/mods/3658) with the creator's permission. Battlefront+ support includes no such mod patches; reinforcement limiting is handled by our [KYBER fork](https://github.com/Galactic-Conquest-Remastered/Kyber) DLL modification rather than modifying Battlefront+ itself.
+For integration with existing mods, cross-era combat uses AI-assisted Frosty mods (`EraLock_*.fbmod`) built as a patch onto [Instant Online Improvements (IOI)](https://www.nexusmods.com/starwarsbattlefront22017/mods/3658) with the creator's permission. Reinforcement limiting is handled by our [KYBER fork](https://github.com/Galactic-Conquest-Remastered/Kyber) DLL modification rather than by patching other mods. Battlefront+ is not supported by the shop: a campaign that loads it runs with the shop turned off, and no Battlefront+ content or patches are included.

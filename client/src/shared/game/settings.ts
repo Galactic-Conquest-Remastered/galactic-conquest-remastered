@@ -124,7 +124,7 @@ export const CampaignSettingsSchema = z.object({
     .default(PLAYER_RANGE.max),
   battleSize: BattleSizeSchema.default("vanilla"),
   lateJoin: LateJoinSchema.default("auto-balance"),
-  allowAiReinforcements: z.boolean().default(false),
+  allowAiReinforcements: z.boolean().default(true),
   botFillTeams: z.boolean().default(false),
   botFillCapacity: z.boolean().default(true),
   botDifficulty: BotDifficultySchema.default("knight"),

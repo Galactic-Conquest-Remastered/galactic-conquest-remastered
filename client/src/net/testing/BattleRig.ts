@@ -107,14 +107,19 @@ export class BattleRig {
   /** Starts a parked Battlefront with `mods`, as the map does on entry. */
   async park(mods: ModIdentity[]): Promise<number> {
     const pid = await this.call<number>("park", { mods }, 600_000);
+    this.games.clear();
     this.games.add(pid);
     return pid;
   }
 
-  /** Joins Kyber server `serverId` the way the map's battle join does. */
-  async join(serverId: string, password: string, mods: ModIdentity[]): Promise<void> {
+  /** Joins Kyber server `serverId` the way the map's battle join does; returns true when Battlefront launched. */
+  async join(serverId: string, password: string, mods: ModIdentity[]): Promise<boolean> {
     const pid = await this.call<number | null>("join", { serverId, password, mods }, 600_000);
-    if (pid !== null) this.games.add(pid);
+    if (pid !== null) {
+      this.games.clear();
+      this.games.add(pid);
+    }
+    return pid !== null;
   }
 
   /** Runs the app's after-battle hand-off on game `pid` against stand-in map and other-app windows (takes the desktop's foreground). */

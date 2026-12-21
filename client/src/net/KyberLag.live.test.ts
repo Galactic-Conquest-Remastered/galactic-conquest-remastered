@@ -13,12 +13,12 @@ import {
   MINUTE,
   battleOver,
   joinBattle,
-  leaveToMenu,
+  logMarks,
   note,
   openCampaign,
   startBattle,
   waitForBattleEnd,
-  waitForHostAtMenu,
+  waitForHold,
   watchGames,
   type Campaign,
 } from "./testing/LiveCampaign.js";
@@ -133,8 +133,8 @@ describe.skipIf(!enabled)("Kyber lag with a remote player connected (live)", () 
     expectNoLag("host", hostText, "server");
     expectNoLag("joiner", joinerText, "client");
 
+    const joined = logMarks(run);
     await waitForBattleEnd(run, battle.historyBefore);
-    await leaveToMenu(run);
-    await waitForHostAtMenu(run, battle.hostMark);
+    await waitForHold(run, joined);
   });
 });

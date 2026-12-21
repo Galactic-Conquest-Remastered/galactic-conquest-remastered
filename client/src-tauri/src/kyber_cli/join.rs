@@ -2,59 +2,19 @@
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::process::Command;
 use std::sync::Mutex;
-use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::mods::{raw_mods_for, ModIdentity};
 
 use super::grpc;
-use super::module_log::JoinWait;
 use super::wrapper;
 use super::{KyberError, KyberErrorCode, StartGameOptions};
-
-// Patched Kyber.dll Client.JoinServer copies joinToken and transitions the running game.
-const LIVE_JOIN_APPLIES_TOKEN: bool = true;
-// Times a join into the running game is sent when Kyber's server lookup fails.
-const JOIN_ATTEMPTS: u32 = 3;
-// Pause before a join is sent again after a failed lookup.
-const JOIN_RETRY_DELAY: Duration = Duration::from_secs(2);
-// How long the running game has to log its join outcome after the request.
-const JOIN_START_TIMEOUT: Duration = Duration::from_secs(60);
-// What the player reads when every lookup failed.
-const LOOKUP_FAILED: &str = "Kyber could not find the battle's server, so Battlefront did not join it. Try joining again.";
 
 static INTERFACE_PORT: Mutex<Option<u16>> = Mutex::new(None);
 // Per-launch 256-bit bearer token passed to Kyber.dll in KYBER_INTERFACE_TOKEN.
 static INTERFACE_TOKEN: Mutex<Option<String>> = Mutex::new(None);
 // Random bytes in a Kyber interface token.
 const INTERFACE_TOKEN_BYTES: usize = 32;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum JoinRoute {
-    RunningGame,
-    Relaunch,
-}
-
-// Resolved public server record used to build a JoinServer request.
-pub struct ResolvedServer {
-    pub requires_proxy: bool,
-    pub ip: Option<String>,
-    pub port: Option<u32>,
-}
-
-// One proxy address from Proxy.GetList.
-pub struct ProxyEndpoint {
-    pub ip: String,
-}
-
-// Fields sent to the injected module. The password is not one of them.
-pub struct JoinCall {
-    pub server_id: String,
-    pub ip: String,
-    pub port: u32,
-    pub proxied: bool,
-    pub join_token: String,
-}
 
 // Remembers the interface port passed to the parked game.
 pub fn remember_interface_port(port: u16) {
@@ -88,59 +48,6 @@ pub fn apply_interface_token_env(command: &mut Command, token: &str) {
     if !token.is_empty() {
         command.env("KYBER_INTERFACE_TOKEN", token);
     }
-}
-
-// Picks RunningGame only when the module can accept a token-bearing JoinServer.
-pub fn choose_join_path(interface_open: bool, has_token: bool, live_join_applies_token: bool) -> JoinRoute {
-    if interface_open && has_token && live_join_applies_token {
-        JoinRoute::RunningGame
-    } else {
-        JoinRoute::Relaunch
-    }
-}
-
-// Builds the local JoinServer body from a lookup. Password stays out of this struct.
-pub fn build_join_call(
-    server_id: &str,
-    server: &ResolvedServer,
-    proxy: Option<&ProxyEndpoint>,
-    join_token: &str,
-) -> Result<JoinCall, String> {
-    if server_id.is_empty() {
-        return Err("Kyber server id is empty.".to_string());
-    }
-    if join_token.is_empty() {
-        return Err("Kyber join token is empty.".to_string());
-    }
-    if server.requires_proxy {
-        let ip = proxy
-            .map(|item| item.ip.trim())
-            .filter(|ip| !ip.is_empty())
-            .ok_or_else(|| "Kyber proxy list was empty.".to_string())?;
-        return Ok(JoinCall {
-            server_id: server_id.to_string(),
-            ip: ip.to_string(),
-            port: 0,
-            proxied: true,
-            join_token: join_token.to_string(),
-        });
-    }
-    let ip = server
-        .ip
-        .as_deref()
-        .map(str::trim)
-        .filter(|ip| !ip.is_empty())
-        .ok_or_else(|| "Kyber server did not include an address.".to_string())?;
-    let port = server.port.filter(|port| *port > 0).ok_or_else(|| {
-        "Kyber server did not include a port.".to_string()
-    })?;
-    Ok(JoinCall {
-        server_id: server_id.to_string(),
-        ip: ip.to_string(),
-        port,
-        proxied: false,
-        join_token: join_token.to_string(),
-    })
 }
 
 // The only env pair that carries the match password.
@@ -222,38 +129,11 @@ pub fn join_match(
         log_join(&format!("server {server_id}: the running game is already in it, nothing to join"));
         return Ok(None);
     }
-    let token = super::auth::cached_token().or_else(|| {
-        if open {
-            super::auth::ensure_auth()
-                .ok()
-                .and_then(|_| super::auth::cached_token())
-        } else {
-            None
-        }
-    });
-    let route = choose_join_path(open, token.is_some(), LIVE_JOIN_APPLIES_TOKEN);
-    let parked = super::parked_with(mods);
-    log_join(&format!(
-        "server {server_id}: route {route:?} (interface open {open}, token {}, parked with these mods {parked})",
-        token.is_some()
-    ));
-    if route == JoinRoute::RunningGame && parked {
-        if let (Some(port), Some(token)) = (port, token) {
-            match join_parked(port, server_id, password, &token) {
-                Ok(()) => return Ok(None),
-                Err(message) => {
-                    let safe = redact_secrets(&message, &[password, token.as_str()]);
-                    if port_open(port) {
-                        log_join(&format!("server {server_id}: join into the running game failed: {safe}"));
-                        return Err(join_error(&safe));
-                    }
-                    log_join(&format!("server {server_id}: the running game closed ({safe}); relaunching"));
-                }
-            }
-        }
-    }
     crate::game_session::retire();
-    log_join(&format!("server {server_id}: relaunching Battlefront through kyber_cli"));
+    log_join(&format!(
+        "server {server_id}: launching Battlefront through kyber_cli (interface open {open}, parked with these mods {})",
+        super::parked_with(mods)
+    ));
     let pid = relaunch(server_id, password, raw_mods).inspect_err(|error| {
         log_join(&format!("server {server_id}: relaunch failed: {}", error.message));
     })?;
@@ -261,36 +141,6 @@ pub fn join_match(
     super::remember_parked_mods(mods);
     on_game(pid).map_err(|message| join_error(&message))?;
     Ok(Some(pid))
-}
-
-// Joins the parked game on `port`: waits for its menu, sends the join, and waits for the module to start it. Kyber
-// answers the request before it looks the server up, and that lookup can fail on a network blip, so a failed lookup
-// is sent again up to JOIN_ATTEMPTS times before it becomes an error the player sees.
-fn join_parked(port: u16, server_id: &str, password: &str, token: &str) -> Result<(), String> {
-    let waited = Instant::now();
-    super::module_log::wait_until_loaded(port, super::MENU_LOAD_TIMEOUT)?;
-    log_join(&format!("server {server_id}: the running game's menu was ready after {} ms", waited.elapsed().as_millis()));
-    for attempt in 1..=JOIN_ATTEMPTS {
-        super::module_log::expect_join();
-        grpc::join_running(port, server_id, password, token)?;
-        match super::module_log::wait_for_join(server_id, port, JOIN_START_TIMEOUT)? {
-            JoinWait::Started => {
-                log_join(&format!("server {server_id}: the running game started joining (attempt {attempt})"));
-                return Ok(());
-            }
-            JoinWait::Unwatched => {
-                log_join(&format!("server {server_id}: join sent to a game this app did not launch; its outcome is not followed"));
-                return Ok(());
-            }
-            JoinWait::LookupFailed => {
-                log_join(&format!("server {server_id}: Kyber's server lookup failed (attempt {attempt} of {JOIN_ATTEMPTS})"));
-            }
-        }
-        if attempt < JOIN_ATTEMPTS {
-            thread::sleep(JOIN_RETRY_DELAY);
-        }
-    }
-    Err(LOOKUP_FAILED.to_string())
 }
 
 // Writes one join step to app.log. Callers pass no password or token.
@@ -348,71 +198,6 @@ fn lock_interface_token() -> std::sync::MutexGuard<'static, Option<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    // Running-game join stays off while the module drops the join token.
-    #[test]
-    fn parked_game_relaunches_until_the_module_copies_the_token() {
-        assert_eq!(
-            choose_join_path(true, true, false),
-            JoinRoute::Relaunch
-        );
-        assert_eq!(
-            choose_join_path(true, true, true),
-            JoinRoute::RunningGame
-        );
-        assert_eq!(
-            choose_join_path(false, true, true),
-            JoinRoute::Relaunch
-        );
-        assert_eq!(
-            choose_join_path(true, false, true),
-            JoinRoute::Relaunch
-        );
-        assert!(LIVE_JOIN_APPLIES_TOKEN);
-    }
-
-    // Proxied dedicated servers join through the proxy, not a public IP.
-    #[test]
-    fn proxied_join_call_uses_the_proxy_and_omits_the_password() {
-        let call = build_join_call(
-            "server-1",
-            &ResolvedServer {
-                requires_proxy: true,
-                ip: None,
-                port: None,
-            },
-            Some(&ProxyEndpoint {
-                ip: "203.0.113.8".to_string(),
-            }),
-            "token-value",
-        )
-        .unwrap();
-        assert!(call.proxied);
-        assert_eq!(call.ip, "203.0.113.8");
-        assert_eq!(call.port, 0);
-        assert_eq!(call.server_id, "server-1");
-        let rendered = format!("{} {} {}", call.server_id, call.ip, call.join_token);
-        assert!(!rendered.contains("s3cret"));
-    }
-
-    // A direct server uses the address from GetServer.
-    #[test]
-    fn direct_join_call_uses_server_address() {
-        let call = build_join_call(
-            "server-2",
-            &ResolvedServer {
-                requires_proxy: false,
-                ip: Some("10.0.0.4".to_string()),
-                port: Some(25200),
-            },
-            None,
-            "token-value",
-        )
-        .unwrap();
-        assert!(!call.proxied);
-        assert_eq!(call.port, 25200);
-        assert_eq!(call.ip, "10.0.0.4");
-    }
 
     // Password env is one variable, never an argument name.
     #[test]

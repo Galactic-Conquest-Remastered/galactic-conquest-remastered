@@ -203,7 +203,7 @@ impl Worker {
         Ok(started)
     }
 
-    /// Stops and clears `launch` when it is still the newest launch.
+    /// Clears the staged match files before stopping or idling the server, then stops it when running.
     async fn release(&mut self, launch: LaunchId) {
         let Some((newest, running)) = self.current.filter(|(newest, _)| *newest == launch) else {
             debug!(launch = launch.0, "battle.queue.release.superseded");
@@ -211,12 +211,14 @@ impl Worker {
         };
         self.current = None;
         self.owner = None;
-        if running {
-            self.engine.stop().await;
-        }
+        // Clear `gc-config.lua` before `engine.stop()`: a persistent host reloads on stop, and Lua would otherwise
+        // reload the ended match's config (or hold `gc-config.lua` open while Windows tries to delete it).
         let staging = self.staging.clone();
         if let Err(err) = tokio::task::spawn_blocking(move || staging.clear()).await {
             warn!(launch = newest.0, error = %err, "battle.queue.clear.failed");
+        }
+        if running {
+            self.engine.stop().await;
         }
     }
 }

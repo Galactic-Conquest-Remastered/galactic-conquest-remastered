@@ -100,8 +100,7 @@ impl Campaign {
     /// A planet's bonus rows with credits and item names; waypoints have none.
     /// Grants the viewer's side can never get (another faction's, or held since the start) are left out.
     /// Grants and recruitment centers of units in an unlock-mode category do nothing, so they are left out too.
-    /// A bonus about a shop item neither side can buy (a Battlefront+ unit without that mod, another faction's
-    /// unit) is left out as well.
+    /// A bonus about a shop item neither side can buy (another faction's unit) is left out as well.
     pub(super) fn bonus_views(&self, planet: &Planet, viewer: Option<Side>) -> Vec<BonusView> {
         if !planet.capturable() {
             return Vec::new();

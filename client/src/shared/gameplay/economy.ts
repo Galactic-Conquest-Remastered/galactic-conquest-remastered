@@ -22,12 +22,6 @@ type CostTable = {
   categories: "categoryDefaults" | "unlockCategoryDefaults";
 };
 
-/** Content mods a campaign runs; a running mod's default prices replace the flat item tables. */
-export type ContentMods = { battlefrontPlus: boolean };
-
-/** Mod ids of `ContentMods` flags, as `gameplay.modCosts` keys them. */
-const MOD_IDS: Record<keyof ContentMods, string> = { battlefrontPlus: "battlefront-plus" };
-
 /** Count-mode stock prices. */
 const STOCK_TABLE: CostTable = { items: "itemCosts", categories: "categoryDefaults" };
 
@@ -117,16 +111,15 @@ export class Economy {
     return layers;
   }
 
-  /** Stock (count-mode) unit cost for one faction item with matchup > faction default > running mod > flat selector > global fallback. */
+  /** Stock (count-mode) unit cost for one faction item with matchup > faction default > flat selector > global fallback. */
   itemUnits(
     factionId: string,
     itemId: string,
     category: FactionItemCategory,
     config: GameplayConfig,
     enemyFactionId?: string,
-    mods?: ContentMods,
   ): number {
-    return this.unitsIn(STOCK_TABLE, factionId, itemId, category, config, enemyFactionId, mods);
+    return this.unitsIn(STOCK_TABLE, factionId, itemId, category, config, enemyFactionId);
   }
 
   /** Unlock-mode unit cost for one faction item, layered like `itemUnits` over the unlock tables. */
@@ -136,9 +129,8 @@ export class Economy {
     category: FactionItemCategory,
     config: GameplayConfig,
     enemyFactionId?: string,
-    mods?: ContentMods,
   ): number {
-    return this.unitsIn(UNLOCK_TABLE, factionId, itemId, category, config, enemyFactionId, mods);
+    return this.unitsIn(UNLOCK_TABLE, factionId, itemId, category, config, enemyFactionId);
   }
 
   /** True when a shop category is bought as a one-time permanent unlock. */
@@ -153,10 +145,9 @@ export class Economy {
     category: FactionItemCategory,
     config: GameplayConfig,
     enemyFactionId?: string,
-    mods?: ContentMods,
   ): number {
     const table = this.isUnlock(category, config) ? UNLOCK_TABLE : STOCK_TABLE;
-    return this.unitsIn(table, factionId, itemId, category, config, enemyFactionId, mods);
+    return this.unitsIn(table, factionId, itemId, category, config, enemyFactionId);
   }
 
   /** Layered unit cost of one item from the stock or the unlock tables. */
@@ -167,7 +158,6 @@ export class Economy {
     category: FactionItemCategory,
     config: GameplayConfig,
     enemyFactionId?: string,
-    mods?: ContentMods,
   ): number {
     const flat = config[table.items];
     const catKey = CATEGORY_KEY[category];
@@ -187,10 +177,6 @@ export class Economy {
     if (typeof qualified === "number") return qualified;
     const factionCat = factionDef?.[table.categories]?.[catKey];
     if (typeof factionCat === "number") return factionCat;
-    for (const flag of Object.keys(MOD_IDS) as (keyof ContentMods)[]) {
-      const modItem = mods?.[flag] ? config.modCosts[MOD_IDS[flag]]?.[table.items][itemId] : undefined;
-      if (typeof modItem === "number") return modItem;
-    }
     const byId = flat[itemId];
     if (typeof byId === "number") return byId;
     return config[table.categories][catKey];
@@ -203,10 +189,9 @@ export class Economy {
     category: FactionItemCategory,
     config: GameplayConfig,
     enemyFactionId?: string,
-    mods?: ContentMods,
   ): number {
     return this.round(
-      this.purchaseUnits(factionId, itemId, category, config, enemyFactionId, mods) * config.priceMultiplier,
+      this.purchaseUnits(factionId, itemId, category, config, enemyFactionId) * config.priceMultiplier,
       config,
     );
   }

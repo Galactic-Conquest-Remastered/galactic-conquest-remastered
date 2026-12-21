@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use gc_content::{Content, Era, Faction, KitRules, PerSide, RequiredMod, Side, Slug};
+use gc_content::{Content, Era, Faction, KitRules, PerSide, Side, Slug};
 use gc_content::ItemCategory;
 use gc_domain::{BattleSize, BotCaps, Campaign, CatalogItem, Fight, LARGE_BATTLE_SIDE, Phase, Settings, Stage};
 use serde::{Deserialize, Serialize};
@@ -100,10 +100,9 @@ pub struct ShopLimits {
     pub bot_budget: PerSide<BTreeMap<String, u32>>,
     /// Reinforcement table.
     pub units: Vec<UnitRow>,
-    /// Gun and star-card limits; left out when a campaign mod adds gear the shop cannot gate (Battlefront+), so the
-    /// plugin leaves guns, attachments and star cards as the game has them.
-    #[serde(flatten, skip_serializing_if = "Option::is_none")]
-    pub gear: Option<GearLimits>,
+    /// Gun and star-card limits.
+    #[serde(flatten)]
+    pub gear: GearLimits,
     /// Count or unlock mode per category.
     pub spawn_modes: gc_content::CategoryModes,
 }
@@ -296,8 +295,8 @@ fn plugin_config(
         stage: stage_name(fight.stage),
         teams: BTreeMap::from([("1", team_one), ("2", team_one.opponent())]),
         players: roster_rows(campaign),
-        shop: settings.shop_enabled.then(|| shop_limits(campaign, content, factions)),
-        allow_ai_reinforcements: settings.allow_ai_reinforcements || !settings.shop_enabled,
+        shop: settings.shop_is_on().then(|| shop_limits(campaign, content, factions)),
+        allow_ai_reinforcements: settings.allow_ai_reinforcements || !settings.shop_is_on(),
         bot_fill_teams: settings.bot_fill_teams,
         bot_fill_capacity: settings.bot_fill_capacity,
         battle_size: settings.battle_size,
@@ -309,15 +308,14 @@ fn plugin_config(
 }
 
 /// What the shop holds back: each side's stock, its kits and the locked foreign kits, and the unlocks and star
-/// level its upgrades leave it (none when the campaign's mods add gear the shop cannot gate).
+/// level its upgrades leave it.
 fn shop_limits(campaign: &Campaign, content: &Content, factions: &PerSide<Option<&Faction>>) -> ShopLimits {
-    let mods = campaign.meta().settings.content_mods();
     ShopLimits {
         fallback_kit: factions.map(|_, faction| faction.and_then(|f| f.kyber.as_ref()).and_then(|k| k.fallback_kit.clone())),
         budget: PerSide::from_fn(|side| budget(campaign, side)),
         bot_budget: PerSide::from_fn(|side| bot_budget(campaign, side)),
-        units: units(factions, content, &mods),
-        gear: RequiredMod::gear_is_limited(&mods).then(|| gear_limits(campaign, content)),
+        units: units(factions, content),
+        gear: gear_limits(campaign, content),
         spawn_modes: campaign.meta().settings.gameplay.modes,
     }
 }
@@ -509,15 +507,14 @@ pub fn roster_rows(campaign: &Campaign) -> Vec<RosterRow> {
 }
 
 /// The reinforcement table: both active factions' items, then every other faction's kits and the shared
-/// map vehicles locked at zero, so cross-era kits can never spawn for free. On-rails kits, and items of mods the
-/// campaign does not run (`mods`), are left out.
-fn units(factions: &PerSide<Option<&Faction>>, content: &Content, mods: &[RequiredMod]) -> Vec<UnitRow> {
+/// map vehicles locked at zero, so cross-era kits can never spawn for free. On-rails kits are left out.
+fn units(factions: &PerSide<Option<&Faction>>, content: &Content) -> Vec<UnitRow> {
     let rules = content.kit_rules();
-    let mut table = Table { rows: active_rows(factions, rules, mods), seen: BTreeSet::new(), rules };
+    let mut table = Table { rows: active_rows(factions, rules), seen: BTreeSet::new(), rules };
     table.seen = table.rows.iter().flat_map(|row| row.asset_names.iter().map(|kit| kit.to_lowercase())).collect();
     let active: Vec<&str> = factions.iter().filter_map(|(_, faction)| faction.map(|f| f.id.as_str())).collect();
     for faction in content.factions().map(|entry| &entry.value).filter(|faction| !active.contains(&faction.id.as_str())) {
-        for item in faction.items.iter().filter(|item| item.offered_with(mods)) {
+        for item in &faction.items {
             let row = Locked {
                 item_id: format!("__locked:{}:{}", faction.id, item.id),
                 faction_id: faction.id.as_str(),
@@ -531,12 +528,12 @@ fn units(factions: &PerSide<Option<&Faction>>, content: &Content, mods: &[Requir
     table.rows
 }
 
-/// The rows of both active factions' items the campaign's `mods` offer, without on-rails kits.
-fn active_rows(factions: &PerSide<Option<&Faction>>, rules: &KitRules, mods: &[RequiredMod]) -> Vec<UnitRow> {
+/// The rows of both active factions' items, without on-rails kits.
+fn active_rows(factions: &PerSide<Option<&Faction>>, rules: &KitRules) -> Vec<UnitRow> {
     let mut rows = Vec::new();
     for (side, faction) in factions.iter() {
         let Some(faction) = faction else { continue };
-        for item in faction.items.iter().filter(|item| item.offered_with(mods)) {
+        for item in &faction.items {
             let kits: Vec<String> = item.kits().iter().filter(|kit| !rules.is_rail(kit)).cloned().collect();
             rows.push(UnitRow {
                 item_id: item.id.to_string(),

@@ -46,11 +46,17 @@ impl Staging {
     /// Deletes this match's config so its secret does not outlive the battle.
     pub fn clear(&self) {
         for path in [self.target.join("server").join("gc-config.lua"), self.target.join("gc-conquest.json")] {
-            match fs::remove_file(&path) {
-                Ok(()) => {}
-                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-                Err(err) => {
-                    tracing::warn!(path = %path.display(), error = %err, "battle.staging.clear.failed");
+            for attempt in 0..5 {
+                match fs::remove_file(&path) {
+                    Ok(()) => break,
+                    Err(err) if err.kind() == std::io::ErrorKind::NotFound => break,
+                    Err(err) if attempt < 4 && (err.kind() == std::io::ErrorKind::PermissionDenied || err.raw_os_error() == Some(32)) => {
+                        std::thread::sleep(std::time::Duration::from_millis(10));
+                    }
+                    Err(err) => {
+                        tracing::warn!(path = %path.display(), error = %err, "battle.staging.clear.failed");
+                        break;
+                    }
                 }
             }
         }

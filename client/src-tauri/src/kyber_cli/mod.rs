@@ -136,15 +136,24 @@ pub fn set_parked_throttle_async(throttled: bool) {
     });
 }
 
-/// The server the running Battlefront hosts: the password and player cap it was started with, which a level change
-/// keeps.
+/// The server the running Battlefront hosts: the password, player cap, and latest map/mode, which a level
+/// change updates while keeping the same server id.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct HostedServer {
     pub password: String,
     pub max_players: u32,
+    pub map: String,
+    pub mode: String,
 }
 
 static HOSTED: std::sync::Mutex<Option<HostedServer>> = std::sync::Mutex::new(None);
+// Raised whenever a new battle starts or a game closes so any deferred hold reload aborts.
+static HOLD_EPOCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+// Cancels any deferred idle-hold reload before a battle starts.
+pub(crate) fn cancel_hold() {
+    HOLD_EPOCH.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+}
 
 // Locks the hosted server record, recovering from a poisoned lock.
 fn hosted() -> std::sync::MutexGuard<'static, Option<HostedServer>> {
@@ -176,10 +185,58 @@ pub fn is_interface_open() -> bool {
     join::interface_port().is_some_and(join::port_open)
 }
 
-// Tells a running Battlefront session to leave the active server and return to the FrontEnd menu (a battle's end or
-// a player leaving it), and stops any bot fill still feeding that server. A host's server stops, so its next battle
-// starts a new one. A game that is not running, or sits at the menu, has nothing to leave.
+// Moves a host's running battle server to an idle hold on its last map so it keeps its server id and connected
+// joiners between battles without sitting at end-of-round.
+pub fn hold_on_server() -> Result<(), String> {
+    set_parked_idle(true);
+    bots::begin();
+    let epoch = HOLD_EPOCH.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+    let boot = boot_epoch();
+    let Some(hosted) = hosted_server() else {
+        log_leave("idle hold skipped: no hosted server recorded");
+        return Ok(());
+    };
+    let Some(port) = join::interface_port() else {
+        log_leave("idle hold skipped: no remembered Kyber interface port");
+        return Ok(());
+    };
+    if !join::port_open(port) || grpc::poll_registered_id(port).is_none() {
+        log_leave(&format!("idle hold skipped: server on port {port} is no longer live"));
+        return Ok(());
+    }
+    let command = listen::load_level_command(&hosted.map, &hosted.mode)?;
+    if module_log::is_level_loaded() {
+        module_log::expect_level_change();
+        grpc::run_command(port, &command)?;
+        log_leave(&format!("idle hold {command} sent on port {port}"));
+        return Ok(());
+    }
+    // A surrender mid-load waits until the active load finishes before switching into the idle hold.
+    std::thread::spawn(move || {
+        if module_log::wait_until_loaded(port, MENU_LOAD_TIMEOUT).is_err() {
+            return;
+        }
+        let _boot_guard = lock_boot();
+        if HOLD_EPOCH.load(std::sync::atomic::Ordering::SeqCst) != epoch || is_shutting_down() || boot_epoch() != boot {
+            return;
+        }
+        if !join::port_open(port) || grpc::poll_registered_id(port).is_none() {
+            return;
+        }
+        module_log::expect_level_change();
+        match grpc::run_command(port, &command) {
+            Ok(()) => log_leave(&format!("deferred idle hold {command} sent on port {port}")),
+            Err(error) => log_leave(&format!("deferred idle hold failed on port {port}: {error}")),
+        }
+    });
+    Ok(())
+}
+
+// Tells a running Battlefront session to leave the active server and return to the FrontEnd menu (a mid-battle leave
+// or test disconnect), and stops any bot fill still feeding that server. A game that is not running, or sits at the
+// menu, has nothing to leave.
 pub fn leave_battle() -> Result<(), String> {
+    cancel_hold();
     set_parked_idle(true);
     bots::begin();
     let Some(port) = join::interface_port() else {

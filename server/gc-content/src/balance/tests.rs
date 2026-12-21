@@ -51,35 +51,6 @@ fn item_costs_prefer_faction_qualified_then_id_then_category() {
 }
 
 #[test]
-fn battlefront_plus_prices_replace_flat_item_costs_only_in_campaigns_running_it() {
-    let balance = Balance::shipped();
-    let bf_plus = [RequiredMod::BattlefrontPlus];
-    let stock = balance.prices_for("galactic-empire", None);
-    let modded = stock.with_mods(&bf_plus);
-    let trooper = ItemCategory::Reinforcements;
-    assert_eq!(stock.item_units("empire-death-trooper", trooper), 1.0);
-    assert_eq!(modded.item_units("empire-death-trooper", trooper), 1.0, "2,000 BP at 2,000 BP per unit");
-    assert_eq!(modded.unlock_units("empire-death-trooper", trooper), 6.0);
-    assert_eq!(modded.item_units("rebel-ewok-hunter", trooper), 0.375);
-    assert_eq!(modded.item_units("vader", ItemCategory::Heroes), 4.5, "items the mod does not price keep the flat cost");
-    let host = with(&json!({ "factionDefaults": { "galactic-empire": { "itemCosts": { "empire-death-trooper": 2.0 } } } }));
-    assert_eq!(host.prices_for("galactic-empire", None).with_mods(&bf_plus).item_units("empire-death-trooper", trooper), 2.0);
-}
-
-#[test]
-fn mod_costs_patch_merges_and_files_without_them_get_the_shipped_tables() {
-    let patched = with(&json!({ "modCosts": { "battlefront-plus": { "itemCosts": { "empire-death-trooper": 0.9, "empire-isb-agent": null } } } }));
-    let costs = &patched.mod_costs[&RequiredMod::BattlefrontPlus];
-    assert_eq!(costs.item_costs.get("empire-death-trooper"), Some(&0.9));
-    assert!(!costs.item_costs.contains_key("empire-isb-agent"));
-    assert!(costs.item_costs.contains_key("empire-rocket-trooper"), "other mod prices are kept");
-    let mut file = serde_json::to_value(Balance::shipped()).unwrap();
-    file.as_object_mut().unwrap().remove("modCosts");
-    let old: Balance = serde_json::from_value(file).unwrap();
-    assert_eq!(old.mod_costs, Balance::shipped().mod_costs);
-}
-
-#[test]
 fn matchup_override_beats_flat_matchup_key_which_beats_faction_default() {
     let balance = with(&json!({
         "factionDefaults": { "rebels": { "itemCosts": { "luke": 0.5 } } },

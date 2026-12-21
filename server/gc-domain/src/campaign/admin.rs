@@ -105,6 +105,7 @@ impl Campaign {
             return Err(Reject::BadMods("a mod is listed twice".to_owned()));
         }
         self.meta.settings.mods = mods;
+        self.meta.settings.without_unsupported_shop();
         for (_, seat) in self.roster.iter_mut() {
             seat.mod_sync = None;
         }

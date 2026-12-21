@@ -64,6 +64,7 @@ end
 -- Turns autofill off so the lobby stays empty while holding.
 local function suppressBots()
     execute("AutoPlayers.AllowAddAutoFillPlayers 0")
+    execute("AutoPlayers.AllowRemoveAutoFillPlayers 1")
     execute("AutoPlayers.ForceApplyGameplayBotsCount 0")
     execute("AutoPlayers.ForceFillGameplayBotsTeam1 0")
     execute("AutoPlayers.ForceFillGameplayBotsTeam2 0")
@@ -77,6 +78,12 @@ local function setAutoSpawn(enabled)
     execute("Game.AutoSpawn " .. flag)
     execute("VeniceOnline.AutoSpawn " .. flag)
     execute("AutoPlayers.AllowRespawn " .. flag)
+end
+
+-- Clears bots and auto-spawn once while the server holds idle between battles.
+function LobbyControl:suppressIdle()
+    suppressBots()
+    setAutoSpawn(false)
 end
 
 -- Suppresses bots and auto-spawn at most once per simulated second (every tick would flood the console).

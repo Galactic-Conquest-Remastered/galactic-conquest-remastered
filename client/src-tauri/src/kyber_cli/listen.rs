@@ -118,7 +118,9 @@ pub struct ListenOutcome {
 // Starts the listen server. Launches Battlefront when it is not running or runs other mods; `on_game` records a game
 // this call launched while the boot lock is still held.
 pub fn start_listen(start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), String>) -> Result<ListenOutcome, String> {
+    super::cancel_hold();
     let _boot_guard = super::lock_boot();
+    super::cancel_hold();
     super::set_parked_idle(false);
     super::set_parked_throttle(false);
     let password = start.password.clone();
@@ -148,7 +150,12 @@ pub fn start_listen(start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), 
                     let server_id = module_log::wait_until_loaded(port, MENU_LOAD_TIMEOUT)
                         .and_then(|()| grpc::host_server(port, listen_spec(&start)))
                         .map_err(|error| redact_start_error(&crash_or(error, port), &password))?;
-                    super::remember_hosted(super::HostedServer { password: password.clone(), max_players });
+                    super::remember_hosted(super::HostedServer {
+                        password: password.clone(),
+                        max_players,
+                        map: start.map.clone(),
+                        mode: start.mode.clone(),
+                    });
                     Some(ListenOutcome { server_id, password: None })
                 }
                 None => None,
@@ -168,6 +175,8 @@ pub fn start_listen(start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), 
     }
     let raw_mods = raw_mods_for(&start.mods).map_err(|error| redact_start_error(&error, &password))?;
     let mods = start.mods.clone();
+    let map = start.map.clone();
+    let mode = start.mode.clone();
     crate::game_session::retire();
     let hosted = wrapper::start_hosted(&HostedLaunch {
         name: start.name,
@@ -181,7 +190,7 @@ pub fn start_listen(start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), 
     })
     .map_err(|error| redact_start_error(&error.message, &password))?;
     super::remember_parked_mods(&mods);
-    super::remember_hosted(super::HostedServer { password: password.clone(), max_players });
+    super::remember_hosted(super::HostedServer { password: password.clone(), max_players, map, mode });
     on_game(hosted.pid)?;
     let port = join::interface_port().ok_or_else(|| "Kyber interface port was not reserved.".to_string())?;
     if !has_plugin {
@@ -195,10 +204,10 @@ pub fn start_listen(start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), 
 
 // Moves the last battle's running server to the battle's map with Kyber.LoadLevel, which never passes through the
 // menu (StartServer would). The server keeps its id, name, password, and player cap, so None when this battle needs
-// another cap or this shell did not start it: the caller then starts a server from the menu or boots Battlefront
+// a higher cap or this shell did not start it: the caller then starts a server from the menu or boots Battlefront
 // afresh.
 fn switch_level(port: u16, start: &ListenStart) -> Result<Option<ListenOutcome>, String> {
-    let Some(hosted) = super::hosted_server().filter(|hosted| hosted.max_players == start.max_players) else {
+    let Some(hosted) = super::hosted_server().filter(|hosted| hosted.max_players >= start.max_players) else {
         return Ok(None);
     };
     let command = load_level_command(&start.map, &start.mode)?;
@@ -207,12 +216,18 @@ fn switch_level(port: u16, start: &ListenStart) -> Result<Option<ListenOutcome>,
     grpc::run_command(port, &command)?;
     module_log::wait_until_loaded(port, start.ready_timeout)?;
     let server_id = grpc::poll_registered_id(port).ok_or_else(|| "Kyber did not report the running server's id.".to_string())?;
+    super::remember_hosted(super::HostedServer {
+        password: hosted.password.clone(),
+        max_players: hosted.max_players,
+        map: start.map.clone(),
+        mode: start.mode.clone(),
+    });
     Ok(Some(ListenOutcome { server_id, password: Some(hosted.password) }))
 }
 
 // The console line that loads `map` in `mode`; refused when either is empty or holds whitespace, which would split
 // the command.
-fn load_level_command(map: &str, mode: &str) -> Result<String, String> {
+pub(super) fn load_level_command(map: &str, mode: &str) -> Result<String, String> {
     if [map, mode].iter().any(|part| part.is_empty() || part.chars().any(char::is_whitespace)) {
         return Err("The battle map and mode must each be a single word.".to_string());
     }

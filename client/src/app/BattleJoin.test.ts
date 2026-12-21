@@ -274,6 +274,26 @@ describe("BattleJoinFlow", () => {
     expect(flow.getState().kind).toBe("waiting");
   });
 
+  it("rejoins automatically when the host restarts the battle server, and when the joiner clicks Rejoin", async () => {
+    const { flow, launcher, fetchCount } = harness();
+    await flow.onWatch(battle());
+    expect(flow.getState().kind).toBe("joined");
+    expect(fetchCount()).toBe(1);
+
+    // Clicking Rejoin on a joined client re-checks and rejoins instead of no-oping.
+    await flow.join();
+    expect(fetchCount()).toBe(2);
+    expect(flow.getState().kind).toBe("joined");
+
+    // Host restarts: battle leaves ready (starting) and returns ready on the same battle key.
+    await flow.onWatch(battle({ readyBattleKey: null }));
+    expect(flow.getState().kind).toBe("waiting");
+    await flow.onWatch(battle());
+    expect(flow.getState().kind).toBe("joined");
+    expect(fetchCount()).toBe(3);
+    expect(launcher.serverIds).toEqual(["srv-1", "srv-1", "srv-1"]);
+  });
+
   it("skips ticket fetch and launcher join when skipBattles debug mode is on", async () => {
     const { flow, launcher, fetchCount } = harness();
     await flow.onWatch(battle({ skipBattles: true }));
