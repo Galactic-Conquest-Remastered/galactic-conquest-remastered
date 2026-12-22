@@ -10,10 +10,13 @@ export const MUSIC_LIST = "music.json";
 // The installed folder in a release; null on the dev server and in tests, where Vite serves the repo folder.
 const installedFolder: string | null = import.meta.env.DEV ? null : `${await resourceDir()}${sep()}${FOLDER}`;
 
+// Encodes one path part for the dev server, which never decodes reserved characters: `+` in a faction folder stays as is.
+const devPart = (part: string): string => encodeURI(part).replace(/[?#]/g, encodeURIComponent);
+
 /** URL of one file in the folder, given as a `/`-separated path such as `menu/hub-host.jpg`. */
 export function gameAsset(path: string): string {
   const parts = path.split("/");
-  if (installedFolder === null) return `/${FOLDER}/${parts.map(encodeURIComponent).join("/")}`;
+  if (installedFolder === null) return `/${FOLDER}/${parts.map(devPart).join("/")}`;
   return convertFileSrc([installedFolder, ...parts].join(sep()));
 }
 
