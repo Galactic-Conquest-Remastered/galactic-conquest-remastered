@@ -86,6 +86,23 @@ function LobbyControl:suppressIdle()
     setAutoSpawn(false)
 end
 
+-- Sets Whiteshark.LobbyThreshold so every mode starts at 2 players (or holdForPlayers if higher).
+function LobbyControl:applyLobbyThreshold(config)
+    local threshold = Lobby.preroundThreshold(config)
+    local maxDiff = -1
+    local ok, ws = pcall(function()
+        return Console.GetSettings("Whiteshark")
+    end)
+    if ok and ws ~= nil then
+        pcall(function()
+            ws.LobbyThreshold = threshold
+            ws.MaxTeamSizeDifference = maxDiff
+        end)
+    end
+    execute("Whiteshark.LobbyThreshold " .. threshold)
+    execute("Whiteshark.MaxTeamSizeDifference " .. maxDiff)
+end
+
 -- Suppresses bots and auto-spawn at most once per simulated second (every tick would flood the console).
 function LobbyControl:suppressOnce(match)
     local stamp = math.floor(match.duration)
@@ -142,12 +159,16 @@ function LobbyControl:logFillSummary(match)
         return
     end
     match.nextFillSummary = match.duration + LobbyControl.FILL_SUMMARY_INTERVAL
-    local humans, bots = Lobby.countRoster()
+    local humans, bots, h1, h2 = Lobby.countRoster()
     local maxPlayers = Lobby.battleMaxPlayers(match.config)
     local cap1, cap2 = Lobby.teamCaps(maxPlayers)
     print(
         "gc-conquest: fill humans="
             .. humans
+            .. " h1="
+            .. h1
+            .. " h2="
+            .. h2
             .. " bots="
             .. bots
             .. " cap="

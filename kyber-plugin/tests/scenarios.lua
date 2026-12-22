@@ -432,4 +432,29 @@ function Scenarios.stays_across_level_change(env, files)
     tick(env, 0.5)
 end
 
+-- Fires Server:Init, Level:Loaded, and PartitionLoaded for Online/GameSettingsContainer and PF_GameMode_Controller.
+function Scenarios.preround_two_players(env, files)
+    local config = baseConfig()
+    files["gc-config"] = function()
+        return config
+    end
+    local sup = { SettingName = "GameMode_CapitalSupremacy_MinPlayersToStart", DefaultValue = "20", GameSettings = {} }
+    local ga = { SettingName = "GameMode_PlanetaryBattles_MinPlayersToStart", DefaultValue = "20", GameSettings = {} }
+    local strike = { SettingName = "GameMode_Strike_MinPlayersToStart", DefaultValue = "4", GameSettings = {} }
+    local space = { SettingName = "GameMode_SpaceBattles_MinPlayersToStart", DefaultValue = "10", GameSettings = {} }
+    local container = { SettingName = "Root", GameSettings = { sup, ga, strike, space } }
+    local controller = {
+        Objects = {
+            { GameSetting = sup, Is = function(_, t) return t == "GameSettingsEntityData" end },
+            { GameSetting = ga, Is = function(_, t) return t == "GameSettingsEntityData" end },
+        },
+    }
+    env.load()
+    env:fire("Server:Init")
+    env:fire("ResourceManager:PartitionLoaded", "Online/GameSettingsContainer", container)
+    env:fire("Level:Loaded", "Levels/MP/Yavin_01/Yavin_01", "Mode1")
+    env:fire("ResourceManager:PartitionLoaded", "Gameplay/GameModes/Shared/PF_GameMode_Controller", controller)
+    env:record("preround values=" .. sup.DefaultValue .. "," .. ga.DefaultValue .. "," .. strike.DefaultValue .. "," .. space.DefaultValue)
+end
+
 return Scenarios

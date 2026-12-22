@@ -1,10 +1,12 @@
 // @vitest-environment node
 // Live, headless two-PC battles: a real gc-master hosted over Direct, two rigs running the shell's real code and their
 // own Battlefront with our Kyber.dll and plugin, and one campaign whose battles cover back-to-back battles with both
-// games going to the menu after each, leaving mid-battle, and going silent so the host times it out. Opt
+// games going to the menu after each, leaving mid-battle, a joiner's spawn after it wrote in campaign chat, and going
+// silent so the host times it out. Opt
 // in with GC_LIVE_BATTLE=1 (`npm run test:battle`, `npm run test:battle -- -t "<case name>"` for one case); set
 // GC_BATTLE_ROUNDS for more back-to-back battles (default 2), GC_MENU_WAIT_ROUNDS (say "5,12,18") for the battles
-// after which both games wait GC_MENU_WAIT_SECONDS (default 240) at the menu.
+// after which both games wait GC_MENU_WAIT_SECONDS (default 240) at the menu. GC_BATTLE_MODS=bfplus plays a Battlefront+
+// campaign instead of IOI: the shop is off there, so the joiner must get no limits.
 // GC_LEVEL_CHURN=<n> runs only a crash repro instead: one battle whose map the host
 // reloads n times with the joiner in it (switches such as GC_KITLIM=0 reach both games through the environment); with
 // GC_CHURN_AFTER_ROUND_END=1 each reload waits for the round to end and then GC_CHURN_EOR_SECONDS (default 5) on the
@@ -24,7 +26,9 @@ import {
   HOST_LEVEL_LOADED_LINE,
   HOST_STOPPED_LINE,
   INGAME_LINE,
+  BFPLUS_MODS,
   IOI_MODS,
+  limitsExpected,
   LIMITS_LINE,
   MENU_LINE,
   MINUTE,
@@ -48,8 +52,8 @@ import {
   type ReadyBattle,
 } from "./testing/LiveCampaign.js";
 
-/** The campaign's mods: IOI. */
-const CAMPAIGN_MODS = IOI_MODS;
+/** The campaign's mods: IOI, or Battlefront+ with GC_BATTLE_MODS=bfplus (its shop is off, so no limits reach the joiner). */
+const CAMPAIGN_MODS = process.env.GC_BATTLE_MODS === "bfplus" ? BFPLUS_MODS : IOI_MODS;
 /** Map reloads the crash repro runs (GC_LEVEL_CHURN); 0 runs the regular cases instead. */
 const LEVEL_CHURN = Math.max(0, Number(process.env.GC_LEVEL_CHURN) || 0);
 /** True when the edge cases run instead of the regular ones (GC_BATTLE_EDGES=1). */
@@ -194,7 +198,7 @@ describe.skipIf(!enabled)("Headless two-PC battles over Direct (live)", () => {
       await watchGames(run, SETTLE_MS, "games to settle in the idle hold");
       expect(ended.battle.historyCount, `battle ${round} recorded`).toBeGreaterThan(battle.historyBefore);
       // A remote player sees the campaign's limits only when these lines reach their client, in every battle it plays.
-      expect(run.joinerRig.logHasSince(battle.joinerMark, LIMITS_LINE), `the joiner's client got its limits in battle ${round}`).toBe(true);
+      expect(run.joinerRig.logHasSince(battle.joinerMark, LIMITS_LINE), `the joiner's client got its limits in battle ${round}`).toBe(limitsExpected(run.mods));
       note(`battle ${round}: both games survived the battle and the persistent idle hold`);
       if (MENU_WAIT_ROUNDS.has(round)) await watchGames(run, MENU_WAIT_MS, `a long wait in idle hold after battle ${round}`);
     }
@@ -216,6 +220,39 @@ describe.skipIf(!enabled)("Headless two-PC battles over Direct (live)", () => {
     await watchGames(run, SETTLE_MS, "games to settle after the battle");
     expect(ended.battle.historyCount).toBeGreaterThan(battle.historyBefore);
   });
+
+  it.skipIf(EDGES || LEVEL_CHURN > 0)("survives the joiner's spawn after the joiner wrote in campaign chat", { timeout: 40 * MINUTE }, async () => {
+    const run = live();
+    // The 2026-12-20 host crash (0x1454DF76F): the host's plugin replayed campaign chat to the joiner's client over admin
+    // chat at its first spawn. One line before the battle is replayed at that spawn; one during it is shown live.
+    expect(run.joiner.say("all", "hello from the joiner before the battle"), "the joiner's chat line was sent").toBe(true);
+    const battle = await startBattle(run);
+    await joinBattle(run, battle);
+    // Marked now: a short battle can end while the waits below run.
+    const joined = logMarks(run);
+    const name = joinedName(run, battle.hostMark);
+    // Both games spawn when the round starts: the host's own player and the joiner, who share one account name.
+    await waitFor(() => humanSpawns(run, battle.hostMark, name) >= 2, "the host's player and the joiner to spawn", 6 * MINUTE, guardGames(run));
+    // Sent at once: the test's Blast battle can end about a minute after the spawns.
+    expect(run.joiner.say("all", "hello from the joiner during the battle"), "the joiner's live chat line was sent").toBe(true);
+    await watchGames(run, SETTLE_MS, "both games after the joiner's spawn and a live campaign chat line");
+    const ended = await waitForBattleEnd(run, battle.historyBefore);
+    await waitForHold(run, joined);
+    await watchGames(run, SETTLE_MS, "games to settle after the battle");
+    expect(ended.battle.historyCount).toBeGreaterThan(battle.historyBefore);
+  });
+
+  /** The account name the host's server logged for the joiner since `hostMark`. */
+  function joinedName(run: Campaign, hostMark: number): string {
+    const match = /\[Server\] (.+?) \(\d+\) has authenticated and joined the server/.exec(run.hostRig.logText().slice(hostMark));
+    if (!match) throw new Error("The host logged no joiner");
+    return match[1];
+  }
+
+  /** How many spawns the host's plugin logged since `hostMark` for players named `name`. */
+  function humanSpawns(run: Campaign, hostMark: number, name: string): number {
+    return run.hostRig.logText().slice(hostMark).split("\n").filter((line) => line.includes(`GC_KIT `) && line.includes(` player=${name} kit=`)).length;
+  }
 
   // Edge cases (GC_BATTLE_EDGES=1). They share the campaign and run in order; the crashed-joiner case leaves a game the
   // join relaunched, so it comes last.

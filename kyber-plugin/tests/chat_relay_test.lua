@@ -1,4 +1,4 @@
--- Tests the chat relay: which battle lines go up, who sees campaign lines, and the first-spawn replay.
+-- Tests the chat relay: which battle lines go up, and that campaign chat never shows in game.
 
 local T = require("testing")
 local FakeKyber = require("fake_kyber")
@@ -12,15 +12,15 @@ local function fakeLink()
     return link
 end
 
--- Runs body with fake Kyber globals, a relay over a fake link, and three spawned (ready) players; globals are restored after.
+-- Runs body with fake Kyber globals, a relay over a fake link, the listen host, two remote humans and a bot; globals are restored after.
 local function withRelay(body)
     local saved = { print = print, getenv = os.getenv, searchers = package.searchers, PlayerManager = PlayerManager, Console = Console }
     local env = FakeKyber.new()
     local searchers = package.searchers
     env:install(PLUGIN_ROOT, {})
     package.searchers = searchers
-    package.loaded["gc/chat_relay"], package.loaded["gc/player_view"], package.loaded["gc/delivery"] = nil, nil, nil
-    local ChatRelay, Delivery = require("gc/chat_relay"), require("gc/delivery")
+    package.loaded["gc/chat_relay"], package.loaded["gc/player_view"] = nil, nil
+    local ChatRelay = require("gc/chat_relay")
     local players = {
         host = env:addPlayer({ name = "Leia", team = 1, isLocal = true, playerId = 11 }),
         rebel = env:addPlayer({ name = "Wedge", team = 1, playerId = 12 }),
@@ -28,11 +28,7 @@ local function withRelay(body)
         bot = env:addPlayer({ name = "Bot", team = 2, isBot = true }),
     }
     local link = fakeLink()
-    local delivery = Delivery.new()
-    for _, player in ipairs({ players.host, players.rebel, players.imperial }) do
-        delivery:markReady(player)
-    end
-    local ok, err = pcall(body, ChatRelay.new(link, delivery), link, players, env, delivery)
+    local ok, err = pcall(body, ChatRelay.new(link), link, players, env)
     print, os.getenv, package.searchers = saved.print, saved.getenv, saved.searchers
     PlayerManager, Console = saved.PlayerManager, saved.Console
     if not ok then
@@ -56,58 +52,11 @@ T.test("chat relay: all and team lines go up with the speaker; squad lines and b
     end)
 end)
 
-T.test("chat relay: campaign lines reach their readers, the host through Kyber.dll and others over admin chat", function()
-    withRelay(function(relay, _, _, env)
-        relay:receive({ { t = "show", team = 1, lines = { "Han: hold Hoth" }, replay = false } })
-        relay:receive({ { t = "show", lines = { "Lando: hello" }, replay = false } })
-        T.eq(env.trace, {
-            "PushLocalChat Han: hold Hoth",
-            "chat Wedge Han: hold Hoth",
-            "PushLocalChat Lando: hello",
-            "chat Wedge Lando: hello",
-            "chat Vader Lando: hello",
-        })
-    end)
-end)
-
-T.test("chat relay: replayed messages wait for a first spawn, the newest ten are kept, and bots get none", function()
+T.test("chat relay: campaign chat from the master is never shown in game", function()
     withRelay(function(relay, _, players, env)
-        local messages = {}
-        for index = 1, 12 do
-            messages[index] = { t = "show", lines = { "Han: line " .. index, "Han: more " .. index }, replay = true }
-        end
-        relay:receive(messages)
-        T.eq(env.trace, {}, "replay is not shown at once")
-        relay:onSpawned(players.bot)
-        T.eq(env.trace, {}, "bots have no connection to send to")
-        relay:onSpawned(players.imperial)
-        relay:onSpawned(players.imperial)
-        T.eq(#env.trace, 20, "ten messages of two lines, once")
-        T.eq(env.trace[1], "chat Vader Han: line 3")
-        T.eq(env.trace[2], "chat Vader Han: more 3")
-    end)
-end)
-
-T.test("chat relay: a reconnected link starts its replay over instead of doubling it", function()
-    withRelay(function(relay, link, players, env)
-        link.opens = 1
-        relay:receive({ { t = "show", lines = { "Han: one" }, replay = true } })
-        link.opens = 2
-        relay:receive({ { t = "show", lines = { "Han: one" }, replay = true } })
-        relay:onSpawned(players.rebel)
-        T.eq(env.trace, { "chat Wedge Han: one" })
-    end)
-end)
-
-T.test("chat relay: a client still loading in gets no admin chat, and its first spawn replays what it missed", function()
-    withRelay(function(relay, _, players, env, delivery)
-        delivery:forget(players.rebel)
-        relay:receive({ { t = "show", team = 1, lines = { "Han: hold Hoth" }, replay = false } })
-        T.eq(env.trace, { "PushLocalChat Han: hold Hoth" }, "nothing goes to the loading client")
-        T.eq(delivery:markReady(players.rebel), true, "first spawn")
-        T.eq(delivery:markReady(players.rebel), false, "later spawns")
-        relay:onSpawned(players.rebel)
-        T.eq(env.trace, { "PushLocalChat Han: hold Hoth", "chat Wedge Han: hold Hoth" })
+        T.eq(relay.receive, nil, "the relay takes no campaign lines")
+        T.eq(relay.onSpawned, nil, "and replays none on a spawn")
+        T.eq(env.trace, {})
     end)
 end)
 

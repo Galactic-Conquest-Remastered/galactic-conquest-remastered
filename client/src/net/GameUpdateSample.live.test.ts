@@ -14,6 +14,7 @@ import { GcMaster } from "./testing/GcMaster.js";
 import {
   IOI_MODS,
   LIMITS_LINE,
+  limitsExpected,
   MINUTE,
   SETTLE_MS,
   joinBattle,
@@ -115,7 +116,7 @@ describe.skipIf(!enabled)(`Update sample: ${TIER_ID} battles over Direct (live)`
       await waitForHold(run, joined);
       await watchGames(run, SETTLE_MS, "games to settle after the battle");
       expect(ended.battle.historyCount, "battle recorded").toBeGreaterThan(battle.historyBefore);
-      expect(run.joinerRig.logHasSince(battle.joinerMark, LIMITS_LINE), "the joiner's client got its limits").toBe(true);
+      expect(run.joinerRig.logHasSince(battle.joinerMark, LIMITS_LINE), "the joiner's client got its limits").toBe(limitsExpected(run.mods));
       note(`${TIER_ID} ${sample.id}: battle played to its end and both games are back at the menu`);
       await masters.pop()?.stop();
     });

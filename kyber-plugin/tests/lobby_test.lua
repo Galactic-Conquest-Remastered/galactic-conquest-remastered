@@ -83,3 +83,56 @@ T.test("lobby: hold threshold prefers gc-live, then env, then config", function(
         T.eq(Lobby.fakeHumans(), 1)
     end)
 end)
+
+T.test("lobby: preround threshold is 2 in both multiplayer and singleplayer, and respects higher holdForPlayers", function()
+    withKnobs({}, {}, function()
+        T.eq(Lobby.preroundThreshold(MatchConfig.new({})), 2)
+        T.eq(Lobby.preroundThreshold(MatchConfig.new({ singleplayer = true })), 2)
+        T.eq(Lobby.preroundThreshold(MatchConfig.new({ holdForPlayers = 4 })), 4)
+        T.eq(Lobby.preroundThreshold(MatchConfig.new({ singleplayer = true, holdForPlayers = 3 })), 3)
+        T.eq(Lobby.preroundThreshold(MatchConfig.new({ holdForPlayers = 1 })), 2)
+    end)
+    withKnobs({ GC_HOLD_FOR_PLAYERS = "6" }, {}, function()
+        T.eq(Lobby.preroundThreshold(MatchConfig.new({})), 6)
+    end)
+end)
+
+T.test("lobby: applyLobbyThreshold updates Whiteshark settings and console commands", function()
+    local LobbyControl = require("gc/lobby_control")
+    local realConsole = _G.Console
+    local commands = {}
+    local ws = { LobbyThreshold = 0, MaxTeamSizeDifference = -1 }
+    _G.Console = {
+        GetSettings = function(name)
+            return name == "Whiteshark" and ws or nil
+        end,
+        Execute = function(cmd)
+            commands[#commands + 1] = cmd
+        end,
+    }
+    local ok, err = pcall(function()
+        local ctrl = LobbyControl.new()
+        withKnobs({}, {}, function()
+            ctrl:applyLobbyThreshold(MatchConfig.new({}))
+            T.eq(ws.LobbyThreshold, 2)
+            T.eq(ws.MaxTeamSizeDifference, -1)
+            T.eq(commands, { "Whiteshark.LobbyThreshold 2", "Whiteshark.MaxTeamSizeDifference -1" })
+
+            commands = {}
+            ctrl:applyLobbyThreshold(MatchConfig.new({ singleplayer = true }))
+            T.eq(ws.LobbyThreshold, 2)
+            T.eq(ws.MaxTeamSizeDifference, -1)
+            T.eq(commands, { "Whiteshark.LobbyThreshold 2", "Whiteshark.MaxTeamSizeDifference -1" })
+
+            commands = {}
+            ctrl:applyLobbyThreshold(MatchConfig.new({ holdForPlayers = 5 }))
+            T.eq(ws.LobbyThreshold, 5)
+            T.eq(ws.MaxTeamSizeDifference, -1)
+            T.eq(commands, { "Whiteshark.LobbyThreshold 5", "Whiteshark.MaxTeamSizeDifference -1" })
+        end)
+    end)
+    _G.Console = realConsole
+    if not ok then
+        error(err, 0)
+    end
+end)

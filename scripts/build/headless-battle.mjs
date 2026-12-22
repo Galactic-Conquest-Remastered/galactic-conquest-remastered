@@ -35,6 +35,7 @@ const SUITES = {
   sample: { file: "src/net/GameUpdateSample.live.test.ts" },
   // Singleplayer: gc-master's AI fast-forwarded to a turn, then its bots checked against its stock in one live battle.
   "ai-side": { file: "src/net/AiSide.live.test.ts" },
+  preround: { file: "src/net/Preround.live.test.ts" },
 };
 const args = process.argv.slice(2);
 const suite = args[0] === "--suite" ? args.splice(0, 2)[1] : "battle";

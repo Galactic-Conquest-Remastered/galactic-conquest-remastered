@@ -1,56 +1,18 @@
--- Sends wire lines to one player's client (GC data over Kyber's event stream, chat over admin chat) and to this
--- process's own Kyber.dll store.
+-- Sends GC data lines to one player's client (over Kyber's event stream) and to this process's own Kyber.dll store.
 
-local PlayerView = require("gc/player_view")
 local Wire = require("gc/wire")
 
 local Delivery = {}
 Delivery.__index = Delivery
 
--- New sender; the GCU1 generation counter lives for the whole process. No client is ready until it spawns.
+-- New sender; the GCU1 generation counter lives for the whole process.
 function Delivery.new()
-    return setmetatable({ unlockGeneration = 0, ready = {} }, Delivery)
-end
-
--- Marks a player's client ready for admin chat (on a spawn); true only the first time. GC data lines do not wait for it.
--- Admin chat to a client still loading in kills the host's game (0x1454DF76F): its connection exists but cannot send yet.
-function Delivery:markReady(player)
-    local key = PlayerView.clientKey(player)
-    if self.ready[key] then
-        return false
-    end
-    self.ready[key] = true
-    return true
-end
-
--- True once a player's client has spawned since it joined or the level loaded.
-function Delivery:isReady(player)
-    return self.ready[PlayerView.clientKey(player)] == true
-end
-
--- Forgets one player's readiness (on disconnect), so a rejoin waits for its next spawn.
-function Delivery:forget(player)
-    self.ready[PlayerView.clientKey(player)] = nil
-end
-
--- Forgets every client's readiness (on a level load: every client loads in again).
-function Delivery:forgetAll()
-    self.ready = {}
+    return setmetatable({ unlockGeneration = 0 }, Delivery)
 end
 
 -- Sends one GC data line ("GC??|...") to a player at once: Kyber.dll queues it until the client's event stream is up
 -- and never touches a connection that cannot send yet, so the client has its limits before its first deploy.
 function Delivery:data(player, line)
-    pcall(function()
-        player:SendChatMessage(line)
-    end)
-end
-
--- Sends one admin-chat line to a player whose client is ready; a line to a client still loading is dropped.
-function Delivery:chat(player, line)
-    if not self:isReady(player) then
-        return
-    end
     pcall(function()
         player:SendChatMessage(line)
     end)

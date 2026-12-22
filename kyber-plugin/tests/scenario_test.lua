@@ -258,3 +258,12 @@ T.test("scenario: a dial link carries battle chat to the master and the chat tex
     end
     T.eq(trace[#trace], "socket close", "the front end closes the link")
 end)
+
+T.test("scenario: preround lowers MinPlayersToStart and Whiteshark.LobbyThreshold to 2 across modes", function()
+    local trace = run("preround_two_players")
+    T.ok(#linesWith(trace, "Execute Whiteshark.LobbyThreshold 2") >= 1)
+    T.ok(#linesWith(trace, "Execute Whiteshark.MaxTeamSizeDifference -1") >= 1)
+    T.ok(#linesWith(trace, "print gc-conquest: preround online/gamesettingscontainer threshold=2 patched=4") == 1)
+    T.ok(#linesWith(trace, "print gc-conquest: preround gameplay/gamemodes/shared/pf_gamemode_controller threshold=2 patched=2") == 1)
+    T.ok(#linesWith(trace, "preround values=2,2,2,2") == 1)
+end)

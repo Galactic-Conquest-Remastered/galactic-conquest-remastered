@@ -17,6 +17,7 @@ import { JoinCodes } from "../JoinCodes.js";
 import type { CampaignView } from "../wire/view.js";
 import { BattleRig, RigTlsProxyPort, type RigShell } from "./BattleRig.js";
 import { GcMaster } from "./GcMaster.js";
+import { hasBattlefrontPlus } from "../../mods/catalog/ModCatalogStore.js";
 import { OpaqueJsHostClaim } from "./OpaqueJsHostClaim.js";
 
 /** Bootstrap token that registers the host password. */
@@ -29,6 +30,12 @@ export const IOI_MODS = [
   { name: "IOI - Instant Online Improvements V7.02", version: "7.02", fileSize: 35_310_482 },
   { name: "IOI CompatibilityPatch-20250605", version: "1", fileSize: 4_676_110 },
 ];
+/** Battlefront+ 11.2.6 (must be in the mods folder). The shop does not support it, so its campaigns run with the shop off. */
+export const BFPLUS_MODS = [{ name: "Battlefront Plus", version: "11.2.6", fileSize: 4_834_054_766 }];
+/** True when a battle with these mods sends the joiner the shop's limits: a Battlefront+ campaign runs with the shop off and sends none. */
+export function limitsExpected(mods: ReadonlyArray<{ name: string }>): boolean {
+  return !hasBattlefrontPlus(mods);
+}
 /** How often the watch loop checks the games. */
 const WATCH_EVERY_MS = 5_000;
 /** The joiner's Kyber log line once its client is in a level. */
@@ -276,6 +283,10 @@ export async function joinBattle(campaign: Campaign, battle: ReadyBattle): Promi
     );
   }
   // The client enforces the limits itself, so they must be there before the player picks a kit on the deploy screen.
+  if (!limitsExpected(campaign.mods)) {
+    note("joiner is in the host's server; the shop is off for this campaign, so no limits are expected");
+    return;
+  }
   const ingameAt = Date.now();
   await waitFor(() => campaign.joinerRig.logHasSince(joinerMark, LIMITS_LINE), "the joiner's limits after loading in", LIMITS_WAIT_MS, guard);
   note(`joiner is in the host's server; its limits arrived ${Math.round((Date.now() - ingameAt) / 1000)} s after loading in`);

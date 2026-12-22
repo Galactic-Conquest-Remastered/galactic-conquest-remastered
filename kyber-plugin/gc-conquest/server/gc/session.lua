@@ -11,6 +11,7 @@ local LobbyControl = require("gc/lobby_control")
 local Match = require("gc/match")
 local MatchConfig = require("gc/match_config")
 local PlayerView = require("gc/player_view")
+local Preround = require("gc/preround")
 local ScoreLimit = require("gc/score_limit")
 local UnlockMask = require("gc/unlock_mask")
 
@@ -33,7 +34,7 @@ function Session.new()
     }, Session)
     session.match = Match.new(MatchConfig.empty(), session.delivery, session.unlockMask, false)
     session.link = nil
-    session.chat = ChatRelay.new(nil, session.delivery)
+    session.chat = ChatRelay.new(nil)
     return session
 end
 
@@ -90,7 +91,7 @@ function Session:openLink(config)
         end
         self.heldEvents = {}
     end
-    self.chat = ChatRelay.new(self.link, self.delivery)
+    self.chat = ChatRelay.new(self.link)
 end
 
 -- Closes the chat link, if any, keeping its unsent match events for the next link.
@@ -103,15 +104,14 @@ function Session:closeLink()
         self.link:close()
     end
     self.link = nil
-    self.chat = ChatRelay.new(nil, self.delivery)
+    self.chat = ChatRelay.new(nil)
 end
 
--- Moves the link: sends what is queued, takes roster updates, and shows the chat the master sent.
+-- Moves the link: sends what is queued and takes roster updates.
 function Session:pumpLink(dt)
     if self.link ~= nil then
         local messages = self.link:pump(dt)
         self:takeRoster(messages)
-        self.chat:receive(messages)
     end
 end
 
@@ -192,6 +192,11 @@ function Session:reportMatchEnd(declared)
     end
 end
 
+-- Server:Init: applies the preround player threshold before PF_GameMode_Controller entities spawn.
+function Session:onServerInit()
+    self.lobby:applyLobbyThreshold(self.match.config)
+end
+
 -- Level:Loaded: FrontEnd idles the plugin; any other level reloads the config and sets up the lobby.
 function Session:onLevelLoaded(level, mode)
     local frontEnd = type(level) == "string" and string.find(string.lower(level), "frontend", 1, true) ~= nil
@@ -207,7 +212,6 @@ function Session:onLevelLoaded(level, mode)
         self.levelName = level
     end
     self.modeName = type(mode) == "string" and mode or ""
-    self.delivery:forgetAll()
     if not self:reloadConfig() then
         self.active = false
         self.heldEvents = {}
@@ -218,6 +222,7 @@ function Session:onLevelLoaded(level, mode)
     end
     local match = self.match
     match.onLevel = true
+    self.lobby:applyLobbyThreshold(match.config)
     AiPolicy.push(match, self.active, true)
     self.lobby:forceWindowed()
     self.lobby:forceTeam()
@@ -285,9 +290,8 @@ function Session:onTick(dt)
     Http.pump(4)
 end
 
--- ServerPlayer:Joined: forgets the client's old chat readiness and sets the player up for the match.
+-- ServerPlayer:Joined: sets the player up for the match.
 function Session:onJoined(player)
-    self.delivery:forget(player)
     self:setUpPlayer(player)
 end
 
@@ -319,7 +323,6 @@ end
 
 -- ServerPlayer:Disconnect: records the final stats and forgets the player's last sent side.
 function Session:onDisconnect(player)
-    self.delivery:forget(player)
     if not self.active then
         return
     end
@@ -333,11 +336,9 @@ function Session:onDisconnect(player)
     end
     match.sync:forget(player)
     AiPolicy.push(match, self.active, false)
-    self.chat:forget(player)
 end
 
--- ServerPlayer:Spawned: logs the kit for id discovery, marks the human's client ready for chat, refreshes their star
--- levels and unlocks, and counts the spawn.
+-- ServerPlayer:Spawned: logs the kit for id discovery, refreshes a human's star levels and unlocks, and counts the spawn.
 function Session:onSpawned(player)
     local match = self.match
     local okName, who = pcall(function()
@@ -345,16 +346,12 @@ function Session:onSpawned(player)
     end)
     print("GC_KIT team=" .. tostring(player.team) .. " player=" .. tostring(okName and who or "?") .. " kit=" .. tostring(match.kitReader:read(player))
         .. " bp=" .. tostring(PlayerView.number(player, "battlepoints", 0)))
-    if not PlayerView.isBot(player) then
-        self.delivery:markReady(player)
-    end
     if not self.active then
         return
     end
     if not PlayerView.isBot(player) then
         match.sync:sendStarLevels(player)
         match.sync:sendRevokedUnlocks(player)
-        self.chat:onSpawned(player)
     end
     match:countSpawn(player)
 end
@@ -387,6 +384,9 @@ end
 
 -- Registers every handler with Kyber's EventManager.
 function Session:listen()
+    EventManager.Listen("Server:Init", function()
+        self:onServerInit()
+    end)
     EventManager.Listen("Level:Loaded", function(level, mode)
         self:onLevelLoaded(level, mode)
     end)
@@ -412,6 +412,11 @@ function Session:listen()
         self:onLevelComplete(declared)
     end)
     ScoreLimit.install(EventManager)
+    Preround.install(EventManager, function()
+        return self.match.config
+    end, function()
+        self.lobby:applyLobbyThreshold(self.match.config)
+    end)
 end
 
 return Session

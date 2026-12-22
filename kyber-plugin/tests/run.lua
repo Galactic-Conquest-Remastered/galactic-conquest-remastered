@@ -16,7 +16,7 @@ table.insert(package.searchers, 2, function(name)
     return loadfile(PLUGIN_ROOT .. "/" .. path)
 end)
 
-for _, suite in ipairs({ "wire_test", "ledger_test", "bot_pool_test", "bot_limits_test", "scoreboard_test", "score_limit_test", "match_config_test", "lobby_test", "transport_test", "link_test", "chat_relay_test", "scenario_test", "review_test" }) do
+for _, suite in ipairs({ "wire_test", "ledger_test", "bot_pool_test", "bot_limits_test", "scoreboard_test", "score_limit_test", "preround_test", "match_config_test", "lobby_test", "transport_test", "link_test", "chat_relay_test", "scenario_test", "review_test" }) do
     require(suite)
 end
 

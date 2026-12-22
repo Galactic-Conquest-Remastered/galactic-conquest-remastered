@@ -7,6 +7,7 @@ local Lobby = {}
 Lobby.DEFAULT_MAX_PLAYERS = 40
 Lobby.MAX_PLAYERS = 64
 Lobby.TEAM_CAP = 32
+Lobby.MIN_PLAYERS = 2
 
 -- Mid-run overrides from server/gc-live.lua (rewritten from the host), or an empty table.
 function Lobby.live()
@@ -104,6 +105,11 @@ end
 function Lobby.isHolding(config)
     local need = Lobby.holdForPlayers(config)
     return need > 0 and Lobby.countHumans() < need
+end
+
+-- Minimum total players the game's own preround requires (2 total = 1 per side, or holdForPlayers if higher).
+function Lobby.preroundThreshold(config)
+    return math.max(Lobby.MIN_PLAYERS, Lobby.holdForPlayers(config))
 end
 
 -- Bots to add per team. botFillCapacity: up to each team cap; with battleSize "vanilla" a team past its cap is

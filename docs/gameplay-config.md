@@ -35,7 +35,7 @@ Defaults are from the shipped file.
 
 | Field | Default | Rule |
 | --- | --- | --- |
-| `scale` | `1000` | Positive. Credits per unit. |
+| `scale` | `1000` | Positive. Credits per unit. Internal balance setting: not shown in campaign settings. |
 | `rounding.step` | `"magnitude"` | `"magnitude"` (one order of magnitude below the amount: hundreds to tens, thousands to hundreds; under 100 to whole credits) or a whole number of credits, at least 1. |
 | `rounding.mode` | `"up"` | `"up"`, `"nearest"` or `"down"`. |
 | `winReward` | `1` | Units. The capture reward. Capture credits = round(`winReward` x planet `winMultiplier` x `scale`), then the attacker's battle income. Paid to the attacker that takes an owned world in a ground or space battle. The side that loses its world is paid nothing. Not negative. |
