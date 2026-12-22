@@ -1,5 +1,5 @@
 // Election tab: standing call, then timed commander ballot.
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CommandErrorText } from "../net/CommandErrorText.js";
 import { useCommands } from "../net/hooks/useCommands.js";
 import type { CommandTask } from "../net/PendingCommands.js";
@@ -289,6 +289,21 @@ function BallotCard({
     ...ranked.map((row) => row.votesVisible ?? 0),
   );
   const remain = formatRemain(seconds);
+  const barRef = useRef<HTMLElement>(null);
+
+  // Redraws the bar every frame against server time, so it drains smoothly while the digits step by the second.
+  useLayoutEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      const leftMs = election.ballotEndsAtMs - ServerClock.instance.nowMs();
+      const share = totalSeconds > 0 ? Math.min(1, Math.max(0, leftMs / (totalSeconds * 1000))) : 0;
+      if (barRef.current) barRef.current.style.width = `${share * 100}%`;
+      if (leftMs > 0) raf = window.requestAnimationFrame(tick);
+    };
+    tick();
+    return () => window.cancelAnimationFrame(raf);
+  }, [election.ballotEndsAtMs, totalSeconds]);
+
   return (
     <div className="gx-elec-box gx-elec-box--ballot gx-hit menu-enter-fade">
       <header className="gx-elec-hd">
@@ -306,7 +321,7 @@ function BallotCard({
         </div>
       </header>
       <div className="gx-elec-tl" aria-hidden="true">
-        <i style={{ width: `${totalSeconds > 0 ? Math.min(100, Math.max(0, (seconds / totalSeconds) * 100)) : 0}%` }} />
+        <i ref={barRef} />
       </div>
       <div className="gx-elec-ballot-body">
         <div className="gx-elec-left">

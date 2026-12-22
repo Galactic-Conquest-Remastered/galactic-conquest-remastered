@@ -1,15 +1,17 @@
-// Lobby browser tab: public campaigns listed over EOS, searchable and paged, with the selected one's details.
+// Lobbies tab: public campaigns listed over EOS as a BF II mission list, with the focused campaign beside it.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CampaignListing, filterListings, runningFor, type ListedCampaign } from "../app/CampaignListing.js";
+import { ShippedCatalog } from "../app/ShippedCatalog.js";
+import { FactionEmblem } from "../galaxy/FactionEmblem";
+import { factionPalette } from "../galaxy/model/presentation.js";
+import type { Side } from "../net/wire/primitives.js";
+import { DotRing } from "../ui/DotRing";
 import { LockIcon } from "../ui/icons";
-import { Pager } from "../ui/Pager";
 import { ScrambleText } from "../ui/ScrambleText";
 import { playClickSound, playHoverSound } from "../ui/sounds";
 import "./LobbyBrowserScreen.css";
 
-/** Rows on one page. */
-const PAGE_SIZE = 10;
-/** Shown instead of the board when EOS is not set up. */
+/** Shown instead of the list when EOS is not set up. */
 const OFF_TEXT = "Epic Online Services is not set up";
 /** How often the list refreshes while the tab is open. */
 const REFRESH_MS = 30_000;
@@ -40,14 +42,18 @@ function keyOf(campaign: ListedCampaign): string {
   return `${campaign.host}/${campaign.matchID}`;
 }
 
+/** The shipped faction id behind a listed faction name; undefined for a custom name. */
+function factionId(name: string): string | undefined {
+  return ShippedCatalog.instance.listFactions().find((faction) => faction.name === name)?.id;
+}
+
 // The Lobbies tab between Home and Mods.
 export function LobbyBrowserScreen({ onJoin, joining, decode: decodeProp = false }: LobbyBrowserProps) {
   // Frozen at mount: the hub flips `decode` off when the tab slide ends, which would restart the entrance.
   const [decode] = useState(decodeProp);
-  // Starts "checking" so the board never flashes before we know EOS is set up.
+  // Starts "checking" so the list never flashes before we know EOS is set up.
   const [found, setFound] = useState<Found>({ status: "checking" });
   const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string | null>(null);
   const [now, setNow] = useState(nowSeconds);
 
@@ -56,7 +62,7 @@ export function LobbyBrowserScreen({ onJoin, joining, decode: decodeProp = false
       setFound({ status: "unavailable" });
       return;
     }
-    // EOS is set up: show the board now, with "Searching", instead of an empty tab until the first search returns.
+    // EOS is set up: show "Searching" instead of an empty tab until the first search returns.
     setFound((current) => (current.status === "checking" ? { status: "loading" } : current));
     const result = await CampaignListing.instance.search();
     setNow(nowSeconds());
@@ -73,10 +79,7 @@ export function LobbyBrowserScreen({ onJoin, joining, decode: decodeProp = false
     () => (found.status === "ok" ? filterListings(found.campaigns, query) : []),
     [found, query],
   );
-  const pageCount = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
-  const shownPage = Math.min(page, pageCount);
-  const rows = matches.slice((shownPage - 1) * PAGE_SIZE, shownPage * PAGE_SIZE);
-  const current = matches.find((campaign) => keyOf(campaign) === selected) ?? rows[0] ?? null;
+  const current = matches.find((campaign) => keyOf(campaign) === selected) ?? matches[0] ?? null;
 
   if (found.status === "checking") return <div className="lbx-root" />;
 
@@ -103,128 +106,143 @@ export function LobbyBrowserScreen({ onJoin, joining, decode: decodeProp = false
 
   return (
     <div className={`lbx-root${decode ? " card-decode" : " menu-enter-fade"}`}>
-      <section className="lbx-board" aria-label="Public campaigns">
-        <div className="lbx-bar">
-          <label className="lbs-search">
-            <input
-              className="lbs-search-input"
-              type="search"
-              placeholder="Search"
-              aria-label="Search campaigns"
-              value={query}
-              spellCheck={false}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setPage(1);
-              }}
-            />
-          </label>
+      <section className="lbx-column" aria-label="Public campaigns">
+        <label className="lbx-search">
+          <input
+            className="lbx-search-input"
+            type="search"
+            placeholder="Search"
+            aria-label="Search campaigns"
+            value={query}
+            spellCheck={false}
+            onChange={(event) => setQuery(event.target.value)}
+          />
           <span className="lbx-count">
             {found.status === "ok" ? `${matches.length} ${matches.length === 1 ? "campaign" : "campaigns"}` : ""}
           </span>
-          <button
-            type="button"
-            className="lbx-refresh"
-            onMouseEnter={playHoverSound}
-            onClick={() => {
-              playClickSound("soft");
-              setFound({ status: "loading" });
-              void refresh();
-            }}
-          >
-            Refresh
-          </button>
-        </div>
+        </label>
 
-        <div className="lbx-head" role="row">
-          <span className="lbx-c-name">Name</span>
-          <span className="lbx-c-factions">Factions</span>
-          <span className="lbx-c-planets">Planets</span>
-          <span className="lbx-c-players">Players</span>
-        </div>
-
-        <div className="lbx-rows" role="rowgroup">
-          {found.status === "loading" ? <p className="lbx-note">Searching</p> : null}
-          {found.status === "error" ? <p className="lbx-note">{found.message}</p> : null}
-          {found.status === "ok" && rows.length === 0 ? (
-            <p className="lbx-note">{query.trim() ? "No campaigns match" : "No public campaigns"}</p>
+        <div className="lbx-list">
+          {found.status === "loading" ? (
+            <div className="lbx-state" role="status">
+              <DotRing />
+              Searching
+            </div>
           ) : null}
-          {rows.map((campaign) => {
-            const on = current !== null && keyOf(campaign) === keyOf(current);
+          {found.status === "error" ? (
+            <div className="lbx-state is-bad" role="alert">
+              {found.message}
+            </div>
+          ) : null}
+          {found.status === "ok" && matches.length === 0 ? (
+            <div className="lbx-state">{query.trim() ? "No campaigns match" : "No public campaigns"}</div>
+          ) : null}
+          {matches.map((campaign) => {
+            const key = keyOf(campaign);
             return (
               <button
-                key={keyOf(campaign)}
+                key={key}
                 type="button"
-                role="row"
-                className={`lbx-row${on ? " is-on" : ""}`}
-                onMouseEnter={playHoverSound}
+                className={`lbx-row${current !== null && key === keyOf(current) ? " is-on" : ""}`}
+                onMouseEnter={() => {
+                  playHoverSound();
+                  setSelected(key);
+                }}
+                onFocus={() => setSelected(key)}
                 onClick={() => {
                   playClickSound("soft");
-                  setSelected(keyOf(campaign));
+                  setSelected(key);
                   if (!joining) onJoin(campaign);
                 }}
               >
-                <span className="lbx-c-name">
-                  {campaign.password ? (
-                    <i className="lbx-lock" aria-label="Password">
-                      <LockIcon size={12} />
-                    </i>
-                  ) : null}
-                  {campaign.name}
+                <span className="lbx-row-text">
+                  <span className="lbx-row-name">
+                    {campaign.password ? (
+                      <i className="lbx-lock" aria-label="Password">
+                        <LockIcon size={16} />
+                      </i>
+                    ) : null}
+                    {campaign.name}
+                  </span>
+                  <span className="lbx-row-factions">
+                    {campaign.factionA} vs {campaign.factionB}
+                  </span>
                 </span>
-                <span className="lbx-c-factions">
-                  {campaign.factionA} <em>vs</em> {campaign.factionB}
+                <span className="lbx-row-players">
+                  <b>
+                    {campaign.players} / {campaign.maxPlayers}
+                  </b>
+                  Players
                 </span>
-                <span className="lbx-c-planets">{campaign.planets}</span>
-                <span className="lbx-c-players">{campaign.players}</span>
               </button>
             );
           })}
         </div>
-
-        <div className="lbx-foot">
-          <Pager page={shownPage} pageCount={pageCount} onPage={setPage} />
-        </div>
       </section>
 
-      {current ? (
-        <section className="lbx-detail" aria-label="Selected campaign">
-          <div className="lbx-aur">{current.name}</div>
-          <h1 className="lbx-title">{current.name}</h1>
-          <div className="lbx-kvs">
-            <div className="lbx-kv">
-              <span>Factions</span>
-              <b>
-                {current.factionA} vs {current.factionB}
-              </b>
-            </div>
-            <div className="lbx-kv">
-              <span>Planets</span>
-              <b>{current.planets}</b>
-            </div>
-            <div className="lbx-kv">
-              <span>Players</span>
-              <b>{current.players}</b>
-            </div>
-            <div className="lbx-kv">
-              <span>Max players</span>
-              <b>{current.maxPlayers}</b>
-            </div>
-            <div className="lbx-kv">
-              <span>Running for</span>
-              <b>{runningFor(current.startedAt, now)}</b>
-            </div>
-            <div className="lbx-kv">
-              <span>Status</span>
-              <b>{current.inProgress ? "In progress" : "In lobby"}</b>
-            </div>
-            <div className="lbx-kv">
-              <span>Join password</span>
-              <b>{current.password ? "Required" : "None"}</b>
-            </div>
-          </div>
-        </section>
+      {current ? <CampaignDetail campaign={current} now={now} /> : null}
+
+      <div className="lbx-acts">
+        <button
+          type="button"
+          className="hub-btn"
+          onMouseEnter={playHoverSound}
+          onClick={() => {
+            playClickSound("soft");
+            setFound({ status: "loading" });
+            void refresh();
+          }}
+        >
+          Refresh
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Right-hand detail for the focused campaign: title, the two factions, then the facts.
+function CampaignDetail({ campaign, now }: { campaign: ListedCampaign; now: number }) {
+  return (
+    <section className="lbx-detail" aria-label="Selected campaign">
+      <div className="lbx-aur">{campaign.name}</div>
+      <h1 className="lbx-title">{campaign.name}</h1>
+      <div className="lbx-factions">
+        <FactionLine side="a" name={campaign.factionA} opponent={campaign.factionB} />
+        <FactionLine side="b" name={campaign.factionB} opponent={campaign.factionA} />
+      </div>
+      <div className="lbx-kvs">
+        <div className="lbx-kv">
+          <span>Planets</span>
+          <b>{campaign.planets}</b>
+        </div>
+        <div className="lbx-kv">
+          <span>Running for</span>
+          <b>{runningFor(campaign.startedAt, now)}</b>
+        </div>
+        <div className="lbx-kv">
+          <span>Status</span>
+          <b>{campaign.inProgress ? "In progress" : "In lobby"}</b>
+        </div>
+        <div className="lbx-kv">
+          <span>Join password</span>
+          <b>{campaign.password ? "Required" : "None"}</b>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// One faction of the matchup: its emblem on a faction-colored hex (shipped factions only) and its name.
+function FactionLine({ side, name, opponent }: { side: Side; name: string; opponent: string }) {
+  const id = factionId(name);
+  return (
+    <div className="lbx-faction">
+      {id ? (
+        <span className="lbx-hex" style={{ background: factionPalette(side, id, factionId(opponent)).hex }}>
+          <FactionEmblem factionId={id} size={24} />
+        </span>
       ) : null}
+      {name}
     </div>
   );
 }

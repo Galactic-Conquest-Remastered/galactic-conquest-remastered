@@ -79,13 +79,13 @@ fn unlock_costs_layer_like_stock_costs_over_the_shipped_unlock_table() {
     assert_eq!(patched.prices_for("rebels", Some("empire")).unlock_units("luke", ItemCategory::Heroes), 7.0);
     assert_eq!(patched.prices_for("rebels", Some("cis")).unlock_units("luke", ItemCategory::Heroes), 3.0);
     assert_eq!(patched.prices_for("rebels", None).unlock_units("leia", ItemCategory::Heroes), 4.0);
-    assert_eq!(patched.prices_for("rebels", None).item_units("luke", ItemCategory::Heroes), 3.5, "stock prices are untouched");
+    assert_eq!(patched.prices_for("rebels", None).item_units("luke", ItemCategory::Heroes), 2.5, "stock prices are untouched");
 }
 
 #[test]
 fn a_purchase_uses_the_unlock_cost_only_in_unlock_mode() {
     let stock = Balance::shipped().prices_for("rebel-alliance", None).purchase_credits("luke", ItemCategory::Heroes);
-    assert_eq!(stock, 3500);
+    assert_eq!(stock, 2500);
     let unlock = with(&json!({ "modes": { "hero": "unlock" } }));
     let prices = unlock.prices_for("rebel-alliance", None);
     assert_eq!(prices.purchase_credits("luke", ItemCategory::Heroes), 7000);
@@ -119,7 +119,9 @@ fn reproduces_the_shipped_credit_numbers() {
     assert_eq!(prices.rung_credits("gun-attachments", 1), Some(500));
     assert_eq!(prices.rung_credits("star-level", 1), Some(700));
     assert_eq!(prices.rung_credits("star-unlocks", 4), Some(1500));
-    assert_eq!(prices.purchase_credits("vader", ItemCategory::Heroes), 4500);
+    assert_eq!(prices.purchase_credits("vader", ItemCategory::Heroes), 3000);
+    assert_eq!(prices.purchase_credits("leia", ItemCategory::Heroes), 1800);
+    assert_eq!(prices.purchase_credits("bb9e", ItemCategory::Heroes), 1300);
     assert_eq!(prices.unlock_units("vader", ItemCategory::Heroes), 8.0);
     assert_eq!(prices.rung_credits("mystery", 0), None);
     assert_eq!(prices.rung_credits("gun-tier", 9), None);

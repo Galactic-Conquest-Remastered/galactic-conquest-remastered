@@ -1106,14 +1106,6 @@
           ]
         },
         {
-          "type": "unlock",
-          "itemId": "emperor",
-          "factions": [
-            "first-order",
-            "galactic-empire"
-          ]
-        },
-        {
           "type": "shop-discount",
           "itemId": "vader",
           "percent": 35,
@@ -1163,24 +1155,10 @@
       "bonuses": [
         {
           "type": "unlock",
-          "itemId": "vader",
-          "factions": [
-            "galactic-empire"
-          ]
-        },
-        {
-          "type": "unlock",
           "itemId": "emperor",
           "factions": [
             "first-order",
             "galactic-empire"
-          ]
-        },
-        {
-          "type": "unlock",
-          "itemId": "anakin",
-          "factions": [
-            "galactic-republic"
           ]
         },
         {

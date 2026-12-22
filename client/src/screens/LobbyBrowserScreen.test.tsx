@@ -1,4 +1,4 @@
-// LobbyBrowserScreen checks: rows open the join dialog, and the detail pane has no Join campaign button.
+// LobbyBrowserScreen checks: rows open the join dialog, focus previews a row, and the detail pane has no Join campaign button.
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -66,5 +66,25 @@ describe("LobbyBrowserScreen", () => {
     expect(row).not.toBeNull();
     await act(async () => row?.click());
     expect(onJoin).toHaveBeenCalledWith(SAMPLE);
+  });
+
+  it("describes the focused row without joining it", async () => {
+    const second = { ...SAMPLE, host: "1".repeat(32), name: "Core Worlds", matchID: "mock2abcd" };
+    const port = new FakeListingPort();
+    port.search = vi.fn(() => Promise.resolve(Result.ok([SAMPLE, second])));
+    CampaignListing.overrideForTests(port);
+    const onJoin = vi.fn();
+    await act(async () => {
+      root.render(createElement(LobbyBrowserScreen, { onJoin, joining: false }));
+    });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(host.querySelector(".lbx-title")?.textContent).toBe("Outer Rim");
+    await act(async () => host.querySelectorAll<HTMLButtonElement>(".lbx-row")[1].focus());
+    expect(host.querySelector(".lbx-title")?.textContent).toBe("Core Worlds");
+    expect(onJoin).not.toHaveBeenCalled();
   });
 });

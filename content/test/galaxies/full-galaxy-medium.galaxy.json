@@ -45,14 +45,6 @@
           "factions": [
             "first-order"
           ]
-        },
-        {
-          "type": "unlock",
-          "itemId": "emperor",
-          "factions": [
-            "first-order",
-            "galactic-empire"
-          ]
         }
       ],
       "winMultiplier": 1,
@@ -1605,13 +1597,6 @@
         {
           "type": "unlock",
           "itemId": "obi-wan",
-          "factions": [
-            "galactic-republic"
-          ]
-        },
-        {
-          "type": "unlock",
-          "itemId": "anakin",
           "factions": [
             "galactic-republic"
           ]

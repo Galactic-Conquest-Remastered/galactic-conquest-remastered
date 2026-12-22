@@ -254,6 +254,7 @@ fn launch(options: &StartGameOptions, interface_token: &str, log_path: &Path) ->
         message: error,
     })?;
     command.env("KYBER_DEV_PLUGIN_PATH", plugin_dir);
+    drop_dev_vars(&mut command);
     hide_window(&mut command);
     command.spawn().map_err(start_error)
 }
@@ -494,8 +495,24 @@ fn launch_hosted(
         message: error,
     })?;
     command.env(key, value);
+    drop_dev_vars(&mut command);
     hide_window(&mut command);
     command.spawn().map_err(start_error)
+}
+
+// The GC_ test switches among `names`: the plugin and module read them for cheats and probes.
+fn dev_vars(names: impl Iterator<Item = std::ffi::OsString>) -> Vec<std::ffi::OsString> {
+    names.filter(|name| name.to_string_lossy().to_ascii_uppercase().starts_with("GC_")).collect()
+}
+
+// A release build passes no test switch on to the game, whatever is set in the player's environment.
+fn drop_dev_vars(command: &mut Command) {
+    if cfg!(debug_assertions) {
+        return;
+    }
+    for name in dev_vars(std::env::vars_os().map(|(name, _)| name)) {
+        command.env_remove(name);
+    }
 }
 
 // Polls until the module registers, the CLI fails, or the battle timeout elapses.
@@ -781,6 +798,13 @@ mod boot_tests {
         assert!(boot_abort(true, false, soon).is_some());
         assert!(boot_abort(false, true, soon).is_some(), "a kill during the boot did not cancel it");
         assert!(boot_abort(false, false, BOOT_DEADLINE + soon).is_some(), "a boot that never finishes waits forever");
+    }
+
+    #[test]
+    // Every GC_ switch is picked for removal, in any case; other variables stay.
+    fn dev_vars_are_the_gc_prefixed_names() {
+        let names = ["GC_DEV", "gc_bot_bp", "PATH", "KYBER_DEV_PLUGIN_PATH", "MAGC_X"].map(std::ffi::OsString::from);
+        assert_eq!(dev_vars(names.into_iter()), ["GC_DEV", "gc_bot_bp"].map(std::ffi::OsString::from));
     }
 
     #[test]

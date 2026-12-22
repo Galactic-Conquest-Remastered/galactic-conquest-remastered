@@ -44,7 +44,7 @@ describe("GameplayConfigService", () => {
   });
 
   it("prices a purchase from the unlock tables only in unlock mode", () => {
-    expect(service.itemCredits(DEFAULT_GAMEPLAY, "rebel-alliance", "luke", "heroes")).toBe(3500);
+    expect(service.itemCredits(DEFAULT_GAMEPLAY, "rebel-alliance", "luke", "heroes")).toBe(2500);
     const unlock = service.applyPatch(DEFAULT_GAMEPLAY, {
       modes: { hero: "unlock" },
       factionDefaults: { "rebel-alliance": { unlockCosts: { leia: 3 } } },
