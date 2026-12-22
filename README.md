@@ -34,7 +34,7 @@ Windows Defender will flag the app because it's unsigned. You can upload the ins
 
 Menu sounds, shop pictures, star cards and planet art come from STAR WARS Battlefront II (2017). [SOURCES.md](SOURCES.md) lists everything, including the ship models and their authors.
 
-Built on [KYBER](https://github.com/ArmchairDevelopers/Kyber) by Armchair Developers ([our fork](https://github.com/Galactic-Conquest-Remastered/Kyber)). This mod would not even be close to possible without KYBER! Use of KYBER's online services is subject to the [KYBER Terms of Service](https://kyber.gg/about/tos). Please do not contact Armchair Developers for support — this project is not theirs to maintain.
+Built on [KYBER](https://github.com/ArmchairDevelopers/Kyber) by Armchair Developers ([our fork](https://github.com/Galactic-Conquest-Remastered/Kyber)). This mod would not even be close to possible without KYBER! Use of KYBER's online services is subject to the [KYBER Terms of Service](https://kyber.gg/about/tos). Please do not contact Armchair Developers for support. They are not affiliated with this project.
 
 Eralock mods made with the Frosty toolsuite. 
 
