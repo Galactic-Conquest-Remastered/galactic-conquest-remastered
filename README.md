@@ -61,7 +61,7 @@ Details are in the [privacy notice](PRIVACY.md), [EULA](client/src-tauri/license
 
 ## AI disclosure
 
-Claude helped write, refactor, and review the desktop client, campaign server, KYBER fork and Lua plugin edits, cross era combat, and docs under human direction. Game assets, ship models, fonts, and third-party tools are not AI-generated, and the app has no runtime AI features.
+Claude helped write, refactor, and review the desktop client, campaign server, KYBER fork and Lua plugin edits, cross era combat, and docs under human direction. The app has no runtime AI features.
 
 For integration with existing mods, cross-era combat uses AI-assisted Frosty mods (`EraLock_*.fbmod`) built as a patch onto [Instant Online Improvements (IOI)](https://www.nexusmods.com/starwarsbattlefront22017/mods/3658) with the creator's permission. Reinforcement limiting is handled by our [KYBER fork](https://github.com/Galactic-Conquest-Remastered/Kyber) DLL modification rather than by patching other mods. Battlefront+ did not grant permission to integrate their mod with Galactic Conquest, so we will not do EraLock or shop integration with it. A campaign that loads Battlefront+ runs with the shop turned off, and no Battlefront+ content or patches are included.
 
