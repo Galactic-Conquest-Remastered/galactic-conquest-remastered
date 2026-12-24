@@ -47,13 +47,12 @@ export class ChatRows {
 
   /** Every held line as a row for a viewer with `tab` open; the history already caps the count. */
   build(lines: readonly ChatLine[], viewer: ChatViewer, tab: ChatChannel): ChatRow[] {
-    return lines.map((line) => ({
-      key: String(line.seq),
-      name: line.name,
-      text: line.text,
-      tone: this.tone(line, viewer),
-      tag: line.channel === tab ? null : line.channel === "all" ? "All" : "Team",
-    }));
+    return lines.map((line) => {
+      const row = { key: String(line.seq), name: line.name, text: line.text };
+      // A server notice about someone reads like a presence line.
+      if (line.player === null) return { ...row, tone: "plain", tag: null, system: true };
+      return { ...row, tone: this.tone(line, viewer), tag: line.channel === tab ? null : line.channel === "all" ? "All" : "Team" };
+    });
   }
 
   /** Chat rows with each presence line slotted in after the chat line that was newest when it happened. */

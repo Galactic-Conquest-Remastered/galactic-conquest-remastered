@@ -8,6 +8,7 @@ import { COMMANDS_PER_SECOND, FramePacer } from "./FramePacer.js";
 import { LinkHealth, type LocalConnectionHealth } from "./LinkHealth.js";
 import { PendingCommands, type CommandTask } from "./PendingCommands.js";
 import { SOCKET_OPEN, type WebSocketLike, type WebSocketPort } from "./WebSocketPort.js";
+import { PROTOCOL_VERSION, outdatedEnd } from "./version.js";
 
 /** Where and as whom to connect. */
 export type SocketTarget = {
@@ -33,11 +34,9 @@ export type SocketTiming = {
 const DEFAULT_TIMING: SocketTiming = { pingMs: 2_000, backoffMs: [500, 1_000, 2_000, 4_000, 8_000] };
 
 /** Close reasons after which reconnecting cannot help: `replaced` means a newer socket of this seat took over,
- * `shutdown` that the host stopped the server on purpose, and `outdated` that the server speaks another protocol. */
-const FINAL_REASONS = new Set(["unauthorized", "removed", "ended", "replaced", "shutdown", "outdated"]);
-
-/** The wire protocol this client speaks; a server that reports another one is refused as `outdated`. */
-export const PROTOCOL_VERSION = 2;
+ * `shutdown` that the host stopped the server on purpose, and `client-outdated` / `host-outdated` that the server
+ * speaks another protocol. */
+const FINAL_REASONS = new Set(["unauthorized", "removed", "ended", "replaced", "shutdown", "client-outdated", "host-outdated"]);
 
 /** How long reconnecting goes on with no answer before the socket gives up as `unreachable` (the host vanished). */
 export const GIVE_UP_MS = 120_000;
@@ -126,7 +125,7 @@ export class CampaignSocket extends CommandSink {
     }
     const message = parsed.data;
     if (message.type === "welcome" && message.protocolVersion !== undefined && message.protocolVersion !== PROTOCOL_VERSION) {
-      this.finish("outdated");
+      this.finish(`${outdatedEnd(message.protocolVersion)}-outdated`);
       return;
     }
     if (message.type === "welcome") this.welcome();

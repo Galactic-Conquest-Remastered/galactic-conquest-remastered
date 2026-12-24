@@ -11,6 +11,7 @@ import { SessionStore } from "./SessionStore.js";
 import { BrowserWebSocket, campaignSocketUrl, type WebSocketPort } from "./WebSocketPort.js";
 import type { ChatChannel } from "./wire/chat.js";
 import type { ServerMsg } from "./wire/messages.js";
+import { OUTDATED } from "./version.js";
 
 export type ConquestConnectOptions = {
   serverUrl: string;
@@ -33,6 +34,8 @@ const OPEN_FAILURES: Record<string, string> = {
   removed: "You were removed from the campaign.",
   ended: "The campaign has ended.",
   shutdown: "The campaign server shut down.",
+  "client-outdated": OUTDATED.client.detail,
+  "host-outdated": OUTDATED.host.detail,
 };
 
 /** One seat connected to one campaign. */

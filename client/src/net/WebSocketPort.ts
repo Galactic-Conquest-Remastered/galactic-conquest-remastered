@@ -1,4 +1,5 @@
 // Swappable WebSocket construction so the socket client can run against fakes in tests.
+import { versionQuery } from "./version.js";
 
 /** The slice of the standard WebSocket the campaign socket uses. */
 export type WebSocketLike = {
@@ -43,5 +44,5 @@ export class BrowserWebSocket extends WebSocketPort {
 /** The `ws://` or `wss://` URL of a campaign socket on an `http(s)://` origin. */
 export function campaignSocketUrl(origin: string, matchID: string): string {
   const base = origin.replace(/\/+$/, "").replace(/^http/, "ws");
-  return `${base}/v1/campaigns/${encodeURIComponent(matchID)}/ws`;
+  return `${base}/v1/campaigns/${encodeURIComponent(matchID)}/ws?${versionQuery()}`;
 }

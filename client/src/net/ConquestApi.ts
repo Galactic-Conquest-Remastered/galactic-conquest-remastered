@@ -22,6 +22,7 @@ import {
   type SeatProof,
 } from "./wire/http.js";
 import { BrowserHttpFetch, fetchWithin, type HttpFetchPort } from "./HttpFetchPort.js";
+import { versionQuery } from "./version.js";
 
 /** Why a request failed: an HTTP error body, no connection, or a body that did not parse. */
 export type GcRequestError = {
@@ -79,7 +80,7 @@ export class ConquestApi {
 
   /** `POST /v1/campaigns/:id/join`: issues a seat and seats it in the lobby. */
   join(matchID: string, body: JoinRequest): Promise<GcResult<JoinResponse>> {
-    return this.request(`${this.campaign(matchID)}/join`, JoinResponseSchema, body);
+    return this.request(`${this.campaign(matchID)}/join?${versionQuery()}`, JoinResponseSchema, body);
   }
 
   /** `POST /v1/campaigns/:id/battle/ticket`: the running battle's Kyber server id and password. */

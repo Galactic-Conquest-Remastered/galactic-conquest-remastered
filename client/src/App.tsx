@@ -67,6 +67,7 @@ import {
   RecommendedModDialog,
   type JoinDialogPayload,
 } from "./ui/BfDialog";
+import { OUTDATED, outdatedFromError } from "./net/version";
 import { expandedMapsPatch } from "./app/expandedMapsPatch.js";
 import { startWarnings, type StartWarning } from "./app/startWarnings.js";
 import type { ModIdentity } from "./mods/types.js";
@@ -244,6 +245,12 @@ function previewPhase(): AppPhase | null {
 function commandError(reason: unknown, fallback: string): string {
   appLog("error", "boot", `${fallback} ${describeError(reason)}`);
   return typeof reason === "string" && reason.trim() ? reason : fallback;
+}
+
+/** The connection notice's heading: a version refusal names who is behind. */
+function noticeTitle(error: string): string {
+  const behind = outdatedFromError(error);
+  return behind ? OUTDATED[behind].title : "Could not connect";
 }
 
 // Runs Kyber setup and token fetch, then opens the hub.
@@ -1012,6 +1019,8 @@ function App() {
       if (needsPassword) {
         setJoinPasswordRequired(true);
       }
+      // A version refusal replaces the join dialog with its own notice.
+      if (outdatedFromError(result.error)) closeJoinDialog();
       setConnectionError(result.error);
       return;
     }
@@ -1339,7 +1348,7 @@ function App() {
         {connectionError && !joinOpen && (
           <NoticeDialog
             aur="Connection"
-            title="Could not connect"
+            title={noticeTitle(connectionError)}
             detail={connectionError}
             onClose={() => setConnectionError(null)}
           />

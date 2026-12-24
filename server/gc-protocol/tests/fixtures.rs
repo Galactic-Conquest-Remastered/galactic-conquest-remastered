@@ -16,7 +16,7 @@ use gc_protocol::{
     BattleTicket, CampaignList, ChatChannel, ChatLine, ChatRefusal, ClientMsg, CloseReason, ContentProblem, ErrorBody, FactionList, FactionSummary, GalaxyList,
     GalaxySummary, HostSession, HostStatus as AuthStatus, HostingMode, Info, InfoFaction, InfoGalaxy, JoinRequest, JoinResponse,
     LoginFinish, LoginFinished, LoginStart, LoginStarted, RegisterFinish, RegisterStart, RegisterStarted, SeatProof, ServerMsg,
-    playback_ms,
+    PROTOCOL_VERSION, playback_ms,
 };
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
@@ -604,11 +604,12 @@ fn chat_lines() -> Vec<ChatLine> {
         at: Millis::new(START + seq * 1000),
         channel,
         side,
-        player: PlayerId::new(0),
+        player: Some(PlayerId::new(0)),
         name: "Dev_Rebel".to_owned(),
         text: text.to_owned(),
     };
-    vec![line(1, ChatChannel::All, Some(Side::A), "gg"), line(2, ChatChannel::Team, Some(Side::A), "hold Hoth")]
+    let notice = ChatLine { player: None, ..line(3, ChatChannel::All, None, "tried to join, but their app is out of date") };
+    vec![line(1, ChatChannel::All, Some(Side::A), "gg"), line(2, ChatChannel::Team, Some(Side::A), "hold Hoth"), notice]
 }
 
 /// The small frames: welcome, ack, pong, chat, every chat refusal, and every close reason.
@@ -633,6 +634,7 @@ fn http(content: &Content) -> BTreeMap<&'static str, Value> {
         InfoFaction { id: card.id.clone(), name: card.name.clone() }
     };
     let info = Info {
+        protocol: PROTOCOL_VERSION,
         name: settings.name.clone(),
         factions: PerSide::new(faction(Side::A), faction(Side::B)),
         match_id: "mock-campaign".to_owned(),

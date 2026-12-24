@@ -87,7 +87,7 @@ async fn bad_credentials_and_bad_passwords_are_refused() {
     let data = tempfile::tempdir().unwrap();
     let running = start(data.path(), json!({ "server": { "joinPassword": "letmein" } })).await;
     let client = Client::new(&running);
-    let path = format!("/v1/campaigns/{}/join", client.campaign);
+    let path = client.join_path();
     assert_eq!(client.post(&path, json!({ "name": "X" })).await.0, 403);
     assert_eq!(client.post(&path, json!({ "name": "X", "password": "nope" })).await.0, 403);
     let (status, seat) = client.post(&path, json!({ "name": "X", "password": "letmein" })).await;
@@ -147,5 +147,35 @@ async fn a_request_from_a_web_page_of_another_origin_is_refused() {
         .await
         .unwrap();
     assert_eq!(join.status().as_u16(), 403, "a page from another origin joined the campaign");
+    running.shutdown.send_replace(true);
+}
+
+#[tokio::test]
+async fn an_app_on_another_version_is_turned_away_and_named_in_chat() {
+    let data = tempfile::tempdir().unwrap();
+    let running = start(data.path(), json!({})).await;
+    let client = Client::new(&running);
+    let host = client.join("Host").await;
+    let friend = client.join("Friend").await;
+    let mut socket = client.socket(&host).await;
+    socket.next_of("welcome").await;
+
+    let old = format!("/v1/campaigns/{}/join", client.campaign);
+    let (status, body) = client.post(&old, json!({ "name": "Han" })).await;
+    assert_eq!((status, &body["error"]["code"]), (409, &json!("client_outdated")));
+    let line = socket.next_of("chat").await["lines"][0].clone();
+    assert_eq!((&line["name"], &line["player"]), (&json!("Han"), &Value::Null));
+    assert_eq!(line["text"], "tried to join, but their app is out of date");
+
+    let newer = format!("{old}?protocol=99&release=9.9.9");
+    let (status, body) = client.post(&newer, json!({ "name": "Luke" })).await;
+    assert_eq!((status, &body["error"]["code"]), (409, &json!("host_outdated")));
+    assert_eq!(socket.next_of("chat").await["lines"][0]["text"], "tried to join with a newer app (9.9.9). The host is out of date");
+
+    // A seat from before the update gets only the welcome that says which protocol the server speaks.
+    let mut returning = client.socket_as(&friend, "").await;
+    assert_eq!(returning.next_of("welcome").await["protocolVersion"], 3);
+    assert_eq!(returning.next_within("snapshot", Duration::from_secs(2)).await, None);
+    assert_eq!(socket.next_of("chat").await["lines"][0]["name"], "Friend");
     running.shutdown.send_replace(true);
 }

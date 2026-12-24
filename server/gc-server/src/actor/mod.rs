@@ -9,7 +9,7 @@ mod links;
 mod throttle;
 mod unclaimed;
 
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -17,7 +17,10 @@ use gc_battle::link::{self, Message, RosterUpdate, Show};
 use gc_battle::{Armed, Outcome, PluginEvent, RosterRow};
 use gc_content::{Content, PerSide, Side};
 use gc_domain::{Actor, Campaign, Command, Cx, Event, HostStatus, Millis, Phase, PlayerId, Reject, Role};
-use gc_protocol::{BattleTicket, ChatChannel, ChatLine, ChatRefusal, CloseReason, HostingMode, Info, InfoFaction, InfoGalaxy, JoinResponse, ServerMsg};
+use gc_protocol::{
+    BattleTicket, ChatChannel, ChatLine, ChatRefusal, ClientVersion, CloseReason, HostingMode, Info, InfoFaction, InfoGalaxy, JoinResponse,
+    PROTOCOL_VERSION, ServerMsg,
+};
 use rand::SeedableRng as _;
 use rand_chacha::ChaCha20Rng;
 use tokio::sync::{mpsc, oneshot, watch};
@@ -33,6 +36,7 @@ use crate::ingest::Ingest;
 use crate::link::LinkHandle;
 use crate::seats::Seats;
 use crate::store::{SCHEMA_VERSION, Save, Saver};
+use crate::version::Mismatch;
 use fanout::{Change, Fanout};
 use links::Links;
 use throttle::{CHAT, COMMANDS, Throttle};
@@ -130,6 +134,16 @@ impl Handle {
         self.ask(|reply| Request::Join { name, reply }).await.unwrap_or(Err(Denied::Unavailable))
     }
 
+    /// Tells the chat that `name` was refused a join for their app's version.
+    pub async fn refused_join(&self, name: String, mismatch: Mismatch, client: ClientVersion) {
+        let _ = self.inbox.send(Request::RefusedJoin { name, mismatch, client }).await;
+    }
+
+    /// Tells the chat that a returning seat was refused for its app's version; false for wrong credentials.
+    pub async fn refused_seat(&self, player: PlayerId, token: String, mismatch: Mismatch, client: ClientVersion) -> bool {
+        self.ask(|reply| Request::RefusedSeat { player, token, mismatch, client, reply }).await.unwrap_or(false)
+    }
+
     /// Opens a socket for a seat.
     ///
     /// # Errors
@@ -209,6 +223,9 @@ impl Handle {
     }
 }
 
+/// How long a name is not reported refused again.
+const REFUSAL_QUIET: Duration = Duration::from_secs(60);
+
 /// What a campaign loads from its folder: the save, its writer, and the chat.
 #[derive(Debug)]
 pub struct Stored {
@@ -244,6 +261,7 @@ pub fn spawn(id: String, stored: Stored, shared: Arc<Shared>) -> (Handle, tokio:
         throttle: Throttle::new(COMMANDS),
         chat,
         chat_rate: Throttle::new(CHAT),
+        refusals: HashMap::new(),
         battles,
         battle_link: None,
         followups: VecDeque::new(),
@@ -275,6 +293,8 @@ struct CampaignActor {
     throttle: Throttle,
     chat: Chat,
     chat_rate: Throttle,
+    /// When each name was last reported refused.
+    refusals: HashMap<String, Instant>,
     battles: Battles,
     battle_link: Option<BattleLink>,
     followups: VecDeque<(Actor, Command)>,
@@ -434,6 +454,10 @@ impl CampaignActor {
                 self.links.heartbeat(player, rtt_ms, now);
             }
             Request::VerifySeat { player, token, reply } => answer(reply, self.seats.verify(player, &token)),
+            Request::RefusedJoin { name, mismatch, client } => self.post_refusal(&name, mismatch, &client),
+            Request::RefusedSeat { player, token, mismatch, client, reply } => {
+                answer(reply, self.refused_seat(player, &token, mismatch, &client));
+            }
             Request::BindHost { player, token, reply } => answer(reply, self.bind_host(player, &token)),
             Request::Ticket { player, token, reply } => answer(reply, self.ticket(player, &token)),
             Request::HostLeave { player, token, reply } => answer(reply, self.host_leave(player, &token)),
@@ -673,7 +697,7 @@ impl CampaignActor {
         let Some(seat) = self.campaign.roster().get(player) else {
             return;
         };
-        let said = Said { player, name: seat.name.clone(), side: seat.side, channel, text, origin: Origin::Map };
+        let said = Said { player: Some(player), name: seat.name.clone(), side: seat.side, channel, text, origin: Origin::Map };
         let now = self.instant();
         if !self.chat_rate.try_spend(player, now) {
             self.reply_on(conn, &ServerMsg::ChatRefused { reason: ChatRefusal::RateLimited });
@@ -686,6 +710,34 @@ impl CampaignActor {
                 self.relay_to_battle(&line);
             }
             Err(reason) => self.reply_on(conn, &ServerMsg::ChatRefused { reason }),
+        }
+    }
+
+    /// A returning seat on the wrong version: named in chat, never connected.
+    fn refused_seat(&mut self, player: PlayerId, token: &str, mismatch: Mismatch, client: &ClientVersion) -> bool {
+        if !self.seats.verify(player, token) {
+            return false;
+        }
+        if let Some(name) = self.campaign.roster().get(player).map(|seat| seat.name.clone()) {
+            self.post_refusal(&name, mismatch, client);
+        }
+        true
+    }
+
+    /// Posts a refused join to everyone's chat, once per name per [`REFUSAL_QUIET`] so retries do not flood it.
+    fn post_refusal(&mut self, name: &str, mismatch: Mismatch, client: &ClientVersion) {
+        let now = self.instant();
+        self.refusals.retain(|_, posted| now.saturating_duration_since(*posted) < REFUSAL_QUIET);
+        if self.refusals.contains_key(name) || name.trim().is_empty() {
+            return;
+        }
+        self.refusals.insert(name.to_owned(), now);
+        let text = mismatch.notice(client);
+        let notice = Said { player: None, name: name.to_owned(), side: None, channel: ChatChannel::All, text, origin: Origin::Map };
+        let at = self.now();
+        if let Ok(line) = self.chat.post(&notice, at) {
+            self.publish_chat(&line);
+            self.relay_to_battle(&line);
         }
     }
 
@@ -752,7 +804,7 @@ impl CampaignActor {
             link::Channel::All => ChatChannel::All,
             link::Channel::Team => ChatChannel::Team,
         };
-        let heard = Said { player: speaker.player, name, side: Some(speaker.side), channel, text: said.text, origin: Origin::Battle };
+        let heard = Said { player: Some(speaker.player), name, side: Some(speaker.side), channel, text: said.text, origin: Origin::Battle };
         let at = self.now();
         if let Ok(line) = self.chat.post(&heard, at) {
             self.publish_chat(&line);
@@ -846,6 +898,7 @@ impl CampaignActor {
         let faction =
             |side: Side| InfoFaction { id: snapshot.factions[side].id.clone(), name: snapshot.factions[side].name.clone() };
         Info {
+            protocol: PROTOCOL_VERSION,
             name: settings.name.clone(),
             factions: PerSide::from_fn(faction),
             match_id: self.id.clone(),

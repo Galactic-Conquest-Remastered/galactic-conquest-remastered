@@ -8,10 +8,11 @@ use std::sync::Arc;
 use gc_battle::PluginEvent;
 use gc_battle::link::Said;
 use gc_domain::{Command, PlayerId, Reject};
-use gc_protocol::{BattleTicket, ChatChannel, Info, JoinResponse};
+use gc_protocol::{BattleTicket, ChatChannel, ClientVersion, Info, JoinResponse};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::link::LinkHandle;
+use crate::version::Mismatch;
 
 /// A socket's id within its campaign.
 pub type ConnId = u64;
@@ -97,6 +98,10 @@ pub enum Request {
     Heartbeat { player: PlayerId, rtt_ms: Option<u32> },
     /// Checks seat credentials.
     VerifySeat { player: PlayerId, token: String, reply: oneshot::Sender<bool> },
+    /// A join refused for the app's version, to report in chat.
+    RefusedJoin { name: String, mismatch: Mismatch, client: ClientVersion },
+    /// A returning seat refused for the app's version; replies whether the credentials were right.
+    RefusedSeat { player: PlayerId, token: String, mismatch: Mismatch, client: ClientVersion, reply: oneshot::Sender<bool> },
     /// Binds a logged-in host to its seat.
     BindHost { player: PlayerId, token: String, reply: oneshot::Sender<Result<(), Denied>> },
     /// Asks for the running battle's join ticket.

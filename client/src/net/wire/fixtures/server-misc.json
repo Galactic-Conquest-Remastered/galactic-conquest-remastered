@@ -2,7 +2,7 @@
   {
     "type": "welcome",
     "playerId": "2",
-    "protocolVersion": 2
+    "protocolVersion": 3
   },
   {
     "type": "ack",
@@ -33,6 +33,15 @@
         "player": "0",
         "name": "Dev_Rebel",
         "text": "hold Hoth"
+      },
+      {
+        "seq": 3,
+        "at": 1700000003000,
+        "channel": "all",
+        "side": null,
+        "player": null,
+        "name": "Dev_Rebel",
+        "text": "tried to join, but their app is out of date"
       }
     ]
   },

@@ -16,7 +16,8 @@ export const ChatLineSchema = z.object({
   channel: ChatChannelSchema,
   /** The speaker's side; for a team line, the side that may read it. */
   side: SideSchema.nullable(),
-  player: PlayerIdSchema,
+  /** Null for a server notice about someone with no seat. */
+  player: PlayerIdSchema.nullable(),
   name: z.string(),
   text: z.string(),
 });

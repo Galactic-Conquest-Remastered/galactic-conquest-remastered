@@ -8,6 +8,8 @@ import { JoinCodes } from "../net/JoinCodes.js";
 import { MasterServerHost } from "./MasterServerHost.js";
 import { SessionStore, type PersistedSession } from "../net/SessionStore.js";
 import { SessionCatalog } from "./SessionCatalog.js";
+import { JoinProbe } from "./JoinProbe.js";
+import { OUTDATED } from "../net/version.js";
 import { TauriTlsProxyPort } from "./TauriTlsProxyPort.js";
 
 export type ResumeResult = {
@@ -92,6 +94,9 @@ export class ResumeFlow {
     const healthy = await api.health();
     if (!healthy) {
       return Result.err("That campaign server is not reachable.");
+    }
+    if (role === "joiner" && (await JoinProbe.instance.predatesVersionCheck(api, persist.matchID))) {
+      return Result.err(OUTDATED.host.detail);
     }
 
     const credentials = persist.credentials || (await SeatVault.instance.credentials(persist.matchID, persist.playerID));

@@ -29,6 +29,7 @@
         "name": "Dev galaxy",
         "phase": "lobby",
         "players": 4,
+        "protocol": 3,
         "singleplayer": false
       }
     ]
@@ -325,6 +326,7 @@
     "name": "Dev galaxy",
     "phase": "lobby",
     "players": 4,
+    "protocol": 3,
     "singleplayer": false
   },
   "joinRequest": {

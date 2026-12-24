@@ -6,6 +6,7 @@ import { SessionStore } from "./SessionStore.js";
 import { FakeWebSocketPort } from "./testing/FakeWebSocket.js";
 import type { ChatLine } from "./wire/chat.js";
 import type { CampaignView } from "./wire/view.js";
+import { versionQuery } from "./version.js";
 
 const SEAT = { serverUrl: "http://127.0.0.1:9000/", matchID: "camp1", playerID: "0", credentials: "secret", displayName: "Dev" };
 
@@ -33,7 +34,7 @@ describe("ConquestSession", () => {
   it("authenticates on the campaign socket and publishes the first view", async () => {
     const port = new FakeWebSocketPort();
     const { session, socket } = await opened(port, view);
-    expect(socket.url).toBe("ws://127.0.0.1:9000/v1/campaigns/camp1/ws");
+    expect(socket.url).toBe(`ws://127.0.0.1:9000/v1/campaigns/camp1/ws?${versionQuery()}`);
     expect(socket.sent[0]).toEqual({ type: "auth", playerId: "0", credentials: "secret" });
     expect(session.getSnapshot()).toMatchObject({ status: "connected", version: 3 });
     expect(session.getSnapshot().localPlayer).toMatchObject({ playerID: "0", isHost: true, isCommander: true });

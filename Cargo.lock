@@ -452,7 +452,7 @@ dependencies = [
 
 [[package]]
 name = "gc-ai"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "gc-battle",
  "gc-content",
@@ -464,7 +464,7 @@ dependencies = [
 
 [[package]]
 name = "gc-battle"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "gc-content",
  "gc-domain",
@@ -477,7 +477,7 @@ dependencies = [
 
 [[package]]
 name = "gc-content"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "rand 0.9.5",
  "rand_chacha 0.9.0",
@@ -488,7 +488,7 @@ dependencies = [
 
 [[package]]
 name = "gc-domain"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "gc-content",
  "rand 0.9.5",
@@ -501,7 +501,7 @@ dependencies = [
 
 [[package]]
 name = "gc-master"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "gc-server",
@@ -514,7 +514,7 @@ dependencies = [
 
 [[package]]
 name = "gc-protocol"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "gc-content",
  "gc-domain",
@@ -526,7 +526,7 @@ dependencies = [
 
 [[package]]
 name = "gc-server"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "anyhow",
  "axum",

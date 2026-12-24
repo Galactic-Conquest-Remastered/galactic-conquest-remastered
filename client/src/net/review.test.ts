@@ -75,7 +75,7 @@ describe("review: campaign socket closes", () => {
     socket.start();
     port.last.open();
     port.last.push({ type: "welcome", playerId: "0", protocolVersion: 999_999 });
-    expect(closes(events), "a mismatched protocol version was accepted silently").toEqual(["outdated"]);
+    expect(closes(events), "a mismatched protocol version was accepted silently").toEqual(["client-outdated"]);
   });
 });
 

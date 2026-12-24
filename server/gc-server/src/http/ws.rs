@@ -4,10 +4,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::response::{IntoResponse, Response};
 use futures_util::{Sink, SinkExt as _, Stream, StreamExt as _};
-use gc_protocol::{ClientMsg, CloseReason, MAX_CLIENT_FRAME_BYTES, ServerMsg};
+use gc_protocol::{ClientMsg, ClientVersion, CloseReason, MAX_CLIENT_FRAME_BYTES, ServerMsg};
 use serde_json::Value;
 use tokio::time::{Instant, timeout};
 use tracing::debug;
@@ -16,6 +16,7 @@ use super::{ApiError, App};
 use crate::actor::Handle;
 use crate::clock::system_millis;
 use crate::inbox::{Connection, Denied};
+use crate::version::Mismatch;
 
 /// Time a new socket has to authenticate.
 const AUTH_WITHIN: Duration = Duration::from_secs(10);
@@ -29,22 +30,23 @@ const FRAMES_PER_SECOND: u32 = 40;
 pub async fn upgrade(
     State(app): State<Arc<App>>,
     Path(id): Path<String>,
+    Query(client): Query<ClientVersion>,
     socket: WebSocketUpgrade,
 ) -> Result<Response, ApiError> {
     let handle = app.campaign(&id)?.clone();
     Ok(socket
         .max_message_size(MAX_CLIENT_FRAME_BYTES)
         .max_frame_size(MAX_CLIENT_FRAME_BYTES)
-        .on_upgrade(move |socket| session(socket, handle))
+        .on_upgrade(move |socket| session(socket, handle, client))
         .into_response())
 }
 
 /// Runs one socket until either side closes it.
-async fn session(mut socket: WebSocket, handle: Handle) {
-    let connection = match authenticate(&mut socket, &handle).await {
+async fn session(mut socket: WebSocket, handle: Handle, client: ClientVersion) {
+    let connection = match authenticate(&mut socket, &handle, client).await {
         Ok(connection) => connection,
-        Err(reason) => {
-            let _ = socket.send(text(&ServerMsg::Closed { reason })).await;
+        Err(last) => {
+            let _ = socket.send(text(&last)).await;
             let _ = socket.close().await;
             return;
         }
@@ -55,22 +57,28 @@ async fn session(mut socket: WebSocket, handle: Handle) {
     handle.disconnect(id).await;
 }
 
-/// Waits for the `auth` frame and opens the seat's connection. On failure returns the close reason:
-/// `unauthorized` for wrong credentials or a bad first frame (final), `auth_timeout` or `unavailable`
-/// when retrying may work.
-async fn authenticate(socket: &mut WebSocket, handle: &Handle) -> Result<Connection, CloseReason> {
+/// Waits for the `auth` frame and opens the seat's connection. On failure returns the last frame to send: a
+/// `closed` with `unauthorized` for wrong credentials or a bad first frame (final), `auth_timeout` or `unavailable`
+/// when retrying may work; or, for an app on another protocol, a bare `welcome`, which every release reads to
+/// tell which end is out of date.
+async fn authenticate(socket: &mut WebSocket, handle: &Handle, client: ClientVersion) -> Result<Connection, ServerMsg> {
+    let closed = |reason| ServerMsg::Closed { reason };
     let text = match timeout(AUTH_WITHIN, socket.recv()).await {
         Ok(Some(Ok(Message::Text(text)))) => text,
-        Ok(_) => return Err(CloseReason::Unauthorized),
-        Err(_) => return Err(CloseReason::AuthTimeout),
+        Ok(_) => return Err(closed(CloseReason::Unauthorized)),
+        Err(_) => return Err(closed(CloseReason::AuthTimeout)),
     };
     let Ok(ClientMsg::Auth { player_id, credentials }) = serde_json::from_str(&text) else {
-        return Err(CloseReason::Unauthorized);
+        return Err(closed(CloseReason::Unauthorized));
     };
+    if let Some(mismatch) = Mismatch::of(&client) {
+        let known = handle.refused_seat(player_id, credentials, mismatch, client).await;
+        return Err(if known { ServerMsg::welcome(player_id) } else { closed(CloseReason::Unauthorized) });
+    }
     match handle.connect(player_id, credentials).await {
         Ok(connection) => Ok(connection),
-        Err(Denied::Unauthorized) => Err(CloseReason::Unauthorized),
-        Err(_) => Err(CloseReason::Unavailable),
+        Err(Denied::Unauthorized) => Err(closed(CloseReason::Unauthorized)),
+        Err(_) => Err(closed(CloseReason::Unavailable)),
     }
 }
 

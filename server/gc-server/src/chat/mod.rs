@@ -43,8 +43,8 @@ pub struct Entry {
 /// A line someone said, before the server takes it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Said {
-    /// The speaker's seat.
-    pub player: PlayerId,
+    /// The speaker's seat; `None` for a server notice.
+    pub player: Option<PlayerId>,
     /// The speaker's display name.
     pub name: String,
     /// The speaker's side.
@@ -132,7 +132,7 @@ mod tests {
 
     /// A line from seat 1, Leia.
     fn said(text: &str, channel: ChatChannel, side: Option<Side>, origin: Origin) -> Said {
-        Said { player: PlayerId::new(1), name: "Leia".into(), side, channel, text: text.into(), origin }
+        Said { player: Some(PlayerId::new(1)), name: "Leia".into(), side, channel, text: text.into(), origin }
     }
 
     /// The chat whose log lives in `dir`.

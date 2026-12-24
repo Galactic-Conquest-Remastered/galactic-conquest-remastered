@@ -5,6 +5,7 @@ import type { AppSessionMeta } from "./AppSession.js";
 import { useCampaignView } from "../net/hooks/useCampaignView.js";
 import { useConquestStatus } from "../net/hooks/useConquestStatus.js";
 import { useConquestSession } from "../net/hooks/ConquestProvider.js";
+import { OUTDATED } from "../net/version.js";
 
 type ConquestPhaseSyncProps = {
   phase: { kind: string; campaignName?: string; gameId?: string };
@@ -56,12 +57,13 @@ const CLOSED_MESSAGES: Record<string, string> = {
   removed: "You were removed from the campaign.",
   shutdown: "The campaign server shut down.",
   unauthorized: "The campaign server no longer accepts this seat.",
-  outdated: "This campaign's server runs another version of Galactic Conquest. Update the app to play it.",
+  "client-outdated": OUTDATED.client.detail,
+  "host-outdated": OUTDATED.host.detail,
   replaced: "This seat connected again from somewhere else, so this window was disconnected.",
 };
 
 /** Final closes after which Reconnect would only fail again (or steal the seat back from another window). */
-const NO_RECONNECT = new Set(["removed", "replaced", "unauthorized", "shutdown", "outdated"]);
+const NO_RECONNECT = new Set(["removed", "replaced", "unauthorized", "shutdown", "client-outdated", "host-outdated"]);
 
 /** Notifies App when the session closes for good or the local host ended the campaign. */
 export function SessionDisconnectMonitor({ onDisconnected, onHostEnded }: SessionDisconnectMonitorProps) {

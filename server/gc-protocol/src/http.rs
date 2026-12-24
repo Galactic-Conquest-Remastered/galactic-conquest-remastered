@@ -4,6 +4,38 @@ use gc_content::{PerSide, Slug};
 use gc_domain::{PhaseName, PlayerId};
 use serde::{Deserialize, Serialize};
 
+/// Longest release number a client's report is read to.
+const MAX_RELEASE_CHARS: usize = 16;
+
+/// What a client says it runs, as query parameters of `join` and `ws`. Query parameters, not the body: an older
+/// server ignores them, while it would refuse a body with fields it does not know.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct ClientVersion {
+    /// The client's wire protocol.
+    #[serde(default)]
+    pub protocol: Option<u32>,
+    /// The client's release number, e.g. `0.1.1`.
+    #[serde(default)]
+    pub release: Option<String>,
+}
+
+impl ClientVersion {
+    /// The protocol the client speaks.
+    #[must_use]
+    pub fn protocol(&self) -> u32 {
+        self.protocol.unwrap_or(crate::UNREPORTED_PROTOCOL_VERSION)
+    }
+
+    /// The release number, when it looks like one; it is shown to other players, so nothing else gets through.
+    #[must_use]
+    pub fn release(&self) -> Option<&str> {
+        let is_release = |text: &&str| {
+            !text.is_empty() && text.len() <= MAX_RELEASE_CHARS && text.chars().all(|c| c.is_ascii_digit() || c == '.')
+        };
+        self.release.as_deref().filter(is_release)
+    }
+}
+
 /// `POST /v1/campaigns/{id}/join` body.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -96,6 +128,8 @@ impl std::fmt::Display for HostingMode {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Info {
+    /// The server's wire protocol; releases before the version check report none.
+    pub protocol: u32,
     /// Campaign name.
     pub name: String,
     /// Factions per side.

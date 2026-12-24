@@ -30,8 +30,8 @@ pub struct ChatLine {
     pub channel: ChatChannel,
     /// The speaker's side; for a team line, the side that may read it.
     pub side: Option<Side>,
-    /// The speaker's seat.
-    pub player: PlayerId,
+    /// The speaker's seat; `None` for a notice from the server about someone, who has none.
+    pub player: Option<PlayerId>,
     /// The speaker's display name when the line was said.
     pub name: String,
     /// The text, already cleaned.
@@ -69,7 +69,7 @@ mod tests {
 
     /// A line on `channel` from a speaker on `side`.
     fn line(channel: ChatChannel, side: Option<Side>) -> ChatLine {
-        ChatLine { seq: 1, at: Millis::new(0), channel, side, player: PlayerId::new(0), name: "Han".into(), text: "hi".into() }
+        ChatLine { seq: 1, at: Millis::new(0), channel, side, player: Some(PlayerId::new(0)), name: "Han".into(), text: "hi".into() }
     }
 
     #[test]

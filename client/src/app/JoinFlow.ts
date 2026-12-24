@@ -10,6 +10,7 @@ import { JoinProbe } from "./JoinProbe.js";
 import { ListenHost } from "./ListenHost.js";
 import { SessionCatalog } from "./SessionCatalog.js";
 import { TauriTlsProxyPort } from "./TauriTlsProxyPort.js";
+import { OUTDATED, outdatedFromCode } from "../net/version.js";
 
 export type JoinInput = {
   joinCode: string;
@@ -81,6 +82,7 @@ export class JoinFlow {
     }
 
     const api = ConquestApi.forOrigin(endpoint.origin);
+    if (await JoinProbe.instance.predatesVersionCheck(api, endpoint.matchID)) return Result.err(OUTDATED.host.detail);
     // A returning player gets their own seat back (side, rank, votes) instead of a new one.
     const saved = input.hostAccess ? undefined : await this.savedSeat(endpoint.matchID);
     if (saved) {
@@ -93,7 +95,8 @@ export class JoinFlow {
       ...(input.password ? { password: input.password } : {}),
     });
     if (joined.isErr) {
-      return Result.err(joined.error.error.message);
+      const behind = outdatedFromCode(joined.error.error.code);
+      return Result.err(behind ? OUTDATED[behind].detail : joined.error.error.message);
     }
 
     if (input.hostAccess) {

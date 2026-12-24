@@ -7,6 +7,8 @@ export const HealthBodySchema = z.object({ ok: z.literal(true), builtAt: z.numbe
 
 /** `GET /v1/campaigns/:id/info`: public facts about a campaign. */
 export const InfoSchema = z.object({
+  /** The server's wire protocol; hosts from before the version check report none. */
+  protocol: CountSchema.optional(),
   name: z.string(),
   factions: perSide(z.object({ id: SlugSchema, name: z.string() })),
   matchID: z.string(),

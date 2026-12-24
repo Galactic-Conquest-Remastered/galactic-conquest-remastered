@@ -4,13 +4,14 @@ use std::sync::Arc;
 
 use axum::Json;
 use axum::body::Bytes;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use gc_protocol::{BattleTicket, CampaignList, Info, JoinRequest, JoinResponse, SeatProof};
+use gc_protocol::{BattleTicket, CampaignList, ClientVersion, Info, JoinRequest, JoinResponse, SeatProof};
 
 use super::{ApiError, App, parse};
 use crate::ids::secrets_match;
+use crate::version::Mismatch;
 
 /// `GET /v1/health`: liveness plus when the running binary was built, for the desktop app's staleness check.
 pub async fn health(State(app): State<Arc<App>>) -> impl IntoResponse {
@@ -32,10 +33,11 @@ pub async fn info(State(app): State<Arc<App>>, Path(id): Path<String>) -> Result
     Ok(Json(info))
 }
 
-/// `POST /v1/campaigns/{id}/join`: checks the join password, then issues and seats a new player.
+/// `POST /v1/campaigns/{id}/join`: checks the join password and the app's version, then issues and seats a new player.
 pub async fn join(
     State(app): State<Arc<App>>,
     Path(id): Path<String>,
+    Query(client): Query<ClientVersion>,
     body: Bytes,
 ) -> Result<Json<JoinResponse>, ApiError> {
     let campaign = app.campaign(&id)?;
@@ -45,6 +47,12 @@ pub async fn join(
         if !secrets_match(given, expected.expose()) {
             return Err(ApiError::new(StatusCode::FORBIDDEN, "join_denied", "Invalid join password"));
         }
+    }
+    // After the password, so a stranger cannot write into a protected campaign's chat.
+    if let Some(mismatch) = Mismatch::of(&client) {
+        campaign.refused_join(request.name, mismatch, client).await;
+        let (code, message) = mismatch.error();
+        return Err(ApiError::new(StatusCode::CONFLICT, code, message));
     }
     Ok(Json(campaign.join(request.name).await?))
 }

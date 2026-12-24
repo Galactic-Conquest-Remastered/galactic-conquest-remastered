@@ -47,7 +47,7 @@ async fn the_chat_log_is_trimmed_while_the_campaign_runs() {
     let path = dir.path().join("chat.jsonl");
     let mut chat = Chat::open(path.clone()).unwrap();
     for n in 0..TRIM_AT + 1_000 {
-        let said = Said { player: PlayerId::new(1), name: "Leia".into(), side: None, channel: ChatChannel::All, text: format!("line {n}"), origin: Origin::Map };
+        let said = Said { player: Some(PlayerId::new(1)), name: "Leia".into(), side: None, channel: ChatChannel::All, text: format!("line {n}"), origin: Origin::Map };
         chat.post(&said, Millis::new(u64::try_from(n).unwrap())).unwrap();
     }
     chat.finish().await;

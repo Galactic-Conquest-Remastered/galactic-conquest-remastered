@@ -10,6 +10,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use futures_util::{SinkExt as _, StreamExt as _};
 use gc_server::auth::{SERVER_IDENTIFIER, Suite};
+use gc_protocol::PROTOCOL_VERSION;
 use gc_server::config::{self, Cli, ServerConfig, Tuning};
 use gc_server::server::{self, Running};
 use opaque_ke::{ClientLogin, ClientLoginFinishParameters, ClientRegistration, ClientRegistrationFinishParameters, Identifiers};
@@ -120,9 +121,15 @@ impl Client {
         (status, response.json().await.unwrap_or(Value::Null))
     }
 
+    /// The join route as an app of this build calls it.
+    #[must_use]
+    pub fn join_path(&self) -> String {
+        format!("/v1/campaigns/{}/join?protocol={PROTOCOL_VERSION}", self.campaign)
+    }
+
     /// Posts a join for `name`; returns the status and body.
     pub async fn try_join(&self, name: &str) -> (u16, Value) {
-        self.post(&format!("/v1/campaigns/{}/join", self.campaign), json!({ "name": name })).await
+        self.post(&self.join_path(), json!({ "name": name })).await
     }
 
     /// Joins a seat named `name`.
@@ -238,8 +245,16 @@ impl Client {
     /// # Panics
     /// When the socket does not open.
     pub async fn socket(&self, seat: &Seat) -> Socket {
+        self.socket_as(seat, &format!("?protocol={PROTOCOL_VERSION}")).await
+    }
+
+    /// Opens a socket as an app whose version query is `query` (empty for one from before the version check).
+    ///
+    /// # Panics
+    /// When the socket does not open.
+    pub async fn socket_as(&self, seat: &Seat, query: &str) -> Socket {
         let port = self.origin.rsplit(':').next().unwrap();
-        let url = format!("ws://127.0.0.1:{port}/v1/campaigns/{}/ws", self.campaign);
+        let url = format!("ws://127.0.0.1:{port}/v1/campaigns/{}/ws{query}", self.campaign);
         let (stream, _) = tokio_tungstenite::connect_async(url).await.unwrap();
         let mut socket = Socket(stream);
         socket.send(&json!({ "type": "auth", "playerId": seat.0, "credentials": seat.1 })).await;
