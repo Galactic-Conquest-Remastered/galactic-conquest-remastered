@@ -31,7 +31,7 @@ import {
 } from "./campaigns";
 import type { CatalogEntry } from "./app/SessionCatalog.js";
 import { hasGameplayFixMod, ModCatalogStore } from "./mods/catalog/ModCatalogStore.js";
-import { checkIoi, SUPPORTED_IOI } from "./mods/catalog/supportedIoi.js";
+import { checkIoi, ioiAbsence, SUPPORTED_IOI } from "./mods/catalog/supportedIoi.js";
 import { localLaunchModList } from "./mods/localLaunchMods.js";
 import { syncOwnMods } from "./mods/ownModsSync.js";
 import { ModServices } from "./mods/ModServices.js";
@@ -279,6 +279,7 @@ function App() {
     warnings: StartWarning[];
   } | null>(null);
   const startWarning = pendingStart?.warnings[0];
+  const missingIoi = ioiAbsence(ModServices.instance.installed.get() ?? [], ModCatalogStore.instance.get());
   const [joinBusy, setJoinBusy] = useState(false);
   /** Bumped by every join and by closing the join dialog, so a join the player abandoned is dropped. */
   const joinGen = useRef(0);
@@ -1435,7 +1436,11 @@ function App() {
         )}
         {startWarning?.kind === "no-gameplay-mod" && (
           <RecommendedModDialog
-            onMods={() => openModsForIoi(hasGameplayFixMod)}
+            absence={missingIoi}
+            // With IOI installed only an IOI collection will do; without one this lands on the Mods page to make it.
+            onMods={() =>
+              openModsForIoi(missingIoi === "not-installed" ? hasGameplayFixMod : (mods) => checkIoi(mods).kind !== "none")
+            }
             onContinue={proceedPendingStart}
             onDismiss={() => setPendingStart(null)}
           />

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { createPortal } from "react-dom";
 import { DotRing } from "./DotRing";
 import { playClickSound, playHoverSound } from "./sounds";
+import type { IoiAbsence } from "../mods/catalog/supportedIoi.js";
 import "./BfDialog.css";
 
 const DIALOG_EXIT_MS = 180;
@@ -473,25 +474,45 @@ export function LoadingDialog({ aur, title, onCancel }: LoadingDialogProps) {
 }
 
 type RecommendedModDialogProps = {
+  absence: IoiAbsence;
   onMods: () => void;
   onContinue: () => void;
   /** Escape closes the prompt without starting; there is no Cancel button. */
   onDismiss: () => void;
 };
 
-// Warns before a campaign starts when the selected mod collection has neither IOI nor Battlefront+.
-export function RecommendedModDialog({ onMods, onContinue, onDismiss }: RecommendedModDialogProps) {
+// What the IOI warning says for each way a campaign can lack it: the problem, then the player's next step.
+const IOI_ABSENCE_COPY: Record<IoiAbsence, { state: string; problem: string; fix: string }> = {
+  "not-installed": {
+    state: "not installed",
+    problem: "Instant Online Improvements is not installed.",
+    fix: "Install it on the Mods page and add it to a collection, or select a Battlefront+ collection.",
+  },
+  "not-collected": {
+    state: "not in a collection",
+    problem: "Instant Online Improvements is installed, but campaigns only load mods from a collection.",
+    fix: "Make a collection with it on the Mods page, then select that collection for this campaign.",
+  },
+  "not-selected": {
+    state: "not selected",
+    problem: "Instant Online Improvements is in a collection that is not selected for this campaign.",
+    fix: "Select that collection, or one with Battlefront+.",
+  },
+};
+
+// Warns before a campaign starts when its mods have neither IOI nor Battlefront+.
+export function RecommendedModDialog({ absence, onMods, onContinue, onDismiss }: RecommendedModDialogProps) {
+  const copy = IOI_ABSENCE_COPY[absence];
   return (
     <BfDialog
       aur="Recommended mods"
-      title="Instant Online Improvements not installed"
+      title={`Instant Online Improvements ${copy.state}`}
       size="wide"
       closeOnBackdrop={false}
       onCancel={onDismiss}
     >
       <p>
-        The selected mod collection does not have Instant Online Improvements. Without it, gameplay breaks badly,
-        especially in singleplayer. Select a collection with Instant Online Improvements or Battlefront+.
+        {copy.problem} Without it, gameplay breaks badly, especially in singleplayer. {copy.fix}
       </p>
       <div className="bf-dlg-acts">
         <BfButton kind="hot" onClick={onMods}>

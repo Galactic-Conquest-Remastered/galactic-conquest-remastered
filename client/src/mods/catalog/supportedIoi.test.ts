@@ -1,6 +1,6 @@
 // Tests the IOI version check behind the campaign start warning.
 import { describe, expect, it } from "vitest";
-import { checkIoi, SUPPORTED_IOI, hasIoiPatchFirst } from "./supportedIoi";
+import { checkIoi, SUPPORTED_IOI, hasIoiPatchFirst, ioiAbsence } from "./supportedIoi";
 
 const patch = { name: "IOI CompatibilityPatch-20250605", version: "" };
 
@@ -31,5 +31,16 @@ describe("hasIoiPatchFirst", () => {
     expect(hasIoiPatchFirst([patch])).toBe(false);
     expect(hasIoiPatchFirst([main])).toBe(false);
     expect(hasIoiPatchFirst([otherPatch, main])).toBe(false);
+  });
+});
+
+describe("ioiAbsence", () => {
+  const main = { name: "IOI - Instant Online Improvements V7.02", version: "7.02" };
+
+  it("names the first step still missing", () => {
+    expect(ioiAbsence([patch], [{ mods: [main] }])).toBe("not-installed");
+    expect(ioiAbsence([main], [])).toBe("not-collected");
+    expect(ioiAbsence([main], [{ mods: [patch] }])).toBe("not-collected");
+    expect(ioiAbsence([main], [{ mods: [patch] }, { mods: [main] }])).toBe("not-selected");
   });
 });
