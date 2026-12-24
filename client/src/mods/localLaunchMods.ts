@@ -17,3 +17,9 @@ export function localLaunchModList(view: CampaignView | undefined): ModIdentity[
     view?.settings.expandedMaps ?? false,
   );
 }
+
+/** The client-side mods this PC loads on top of the campaign's; nobody else is asked for them. */
+export function localClientMods(view: CampaignView | undefined): ModIdentity[] {
+  const isCosmetic = cosmeticCheck(ModServices.instance.installed.get());
+  return localLaunchModList(view).filter(isCosmetic);
+}

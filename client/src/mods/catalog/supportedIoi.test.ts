@@ -1,6 +1,6 @@
 // Tests the IOI version check behind the campaign start warning.
 import { describe, expect, it } from "vitest";
-import { checkIoi, SUPPORTED_IOI } from "./supportedIoi";
+import { checkIoi, SUPPORTED_IOI, hasIoiPatchFirst } from "./supportedIoi";
 
 const patch = { name: "IOI CompatibilityPatch-20250605", version: "" };
 
@@ -16,5 +16,20 @@ describe("checkIoi", () => {
   it("reports another version", () => {
     const old = { name: "IOI - Instant Online Improvements V5", version: "5.0" };
     expect(checkIoi([old])).toEqual({ kind: "other", found: old });
+  });
+});
+
+describe("hasIoiPatchFirst", () => {
+  const main = { name: "IOI - Instant Online Improvements V7.02", version: "7.02" };
+  const collectionPatch = { name: "IOI Collection-CompatibilityPatch-20250605", version: "" };
+  const otherPatch = { name: "BFPlus-CompatibilityPatch-20261011", version: "" };
+
+  it("is true only when IOI's own patch comes before IOI", () => {
+    expect(hasIoiPatchFirst([patch, main])).toBe(true);
+    expect(hasIoiPatchFirst([collectionPatch, main])).toBe(true);
+    expect(hasIoiPatchFirst([main, patch])).toBe(false);
+    expect(hasIoiPatchFirst([patch])).toBe(false);
+    expect(hasIoiPatchFirst([main])).toBe(false);
+    expect(hasIoiPatchFirst([otherPatch, main])).toBe(false);
   });
 });

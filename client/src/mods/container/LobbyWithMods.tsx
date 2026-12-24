@@ -10,6 +10,7 @@ import { CollectionDialog } from "../lobby/CollectionDialog.js";
 import { SyncModsDialog } from "../lobby/SyncModsDialog.js";
 import { ViewModsDialog } from "../lobby/ViewModsDialog.js";
 import { ModServices } from "../ModServices.js";
+import { localClientMods } from "../localLaunchMods.js";
 import { openNexusMods } from "../nexusMods.js";
 import { useStoreValue, useSyncStates } from "./hooks.js";
 import { useHostMods } from "./useHostMods.js";
@@ -70,7 +71,9 @@ export function LobbyWithMods(props: LobbyWithModsProps) {
         />
       ) : null}
       {dialog === "collection" ? <CollectionDialog onClose={() => setDialog(null)} /> : null}
-      {dialog === "view" ? <ViewModsDialog mods={modSync?.serverMods ?? []} onClose={() => setDialog(null)} /> : null}
+      {dialog === "view" ? (
+        <ViewModsDialog mods={modSync?.serverMods ?? []} clientMods={localClientMods(view)} onClose={() => setDialog(null)} />
+      ) : null}
     </>
   );
 }

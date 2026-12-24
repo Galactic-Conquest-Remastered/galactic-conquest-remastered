@@ -32,6 +32,13 @@ describe("ChatPeek", () => {
     expect(peek.phase(state, PEEK_MS - 1)).toBe("shown");
   });
 
+  it("opens when a player joins, once per join", () => {
+    const joins = [{ id: 1, name: "Han", afterSeq: 0 }];
+    const state = peek.next(peek.seed([]), [], 50, 0, joins);
+    expect(peek.phase(state, 50)).toBe("shown");
+    expect(peek.next(state, [], 50 + PEEK_MS, 0, joins)).toBe(state);
+  });
+
   it("does not open for history lines older than the idle time", () => {
     const state = peek.next(peek.seed([]), [line(1, "1", 0)], 0, PEEK_MS);
     expect(peek.phase(state, 0)).toBe("hidden");

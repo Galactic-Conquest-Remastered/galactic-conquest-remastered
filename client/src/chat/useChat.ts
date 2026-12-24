@@ -53,17 +53,17 @@ export function useChatState(session: ConquestSessionPort): ChatState {
 }
 
 /**
- * How the closed chat shows: opened by any new line, fading 6 s after the last one. Closing the input after a send
+ * How the closed chat shows: opened by any new line or join, fading 6 s after the last one. Closing the input after a send
  * keeps it open the same way (call the returned `sent` before closing); closing it without a send ends the peek.
  */
-export function useChatPeek(lines: readonly ChatLine[], typing: boolean): [PeekPhase, () => void] {
+export function useChatPeek(lines: readonly ChatLine[], joins: readonly PresenceLine[], typing: boolean): [PeekPhase, () => void] {
   const peek = ChatPeek.instance;
   const [state, setState] = useState<PeekState>(() => peek.seed(lines));
   const [tick, setTick] = useState(0);
   const justSent = useRef(false);
   useEffect(() => {
-    setState((prev) => peek.next(prev, lines, Date.now(), ServerClock.instance.nowMs()));
-  }, [peek, lines]);
+    setState((prev) => peek.next(prev, lines, Date.now(), ServerClock.instance.nowMs(), joins));
+  }, [peek, lines, joins]);
   // Opening the chat by hand, or closing it without a send, ends the peek, so lines read while typing do not reopen it.
   useEffect(() => {
     const held = justSent.current && !typing;

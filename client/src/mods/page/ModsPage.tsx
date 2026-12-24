@@ -1,11 +1,12 @@
 // Hub Mods tab: import mods, build mod collections, and a Browse tab that opens Nexus Mods in the browser.
 import { useCallback, useEffect, useState } from "react";
-import { ConfirmDialog } from "../../ui/BfDialog.js";
+import { ConfirmDialog, NoticeDialog } from "../../ui/BfDialog.js";
 import { PaneTransit } from "../../ui/PaneTransit.js";
 import { playClickSound, playHoverSound } from "../../ui/sounds.js";
 import { entriesFromLibrary } from "../catalog/catalogEntries.js";
 import { DefaultCollection, useDefaultCollectionId } from "../catalog/DefaultCollection.js";
 import { catalogModKey, ModCatalogStore, useModCatalogs } from "../catalog/ModCatalogStore.js";
+import { hasIoiPatchFirst } from "../catalog/supportedIoi.js";
 import { BrowsePanel } from "../browser/BrowsePanel.js";
 import { useInstalledLibrary } from "../container/hooks.js";
 import { ModServices } from "../ModServices.js";
@@ -43,6 +44,7 @@ export function ModsPage({ enter: enterProp = false, decode: decodeProp = false 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [libraryError, setLibraryError] = useState<string | null>(null);
+  const [orderWarning, setOrderWarning] = useState(false);
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
 
   // Re-reads the mods folder.
@@ -63,9 +65,11 @@ export function ModsPage({ enter: enterProp = false, decode: decodeProp = false 
   const selected = library.filter((mod) => picked.has(mod.path));
   const fadeIn = enter || decode;
 
-  // Puts the selected installed mods into a collection.
+  // Puts the selected installed mods into a collection, and warns when that leaves IOI behind its patch.
   function addSelected(id: string) {
-    if (selected.length > 0) store.addMods(id, entriesFromLibrary(selected));
+    if (selected.length === 0 || store.addMods(id, entriesFromLibrary(selected)) === 0) return;
+    const mods = store.get().find((collection) => collection.id === id)?.mods ?? [];
+    if (hasIoiPatchFirst(mods)) setOrderWarning(true);
   }
 
   // Imports the files the player picks; the first failure is shown on the panel.
@@ -147,6 +151,14 @@ export function ModsPage({ enter: enterProp = false, decode: decodeProp = false 
           )
         }
       </PaneTransit>
+      {orderWarning ? (
+        <NoticeDialog
+          aur="Load order"
+          title="Swap the IOI order"
+          detail="Put Instant Online Improvements first and its compatibility patch after it, or the game will crash."
+          onClose={() => setOrderWarning(false)}
+        />
+      ) : null}
       {deleting ? (
         <ConfirmDialog
           aur="Delete collection"

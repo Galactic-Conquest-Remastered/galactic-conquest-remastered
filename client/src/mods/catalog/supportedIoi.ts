@@ -16,6 +16,18 @@ function isIoiMain(mod: ModIdentity): boolean {
   return mod.name.toLowerCase().includes("instant online improvements");
 }
 
+// True for IOI's compatibility patch, not another mod's patch (Battlefront+ has its own).
+function isIoiPatch(mod: ModIdentity): boolean {
+  return /(?:^|[^a-z0-9])ioi(?:$|[^a-z0-9]).*compatibility ?patch/i.test(mod.name);
+}
+
+/** True when a mod list loads IOI's compatibility patch before IOI itself; false when either is missing. */
+export function hasIoiPatchFirst(mods: readonly ModIdentity[]): boolean {
+  const main = mods.findIndex(isIoiMain);
+  const patch = mods.findIndex(isIoiPatch);
+  return patch >= 0 && main > patch;
+}
+
 /** Classifies the IOI in a mod list: absent, the supported version, or another version. */
 export function checkIoi(mods: readonly ModIdentity[]): IoiCheck {
   const ioi = mods.filter(isIoiMain);
