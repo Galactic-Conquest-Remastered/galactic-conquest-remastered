@@ -33,6 +33,7 @@ struct Target {
 enum Command {
     SignIn,
     Park { mods: Vec<ModIdentity> },
+    OwnMods { mods: Vec<ModIdentity> },
     HostShell,
     HostProxy { bind_host: String, port: u16, fingerprint: String },
     Proxy { targets: Vec<Target>, fingerprint: String },
@@ -98,6 +99,10 @@ fn run(command: Command) -> Result<Value, String> {
     match command {
         Command::SignIn => rig::sign_in().map(Value::from),
         Command::Park { mods } => rig::park(&mods).map(Value::from),
+        Command::OwnMods { mods } => {
+            rig::set_own_mods(mods);
+            Ok(Value::Null)
+        }
         Command::HostShell => {
             let (shell, plugin_dir) = rig::host_shell(|pid| {
                 emit(&json!({ "event": "game", "pid": pid }));

@@ -365,6 +365,8 @@ export type CampaignOptions = {
   joinerPark?: boolean;
   /** Settings over the shipped defaults (factions, bot options). */
   settings?: Record<string, unknown>;
+  /** Client-side mods only the host has: its game is parked with them and they are kept for the battles it hosts. */
+  hostOwnMods?: ModIdentity[];
   /** Variables each rig and its games inherit (plugin and Kyber test switches). */
   hostEnv?: Record<string, string>;
   joinerEnv?: Record<string, string>;
@@ -373,6 +375,14 @@ export type CampaignOptions = {
   /** How the joiner's map reaches the host: Direct (default) or Epic's relays with an `eos:` code (rigs need EOS slots). */
   network?: "direct" | "eos";
 };
+
+/** The Clone Wars matchup: the Republic against the Separatists. */
+export const CLONE_WARS_FACTIONS = { a: "galactic-republic", b: "separatist-alliance" };
+/**
+ * GC_BATTLE_CLONE_WARS=1 plays every campaign as that matchup, its Death Star II battles moving to Kamino, with the
+ * host's player on the Republic and the joiner's on the Separatists.
+ */
+const CLONE_WARS = process.env.GC_BATTLE_CLONE_WARS === "1";
 
 /** Device ID slots of the two rigs when they use EOS; each is a separate EOS player on this Windows user. */
 const EOS_SLOTS = { host: "rig-host", joiner: "rig-joiner" };
@@ -398,13 +408,16 @@ export async function openCampaign(options: CampaignOptions, track: { rigs: Batt
   const work = mkdtempSync(join(tmpdir(), "gc-headless-battle-"));
   note(`work folder ${work}`);
   const eos = options.network === "eos";
-  const { hostRig, joinerRig } = options.rigs ?? (await startRigs(work, options.hostEnv, options.joinerEnv, eos));
+  // Both rigs are one EA account, which the plugin cannot seat by roster, so it splits them by join order instead.
+  const hostEnv = CLONE_WARS ? { ...options.hostEnv, GC_SPLIT_HUMANS: "1" } : options.hostEnv;
+  const { hostRig, joinerRig } = options.rigs ?? (await startRigs(work, hostEnv, options.joinerEnv, eos));
   for (const rig of [hostRig, joinerRig]) if (!track.rigs.includes(rig)) track.rigs.push(rig);
 
   // The host PC: battle shell, then gc-master as the app launches it for a Direct or EOS campaign.
   const shell = await hostRig.call<RigShell>("hostShell");
   const port = await freePort();
-  writeTestGalaxy(join(work, "galaxies"), options.galaxy.id, options.galaxy.name, options.galaxy.battle);
+  const battle = CLONE_WARS && options.galaxy.battle.map === "Death Star II" ? { ...options.galaxy.battle, map: "Kamino" } : options.galaxy.battle;
+  writeTestGalaxy(join(work, "galaxies"), options.galaxy.id, options.galaxy.name, battle);
   const settings = CampaignSettingsSchema.parse({
     ...shippedDefaults,
     name: "Headless battle",
@@ -413,6 +426,7 @@ export async function openCampaign(options: CampaignOptions, track: { rigs: Batt
     botFillCapacity: true,
     mods: options.mods,
     ...options.settings,
+    ...(CLONE_WARS ? { factions: CLONE_WARS_FACTIONS } : {}),
   });
   const draft = { ...settings, network: eos ? { mode: "eos" as const } : { mode: "direct" as const, port } };
   const config = HostLaunchConfigBuilder.instance.build({ draft, bootstrapToken: BOOTSTRAP, network: draft.network });
@@ -466,7 +480,9 @@ export async function openCampaign(options: CampaignOptions, track: { rigs: Batt
   await waitFor(() => host.getSnapshot().view?.waitingFor.length === 0, "both sides' mods synced", MINUTE);
 
   // The host parks Battlefront on entering the map; joiners launch straight into Battle #1 via kyber_cli and stay on the persistent server.
-  const hostGame = hostRig.liveGames()[0] ?? (await hostRig.park(mods));
+  const hostMods = [...mods, ...(options.hostOwnMods ?? [])];
+  if (options.hostOwnMods) await hostRig.call("ownMods", { mods: hostMods });
+  const hostGame = hostRig.liveGames()[0] ?? (await hostRig.park(hostMods));
   const joinerGame = options.joinerPark ? (joinerRig.liveGames()[0] ?? (await joinerRig.park(mods))) : (joinerRig.liveGames()[0] ?? "none (joins through kyber_cli)");
   note(`parked games: host pid ${hostGame}, joiner pid ${joinerGame}`);
   const campaign = { hostRig, joinerRig, rigs: [hostRig, joinerRig], host, joiner, mods, pluginDir: shell.pluginDir };

@@ -208,6 +208,12 @@ async fn launch_match(
     .await
 }
 
+// Keeps this PC's load list, so a battle it hosts also loads the player's client-side mods.
+#[tauri::command]
+fn set_own_mods(mods: Vec<mods::ModIdentity>) {
+    kyber_cli::set_own_mods(mods);
+}
+
 // Kills Battlefront. The main window then hears bf2-closed.
 #[tauri::command]
 async fn kill_game(app: tauri::AppHandle) -> Result<(), String> {
@@ -492,6 +498,7 @@ pub fn run() {
             kyber_present_game,
             show_main_window,
             launch_match,
+            set_own_mods,
             kill_game,
             start_master_server,
             stop_master_server,

@@ -454,6 +454,29 @@ T.test("review: a human the engine keeps moving back is re-seated with backoff, 
     T.ok(#linesWith(env.trace, "SetTeam Ada ") <= 8, "re-seated every second: " .. #linesWith(env.trace, "SetTeam Ada "))
 end)
 
+T.test("review: GC_SPLIT_HUMANS puts the two clients of one account on opposite sides", function()
+    local second
+    run(function(env, files)
+        env.envVars.GC_SPLIT_HUMANS = "1"
+        local config = Scenarios.baseConfig()
+        config.teams = { ["1"] = "a", ["2"] = "b" }
+        files["gc-config"] = function()
+            return config
+        end
+        local first = env:addPlayer({ name = "Ada", playerId = 42, team = 1, isBot = false, isAlive = false, activeKit = kit("Kits/Death") })
+        second = env:addPlayer({ name = "Ada", playerId = 42, team = 1, isBot = false, isAlive = false, activeKit = kit("Kits/Death") })
+        env.load()
+        env:fire("Level:Loaded", "Levels/MP/Endor/Endor", "Mode1")
+        env:fire("ServerPlayer:Joined", first)
+        env:fire("ServerPlayer:Joined", second)
+        for _ = 1, 5 do
+            tick(env, 1)
+        end
+        T.eq(first.team, 1)
+    end)
+    T.eq(second.team, 2)
+end)
+
 -- Plugin match-end and abort bodies for the Lua-to-Rust contract, by fixture name.
 local function contractBodies()
     local bodies = {}

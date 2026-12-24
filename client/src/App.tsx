@@ -33,6 +33,9 @@ import type { CatalogEntry } from "./app/SessionCatalog.js";
 import { hasGameplayFixMod, ModCatalogStore } from "./mods/catalog/ModCatalogStore.js";
 import { checkIoi, SUPPORTED_IOI } from "./mods/catalog/supportedIoi.js";
 import { localLaunchModList } from "./mods/localLaunchMods.js";
+import { syncOwnMods } from "./mods/ownModsSync.js";
+import { ModServices } from "./mods/ModServices.js";
+import { PickedCollection } from "./mods/catalog/PickedCollection.js";
 import { applyDefaultCollectionToDraft } from "./mods/defaultCollectionDraft.js";
 import type { ConquestSession } from "./net/ConquestSession.js";
 import { ConquestApi } from "./net/ConquestApi.js";
@@ -674,6 +677,25 @@ function App() {
     if (showGalaxy) return;
     setSceneReady(false);
   }, [showGalaxy]);
+
+  // Keeps the shell's copy of this PC's load list current, for the battles this PC hosts.
+  useEffect(() => {
+    if (!conquestSession || PREVIEW) return;
+    return syncOwnMods(
+      [
+        (listener) => conquestSession.subscribe(listener),
+        PickedCollection.instance.subscribe,
+        ModCatalogStore.instance.subscribe,
+        ModServices.instance.installed.subscribe,
+      ],
+      () => localLaunchModList(conquestSession.getSnapshot().view),
+      (mods) => {
+        void TauriKyberLauncher.instance.keepOwnMods(mods).then((kept) => {
+          if (kept.isErr) setLaunchNotice(kept.error.message);
+        });
+      },
+    );
+  }, [conquestSession]);
 
   const prewarmedSessionRef = useRef<object | null>(null);
 

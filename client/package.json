@@ -22,7 +22,8 @@
     "test:after-battle": "node ../scripts/build/headless-battle.mjs --suite after-battle",
     "test:lag": "node ../scripts/build/headless-battle.mjs --suite lag",
     "test:sample": "node ../scripts/build/headless-battle.mjs --suite sample",
-    "test:preround": "node ../scripts/build/headless-battle.mjs --suite preround"
+    "test:preround": "node ../scripts/build/headless-battle.mjs --suite preround",
+    "test:own-mods": "node ../scripts/build/headless-battle.mjs --suite own-mods"
   },
   "dependencies": {
     "@fontsource/roboto": "^5.3.1",

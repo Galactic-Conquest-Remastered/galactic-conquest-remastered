@@ -101,6 +101,16 @@ pub fn resolve_mods_dir() -> Result<PathBuf, String> {
     Ok(dir)
 }
 
+// Identities of the installed client-side ("local") mods; none when the mods folder cannot be read.
+pub fn client_side_mods() -> Vec<ModIdentity> {
+    let Ok(dir) = resolve_mods_dir() else { return Vec::new() };
+    scan(&dir)
+        .into_iter()
+        .filter(|entry| entry.info.scope == "local")
+        .map(|entry| ModIdentity { name: entry.info.name, version: entry.info.version })
+        .collect()
+}
+
 // "server" for gameplay/map categories, otherwise "local".
 pub fn classify_scope(category: &str) -> &'static str {
     let lowered = category.trim().to_lowercase();

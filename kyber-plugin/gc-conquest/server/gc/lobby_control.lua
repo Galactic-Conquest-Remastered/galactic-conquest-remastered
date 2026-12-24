@@ -198,13 +198,21 @@ local function forcedTeam()
     return nil
 end
 
--- Moves a human the roster knows onto the Kyber team of their campaign side; GC_FORCE_TEAM overrides it.
-function LobbyControl.seatOnSide(config, player)
+-- GC_SPLIT_HUMANS=1 (the battle rig, whose two PCs are one EA account): the first human plays side a, the rest b.
+local function splitSide(index)
+    if os.getenv("GC_SPLIT_HUMANS") ~= "1" then
+        return nil
+    end
+    return index == 1 and "a" or "b"
+end
+
+-- Moves a human onto the Kyber team of `side`, or of the side the roster has them on; GC_FORCE_TEAM overrides it.
+function LobbyControl.seatOnSide(config, player, side)
     if forcedTeam() ~= nil or PlayerView.isBot(player) then
         return
     end
     local name = PlayerView.string(player, "name")
-    local side = config:rosterSide(name, PlayerView.kyberUserId(player))
+    side = side or config:rosterSide(name, PlayerView.kyberUserId(player))
     local team = config:teamForSide(side)
     if team == nil or PlayerView.team(player, 0) == team then
         return
@@ -227,15 +235,17 @@ function LobbyControl:seatTeamsOnce(match)
     end
     self.lastSeat = stamp
     self.seatRetry = self.seatRetry or {}
-    for _, player in ipairs(PlayerView.humans()) do
-        local key = PlayerView.trackKey(player)
-        local team = match.config:teamForSide(match.config:rosterSide(PlayerView.string(player, "name"), PlayerView.kyberUserId(player)))
+    for index, player in ipairs(PlayerView.humans()) do
+        local key = PlayerView.clientKey(player)
+        local side = splitSide(index)
+            or match.config:rosterSide(PlayerView.string(player, "name"), PlayerView.kyberUserId(player))
+        local team = match.config:teamForSide(side)
         if team == nil or PlayerView.team(player, 0) == team then
             self.seatRetry[key] = nil
         else
             local retry = self.seatRetry[key] or { tries = 0, at = 0 }
             if match.duration >= retry.at then
-                LobbyControl.seatOnSide(match.config, player)
+                LobbyControl.seatOnSide(match.config, player, side)
                 retry.tries = retry.tries + 1
                 retry.at = match.duration + math.min(LobbyControl.SEAT_RETRY_MAX, 2 ^ (retry.tries - 1))
                 self.seatRetry[key] = retry

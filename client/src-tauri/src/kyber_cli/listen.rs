@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
-use crate::mods::{raw_mods_for, ModIdentity};
+use crate::mods::{client_side_mods, raw_mods_for, ModIdentity};
 
 use super::bots;
 use super::module_log;
@@ -115,9 +115,21 @@ pub struct ListenOutcome {
     pub password: Option<String>,
 }
 
+// The host's game is the battle server, so it loads the campaign's `required` mods plus this player's client-side
+// ones from `own`. Joiners are only asked for gameplay mods, so nothing else from `own` is added. `own`'s load order
+// is kept when it has every required mod.
+fn host_mods(required: &[ModIdentity], own: &[ModIdentity], client_side: &[ModIdentity]) -> Vec<ModIdentity> {
+    let extra = |entry: &&ModIdentity| !required.contains(entry) && client_side.contains(entry);
+    if required.iter().all(|entry| own.contains(entry)) {
+        return own.iter().filter(|entry| required.contains(entry) || extra(entry)).cloned().collect();
+    }
+    required.iter().chain(own.iter().filter(extra)).cloned().collect()
+}
+
 // Starts the listen server. Launches Battlefront when it is not running or runs other mods; `on_game` records a game
 // this call launched while the boot lock is still held.
-pub fn start_listen(start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), String>) -> Result<ListenOutcome, String> {
+pub fn start_listen(mut start: ListenStart, on_game: impl FnOnce(u32) -> Result<(), String>) -> Result<ListenOutcome, String> {
+    start.mods = host_mods(&start.mods, &super::own_mods(), &client_side_mods());
     super::cancel_hold();
     let _boot_guard = super::lock_boot();
     super::cancel_hold();
@@ -319,5 +331,33 @@ mod tests {
         )
         .expect("parse");
         assert!(start.plugin_dir.is_none());
+    }
+
+    // Mod identities with version 1, in the order named.
+    fn mods(names: &[&str]) -> Vec<ModIdentity> {
+        names.iter().map(|name| ModIdentity { name: (*name).to_string(), version: "1".to_string() }).collect()
+    }
+
+    // The host's client-side mods join the campaign's, in the host's own load order.
+    #[test]
+    fn host_loads_its_client_side_mods_in_its_own_order() {
+        let got = host_mods(&mods(&["IOI", "EraLock"]), &mods(&["Skin", "IOI", "EraLock"]), &mods(&["Skin"]));
+        assert_eq!(got, mods(&["Skin", "IOI", "EraLock"]));
+    }
+
+    // A gameplay mod the campaign does not require is never added: joiners would be asked for it.
+    #[test]
+    fn host_adds_nothing_but_client_side_mods() {
+        let got = host_mods(&mods(&["IOI"]), &mods(&["IOI", "Stale", "Skin"]), &mods(&["Skin"]));
+        assert_eq!(got, mods(&["IOI", "Skin"]));
+        assert_eq!(host_mods(&mods(&["IOI"]), &mods(&["IOI", "Removed"]), &[]), mods(&["IOI"]));
+    }
+
+    // A list the map sent before the campaign's mods changed still gives every required mod.
+    #[test]
+    fn a_stale_own_list_keeps_every_required_mod() {
+        let got = host_mods(&mods(&["IOI", "New"]), &mods(&["Skin", "IOI"]), &mods(&["Skin"]));
+        assert_eq!(got, mods(&["IOI", "New", "Skin"]));
+        assert_eq!(host_mods(&mods(&["IOI"]), &[], &[]), mods(&["IOI"]));
     }
 }

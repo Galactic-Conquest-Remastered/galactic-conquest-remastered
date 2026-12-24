@@ -23,6 +23,8 @@ const MENU_LOAD_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(18
 
 // The mods the parked Battlefront was started with; a battle that needs others restarts it.
 static PARKED_MODS: std::sync::Mutex<Option<Vec<(String, String)>>> = std::sync::Mutex::new(None);
+// This PC's own load list as the map last gave it: the campaign's mods plus the player's client-side ones.
+static OWN_MODS: std::sync::Mutex<Vec<crate::mods::ModIdentity>> = std::sync::Mutex::new(Vec::new());
 // True while the game sits parked at the menu between matches (never during an active battle).
 static PARKED_IDLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 // True while WorldRender.Enable 0 and the parked FPS cap have been applied to the game.
@@ -47,6 +49,16 @@ pub fn remember_parked_mods(mods: &[crate::mods::ModIdentity]) {
     *PARKED_MODS.lock().unwrap_or_else(|poison| poison.into_inner()) = Some(mod_key(mods));
     *hosted() = None;
     PARKED_THROTTLED.store(false, std::sync::atomic::Ordering::SeqCst);
+}
+
+// Keeps this PC's own load list for the battles it hosts.
+pub fn set_own_mods(mods: Vec<crate::mods::ModIdentity>) {
+    *OWN_MODS.lock().unwrap_or_else(|poison| poison.into_inner()) = mods;
+}
+
+// The load list `set_own_mods` last kept.
+fn own_mods() -> Vec<crate::mods::ModIdentity> {
+    OWN_MODS.lock().unwrap_or_else(|poison| poison.into_inner()).clone()
 }
 
 // Marks whether Battlefront is parked idle at the menu (safe to throttle when minimized).

@@ -50,6 +50,11 @@ pub fn park(mods: &[ModIdentity]) -> Result<u32, String> {
     Ok(pid)
 }
 
+/// Keeps this PC's load list for the battles it hosts, as the map does through `set_own_mods`.
+pub fn set_own_mods(mods: Vec<ModIdentity>) {
+    crate::kyber_cli::set_own_mods(mods);
+}
+
 /// Joins Kyber server `server_id` as `kyber_join_server` does; returns the pid when a new game had to start.
 pub fn join(server_id: &str, password: &str, mods: &[ModIdentity]) -> Result<Option<u32>, String> {
     crate::kyber_cli::join_match(server_id, password, mods, |_| Ok(())).map_err(|error| error.message)

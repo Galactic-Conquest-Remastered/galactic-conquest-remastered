@@ -9,7 +9,7 @@ This mod aims to give galactic conquest the more modern vibe of battlefront 2017
 
 # Overview
 
-- **Full Singleplayer and Multiplayer Support** Fight an AI opponent in singleplayer, or host public lobbies to play with and against your friends
+- **Full Singleplayer and Multiplayer Support** Fight an AI opponent in singleplayer, or host public lobbies to play with and against your friends. Several manual tests with testers have checked that multiplayer works, although it is untested beyond 1v1.
 - **Cross era battles** Fight with your factions on ANY map belonging to any era (Instant online improvements only)
 - **No server setup** The app keeps a Kyber server running for your campaign and puts you and your friends in the match automatically using Kyber's CLI. No having to hop back and forth between two apps.
 - **Strategic features** Win credits from battles and use them to buy reinforcements and upgrades for your troops

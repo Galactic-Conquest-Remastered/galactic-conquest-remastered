@@ -6,5 +6,5 @@ pub mod library;
 mod unrar;
 pub mod raw_mods;
 
-pub use library::{resolve_bundled_mods_dir, set_resource_dir, ModIdentity};
+pub use library::{client_side_mods, resolve_bundled_mods_dir, set_resource_dir, ModIdentity};
 pub use raw_mods::raw_mods_for;

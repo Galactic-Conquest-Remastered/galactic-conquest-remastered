@@ -99,6 +99,17 @@ export class TauriKyberLauncher extends KyberLauncherPort {
     }
   }
 
+  /** Gives the shell this PC's load list, so a battle it hosts also loads the player's client-side mods. */
+  async keepOwnMods(mods: ModIdentity[]): Promise<Result<void, Error>> {
+    if (!isTauri()) return Result.ok(undefined);
+    try {
+      await invoke("set_own_mods", { mods });
+      return Result.ok(undefined);
+    } catch (error) {
+      return Result.err(new Error(errorText(error)));
+    }
+  }
+
   /** Kills the running Battlefront session. */
   override async killGame(): Promise<Result<void, Error>> {
     if (!isTauri()) return Result.ok(undefined);
