@@ -18,6 +18,8 @@ This mod aims to give galactic conquest the more modern vibe of battlefront 2017
 
 ## Installation
 
+[![Install tutorial video](https://img.youtube.com/vi/PHpj4ezQvNI/maxresdefault.jpg)](https://www.youtube.com/watch?v=PHpj4ezQvNI)
+
 1. Install the official [Kyber launcher](https://kyber.gg) and play one Battlefront II match with it. Galactic Conquest needs a few dependencies that Kyber sets up on its first run, so it won't work until you've done this.
 2. Download the setup `.exe` from the [latest release](https://github.com/Galactic-Conquest-Remastered/galactic-conquest-remastered/releases/latest) and run it. The installer isn't code-signed, so Windows will show a warning. See [Antivirus warnings](#antivirus-warnings).
 3. Set up IOI: on the app's Mods page, install [IOI (Instant Online Improvements)](https://www.nexusmods.com/starwarsbattlefront22017/mods/3658) and its compatibility patch. Make a new collection with IOI first and the compatibility patch second, then select that collection in campaign settings.
