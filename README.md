@@ -45,6 +45,8 @@ Fonts: Roboto, Roboto Condensed and `silvinor/font-aurebesh` (OFL-1.1). Everythi
 
 Galactic Conquest is an unofficial, non-commercial fan project. It isn't affiliated with or endorsed by Lucasfilm, Disney, Electronic Arts, DICE, Epic Games, Armchair Developers, KYBER or Nexus Mods. STAR WARS and related names belong to their owners.
 
+Galactic Conquest is not a redistribution of Battlefront2. Instead, it is a launcher for Battlefront2, thus requiring users to already own the game. While this launcher itself is 'gamified' and allows for customizations to battlefront2 matches, it is ultimately just that - a launcher
+
 ## License
 
 Our code is [MIT](LICENSE). Third-party code, game assets and models are not, and keep their own terms.
