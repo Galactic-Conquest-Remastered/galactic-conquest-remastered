@@ -112,7 +112,6 @@ const PREVIEW_GROUP = import.meta.env.DEV
 
 type Help = {
   title: string;
-  warning?: string;
   body?: string;
   options?: [string, string][];
   facts?: [string, string][];
@@ -149,7 +148,7 @@ const HELP: Record<string, Help> = {
   },
   preset: {
     title: "Preset",
-    body: "The two factions at war. Cross-era matchups need expanded maps on.",
+    body: "The two factions at war. Cross-era matchups need cross-era battles on.",
     options: [
       ["Rebels vs Empire", "Original trilogy."],
       ["Republic vs Separatists", "Prequel era."],
@@ -158,9 +157,8 @@ const HELP: Record<string, Help> = {
     ],
   },
   expandedMaps: {
-    title: "Expanded maps",
-    warning: "Experimental",
-    body: "Things could go wrong when enabled (crashes, missing models, or broken bot spawns on some maps). Battles are fought on any world under an EraLock, which needs Instant Online Improvements. Off fights on worlds of the matchup's era only, without an EraLock, and needs a same-era matchup.",
+    title: "Cross-era battles",
+    body: "Allows cross-era matchups and non-vanilla faction combos on any world; requires Instant Online Improvements.",
     facts: [["Default", "Off"]],
   },
   galaxy: {
@@ -806,7 +804,7 @@ export function CampaignSettingsScreen({
     );
   }
 
-  // Steps through the presets this campaign may pick (same-era only with expanded maps off).
+  // Steps through the presets this campaign may pick (same-era only with cross-era battles off).
   function stepPreset(dir: -1 | 1) {
     if (pickablePresets.length === 0) return;
     const active = ShippedCatalog.instance.findPresetForPair(
@@ -822,7 +820,7 @@ export function CampaignSettingsScreen({
     }
   }
 
-  // Turns expanded maps on or off; turning it off with a cross-era matchup moves to a same-era preset.
+  // Turns cross-era battles on or off; turning it off with a cross-era matchup moves to a same-era preset.
   function setExpandedMaps(on: boolean) {
     applyPatch(expandedMapsPatch(settings.factions, on));
   }
@@ -937,7 +935,7 @@ export function CampaignSettingsScreen({
               onNext={() => stepPreset(1)}
             />
           </SettingRow>
-          <SettingRow id="expandedMaps" label="Expanded maps" focus={focus} onFocus={focusRow}>
+          <SettingRow id="expandedMaps" label="Cross-era battles" focus={focus} onFocus={focusRow}>
             <Segment
               value={settings.expandedMaps ? "on" : "off"}
               options={[
@@ -1468,7 +1466,6 @@ export function CampaignSettingsScreen({
             <>
               <div className="cs-aur">{help.title}</div>
               <h2>{help.title}</h2>
-              {help.warning ? <div className="cs-help-warn">{help.warning}</div> : null}
               {help.body ? <p>{help.body}</p> : null}
               {help.options && help.options.length > 0 ? (
                 <div className="cs-help-opts">

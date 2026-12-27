@@ -1160,7 +1160,7 @@ fn leaving_after_the_start_keeps_the_seat_and_its_side_until_it_rejoins() {
     assert!(d.active(Side::B).contains(&3), "a rejoin did not reopen the kept seat");
 }
 
-/// Expanded maps and the shop toggle cannot change once the campaign runs.
+/// Cross-era battles and the shop toggle cannot change once the campaign runs.
 #[test]
 fn expanded_maps_and_the_shop_are_locked_after_the_start() {
     for value in [json!({ "expandedMaps": true }), json!({ "shopEnabled": false })] {

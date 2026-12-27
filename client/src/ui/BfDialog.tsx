@@ -525,7 +525,7 @@ export function RecommendedModDialog({ absence, onMods, onContinue, onDismiss }:
 }
 
 type ExpandedMapsIoiDialogProps = {
-  /** Version of the IOI release expanded maps need. */
+  /** Version of the IOI release cross-era battles need. */
   supportedVersion: string;
   onMods: () => void;
   onNativeMaps: () => void;
@@ -533,20 +533,20 @@ type ExpandedMapsIoiDialogProps = {
   onDismiss: () => void;
 };
 
-// Blocks a campaign start with expanded maps on when the selected collection lacks the supported IOI; there is no way to proceed.
+// Blocks a campaign start with cross-era battles on when the selected collection lacks the supported IOI; there is no way to proceed.
 export function ExpandedMapsIoiDialog({ supportedVersion, onMods, onNativeMaps, onDismiss }: ExpandedMapsIoiDialogProps) {
   return (
-    <BfDialog aur="Required mods" title="Expanded maps need Instant Online Improvements" size="wide" closeOnBackdrop={false} onCancel={onDismiss}>
+    <BfDialog aur="Required mods" title="Cross-era battles need Instant Online Improvements" size="wide" closeOnBackdrop={false} onCancel={onDismiss}>
       <p>
-        Expanded maps are only compatible with Instant Online Improvements {supportedVersion}. Add it to the selected mod
-        collection, or turn expanded maps off.
+        Cross-era battles are only compatible with Instant Online Improvements {supportedVersion}. Add it to the selected mod
+        collection, or turn cross-era battles off.
       </p>
       <p className="bf-dlg-note">Battlefront+ is not compatible with Instant Online Improvements.</p>
       <div className="bf-dlg-acts">
         <BfButton kind="hot" onClick={onMods}>
           Go to Mods
         </BfButton>
-        <BfButton onClick={onNativeMaps}>Turn off expanded maps</BfButton>
+        <BfButton onClick={onNativeMaps}>Turn off cross-era battles</BfButton>
       </div>
     </BfDialog>
   );

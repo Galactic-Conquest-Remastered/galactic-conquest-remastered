@@ -351,7 +351,7 @@ impl Settings {
         }
         if !self.expanded_maps && self.native_era().is_none() {
             return Err(SettingsError(format!(
-                "Expanded maps off needs a same-era matchup; {} vs {} is cross-era",
+                "Cross-era battles off needs a same-era matchup; {} vs {} is cross-era",
                 self.factions[Side::A],
                 self.factions[Side::B]
             )));
@@ -377,7 +377,7 @@ impl Settings {
     /// Returns [`SettingsError`] naming every such battle.
     pub fn check_coverage(&self, content: &Content, singleplayer: bool) -> Result<(), SettingsError> {
         let Some(galaxy) = content.galaxy(self.galaxy_id.as_str()) else { return Ok(()) };
-        // Native maps (expanded maps off) move every battle onto the era's worlds at the start, so only the CO-OP
+        // Native maps (cross-era battles off) move every battle onto the era's worlds at the start, so only the CO-OP
         // rule applies to them here.
         let rules = if self.expanded_maps {
             crate::selection::playable(content, self, singleplayer)
@@ -421,19 +421,19 @@ impl Settings {
         self.shop_enabled && !self.runs_battlefront_plus()
     }
 
-    /// True when the mod list carries IOI 7.02, which expanded maps need.
+    /// True when the mod list carries IOI 7.02, which cross-era battles need.
     #[must_use]
     pub fn runs_ioi_702(&self) -> bool {
         self.mods.iter().any(|entry| entry.is_ioi() && entry.version.trim().starts_with("7.02"))
     }
 
-    /// Refuses expanded maps without IOI 7.02 in the mod list.
+    /// Refuses cross-era battles without IOI 7.02 in the mod list.
     ///
     /// # Errors
     /// Returns a [`SettingsError`] naming the missing mod.
     pub fn check_expanded_maps(&self) -> Result<(), SettingsError> {
         if self.expanded_maps && !self.runs_ioi_702() {
-            return Err(SettingsError("Expanded maps need IOI 7.02 in the mod list".to_owned()));
+            return Err(SettingsError("Cross-era battles need IOI 7.02 in the mod list".to_owned()));
         }
         Ok(())
     }

@@ -1,9 +1,9 @@
-// Settings patch that turns expanded maps on or off; off needs a same-era matchup, so a cross-era one moves to a same-era preset.
+// Settings patch that turns cross-era battles on or off; off needs a same-era matchup, so a cross-era one moves to a same-era preset.
 import { ShippedCatalog, type ClassicMatchupPreset } from "./ShippedCatalog.js";
 
 export type ExpandedMapsPatch = { expandedMaps: boolean; factions?: { a: string; b: string } };
 
-/** The patch for `on`; turning expanded maps off with a cross-era matchup also picks the same-era preset that keeps one of its factions. */
+/** The patch for `on`; turning cross-era battles off with a cross-era matchup also picks the same-era preset that keeps one of its factions. */
 export function expandedMapsPatch(factions: { a: string; b: string }, on: boolean): ExpandedMapsPatch {
   const catalog = ShippedCatalog.instance;
   if (on || catalog.findPresetForPair(factions.a, factions.b)?.sameEra) return { expandedMaps: on };

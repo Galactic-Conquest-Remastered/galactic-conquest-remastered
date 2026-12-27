@@ -1,4 +1,4 @@
-//! `gc-master --check-config` on dedicated configs: expanded maps need IOI 7.02 in the mod list.
+//! `gc-master --check-config` on dedicated configs: cross-era battles need IOI 7.02 in the mod list.
 
 use std::path::{Path, PathBuf};
 use std::process::Output;
@@ -55,5 +55,5 @@ fn a_dedicated_config_with_expanded_maps_and_no_ioi_702_fails_the_check() {
 
     let output = check(dir.path(), &dedicated(dir.path(), &json!({ "expandedMaps": true })));
 
-    assert!(!output.status.success(), "--check-config accepts expanded maps on a dedicated server whose mods lack IOI 7.02");
+    assert!(!output.status.success(), "--check-config accepts cross-era battles on a dedicated server whose mods lack IOI 7.02");
 }

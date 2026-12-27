@@ -9,7 +9,7 @@ use crate::settings::Settings;
 /// Kyber's mode id for full Supremacy, the only mode orbit fights use.
 const SUPREMACY_MODE: &str = "Mode1";
 
-/// The battle rules for the campaign's factions: native maps of their era when expanded maps are off, else their
+/// The battle rules for the campaign's factions: native maps of their era when cross-era battles are off, else their
 /// EraLock; CO-OP only when `singleplayer`.
 #[must_use]
 pub fn playable<'a>(content: &'a Content, settings: &Settings, singleplayer: bool) -> Playable<'a> {

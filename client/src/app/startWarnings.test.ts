@@ -34,7 +34,7 @@ describe("startWarnings", () => {
     expect(startWarnings({ mods: [old, bfPlus], expandedMaps: false, shopEnabled: false })).toEqual([{ kind: "ioi-version", foundVersion: "6.0" }]);
   });
 
-  it("shows only the blocking prompt when expanded maps lack IOI", () => {
+  it("shows only the blocking prompt when cross-era battles lack IOI", () => {
     expect(startWarnings({ mods: [bfPlus], expandedMaps: true, shopEnabled: true })).toEqual([{ kind: "expanded-maps-ioi" }]);
   });
 });

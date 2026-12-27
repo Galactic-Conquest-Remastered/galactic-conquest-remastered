@@ -4,7 +4,7 @@ import { BundledEraLockCatalog } from "@shared/mods/bundledEraLocks.js";
 import { launchModList, playerLaunchMods } from "./launchMods.js";
 
 describe("launchModList", () => {
-  it("keeps Nexus mods clean and appends the active EraLock mod when expanded maps are enabled", () => {
+  it("keeps Nexus mods clean and appends the active EraLock mod when cross-era battles are enabled", () => {
     const nexusMods = [
       { name: "BetterUI", version: "1.0.0" },
     ];
@@ -19,7 +19,7 @@ describe("launchModList", () => {
     expect(withOt[1]?.name).toBe("EraLock_OT");
   });
 
-  it("appends the active cross-era EraLock mod for cross-era matchups when expanded maps are enabled", () => {
+  it("appends the active cross-era EraLock mod for cross-era matchups when cross-era battles are enabled", () => {
     const nexusMods = [
       { name: "BetterUI", version: "1.0.0" },
     ];
@@ -34,7 +34,7 @@ describe("launchModList", () => {
     expect(mixed[1]?.name).toBe("EraLock_Empire_CIS");
   });
 
-  it("omits EraLock mods by default when expanded maps are off", () => {
+  it("omits EraLock mods by default when cross-era battles are off", () => {
     const nexusMods = [
       { name: "BetterUI", version: "1.0.0" },
     ];

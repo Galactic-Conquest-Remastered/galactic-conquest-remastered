@@ -261,7 +261,7 @@ pub fn plan(campaign: &Campaign, content: &Content, host: Host, keys: Keys) -> R
     Ok(Plan { spec: spec(campaign, content, fight, host), plugin, armed, missing_factions })
 }
 
-/// The side that plays Kyber team 1. On native maps (expanded maps off) it is the era's light faction, as the
+/// The side that plays Kyber team 1. On native maps (cross-era battles off) it is the era's light faction, as the
 /// world's own teams have it. Each EraLock puts the first faction of its pair on team 1 (the light slot) and the
 /// second on team 2, whatever their era; with neither, side `a` is team 1.
 fn team_one_side(ids: &PerSide<Slug>, content: &Content, expanded_maps: bool) -> Side {
@@ -378,7 +378,7 @@ fn even_sides_room(campaign: &Campaign, settings: &Settings) -> u32 {
 }
 
 /// The server spec: name, battle, cap (room for every seated player, the battle size, and bots evening the
-/// sides), and the campaign mods plus the era's EraLock (only with expanded maps).
+/// sides), and the campaign mods plus the era's EraLock (only with cross-era battles).
 fn spec(campaign: &Campaign, content: &Content, fight: &Fight, host: Host) -> BattleSpec {
     let settings = &campaign.meta().settings;
     let where_ = campaign.snapshot().galaxy.planet(fight.planet.as_str()).map_or(fight.planet.as_str(), gc_content::Planet::name);

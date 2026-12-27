@@ -132,7 +132,7 @@ impl Campaign {
         Ok(())
     }
 
-    /// On native maps (expanded maps off), moves every battle of the frozen galaxy onto worlds of the matchup's
+    /// On native maps (cross-era battles off), moves every battle of the frozen galaxy onto worlds of the matchup's
     /// era, once for the whole campaign.
     fn place_native_battles(&mut self, cx: &mut Cx<'_>) {
         let settings = &self.meta.settings;

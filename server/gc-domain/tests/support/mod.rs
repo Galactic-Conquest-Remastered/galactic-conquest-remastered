@@ -73,7 +73,7 @@ pub struct Driver {
     content: Content,
     now: Millis,
     rng: ChaCha8Rng,
-    /// When true, a host's Start first adds IOI 7.02 if expanded maps need it.
+    /// When true, a host's Start first adds IOI 7.02 if cross-era battles need it.
     pub auto_ioi: bool,
 }
 
@@ -181,7 +181,7 @@ impl Driver {
         self.campaign.handle(actor, command, &mut cx)
     }
 
-    /// Adds IOI 7.02 to the mod list before a start with expanded maps on, as a real host's collection would.
+    /// Adds IOI 7.02 to the mod list before a start with cross-era battles on, as a real host's collection would.
     fn add_ioi_for_expanded_maps(&mut self) {
         let settings = &self.campaign.meta().settings;
         if !settings.expanded_maps || settings.runs_ioi_702() {
@@ -365,7 +365,7 @@ impl Driver {
     }
 }
 
-/// The IOI 7.02 mod row expanded maps need to start.
+/// The IOI 7.02 mod row cross-era battles need to start.
 #[must_use]
 pub fn ioi_702() -> gc_domain::ModEntry {
     gc_domain::ModEntry {
