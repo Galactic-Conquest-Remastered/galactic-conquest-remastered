@@ -46,6 +46,7 @@ import { setGalaxyMusicBed } from "../ui/music";
 import { useMapOnScreen } from "../ui/mapScreen";
 import { appLog } from "../app/AppLog.js";
 import { PLANET_CARD_ART, warmPlanetPanel } from "./hud/PlanetPanelWarmup";
+import { PlanetSky } from "./hud/PlanetSky";
 import { formatCredits } from "@shared/gameplay/creditDisplay.js";
 import { CreditsWidget } from "./CreditsWidget.js";
 import { ConfirmDialog, PauseDialog } from "../ui/BfDialog";
@@ -857,9 +858,11 @@ function PlanetPanel({ planet, state }: PlanetPanelProps) {
 
   return (
     <aside className={`gx-rp gx-hit${yard ? " gx-rp--yard" : ""}`} aria-label={`${planet.name} details`}>
-      <div className="gx-rp-hero" aria-hidden="true">
+      {/* Keyed so the art eases in again for each world picked. */}
+      <div className="gx-rp-hero" aria-hidden="true" key={planet.id}>
         {planet.look ? <img className="gx-rp-art" src={PLANET_CARD_ART[planet.look]} alt="" /> : null}
         <i className="gx-rp-sc" />
+        <PlanetSky planetId={planet.id} look={planet.look} />
       </div>
       <div className="gx-rp-bd">
         <div className="gx-aur">{planet.name}</div>
