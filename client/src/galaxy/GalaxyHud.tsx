@@ -92,15 +92,9 @@ const BONUS_TITLES: Partial<Record<PlanetBonusView["type"], string>> = {
   "trade-hub": "Trade hub",
 };
 
-// Planet-card label for a bonus row, noting faction scope when only one playing side qualifies.
-function bonusLabel(bonus: PlanetBonusView, state: GalaxyViewState): string {
-  const base = BONUS_TITLES[bonus.type] ?? ("itemName" in bonus ? bonus.itemName : bonus.type);
-  if (!bonus.factions || bonus.factions.length === 0) return base;
-  const hasA = bonus.factions.includes(state.factions.a.id);
-  const hasB = bonus.factions.includes(state.factions.b.id);
-  if (hasA && !hasB) return `${base} (${state.factions.a.name})`;
-  if (hasB && !hasA) return `${base} (${state.factions.b.name})`;
-  return base;
+// Planet-card label for a bonus row.
+function bonusLabel(bonus: PlanetBonusView): string {
+  return BONUS_TITLES[bonus.type] ?? ("itemName" in bonus ? bonus.itemName : bonus.type);
 }
 
 // Planet-card value for a bonus row.
@@ -916,7 +910,7 @@ function PlanetPanel({ planet, state }: PlanetPanelProps) {
             <div className="gx-kvs">
               {planet.bonuses.map((bonus, index) => (
                 <div className="gx-kv gx-kv--last" key={`${bonus.type}-${index}`}>
-                  <span>{bonusLabel(bonus, state)}</span>
+                  <span>{bonusLabel(bonus)}</span>
                   {bonusValue(bonus)}
                 </div>
               ))}

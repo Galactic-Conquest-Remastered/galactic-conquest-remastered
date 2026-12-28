@@ -778,15 +778,19 @@ button.gx-vcard:focus-visible {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
+  column-gap: 12px;
   padding: 9px 0;
   border-top: 1px solid var(--rule);
   font: 500 15px "Roboto Condensed", sans-serif;
   letter-spacing: 0.07em;
   text-transform: uppercase;
+  /* A value that wraps keeps every line on the card's right edge. */
+  text-align: right;
 }
 
 .gx-kv > span:first-child {
   color: var(--muted);
+  text-align: left;
 }
 
 .gx-kv--last {
