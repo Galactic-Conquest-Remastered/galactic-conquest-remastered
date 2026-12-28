@@ -89,7 +89,7 @@ fn the_cruel_ai_earns_its_percent_on_battle_credits_at_every_difficulty_and_the_
         let (cruel_human, cruel_ai) = ai_ground_battle(&mut singleplayer(json!({ "botDifficulty": level, "cruelAi": true })), Side::B);
         assert!(ai > 0, "{level}: the AI is paid for taking the capital");
         assert_eq!(ai * 100 % AI_CREDIT_PERCENT, 0, "{level}: the usual AI earns a whole multiple of the base");
-        assert_eq!(human, 0, "{level}: losing a planet pays nothing");
+        assert!(human > 0, "{level}: losing a planet pays the loss reward");
         assert_eq!(cruel_ai, cruel_pay(ai), "{level}");
         assert_eq!(cruel_human, human, "{level}");
     }

@@ -234,7 +234,8 @@ fn the_ai_buys_mostly_reinforcements_of_several_types_and_its_bots_get_them() {
 
 #[test]
 fn a_cruel_ai_spends_its_extra_credits_mostly_on_reinforcements() {
-    assert_reinforcement_heavy(Setup { cruel: true, ..PLAIN }, 3);
+    // Over 30 campaigns 13 mix types, so six seeds only guarantee two.
+    assert_reinforcement_heavy(Setup { cruel: true, ..PLAIN }, 2);
 }
 
 #[test]

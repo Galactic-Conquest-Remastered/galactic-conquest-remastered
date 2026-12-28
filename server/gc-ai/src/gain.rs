@@ -38,7 +38,7 @@ fn orbit(map: &Map, state: &State, side: Side, to: usize) -> f64 {
         None => map.worth(side, to) + credit_worth(map, map.conquer(to)),
     };
     let won = world + SHIP_WORTH + if map.capturable(to) { decisive(map, state, side, to) } else { 0.0 };
-    ATTACK_ODDS * won - (1.0 - ATTACK_ODDS) * SHIP_WORTH
+    ATTACK_ODDS * won + (1.0 - ATTACK_ODDS) * (credit_worth(map, map.payout(to).loss) - SHIP_WORTH)
 }
 
 /// [`WIN_WORTH`] when owning `to` would win the campaign for `side`, else 0.

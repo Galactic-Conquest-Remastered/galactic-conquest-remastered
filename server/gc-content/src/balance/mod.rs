@@ -450,7 +450,7 @@ pub struct Balance {
     pub rounding: Rounding,
     /// Capture reward in units, paid to the attacker that takes an enemy world; holding one pays a share of it.
     pub win_reward: f64,
-    /// Ground loss reward in units, paid to an attacker whose ground attack fails.
+    /// Loss reward in units, paid to the side that loses a battle, attacking or defending.
     pub loss_reward: f64,
     /// Share of the capture payout (planet multiplier and battle income included) a side earns for holding its own
     /// world against an attack; 0 pays nothing.

@@ -281,7 +281,7 @@ impl<'a> Prices<'a> {
         self.balance.credits(self.win_reward_units() * self.balance.conquer_percent / 100.0)
     }
 
-    /// Ground loss reward in units.
+    /// Loss reward in units.
     #[must_use]
     pub fn loss_reward_units(&self) -> f64 {
         self.layers().find_map(|layer| layer.loss_reward).unwrap_or(self.balance.loss_reward)

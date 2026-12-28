@@ -310,13 +310,13 @@ const HELP: Record<string, Help> = {
   },
   lossReward: {
     title: "Loss reward",
-    body: "Share of the capture payout an attacker earns when its ground attack fails.",
-    facts: [["Default", "20%"]],
+    body: "Share of the capture payout a side earns when it loses a battle, attacking or defending.",
+    facts: [["Default", "40%"]],
   },
   defendReward: {
     title: "Defence reward",
-    body: "Share of the capture payout a side earns for holding its own world against a ground or space attack. The planet's multiplier and battle income count. Losing a world pays nothing.",
-    facts: [["Default", "40%"]],
+    body: "Share of the capture payout a side earns for holding its own world against a ground or space attack. The planet's multiplier and battle income count. Losing it pays the loss reward instead.",
+    facts: [["Default", "70%"]],
   },
   conquerPercent: {
     title: "Neutral capture",

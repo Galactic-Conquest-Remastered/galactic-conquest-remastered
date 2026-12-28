@@ -378,13 +378,13 @@ fn a_ground_win_flips_the_planet_and_a_ground_loss_destroys_the_attacker() {
 }
 
 #[test]
-fn a_taken_planet_pays_the_attacker_the_capture_and_the_defender_nothing() {
+fn a_taken_planet_pays_the_attacker_the_capture_and_the_defender_the_loss() {
     let mut d = started(json!({ "gameplay": { "rounding": { "step": 1, "mode": "nearest" }, "defendReward": 1 } }));
     ground_invasion_of_b2(&mut d);
     let before = (d.credits(Side::A), d.credits(Side::B));
     d.report(Side::A).unwrap();
     assert_eq!(d.credits(Side::A) - before.0, 300);
-    assert_eq!(d.credits(Side::B), before.1, "losing a world pays nothing, whatever the defence share");
+    assert_eq!(d.credits(Side::B) - before.1, 200, "losing a world pays the loss reward, not the defence share");
 }
 
 #[test]
@@ -434,13 +434,22 @@ fn the_defenders_planet_view_shows_what_a_hold_pays_and_the_attackers_shows_noth
 }
 
 #[test]
-fn a_held_space_defense_pays_the_defender_its_share_and_the_attacker_nothing() {
+fn a_held_space_defense_pays_the_defender_its_share_and_the_attacker_the_loss() {
     let mut d = started(json!({ "gameplay": { "defendReward": 0.5 } }));
     orbit_at_bcap(&mut d);
     let before = (d.credits(Side::A), d.credits(Side::B));
     d.report(Side::B).unwrap();
-    assert_eq!(d.credits(Side::A), before.0);
+    assert_eq!(d.credits(Side::A) - before.0, 300, "the failed space attack pays the loss reward");
     assert_eq!(d.credits(Side::B) - before.1, 200, "half of the capture reward times bcap's win multiplier");
+}
+
+#[test]
+fn a_lost_space_defense_pays_the_defender_the_loss() {
+    let mut d = started(json!({ "gameplay": { "defendReward": 0.5 } }));
+    orbit_at_bcap(&mut d);
+    let before = d.credits(Side::B);
+    d.report(Side::A).unwrap();
+    assert_eq!(d.credits(Side::B) - before, 300, "losing a world in orbit pays the loss reward");
 }
 
 #[test]

@@ -16,7 +16,7 @@ pub enum IncomeSource {
     Conquered,
     /// Took an enemy world.
     Captured,
-    /// Lost a ground attack (the loss reward).
+    /// Lost a battle, attacking or defending (the loss reward).
     AttackLost,
     /// Held its own world against an attack.
     Defended,

@@ -20,7 +20,7 @@ const CAPITAL_WORTH: f64 = 2.0;
 pub(crate) struct Payout {
     /// Paid to an attacker that captures the world.
     pub(crate) win: u64,
-    /// Paid to an attacker whose ground attack fails.
+    /// Paid to the side that loses the battle.
     pub(crate) loss: u64,
     /// Paid to each side that holds the world as its owner: the capture payout times that side's defence share.
     pub(crate) defend: PerSide<u64>,

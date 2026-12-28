@@ -90,7 +90,7 @@ impl State {
         self.credits[side] += map.payout(planet).defend[side];
     }
 
-    /// Pays `side` the loss reward of a failed ground attack at `planet`.
+    /// Pays `side` the loss reward of a battle it lost at `planet`.
     fn pay_loss(&mut self, map: &Map, side: Side, planet: usize) {
         self.credits[side] += map.payout(planet).loss;
     }
@@ -140,27 +140,24 @@ impl Branch {
         vec![self]
     }
 
-    /// The two results of an attack: the attacker takes the world, or loses its ship. A failed attack pays the
-    /// defender its defence share when it owns the world (a hold); a failed ground attack also pays the attacker the
-    /// loss reward, and a failed space attack pays it nothing.
+    /// The two results of an attack: the attacker takes the world, or loses its ship. The loser is paid the loss
+    /// reward; a failed attack also pays the defender its defence share when it owns the world (a hold).
     fn battle(self, map: &Map, side: Side, jump: Jump, waiting: Option<Side>) -> Vec<Branch> {
         let enemy = side.opponent();
-        let orbit = self.state.ship_at(enemy, jump.to);
         let mut won = Branch { chance: self.chance * ATTACK_ODDS, ..self.clone() };
         let mut lost = Branch { chance: self.chance * (1.0 - ATTACK_ODDS), ..self };
         won.attacker_wins(map, side, jump.to, waiting);
+        won.state.pay_loss(map, enemy, jump.to);
         lost.state.remove(side, jump.ship);
         if lost.state.owner(jump.to) == Some(enemy) {
             lost.state.pay_hold(map, enemy, jump.to);
         }
-        if !orbit {
-            lost.state.pay_loss(map, side, jump.to);
-        }
+        lost.state.pay_loss(map, side, jump.to);
         vec![won, lost]
     }
 
     /// The attacker's win: defending ships die, the world changes hands, an enemy world pays the attacker the capture
-    /// (its former owner gets nothing), and a neutral one the conquer credit.
+    /// reward, and a neutral one the conquer credit.
     fn attacker_wins(&mut self, map: &Map, side: Side, planet: usize, waiting: Option<Side>) {
         let enemy = side.opponent();
         let defenders: Vec<ShipId> = self.state.fleets[enemy].iter().filter(|hull| hull.at == planet).map(|hull| hull.id).collect();
@@ -234,7 +231,7 @@ mod tests {
     }
 
     #[test]
-    fn a_ground_loss_removes_the_attacker_and_pays_the_defender() {
+    fn a_ground_battle_pays_its_loser_on_both_sides() {
         let (map, mut state) = half_defence_board();
         let (a2, b2) = (at(&map, "a2"), at(&map, "b2"));
         state.place_only_ship(Side::A, at(&map, "n1"));
@@ -248,12 +245,12 @@ mod tests {
         assert_eq!(lost.state.credits(Side::A), state.credits(Side::A) + map.payout(b2).loss, "the attacker earns the loss reward");
         assert_eq!(state.owner(a2), Some(Side::A));
         let won = find(&outcomes, |outcome| outcome.state.owner(b2) == Some(Side::A));
-        assert_eq!(won.state.credits(Side::B), state.credits(Side::B), "a defender that loses its world earns nothing");
+        assert_eq!(won.state.credits(Side::B), state.credits(Side::B) + map.payout(b2).loss, "a defender that loses its world earns the loss reward");
         assert_eq!(won.state.credits(Side::A), state.credits(Side::A) + map.payout(b2).win);
     }
 
     #[test]
-    fn a_failed_space_attack_pays_the_holder_its_defence_share_and_the_attacker_nothing() {
+    fn a_failed_space_attack_pays_the_holder_its_defence_share_and_the_attacker_the_loss() {
         let (map, mut state) = half_defence_board();
         let (n1, b2) = (at(&map, "n1"), at(&map, "b2"));
         state.place_only_ship(Side::A, n1);
@@ -263,7 +260,7 @@ mod tests {
         let outcomes = state.play(&map, &orders);
         let lost = find(&outcomes, |outcome| outcome.state.owner(b2) == Some(Side::B));
         assert_eq!(lost.state.credits(Side::B), state.credits(Side::B) + map.payout(b2).defend[Side::B]);
-        assert_eq!(lost.state.credits(Side::A), state.credits(Side::A));
+        assert_eq!(lost.state.credits(Side::A), state.credits(Side::A) + map.payout(b2).loss);
     }
 
     #[test]
