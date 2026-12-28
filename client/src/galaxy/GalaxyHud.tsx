@@ -862,7 +862,7 @@ function PlanetPanel({ planet, state }: PlanetPanelProps) {
       <div className="gx-rp-hero" aria-hidden="true" key={planet.id}>
         {planet.look ? <img className="gx-rp-art" src={PLANET_CARD_ART[planet.look]} alt="" /> : null}
         <i className="gx-rp-sc" />
-        <PlanetSky planetId={planet.id} look={planet.look} />
+        <PlanetSky planetId={planet.id} hasGlobe={Boolean(planet.look)} />
       </div>
       <div className="gx-rp-bd">
         <div className="gx-aur">{planet.name}</div>

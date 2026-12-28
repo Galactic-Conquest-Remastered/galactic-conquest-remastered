@@ -1,28 +1,18 @@
-// The sky around the planet on the planet card: a haze and a starfield of each world's own, kept off the disc.
+// The sky behind the planet on the planet card: a nebula and a starfield of each world's own.
 import { useMemo, type CSSProperties } from "react";
-import type { PlanetLook } from "../model/types.js";
 
 // The card art's own size in card pixels; the sky is drawn in the same space.
 const WIDTH = 430;
 const HEIGHT = 210;
-// Disc centre in that space, the same for every look (one camera renders them all).
-const CENTRE = { x: 214, y: 192 };
-// Disc radius with its atmosphere per look, measured off the card art.
-const DISC: Readonly<Record<PlanetLook, number>> = {
-  city: 199,
-  desert: 203,
-  forest: 196,
-  gas: 195,
-  ice: 200,
-  jungle: 196,
-  lava: 199,
-  ocean: 204,
-  rock: 188,
-};
-const STARS = 110;
+// The solid globe in that space, the same for every look (one camera renders them all). Its atmosphere lies outside it.
+const GLOBE = { x: 214, y: 192, r: 186 };
+// Keeps stars out of the bright part of the atmosphere.
+const STAR_CLEARANCE = 10;
+const STARS = 95;
 const BRIGHT = 4;
 const TWINKLING = 12;
 const COLOURS = ["#eef3f6", "#eef3f6", "#eef3f6", "#bcd4ff", "#ffe2bd"] as const;
+const BOX = { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, preserveAspectRatio: "xMidYMid slice" } as const;
 
 /** A repeatable 0..1 sequence from a planet id. */
 function randomFrom(seed: string): () => number {
@@ -30,58 +20,59 @@ function randomFrom(seed: string): () => number {
   return () => (state = (state * 16807) % 2147483647) / 2147483647;
 }
 
-/** Stars for one world, all in the space outside its disc; the first few are bright. */
-function starsFor(seed: string, disc: number) {
-  const next = randomFrom(seed);
+/** One world's sky: its nebula seed and its stars outside the globe, the first few bright. */
+function skyFor(planetId: string, globe: number) {
+  const next = randomFrom(planetId);
+  const nebula = Math.floor(next() * 1000);
   const stars: { x: number; y: number; r: number; alpha: number; colour: string; delay: number }[] = [];
   for (let tries = 0; stars.length < STARS && tries < STARS * 20; tries++) {
     const x = next() * WIDTH;
     const y = next() * HEIGHT;
-    if (Math.hypot(x - CENTRE.x, y - CENTRE.y) < disc + 4) continue;
-    const weight = next() ** 3;
+    if (Math.hypot(x - GLOBE.x, y - GLOBE.y) < globe + STAR_CLEARANCE) continue;
+    const weight = next() ** 5;
     const bright = stars.length < BRIGHT;
     stars.push({
       x,
       y,
-      r: bright ? 1.9 : 0.7 + weight * 0.9,
-      alpha: bright ? 1 : 0.45 + weight * 0.55,
+      r: bright ? 1.4 : 0.42 + weight * 0.85,
+      alpha: bright ? 1 : 0.35 + weight * 0.65,
       colour: COLOURS[Math.floor(next() * COLOURS.length)]!,
       delay: -next() * 7,
     });
   }
-  return stars;
+  return { nebula, stars };
 }
 
-/** Decorative sky layer over the card art and its scrim. */
-export function PlanetSky({ planetId, look }: { planetId: string; look: PlanetLook | undefined }) {
-  const disc = look ? DISC[look] : 0;
-  const stars = useMemo(() => starsFor(planetId, disc), [planetId, disc]);
+/** Decorative sky, light added over the card art and hidden by the globe (`hasGlobe` when the card has art). */
+export function PlanetSky({ planetId, hasGlobe }: { planetId: string; hasGlobe: boolean }) {
+  const globe = hasGlobe ? GLOBE.r : 0;
+  const { nebula, stars } = useMemo(() => skyFor(planetId, globe), [planetId, globe]);
   return (
-    <svg
-      className="gx-rp-sky"
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      preserveAspectRatio="xMidYMid slice"
-      style={{ "--disc": `${disc}px` } as CSSProperties}
-    >
-      <defs>
-        <radialGradient id="gx-haze">
-          <stop offset="0" stopColor="#5d7fc4" stopOpacity="0.36" />
-          <stop offset="1" stopColor="#5d7fc4" stopOpacity="0" />
+    <div className="gx-rp-sky" style={{ "--globe": `${globe}px` } as CSSProperties}>
+      <svg className="gx-rp-nebula" {...BOX}>
+        <filter id="gx-nebula" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.009 0.013" numOctaves="5" seed={nebula} />
+          {/* Red noise becomes the gas density, green noise drifts the blue toward violet. */}
+          <feColorMatrix values="0 0.2 0 0 0.18  0 0.08 0 0 0.36  0 0 0 0 0.58  2.4 0 0 0 -0.85" />
+        </filter>
+        <rect width={WIDTH} height={HEIGHT} filter="url(#gx-nebula)" />
+      </svg>
+      <svg {...BOX}>
+        <radialGradient id="gx-star-glow">
+          <stop offset="0" stopColor="#dbe6ff" stopOpacity="0.5" />
+          <stop offset="1" stopColor="#dbe6ff" stopOpacity="0" />
         </radialGradient>
-      </defs>
-      <ellipse cx="34" cy="30" rx="150" ry="70" fill="url(#gx-haze)" transform="rotate(-32 34 30)" />
-      <ellipse cx="404" cy="66" rx="90" ry="44" fill="url(#gx-haze)" transform="rotate(48 404 66)" />
-      {stars.map((star, index) => (
-        <g
-          key={index}
-          className={index < TWINKLING ? "gx-rp-twinkle" : undefined}
-          style={index < TWINKLING ? { animationDelay: `${star.delay}s` } : undefined}
-          fill={star.colour}
-        >
-          {index < BRIGHT ? <circle cx={star.x} cy={star.y} r={star.r * 3.4} fillOpacity={0.14} /> : null}
-          <circle cx={star.x} cy={star.y} r={star.r} fillOpacity={star.alpha} />
-        </g>
-      ))}
-    </svg>
+        {stars.map((star, index) => (
+          <g
+            key={index}
+            className={index < TWINKLING ? "gx-rp-twinkle" : undefined}
+            style={index < TWINKLING ? { animationDelay: `${star.delay}s` } : undefined}
+          >
+            {index < BRIGHT ? <circle cx={star.x} cy={star.y} r={star.r * 4} fill="url(#gx-star-glow)" /> : null}
+            <circle cx={star.x} cy={star.y} r={star.r} fill={star.colour} fillOpacity={star.alpha} />
+          </g>
+        ))}
+      </svg>
+    </div>
   );
 }
