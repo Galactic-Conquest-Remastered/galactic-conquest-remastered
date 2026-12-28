@@ -793,14 +793,18 @@ button.gx-vcard:focus-visible {
   text-align: left;
 }
 
-/* Faction mark after the name of a one-sided bonus. */
+/* Faction mark after the name of a one-sided bonus, centered on the name. */
+.gx-kv > span:first-child:has(.gx-own-hex) {
+  display: flex;
+  align-items: center;
+  column-gap: 8px;
+}
+
 .gx-kv .gx-own-hex {
-  display: inline-grid;
   width: 16px;
   height: 18px;
   /* Negative block margins keep a marked row as short as the others. */
-  margin: -3px 0 -3px 8px;
-  vertical-align: -4px;
+  margin-block: -3px;
 }
 
 .gx-kv--last {

@@ -96,7 +96,7 @@ export class CampaignViewMapper {
       case "battle-income":
         return { key, label: "Battle income", source, value: `+${bonus.percent}%` };
       case "shipyard":
-        return { key, label: "Shipyard", source, value: `Ships -${bonus.percent}%` };
+        return { key, label: "Shipyard", source, value: bonus.percent > 0 ? `Ships -${bonus.percent}%` : "" };
       case "trade-hub":
         return { key, label: "Trade hub", source, value: `+${bonus.credits.toLocaleString("en-US")} / turn` };
       case "recruitment-center":

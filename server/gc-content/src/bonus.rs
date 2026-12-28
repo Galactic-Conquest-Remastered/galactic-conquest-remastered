@@ -110,8 +110,8 @@ impl Bonus {
     /// Checks the row's own value ranges.
     ///
     /// # Errors
-    /// Returns a message for an empty faction list, a percent outside 1..=100, a non-positive trade
-    /// amount, or a zero grant or recruitment amount.
+    /// Returns a message for an empty faction list, a percent outside 1..=100 (0..=100 for a shipyard),
+    /// a non-positive trade amount, or a zero grant or recruitment amount.
     pub fn check(&self) -> Result<(), String> {
         if self.factions().is_some_and(<[Slug]>::is_empty) {
             return Err("Bonus factions must list at least one faction".to_owned());
@@ -121,8 +121,8 @@ impl Bonus {
             Bonus::BattleIncome { percent, .. } if !percent_ok(percent) => {
                 Err("Battle income percent must be between 1 and 100".to_owned())
             }
-            Bonus::Shipyard { percent, .. } if !percent_ok(percent) => {
-                Err("Shipyard percent must be between 1 and 100".to_owned())
+            Bonus::Shipyard { percent, .. } if *percent > 100 => {
+                Err("Shipyard percent must be between 0 and 100".to_owned())
             }
             Bonus::ShopDiscount { percent, .. } if !percent_ok(percent) => {
                 Err("Shop discount percent must be between 1 and 100".to_owned())
@@ -285,6 +285,7 @@ mod tests {
     fn check_refuses_out_of_range_values() {
         assert!(Bonus::BattleIncome { percent: 0, factions: None }.check().is_err());
         assert!(Bonus::Shipyard { percent: 101, factions: None }.check().is_err());
+        assert!(Bonus::Shipyard { percent: 0, factions: None }.check().is_ok(), "a shipyard with no discount");
         assert!(Bonus::TradeHub { units: 0.0, factions: None }.check().is_err());
         assert!(Bonus::TradeHub { units: f64::NAN, factions: None }.check().is_err());
         assert!(Bonus::RecruitmentCenter { item: slug("atst"), amount: 0, factions: None }.check().is_err());

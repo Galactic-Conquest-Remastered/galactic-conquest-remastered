@@ -108,7 +108,7 @@ function bonusValue(bonus: PlanetBonusView): ReactNode {
   if (bonus.type === "unlock") return bonus.free ? "Free unlock" : "Unlock";
   if (bonus.type === "grant") return bonus.qty === 1 ? "Grant on conquer" : `Grant ×${bonus.qty} on conquer`;
   if (bonus.type === "battle-income") return `+${bonus.percent}%`;
-  if (bonus.type === "shipyard") return `Ships ${bonus.percent}% off`;
+  if (bonus.type === "shipyard") return bonus.percent > 0 ? `Ships ${bonus.percent}% off` : null;
   if (bonus.type === "recruitment-center") return `+${bonus.amount} per pack`;
   return <CreditText text={`${formatCredits(bonus.credits)} / turn`} />;
 }

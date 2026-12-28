@@ -140,7 +140,7 @@ A bonus is a row on a capturable planet. Every row works only while the side own
 | Type | Fields | Effect |
 | --- | --- | --- |
 | `battle-income` | `percent` 1 to 100 | Raises every ground battle payout the owner earns anywhere, win or loss, by the summed percent of its owned rows. Win credits = round(`winReward` x `winMultiplier` x `scale` x (1 + percent/100)); loss credits likewise. A neutral-world capture payout is not changed. |
-| `shipyard` | `percent` 1 to 100 | Cuts the owner's ship price by the summed percent (capped at 100). It is also a respawn site for a side's last ship: the free capital or shipyard nearest the death by hyperlane jumps, the capital winning a tie. |
+| `shipyard` | `percent` 0 to 100 | Sells ships to the owner and cuts the ship price by the summed percent (capped at 100; 0 is no discount). It is also a respawn site for a side's last ship: the free capital or shipyard nearest the death by hyperlane jumps, the capital winning a tie. |
 | `trade-hub` | `units` above 0 | At the end of every turn the owner earns `units` x `scale` credits per hub. |
 | `recruitment-center` | `itemId`, `amount` at least 1 | Every pack the owner buys of that count-mode unit holds `amount` more spawns. Rows for the same id stack. |
 | `shop-discount` | `itemId`, `percent` 1 to 100 | Cuts the owner's price for that shop item or upgrade. Several owned rows for one id add up to at most 100. |
