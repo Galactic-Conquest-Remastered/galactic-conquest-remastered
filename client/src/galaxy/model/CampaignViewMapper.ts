@@ -11,6 +11,7 @@ import type {
   PersonalRecordView,
   ScoreRowView,
 } from "./types.js";
+import { bonusCounts, shopRuns } from "./PlanetBonuses.js";
 
 const GROUP_ICON: Record<string, CampaignStockGroupView["icon"]> = {
   reinforcements: "users",
@@ -78,7 +79,7 @@ export class CampaignViewMapper {
       .filter((planet) => planet.capturable && planet.owner === side)
       .flatMap((planet) =>
         planet.bonuses
-          .filter((bonus) => bonus.factions === null || bonus.factions.includes(faction))
+          .filter((bonus) => bonusCounts(bonus, shopRuns(view.settings)) && (bonus.factions === null || bonus.factions.includes(faction)))
           .map((bonus, i) => this.bonusRow(bonus, `${planet.id}:${i}`, names.get(planet.id) ?? planet.id)),
       );
   }

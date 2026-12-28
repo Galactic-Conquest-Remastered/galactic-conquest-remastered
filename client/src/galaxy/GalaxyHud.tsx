@@ -10,6 +10,7 @@ import { useCommands } from "../net/hooks/useCommands.js";
 import { useConquestStatus } from "../net/hooks/useConquestStatus.js";
 import { planetById, type GalaxyViewState, type Planet, type Side } from "./galaxyData";
 import type { PlanetBonusView } from "./model/types.js";
+import { bonusMarkSide, planetBonusLabel } from "./model/PlanetBonuses.js";
 import { factionPalette } from "./model/presentation.js";
 import { SidePresentation } from "./model/SidePresentation.js";
 import type { CampaignViewState, ElectionViewState, ShopViewState } from "./model/types.js";
@@ -85,16 +86,20 @@ function formatTimer(sec: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-// Planet-card titles of bonus rows that are not named after a shop item.
-const BONUS_TITLES: Partial<Record<PlanetBonusView["type"], string>> = {
-  "battle-income": "Battle income",
-  shipyard: "Shipyard",
-  "trade-hub": "Trade hub",
-};
-
-// Planet-card label for a bonus row.
-function bonusLabel(bonus: PlanetBonusView): string {
-  return BONUS_TITLES[bonus.type] ?? ("itemName" in bonus ? bonus.itemName : bonus.type);
+// Faction emblem on its colored hex.
+function FactionHex({ state, side, size }: { state: GalaxyViewState; side: Side; size: number }) {
+  const { id, name } = state.factions[side];
+  return (
+    <span
+      className={`gx-own-hex gx-own-hex--${SidePresentation.instance.visualSkin(side)}`}
+      style={{ background: factionPalette(side, id, state.factions[side === "a" ? "b" : "a"].id).hex }}
+      role="img"
+      aria-label={name}
+      title={name}
+    >
+      <FactionEmblem factionId={id} size={size} />
+    </span>
+  );
 }
 
 // Planet-card value for a bonus row.
@@ -846,7 +851,6 @@ type PlanetPanelProps = {
 // Centered-right detail card for the selected planet.
 function PlanetPanel({ planet, state }: PlanetPanelProps) {
   const owner = planet.owner;
-  const ownerSkin = owner ? SidePresentation.instance.visualSkin(owner) : null;
   const hasHero = Boolean(planet.hero);
   const showStatus = owner === null;
   const yard = planetShipYard(state, planet);
@@ -861,20 +865,9 @@ function PlanetPanel({ planet, state }: PlanetPanelProps) {
         <div className="gx-aur">{planet.name}</div>
         <h2>{planet.name}</h2>
         <div className="gx-own">
-          {owner && ownerSkin ? (
+          {owner ? (
             <>
-              <span
-                className={`gx-own-hex gx-own-hex--${ownerSkin}`}
-                style={{
-                  background: factionPalette(
-                    owner,
-                    state.factions[owner].id,
-                    state.factions[owner === "a" ? "b" : "a"].id,
-                  ).hex,
-                }}
-              >
-                <FactionEmblem factionId={state.factions[owner].id} size={12} />
-              </span>
+              <FactionHex state={state} side={owner} size={12} />
               {factionLabel(state, owner)}
             </>
           ) : (
@@ -908,12 +901,18 @@ function PlanetPanel({ planet, state }: PlanetPanelProps) {
           <>
             <div className="gx-lbl">Bonuses</div>
             <div className="gx-kvs">
-              {planet.bonuses.map((bonus, index) => (
-                <div className="gx-kv gx-kv--last" key={`${bonus.type}-${index}`}>
-                  <span>{bonusLabel(bonus)}</span>
-                  {bonusValue(bonus)}
-                </div>
-              ))}
+              {planet.bonuses.map((bonus, index) => {
+                const markSide = bonusMarkSide(bonus, state.factions);
+                return (
+                  <div className="gx-kv gx-kv--last" key={`${bonus.type}-${index}`}>
+                    <span>
+                      {planetBonusLabel(bonus, state.factions)}
+                      {markSide ? <FactionHex state={state} side={markSide} size={10} /> : null}
+                    </span>
+                    {bonusValue(bonus)}
+                  </div>
+                );
+              })}
             </div>
           </>
         ) : null}

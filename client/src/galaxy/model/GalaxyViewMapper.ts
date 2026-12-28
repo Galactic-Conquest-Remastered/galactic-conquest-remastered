@@ -4,6 +4,7 @@ import type { Galaxy, Planet } from "../../net/wire/galaxy.js";
 import type { Side } from "../../net/wire/primitives.js";
 import type { BonusView, CampaignView, Comeback, CommanderRow, FleetView, PlanetView } from "../../net/wire/view.js";
 import { EffectFeed } from "./EffectFeed.js";
+import { bonusCounts, shopRuns } from "./PlanetBonuses.js";
 import { MAP_SPREAD } from "./presentation.js";
 import { SidePresentation } from "./SidePresentation.js";
 import type {
@@ -90,12 +91,12 @@ export class GalaxyViewMapper {
     const live = new Map(view.planets.map((row) => [row.id, row]));
     return view.galaxy.planets.flatMap((def) => {
       const row = live.get(def.id);
-      return row ? [this.planet(view.galaxy, def, row)] : [];
+      return row ? [this.planet(view.galaxy, def, row, shopRuns(view.settings))] : [];
     });
   }
 
   /** One planet for the scene and the planet card. */
-  private planet(galaxy: Galaxy, def: Planet, row: PlanetView): GalaxyPlanetView {
+  private planet(galaxy: Galaxy, def: Planet, row: PlanetView, hasShop: boolean): GalaxyPlanetView {
     const { layout } = def;
     const tuned = [layout.seed, layout.relief, layout.erosionColor, layout.clouds, layout.lights, layout.tilt].some((value) => value !== undefined);
     return {
@@ -109,7 +110,7 @@ export class GalaxyViewMapper {
       y: layout.y ?? 0,
       radius: layout.radius * (galaxy.planetScale ?? 1),
       battleReward: row.attackWin,
-      bonuses: row.bonuses.map((bonus) => this.bonus(bonus)),
+      bonuses: row.bonuses.filter((bonus) => bonusCounts(bonus, hasShop)).map((bonus) => this.bonus(bonus)),
       attackWinReward: row.attackWin,
       attackLossReward: row.attackLoss,
       conquerReward: row.conquer,
