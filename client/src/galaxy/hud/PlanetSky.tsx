@@ -11,10 +11,10 @@ const CENTRE = { x: 214, y: 192 };
 const DISC: Readonly<Record<PlanetLook, number>> = {
   city: 199,
   desert: 203,
-  forest: 204,
+  forest: 196,
   gas: 195,
   ice: 200,
-  jungle: 204,
+  jungle: 196,
   lava: 199,
   ocean: 204,
   rock: 188,
