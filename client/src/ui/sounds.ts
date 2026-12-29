@@ -1,4 +1,5 @@
 // Plays BF2 Collection hover and click one-shots ripped from Frostbite XAS chunks.
+import { appLog, appLogOnce, describeError } from "../app/AppLog";
 import { channelGain, effectsVolume, masterVolume } from "./volume";
 import { gameAsset } from "./gameAssets";
 
@@ -53,10 +54,36 @@ const buffers = new Map<ClipKind, AudioBuffer>();
 const playing = new Map<ClipKind, AudioBufferSourceNode>();
 const playingGain = new Map<ClipKind, GainNode>();
 
+// Writes a clip that could not load or play to the app log.
+function logFailure(kind: ClipKind, err: unknown): void {
+  // Keyed without the stack, which differs between a preload and a play of the same broken clip.
+  appLogOnce("warn", "sound", `${kind} failed: ${describeError(err)}`, `${kind} failed: ${String(err)}`);
+}
+
+// Writes that a clip was sent to the output, once per clip and context state, with what could mute it.
+function logPlay(kind: ClipKind, ac: AudioContext): void {
+  appLogOnce(
+    "info",
+    "sound",
+    `${kind} played: context ${ac.state} at ${ac.currentTime.toFixed(1)} s, effects ${effectsVolume.get()}, master ${masterVolume.get()}`,
+    `${kind} ${ac.state}`,
+  );
+}
+
+// Logs a new context's state, each change of it, and an output device or renderer error.
+function watchContext(ac: AudioContext): AudioContext {
+  appLog("info", "sound", `audio context created: ${ac.state}, ${ac.sampleRate} Hz`);
+  ac.addEventListener("statechange", () => appLog("info", "sound", `audio context ${ac.state}`));
+  ac.addEventListener("error", () => appLog("error", "sound", "audio context error from the output device or renderer"));
+  return ac;
+}
+
 // Returns the shared AudioContext, creating and resuming it if needed.
 function audio(): AudioContext {
-  if (!ctx) ctx = new AudioContext();
-  if (ctx.state === "suspended") void ctx.resume();
+  if (!ctx) ctx = watchContext(new AudioContext());
+  if (ctx.state === "suspended") {
+    ctx.resume().catch((err: unknown) => appLogOnce("warn", "sound", `audio context resume failed: ${describeError(err)}`));
+  }
   return ctx;
 }
 
@@ -85,6 +112,7 @@ async function load(kind: ClipKind): Promise<AudioBuffer> {
   const hit = buffers.get(kind);
   if (hit) return hit;
   const res = await fetch(CLIP_URL[kind]);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const raw = await res.arrayBuffer();
   const buf = await audio().decodeAudioData(raw.slice(0));
   buffers.set(kind, buf);
@@ -121,22 +149,15 @@ function play(kind: ClipKind, offsetS = 0): void {
       playing.set(kind, src);
       playingGain.set(kind, gain);
       src.start(0, Math.min(Math.max(0, offsetS), Math.max(0, buf.duration - 0.01)));
-    } catch {
-      /* autoplay or decode miss */
+      logPlay(kind, ac);
+    } catch (err) {
+      logFailure(kind, err);
     }
   })();
 }
 
-void load("hover").catch(() => {});
-void load("soft").catch(() => {});
-void load("hard").catch(() => {});
-void load("victory").catch(() => {});
-void load("defeat").catch(() => {});
-void load("conquer").catch(() => {});
-void load("hyperEnter").catch(() => {});
-void load("hyperInside").catch(() => {});
-void load("hyperExit").catch(() => {});
-void load("explosion").catch(() => {});
+// Decodes every clip ahead of its first play.
+for (const kind of Object.keys(CLIP_URL) as ClipKind[]) void load(kind).catch((err: unknown) => logFailure(kind, err));
 
 // Routes a named UI one-shot to hover, hard click, or soft click.
 export function playUiSound(kind: string): void {
@@ -255,8 +276,9 @@ export function startHyperspaceInside(offsetS = 0): void {
       }, INSIDE_MAX_S * 1000);
       inside = { src, gain, timer };
       src.start(0, offsetS % buf.duration);
-    } catch {
-      /* autoplay or decode miss */
+      logPlay("hyperInside", ac);
+    } catch (err) {
+      logFailure("hyperInside", err);
     }
   })();
 }

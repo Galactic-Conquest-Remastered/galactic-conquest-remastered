@@ -9,6 +9,16 @@ export function appLog(level: AppLogLevel, area: string, message: string): void 
   invoke("app_log", { level, area, message }).catch(() => undefined);
 }
 
+const writtenKeys = new Set<string>();
+
+/** Writes a line the first time its key is seen, so something that repeats does not fill the log. */
+export function appLogOnce(level: AppLogLevel, area: string, message: string, key = message): void {
+  const id = `${area}:${key}`;
+  if (writtenKeys.has(id)) return;
+  writtenKeys.add(id);
+  appLog(level, area, message);
+}
+
 /** Text for a thrown value or rejection reason. */
 export function describeError(reason: unknown): string {
   if (reason instanceof Error) return `${reason.name}: ${reason.message}${reason.stack ? ` ${reason.stack}` : ""}`;
