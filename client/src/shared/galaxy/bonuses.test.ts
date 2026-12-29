@@ -9,6 +9,7 @@ describe("PlanetBonusSchema", () => {
       percent: 25,
     });
     expect(PlanetBonusSchema.parse({ type: "shipyard", percent: 50 })).toEqual({ type: "shipyard", percent: 50 });
+    expect(PlanetBonusSchema.parse({ type: "shipyard", percent: 0 })).toEqual({ type: "shipyard", percent: 0 });
     expect(PlanetBonusSchema.parse({ type: "trade-hub", units: 0.25 })).toEqual({ type: "trade-hub", units: 0.25 });
     expect(PlanetBonusSchema.parse({ type: "recruitment-center", itemId: "atst", amount: 2 })).toEqual({
       type: "recruitment-center",

@@ -3,7 +3,7 @@ import type { PlanetLook } from "../model/types.js";
 import { gameAsset } from "../../ui/gameAssets";
 
 // Bump when a planet-cards file changes: replaced files keep their URL, so an open app would show the cached image.
-const ART_REV = "2026-12-06b";
+const ART_REV = "2026-12-28";
 
 // URL of one look's card art.
 const art = (look: PlanetLook): string => `${gameAsset(`planet-cards/${look}.webp`)}?v=${ART_REV}`;

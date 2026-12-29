@@ -25,11 +25,11 @@ export const BattleIncomeBonusSchema = z
   })
   .strict();
 
-/** Cuts every ship the owner buys by `percent`; also a respawn site for the owner's last ship. */
+/** Sells ships to the owner, `percent` off (0 = full price); also a respawn site for the owner's last ship. */
 export const ShipyardBonusSchema = z
   .object({
     type: z.literal("shipyard"),
-    percent: z.number().int().min(1).max(100),
+    percent: z.number().int().min(0).max(100),
     factions: BonusFactionsSchema.optional(),
   })
   .strict();

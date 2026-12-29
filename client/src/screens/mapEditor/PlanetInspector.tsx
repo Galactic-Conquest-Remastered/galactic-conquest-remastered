@@ -53,7 +53,7 @@ const TABS: { id: Tab; label: string }[] = [
 // Number field of each bonus type that takes one: label, schema bounds (`@shared/galaxy/bonuses`), and starting value.
 const BONUS_NUMBER: Partial<Record<PlanetBonus["type"], { label: string; rule: NumberRule; initial: number }>> = {
   "battle-income": { label: "Battle pay %", rule: { integer: true, min: 1, max: 100 }, initial: 25 },
-  shipyard: { label: "Ships % off", rule: { integer: true, min: 1, max: 100 }, initial: 20 },
+  shipyard: { label: "Ships % off", rule: { integer: true, min: 0, max: 100 }, initial: 0 },
   "trade-hub": { label: "Captures / turn", rule: { positive: true }, initial: 0.25 },
   "recruitment-center": { label: "Extra / pack", rule: { integer: true, min: 1 }, initial: 1 },
   "shop-discount": { label: "Discount %", rule: { integer: true, min: 1, max: 100 }, initial: 20 },
@@ -331,8 +331,8 @@ export function PlanetInspector(props: PlanetInspectorProps) {
     }
     if (bonus.type === "shipyard") {
       return {
-        title: `Shipyard −${bonus.percent}%`,
-        desc: `While held, the owning faction can buy ships here, and every ship it buys costs ${bonus.percent}% less. A lost last ship respawns at whichever of the capital and held shipyards is fewest jumps from where it died.`,
+        title: bonus.percent > 0 ? `Shipyard −${bonus.percent}%` : "Shipyard",
+        desc: `While held, the owning faction can buy ships here${bonus.percent > 0 ? `, and every ship it buys costs ${bonus.percent}% less` : ""}. A lost last ship respawns at whichever of the capital and held shipyards is fewest jumps from where it died.`,
         scope,
       };
     }
