@@ -94,7 +94,7 @@ Unknown keys here are ignored without a warning, so check spelling.
 | `botFillTeams` | `false` | Fill uneven teams with bots. |
 | `botFillCapacity` | `true` | Fill matches with bots up to the battle size (see `battleSize`). |
 | `aiIncomePercent` | `250` | Singleplayer: the percent of each battle credit the AI side earns, 100 to 500. From `350` the AI may also buy more rows a turn and waits two turns between ship buys. Its starting treasury is the usual one. |
-| `debugSkipBattles` | `false` | Debug: skip Kyber and auto-win battles for the host side. |
+| `battleCheats` | `false` | Debug: anyone in a battle may win or surrender it at once, in every mode. |
 | `gameplay` | shipped balance | See [Gameplay config](gameplay-config.md). |
 
 Configs written for 0.1.1 still work: `botDifficulty` (`padawan`, `knight`, `master`) is read as `botAim` 4, 3 or 2, and `cruelAi` (`true`, `false`) as `aiIncomePercent` 350 or 200.

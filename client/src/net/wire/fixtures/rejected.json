@@ -403,6 +403,13 @@
     "type": "rejected",
     "id": 57,
     "reason": {
+      "code": "cheats-off"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 58,
+    "reason": {
       "code": "ai-side"
     }
   }

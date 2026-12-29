@@ -235,15 +235,3 @@ async fn retrying_a_live_battle_stops_the_old_server_and_launches_a_fresh_one() 
     assert_ne!(harness.battles.ticket().unwrap().password, old_ticket.password);
     assert_eq!(calls.lock().unwrap().stopped, 1, "restarting stopped the previous server first");
 }
-
-#[tokio::test]
-async fn debug_skip_resolves_without_a_server() {
-    let mut harness = Harness::offline(BattleHost::Manual);
-    let mut driver = Driver::started(&Options { settings: json!({ "debugSkipBattles": true }), ..Options::default() });
-    driver.order(Side::A, "bcap").unwrap();
-    driver.confirm_both();
-    assert_eq!(driver.phase(), PhaseName::Planning, "a skipped battle settles in the arrival's own step");
-    assert_eq!(driver.campaign.stats().history().last().map(|record| record.winner), Some(Side::A), "the host's side wins it");
-    harness.battles.reconcile(&driver.campaign, 0);
-    assert!(harness.battles.wake().is_none(), "no battle is left to launch");
-}

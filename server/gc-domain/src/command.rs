@@ -152,8 +152,11 @@ pub enum Command {
         /// The candidate.
         candidate: PlayerId,
     },
-    /// Gives the current battle to the AI opponent (singleplayer, or a co-op commander alone in the match).
+    /// Gives the current battle to the other side (singleplayer, a co-op commander alone in the match, or anyone
+    /// in the battle with battle cheats on).
     Surrender,
+    /// Debug: gives the current battle to the sender's side; needs battle cheats on.
+    WinBattle,
     /// Host or server: reports the winner and stats of the current battle.
     ReportBattle {
         /// The winning side.

@@ -95,7 +95,7 @@ describe.skipIf(!GcMaster.available())("Conquest socket lifecycle (gc-master)", 
   });
 
   it("parses every live frame of a played turn without dropping a field", { timeout: 60_000 }, async () => {
-    campaign = await E2eCampaign.start({ debugSkipBattles: true });
+    campaign = await E2eCampaign.start({ battleCheats: true });
     const hostPort = new RecordingWebSocketPort();
     const joinerPort = new RecordingWebSocketPort();
     const host = await campaign.seat("Host", hostPort);
@@ -116,7 +116,10 @@ describe.skipIf(!GcMaster.available())("Conquest socket lifecycle (gc-master)", 
     await host.commands.setOrder(ship.id, to);
     await host.commands.confirmTurn();
     await joiner.commands.skipTurn();
-    await E2eCampaign.waitFor(() => (host.getSnapshot().view?.turn ?? 0) >= 2, "turn 2", 30_000);
+    const view = () => host.getSnapshot().view!;
+    await E2eCampaign.waitFor(() => view().turn >= 2 || view().phase === "battle", "the turn to resolve", 30_000);
+    if (view().phase === "battle") expect((await host.commands.winBattle()).isOk).toBe(true);
+    await E2eCampaign.waitFor(() => view().turn >= 2, "turn 2", 30_000);
 
     expect(hostPort.frames.length).toBeGreaterThan(10);
     expect(driftingFrames([...hostPort.frames, ...joinerPort.frames])).toEqual([]);

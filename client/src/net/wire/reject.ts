@@ -51,6 +51,7 @@ const PLAIN_CODES = [
   "rate-limited",
   "waiting-for-players",
   "not-alone",
+  "cheats-off",
   "ai-side",
 ] as const;
 

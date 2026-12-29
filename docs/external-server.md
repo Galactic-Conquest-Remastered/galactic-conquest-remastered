@@ -9,7 +9,7 @@ The server runs the campaign: map, turns, ships, shop and chat. For battles, pic
 | Setting | What happens |
 | --- | --- |
 | `kyber.enabled: false` | You play the battles yourself and the host reports each result. |
-| `campaign.debugSkipBattles: true` | Battles are skipped and the host's side wins. Good for trying it out. |
+| `campaign.battleCheats: true` | Anyone in a battle can win or surrender it at once (`winBattle`, `surrender`). Battles still launch. Good for trying it out. |
 | `kyber.enabled: true` | Each battle starts a [Docker container](#battles-in-docker-untested). Never tested with a real Kyber server. |
 
 If you need battles that work today, host from the desktop app instead.

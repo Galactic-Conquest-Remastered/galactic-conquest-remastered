@@ -741,7 +741,6 @@ function App() {
       const view = conquestSession.getSnapshot().view;
       if (!view || view.phase === "lobby") return;
       prewarmedSessionRef.current = conquestSession;
-      if (view.settings.debugSkipBattles) return;
       if (!ListenHost.instance.isActive()) return;
       if (view.phase === "battle" && view.battle.kind === "ready") {
         return;

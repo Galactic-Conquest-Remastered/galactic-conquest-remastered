@@ -156,7 +156,7 @@ export class SessionCatalog {
           botAim: settings.botAim,
           aiIncomePercent: settings.aiIncomePercent,
           allowAiReinforcements: settings.allowAiReinforcements,
-          debugSkipBattles: settings.debugSkipBattles,
+          battleCheats: settings.battleCheats,
           shopEnabled: settings.shopEnabled,
           comebackAfterLosses: settings.comebackAfterLosses,
           mods: settings.mods,

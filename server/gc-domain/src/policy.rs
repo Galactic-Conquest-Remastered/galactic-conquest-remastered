@@ -80,7 +80,7 @@ fn phases(command: &Command) -> Option<&'static [PhaseName]> {
         | Command::CallElection
         | Command::Stand => Some(&[Planning]),
         Command::CastBallot { .. } => Some(&[Planning, Battle]),
-        Command::Surrender | Command::ReportBattle { .. } | Command::SetBattleHost(_) => Some(&[Battle]),
+        Command::Surrender | Command::WinBattle | Command::ReportBattle { .. } | Command::SetBattleHost(_) => Some(&[Battle]),
         _ => None,
     }
 }

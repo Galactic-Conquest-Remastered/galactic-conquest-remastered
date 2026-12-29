@@ -18,7 +18,7 @@ const sampleDraft: LobbyDraftSnapshot = {
   botFillCapacity: false,
   botAim: 3,
   aiIncomePercent: 250,
-  debugSkipBattles: false,
+  battleCheats: false,
   shopEnabled: true,
   comebackAfterLosses: 2,
   winCondition: "capital",

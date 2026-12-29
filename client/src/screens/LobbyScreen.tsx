@@ -136,7 +136,7 @@ export function LobbyScreen({
   const promptOpen = leaveOpen || launchError !== null || startWithoutOpen || covered;
 
   const inLobbyPhase = !view || view.phase === "lobby";
-  const debugSkipBattles = view ? view.settings.debugSkipBattles : draft.debugSkipBattles;
+  const battleCheats = view ? view.settings.battleCheats : draft.battleCheats;
   const mapper = LobbyViewMapper.instance;
 
   const modSyncView = useMemo(() => {
@@ -347,13 +347,13 @@ export function LobbyScreen({
     return refusalOf(session?.commands.assignSide(playerId, side));
   }
 
-  // Host toggles debug battle skip (no Battlefront/Kyber boot, host side auto-wins).
-  function toggleDebugSkipBattles() {
+  // Host toggles the dev battle cheats (Win and Surrender on every live battle).
+  function toggleBattleCheats() {
     if (!isHostRole) return;
-    const next = !debugSkipBattles;
-    LocalLobbyDraft.instance.patch({ debugSkipBattles: next });
+    const next = !battleCheats;
+    LocalLobbyDraft.instance.patch({ battleCheats: next });
     if (session && inLobbyPhase && seatIsHost) {
-      void session.commands.editSettings({ debugSkipBattles: next });
+      void session.commands.editSettings({ battleCheats: next });
     }
   }
 
@@ -523,7 +523,7 @@ export function LobbyScreen({
         </div>
 
         {/* Dev builds only: the panel is compiled out of production builds. */}
-        {import.meta.env.DEV && (isHostRole || debugSkipBattles) ? (
+        {import.meta.env.DEV && (isHostRole || battleCheats) ? (
           <div
             className={`lb-pn lb-pn--debug${isSingleplayer ? " is-sp" : ""}${showModsPanel ? " has-mods" : ""} menu-enter-fade`}
             style={{ animationDelay: isSingleplayer ? "280ms" : "340ms" }}
@@ -531,20 +531,20 @@ export function LobbyScreen({
           >
             <div className="lb-pn-lbl">Debug</div>
             <div className="lb-pn-row lb-pn-row--dbg">
-              <span className="lb-pn-dbg-name">Skip battles (auto-win)</span>
+              <span className="lb-pn-dbg-name">Battle cheats</span>
               {isHostRole ? (
                 <button
                   type="button"
-                  className={`lb-act-btn${debugSkipBattles ? " is-on" : ""}`}
-                  aria-pressed={debugSkipBattles}
+                  className={`lb-act-btn${battleCheats ? " is-on" : ""}`}
+                  aria-pressed={battleCheats}
                   disabled={!inLobbyPhase}
                   onMouseEnter={playHoverSound}
                   onClick={() => {
                     playClickSound("soft");
-                    toggleDebugSkipBattles();
+                    toggleBattleCheats();
                   }}
                 >
-                  {debugSkipBattles ? "On" : "Off"}
+                  {battleCheats ? "On" : "Off"}
                 </button>
               ) : (
                 <b className="lb-pn-dbg-stat">Active</b>

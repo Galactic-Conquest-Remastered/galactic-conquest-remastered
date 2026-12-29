@@ -54,7 +54,7 @@ import { PauseClockSync } from "./hud/PauseClockSync.js";
 import { useHasChildren } from "./hud/useHasChildren.js";
 import { turnBarFill, turnMsLeft } from "./hud/turnClock.js";
 import { SettingsScreen } from "../screens/SettingsScreen";
-import { maySurrender } from "./battle/surrender.js";
+import { maySurrender, mayWin } from "./battle/surrender.js";
 import { BattleLiveBanner } from "./battle/BattleLiveBanner";
 import { BattleResultCard } from "./battle/BattleResultCard";
 import { OutcomeBanner } from "./battle/VictoryBanner";
@@ -188,12 +188,17 @@ export function GalaxyHud({
     const me = state.viewerPlayerId;
     return (players ?? []).filter((player) => player.id !== me && player.connected).length;
   }, [players, state.viewerPlayerId]);
+  // Dev builds only: a production build never offers the cheat buttons.
+  const battleCheats = useCampaignView((view) => view?.settings.battleCheats) ?? false;
+  const cheats = import.meta.env.DEV && battleCheats;
   const surrenderable = maySurrender({
     play,
     isCommander: state.commanders.some((commander) => commander.side === state.viewerSide && commander.playerId === state.viewerPlayerId),
     others: displaced,
     participates: state.battle.viewerParticipates,
+    cheats,
   });
+  const winnable = mayWin({ participates: state.battle.viewerParticipates, cheats });
   const turnBarRef = useRef<HTMLDivElement>(null);
   // Result card shows per finished battle (incl. auto-victory skips) off `lastResult`, which the server
   // always provides regardless of whether it has already chained into a new battle's live `kind`; stays
@@ -524,6 +529,7 @@ export function GalaxyHud({
           join={{ state: battleJoin.state, onJoin: () => void battleJoin.join() }}
           retry={serverSaysHost ? { onRetry: () => void commands.retryBattleServer() } : undefined}
           surrender={surrenderable ? { onSurrender: () => setSurrenderOpen(true) } : undefined}
+          win={winnable ? { onWin: () => void commands.winBattle() } : undefined}
         />
       ) : null}
       {surrenderOpen && inLiveBattle && surrenderable ? (

@@ -162,6 +162,11 @@ export class CampaignCommands {
     return this.sink.send({ type: "surrender" });
   }
 
+  /** Debug: wins the current battle for the viewer's side (battle cheats). */
+  winBattle(): CommandTask {
+    return this.sink.send({ type: "winBattle" });
+  }
+
   /** Host: reports the current battle's winner and stats. */
   reportBattle(winner: Side, report: Report): CommandTask {
     return this.sink.send({ type: "reportBattle", winner, ...report });

@@ -16,6 +16,11 @@ export type BattleSurrenderProp = {
   onSurrender: () => void;
 };
 
+/** Dev cheat: wins the live battle at once. */
+export type BattleWinProp = {
+  onWin: () => void;
+};
+
 /** Host-only retry of a battle server that failed to start. */
 export type BattleRetryProp = {
   onRetry: () => void;
@@ -25,6 +30,7 @@ type Props = {
   status: BattleStatusView;
   join?: BattleJoinProp;
   surrender?: BattleSurrenderProp;
+  win?: BattleWinProp;
   retry?: BattleRetryProp;
 };
 
@@ -37,8 +43,8 @@ function joinLabel(kind: BattleJoinProp["state"]["kind"]): string {
   return "Join";
 }
 
-// Starting pulse or in-progress line, plus Join, the host's Retry, and Surrender (solo, or a co-op commander alone) actions.
-export function BattleLiveBanner({ status, join, surrender, retry }: Props) {
+// Starting pulse or in-progress line, plus Join, the host's Retry, Surrender, and the dev cheat's Win.
+export function BattleLiveBanner({ status, join, surrender, win, retry }: Props) {
   const starting = status.kind === "starting";
   const failed = status.kind === "failed";
   const title = failed
@@ -73,7 +79,7 @@ export function BattleLiveBanner({ status, join, surrender, retry }: Props) {
             </small>
           ) : null}
         </div>
-        {showJoin || showRetry || surrender ? (
+        {showJoin || showRetry || surrender || win ? (
           <div className="bt-actions">
             {showRetry ? (
               <button
@@ -113,6 +119,19 @@ export function BattleLiveBanner({ status, join, surrender, retry }: Props) {
                 }}
               >
                 Surrender
+              </button>
+            ) : null}
+            {win ? (
+              <button
+                type="button"
+                className="bt-win"
+                onMouseEnter={playHoverSound}
+                onClick={() => {
+                  playClickSound("soft");
+                  win.onWin();
+                }}
+              >
+                Win
               </button>
             ) : null}
           </div>

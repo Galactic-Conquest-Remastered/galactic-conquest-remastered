@@ -28,6 +28,8 @@ export type MockSessionOptions = {
   battle?: boolean;
   /** Battle whose server failed to start (banner error, host Retry). */
   battleFailed?: boolean;
+  /** Battle cheats preview: the campaign setting on (Surrender and Win on a live battle). */
+  cheats?: boolean;
   /** Victory preview: `battle` or `campaign`. */
   victory?: string;
   /** Defeat preview: `battle` or `campaign`. */
@@ -112,7 +114,8 @@ export class MockConquestSession extends ConquestSessionPort {
     const filled = options.fullFleets ? MockConquestSession.withFullFleets(paused) : paused;
     const solo = options.play ? MockConquestSession.asPlay(filled, options.play) : filled;
     const trended = options.longTrends ? MockConquestSession.withLongTrends(solo) : solo;
-    const view = options.moveTest ? moveTestBoard(trended) : trended;
+    const boarded = options.moveTest ? moveTestBoard(trended) : trended;
+    const view = options.cheats ? { ...boarded, settings: { ...boarded.settings, battleCheats: true } } : boarded;
     ServerClock.instance.noteServerNow(view.serverTime);
     const store = new ConquestSessionStore(view.you?.id ?? playerID);
     const link = options.connHealth ? LINK_PREVIEWS[options.connHealth] : undefined;

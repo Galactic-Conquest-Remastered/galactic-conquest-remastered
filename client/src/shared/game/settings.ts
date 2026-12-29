@@ -89,13 +89,14 @@ export const AI_INCOME = { min: 100, max: 500, step: 50, default: 250 } as const
 /** The bot aim each difficulty of 0.1.1 sent to Kyber. */
 const RETIRED_BOT_AIM: Record<string, number> = { padawan: 4, hard: 4, knight: 3, master: 2 };
 
-/** Rewrites the settings 0.1.1 saved, `botDifficulty` and `cruelAi`, as the bot aim and AI income they gave. */
+/** Rewrites retired settings: 0.1.1's `botDifficulty` and `cruelAi` as the bot aim and AI income they gave, and `debugSkipBattles` as `battleCheats`. */
 export function upgradeRetiredSettings(saved: Record<string, unknown>): Record<string, unknown> {
-  const { botDifficulty, cruelAi, ...rest } = saved;
+  const { botDifficulty, cruelAi, debugSkipBattles, ...rest } = saved;
   const aim = typeof botDifficulty === "string" ? RETIRED_BOT_AIM[botDifficulty] : undefined;
   return {
     ...(aim === undefined ? {} : { botAim: aim }),
     ...(typeof cruelAi === "boolean" ? { aiIncomePercent: cruelAi ? 350 : 200 } : {}),
+    ...(typeof debugSkipBattles === "boolean" ? { battleCheats: debugSkipBattles } : {}),
     ...rest,
   };
 }
@@ -128,8 +129,8 @@ export const CampaignSettingsSchema = z.object({
   botAim: z.number().int().min(BOT_AIM.min).max(BOT_AIM.max).default(BOT_AIM.default),
   /** Singleplayer: the percent of each battle credit the AI earns. */
   aiIncomePercent: z.number().int().min(AI_INCOME.min).max(AI_INCOME.max).default(AI_INCOME.default),
-  /** Debug flag: skips Battlefront/Kyber launch and auto-wins battles for the host side. */
-  debugSkipBattles: z.boolean().default(false),
+  /** Debug: dev builds show Win and Surrender on every live battle. */
+  battleCheats: z.boolean().default(false),
   /** Off removes the shop for every player and the AI. */
   shopEnabled: z.boolean().default(true),
   /** Battle losses in a row (attacks and defences) that give a side the comeback bonus until it next wins; 0 is off. */

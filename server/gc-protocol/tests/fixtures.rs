@@ -430,7 +430,7 @@ fn commands() -> Vec<ClientMsg> {
     let planet = || PlanetId::new("naboo");
     let item = || Slug::parse("rebel-rocket-trooper").unwrap();
     let mods: Vec<ModEntry> = vec![serde_json::from_value(mod_entry()).unwrap()];
-    let patch = json!({ "name": "Renamed", "debugSkipBattles": true }).as_object().unwrap().clone();
+    let patch = json!({ "name": "Renamed", "battleCheats": true }).as_object().unwrap().clone();
     let health = Health { status: HealthStatus::Good, rtt_ms: Some(40), last_seen: Some(Millis::new(START)), losing_since: None };
     let list = vec![
         Command::Join { name: "Dev_Rebel".to_owned() },
@@ -464,6 +464,7 @@ fn commands() -> Vec<ClientMsg> {
         Command::Stand,
         Command::CastBallot { candidate: player },
         Command::Surrender,
+        Command::WinBattle,
         Command::ReportBattle { winner: Side::A, report: report() },
         Command::SetBattleHost(HostStatus::Starting),
         Command::SetBattleHost(HostStatus::Ready { server_id: "kyber-1".to_owned() }),
@@ -568,7 +569,8 @@ fn next_reject(reason: &Reject) -> Option<Reject> {
         Reject::Unreadable(_) => Reject::RateLimited,
         Reject::RateLimited => Reject::WaitingForPlayers,
         Reject::WaitingForPlayers => Reject::NotAlone,
-        Reject::NotAlone => Reject::AiSide,
+        Reject::NotAlone => Reject::CheatsOff,
+        Reject::CheatsOff => Reject::AiSide,
         Reject::AiSide => return None,
     })
 }

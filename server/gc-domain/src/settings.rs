@@ -188,8 +188,9 @@ pub struct Settings {
     pub bot_aim: u32,
     /// Singleplayer: the percent of each battle credit the AI side earns, within [`AI_INCOME_RANGE`].
     pub ai_income_percent: u32,
-    /// Debug: skip Kyber and auto-win battles for the host side.
-    pub debug_skip_battles: bool,
+    /// Debug: anyone whose side is in a battle may win or surrender it at once, in every mode.
+    #[serde(default)]
+    pub battle_cheats: bool,
     /// Sides can buy from the shop; off removes the shop for every player and the AI. Older saves lack it.
     #[serde(default = "on_by_default")]
     pub shop_enabled: bool,
@@ -230,7 +231,7 @@ impl Settings {
             bot_fill_capacity: true,
             bot_aim: DEFAULT_BOT_AIM,
             ai_income_percent: DEFAULT_AI_INCOME_PERCENT,
-            debug_skip_battles: false,
+            battle_cheats: false,
             shop_enabled: true,
             comeback_after_losses: default_comeback_losses(),
             mods: Vec::new(),
@@ -457,7 +458,8 @@ impl Settings {
     }
 }
 
-/// Rewrites the settings 0.1.1 stored, `botDifficulty` and `cruelAi`, as the bot aim and AI income they gave.
+/// Rewrites retired settings: 0.1.1's `botDifficulty` and `cruelAi` as the bot aim and AI income they gave, and
+/// `debugSkipBattles` as the battle cheats that replaced it.
 fn upgrade_retired(settings: &mut Map<String, Value>) {
     let aim = settings.remove("botDifficulty").and_then(|difficulty| match difficulty.as_str() {
         Some("padawan" | "hard") => Some(4),
@@ -471,6 +473,9 @@ fn upgrade_retired(settings: &mut Map<String, Value>) {
     if let Some(cruel) = settings.remove("cruelAi").and_then(|cruel| cruel.as_bool()) {
         let percent = if cruel { HIGH_AI_INCOME_PERCENT } else { RETIRED_AI_INCOME_PERCENT };
         settings.entry("aiIncomePercent").or_insert(Value::from(percent));
+    }
+    if let Some(skip) = settings.remove("debugSkipBattles") {
+        settings.entry("battleCheats").or_insert(skip);
     }
 }
 
@@ -508,6 +513,7 @@ mod tests {
         }
         assert_eq!(upgraded(serde_json::json!({ "cruelAi": true })), serde_json::json!({ "aiIncomePercent": 350 }));
         assert_eq!(upgraded(serde_json::json!({ "cruelAi": false })), serde_json::json!({ "aiIncomePercent": 200 }));
+        assert_eq!(upgraded(serde_json::json!({ "debugSkipBattles": true })), serde_json::json!({ "battleCheats": true }));
         assert_eq!(upgraded(serde_json::json!({ "botAim": 0, "botDifficulty": "knight" })), serde_json::json!({ "botAim": 0 }));
     }
 

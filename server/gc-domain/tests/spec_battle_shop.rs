@@ -578,36 +578,31 @@ fn surrender_is_refused_in_multiplayer_and_hands_the_battle_to_the_ai_in_singlep
 }
 
 #[test]
-fn debug_skip_settles_the_battle_in_the_same_step_as_the_arrival() {
-    let mut d = started(json!({ "debugSkipBattles": true }));
+fn battle_cheats_leave_the_battle_running_until_someone_presses_win() {
+    let mut d = started(json!({ "battleCheats": true }));
     d.order(Side::A, "bcap").unwrap();
-    let events = d.confirm_both();
-    let kinds: Vec<&str> = events
-        .iter()
-        .map(|event| match event {
-            gc_domain::Event::ShipMoved { .. } => "moved",
-            gc_domain::Event::BattleDeclared { .. } => "declared",
-            gc_domain::Event::ShipDestroyed { .. } => "destroyed",
-            gc_domain::Event::PlanetCaptured { .. } => "captured",
-            gc_domain::Event::BattleEnded { .. } => "ended",
-            gc_domain::Event::TurnStarted { .. } => "turn",
-            _ => "other",
-        })
-        .filter(|kind| *kind != "other")
-        .collect();
-    assert_eq!(
-        kinds,
-        [
-            "moved",
-            "declared",
-            "destroyed",
-            "captured",
-            "ended",
-            "turn"
-        ]
-    );
-    assert_eq!(d.phase(), PhaseName::Planning);
-    assert_eq!(d.owner("bcap"), Some(Side::A));
+    d.confirm_both();
+    assert_eq!(d.phase(), PhaseName::Battle, "cheats no longer resolve a battle on their own");
+    d.ok(1, Command::WinBattle);
+    assert_eq!(d.campaign.stats().history().last().map(|record| record.winner), Some(Side::B), "the presser's side wins");
+}
+
+#[test]
+fn battle_cheats_let_a_pvp_player_surrender() {
+    let mut d = started(json!({ "battleCheats": true }));
+    d.order(Side::A, "bcap").unwrap();
+    d.confirm_both();
+    d.ok(0, Command::Surrender);
+    assert_eq!(d.campaign.stats().history().last().map(|record| record.winner), Some(Side::B));
+}
+
+#[test]
+fn winning_a_battle_outright_is_refused_without_battle_cheats() {
+    let mut d = started(json!({}));
+    d.order(Side::A, "bcap").unwrap();
+    d.confirm_both();
+    assert_eq!(d.player(0, Command::WinBattle), Err(Reject::CheatsOff));
+    assert_eq!(d.phase(), PhaseName::Battle);
 }
 
 #[test]

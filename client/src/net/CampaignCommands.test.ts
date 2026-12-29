@@ -47,6 +47,7 @@ function sendAll(commands: CampaignCommands): void {
   void commands.stand();
   void commands.castBallot("3");
   void commands.surrender();
+  void commands.winBattle();
   void commands.reportBattle("a", report);
   void commands.retryBattleServer();
 }

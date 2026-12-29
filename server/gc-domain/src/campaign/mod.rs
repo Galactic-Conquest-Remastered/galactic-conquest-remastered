@@ -228,6 +228,7 @@ impl Campaign {
             Command::Stand => self.stand(seat(actor)?, cx.now),
             Command::CastBallot { candidate } => self.cast_ballot(seat(actor)?, candidate, cx.now),
             Command::Surrender => self.surrender(seat(actor)?, cx),
+            Command::WinBattle => self.win_battle(seat(actor)?, cx),
             Command::ReportBattle { winner, report } => self.report_battle(winner, &report, cx),
             Command::SetBattleHost(status) => self.set_battle_host(status),
             Command::Tick => infallible(|| self.tick(cx)),

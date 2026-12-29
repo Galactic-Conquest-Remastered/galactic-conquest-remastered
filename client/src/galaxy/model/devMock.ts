@@ -22,6 +22,7 @@ export async function createDevMockSessionIfRequested(): Promise<ConquestSession
     cmdrSuccession: params.get("cmdrSuccession") === "1",
     battle: params.get("battle") === "1",
     battleFailed: params.get("battle") === "failed",
+    cheats: params.get("cheats") === "1",
     victory: params.get("victory") ?? undefined,
     defeat: params.get("defeat") ?? undefined,
     election: params.get("election") ?? undefined,

@@ -143,6 +143,9 @@ pub enum Reject {
     /// A co-op commander may give a battle up only while nobody else is in the match.
     #[error("surrender is only possible while you are alone in the match")]
     NotAlone,
+    /// Winning a battle outright needs the battle cheats setting.
+    #[error("battle cheats are off")]
+    CheatsOff,
     /// Co-op seats go on the team's side only.
     #[error("the AI plays that side")]
     AiSide,

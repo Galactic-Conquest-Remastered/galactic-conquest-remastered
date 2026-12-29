@@ -37,22 +37,40 @@ impl Campaign {
         Ok(())
     }
 
-    /// Gives the current battle to the AI opponent: the singleplayer's player, or a co-op commander while nobody
-    /// else is in the match.
+    /// Gives the current battle to the other side: the singleplayer's player, a co-op commander while nobody else is
+    /// in the match, or with battle cheats on anyone whose side is fighting it.
     pub(super) fn surrender(&mut self, player: PlayerId, cx: &mut Cx<'_>) -> Result<(), Reject> {
-        match self.play() {
-            Play::Pvp => return Err(Reject::NotSingleplayer),
-            Play::Coop => self.check_lone_commander(player)?,
-            Play::Singleplayer => {}
+        if !self.meta.settings.battle_cheats {
+            match self.play() {
+                Play::Pvp => return Err(Reject::NotSingleplayer),
+                Play::Coop => self.check_lone_commander(player)?,
+                Play::Singleplayer => {}
+            }
         }
+        let side = self.fighting_side(player)?;
+        self.settle(side.opponent(), &Report::default(), false, cx);
+        Ok(())
+    }
+
+    /// Debug: gives the current battle to `player`'s side, with battle cheats on.
+    pub(super) fn win_battle(&mut self, player: PlayerId, cx: &mut Cx<'_>) -> Result<(), Reject> {
+        if !self.meta.settings.battle_cheats {
+            return Err(Reject::CheatsOff);
+        }
+        let side = self.fighting_side(player)?;
+        self.settle(side, &Report::default(), false, cx);
+        Ok(())
+    }
+
+    /// The side `player` plays for in the current battle.
+    fn fighting_side(&self, player: PlayerId) -> Result<Side, Reject> {
         let Phase::Battle { fight, .. } = &self.turn.phase else { return Err(Reject::NoBattle) };
         let seat = self.roster.get(player).ok_or(Reject::UnknownPlayer)?;
         let side = seat.side.filter(|_| seat.role == Role::Player).ok_or(Reject::NotOnSide)?;
         if !fight.involves(side) {
             return Err(Reject::NotAParticipant);
         }
-        self.settle(side.opponent(), &Report::default(), false, cx);
-        Ok(())
+        Ok(side)
     }
 
     /// Refuses unless `player` commands their side and no other seat is connected.
@@ -64,18 +82,6 @@ impl Campaign {
             return Err(Reject::NotAlone);
         }
         Ok(())
-    }
-
-    /// The winner the debug auto-resolver gives a fight: the host's side, else a human side against the
-    /// AI, else the attacker.
-    #[must_use]
-    pub fn debug_winner(&self, fight: &Fight) -> Side {
-        let host_side = self.meta.host.and_then(|host| self.roster.get(host)).and_then(|player| player.side);
-        if let Some(side) = host_side.filter(|side| fight.involves(*side)) {
-            return side;
-        }
-        let ai = self.ai_sides();
-        [fight.attacker, fight.defender].into_iter().find(|side| !ai.is_empty() && !ai.contains(side)).unwrap_or(fight.attacker)
     }
 
     /// Drops stat rows for seats that are not in the campaign.

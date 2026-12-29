@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gc_content::Content;
-use gc_domain::{Campaign, Command, HostStatus, Phase, Report};
+use gc_domain::{Campaign, Command, HostStatus, Phase};
 use gc_protocol::BattleTicket;
 use tokio::sync::mpsc;
 use tokio::time::Instant;
@@ -197,14 +197,9 @@ impl Battles {
             return None;
         }
         let key = key.clone();
-        let Phase::Battle { fight, .. } = &campaign.turn().phase else {
+        let Phase::Battle { .. } = &campaign.turn().phase else {
             return None;
         };
-        if campaign.meta().settings.debug_skip_battles {
-            info!(battle = %key, "battle.auto_resolve");
-            self.slot = Slot::Live { key, launch: None };
-            return Some(Command::ReportBattle { winner: campaign.debug_winner(fight), report: Report::default() });
-        }
         match self.host.clone() {
             BattleHost::Manual => {
                 self.slot = Slot::Live { key, launch: None };

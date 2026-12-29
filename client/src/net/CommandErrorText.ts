@@ -52,6 +52,7 @@ const REJECT_TEXT: Record<RejectCode, string> = {
   "rate-limited": "Too many commands at once. Try again in a moment.",
   "waiting-for-players": "Paused until every team has a player.",
   "not-alone": "Surrender is only possible while you are alone in the match.",
+  "cheats-off": "Battle cheats are off for this campaign.",
   "ai-side": "The AI plays that side.",
 };
 

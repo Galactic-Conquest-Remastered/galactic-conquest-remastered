@@ -115,7 +115,7 @@ export const SettingsSchema = z.object({
   botFillCapacity: z.boolean(),
   botAim: CountSchema,
   aiIncomePercent: CountSchema,
-  debugSkipBattles: z.boolean(),
+  battleCheats: z.boolean(),
   shopEnabled: z.boolean(),
   /** Battle losses in a row that give a side the comeback bonus until it next wins; 0 is off. */
   comebackAfterLosses: CountSchema,

@@ -26,6 +26,14 @@ describe("settings saved by app 0.1.1", () => {
     expect(resumed({ botDifficulty: "knight", cruelAi: false }).aiIncomePercent).toBe(200);
   });
 
+  it("keeps the old skip-battles flag as battle cheats", () => {
+    const saved = { name: "Old campaign", debugSkipBattles: true };
+    LocalLobbyDraft.instance.loadFromCampaignSettings(saved);
+
+    expect(LocalLobbyDraft.instance.getSnapshot().battleCheats).toBe(true);
+    expect(LocalLobbyDraft.instance.getSnapshot()).not.toHaveProperty("debugSkipBattles");
+  });
+
   it("drops the retired keys", () => {
     const draft = resumed({ botDifficulty: "master", cruelAi: true });
 

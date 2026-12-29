@@ -3,7 +3,7 @@
 use gc_content::{ItemCategory, PlanetId, Side, trade_units};
 
 use super::Campaign;
-use crate::battle::{Fight, HostStatus, Report, Stage};
+use crate::battle::{Fight, HostStatus, Stage};
 use crate::clock::Clock;
 use crate::cx::Cx;
 use crate::economy::TrendPoint;
@@ -123,7 +123,7 @@ impl Campaign {
             match self.resolve_side(side, cx) {
                 Step::Done => cursor.advance(),
                 Step::Won(winner) => return self.game_over(winner),
-                Step::Battle(fight) => return self.declare_battle(fight, cursor, cx),
+                Step::Battle(fight) => return self.declare_battle(fight, cursor),
             }
         }
         match self.victor() {
@@ -223,16 +223,11 @@ impl Campaign {
         self.economy[side].claim_unlocks(free);
     }
 
-    /// Pauses resolution for a Kyber battle, or settles it at once under debug skip; open petitions end.
-    fn declare_battle(&mut self, fight: Fight, cursor: Cursor, cx: &mut Cx<'_>) {
+    /// Pauses resolution for a Kyber battle; open petitions end.
+    fn declare_battle(&mut self, fight: Fight, cursor: Cursor) {
         self.fail_petitions();
         self.emit(Event::BattleDeclared { fight: fight.clone() });
-        let skipped = self.meta.settings.debug_skip_battles.then(|| self.debug_winner(&fight));
         self.turn.phase = Phase::Battle { fight, cursor, host: HostStatus::Starting };
-        // Debug skip settles in the same step, so the arrival, the blast, and the rest of the turn reach clients as one change.
-        if let Some(winner) = skipped {
-            self.settle(winner, &Report::default(), false, cx);
-        }
     }
 
     /// Ends the turn: fail open petitions, pay trade hubs, respawn sides left with no ships (showing a comeback that

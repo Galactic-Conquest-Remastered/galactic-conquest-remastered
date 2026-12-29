@@ -36,7 +36,6 @@ export type BattleWatch = {
   readyBattleKey: string | null;
   viewerSide: Side | null;
   participantSides: Side[];
-  skipBattles?: boolean;
 };
 
 type Ticket = { serverId: string; password: string };
@@ -82,13 +81,11 @@ export class BattleJoinFlow {
       readyBattleKey: battle?.kind === "ready" ? `${battle.historyCount}:${battle.planet ?? ""}` : null,
       viewerSide: viewerSide ?? null,
       participantSides: live && battle.attacker && battle.defender ? [battle.attacker, battle.defender] : [],
-      skipBattles: view?.settings.debugSkipBattles ?? false,
     };
   }
 
   /** True when this seat is allowed to enter the published server. */
   shouldJoin(watch: BattleWatch): boolean {
-    if (watch.skipBattles) return false;
     if (!watch.readyBattleKey) return false;
     if (!watch.viewerSide) return false;
     return watch.participantSides.includes(watch.viewerSide);
@@ -96,12 +93,6 @@ export class BattleJoinFlow {
 
   /** Reacts to one snapshot. Same server id does not fetch twice. */
   async onWatch(watch: BattleWatch): Promise<BattleJoinState> {
-    if (watch.skipBattles) {
-      if (this.inMatch() || this.state.kind === "waiting" || this.state.kind === "error") {
-        await this.finishBattle();
-      }
-      return this.state;
-    }
     if (this.shouldJoin(watch)) {
       const serverId = watch.readyBattleKey;
       if (!serverId) return this.state;
