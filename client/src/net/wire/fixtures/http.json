@@ -28,9 +28,9 @@
         "modsEditable": true,
         "name": "Dev galaxy",
         "phase": "lobby",
+        "play": "pvp",
         "players": 4,
-        "protocol": 4,
-        "singleplayer": false
+        "protocol": 5
       }
     ]
   },
@@ -325,9 +325,9 @@
     "modsEditable": true,
     "name": "Dev galaxy",
     "phase": "lobby",
+    "play": "pvp",
     "players": 4,
-    "protocol": 4,
-    "singleplayer": false
+    "protocol": 5
   },
   "joinRequest": {
     "name": "Dev_Rebel",

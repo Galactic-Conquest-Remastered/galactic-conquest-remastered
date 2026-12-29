@@ -41,6 +41,7 @@ fn issuer(command: &Command) -> Issuer {
         | Command::Kick { .. }
         | Command::Ban { .. }
         | Command::AssignSide { .. }
+        | Command::SetCoopSide { .. }
         | Command::SetMods { .. }
         | Command::Start { .. } => Issuer::Host,
         Command::SetOrder { .. }
@@ -59,7 +60,7 @@ fn issuer(command: &Command) -> Issuer {
 fn phases(command: &Command) -> Option<&'static [PhaseName]> {
     use PhaseName::{Battle, Lobby, Planning};
     match command {
-        Command::SetMods { .. } | Command::SetServerMods { .. } | Command::Start { .. } => {
+        Command::SetMods { .. } | Command::SetServerMods { .. } | Command::SetCoopSide { .. } | Command::Start { .. } => {
             Some(&[Lobby])
         }
         // After the start only a late joiner without a side may pick (`Campaign::switch_side`).

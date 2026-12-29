@@ -607,7 +607,7 @@ fn a_player_cannot_make_themselves_host() {
 #[test]
 fn the_ai_cannot_issue_host_or_seat_commands() {
     let mut d = Driver::lobby(&Options {
-        singleplayer: true,
+        play: gc_domain::Play::Singleplayer,
         seats: vec![seat(0, Side::A)],
         ..Options::default()
     });

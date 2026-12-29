@@ -188,7 +188,7 @@ fn singleplayer_sends_bot_caps_by_battle_size_and_multiplayer_leaves_them_to_the
     assert!(!mp_plan.plugin.singleplayer);
     assert_eq!(mp_plan.plugin.bot_caps, None);
 
-    let mut sp = Driver::started(&Options { seats: vec![support::seat(0, Side::A)], singleplayer: true, ..Options::default() });
+    let mut sp = Driver::started(&Options { seats: vec![support::seat(0, Side::A)], play: gc_domain::Play::Singleplayer, ..Options::default() });
     sp.order(Side::A, "bcap").unwrap();
     sp.confirm(Side::A).unwrap();
     sp.send(gc_domain::Actor::Ai(Side::B), Command::ConfirmTurn).unwrap();

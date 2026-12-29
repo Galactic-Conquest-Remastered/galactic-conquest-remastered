@@ -23,7 +23,8 @@ import {
   useLobbyDraft,
   type LobbyDraftSnapshot,
 } from "../app/LocalLobbyDraft.js";
-import { useIsHost, useIsSingleplayer } from "../app/AppSession.js";
+import { useIsHost, usePlay } from "../app/AppSession.js";
+import { PLAY_LABELS, type Play } from "@shared/game/play.js";
 import { useConquestSession } from "../net/hooks/ConquestProvider.js";
 import { useCampaignView } from "../net/hooks/useCampaignView.js";
 import { useConquestStatus } from "../net/hooks/useConquestStatus.js";
@@ -58,7 +59,7 @@ export type SettingsMode = "create" | "edit";
 type CampaignSettingsScreenProps = {
   mode: SettingsMode;
   campaignName: string;
-  singleplayer?: boolean;
+  play?: Play;
   crumbs?: readonly string[];
   onBack: () => void;
   onConfirm: (campaignName: string) => void;
@@ -404,11 +405,20 @@ const HELP: Record<string, Help> = {
   },
 };
 
+/** Help that reads differently in co-op: one team fills half the lobby, and bot fill cannot be Off. */
+const COOP_HELP: Record<string, Help> = {
+  maxPlayers: {
+    ...HELP.maxPlayers!,
+    body: "Player cap across both sides, so your team holds half. Fill to max fills battles with bots up to this count.",
+  },
+  botFill: { ...HELP.botFill!, options: HELP.botFill!.options!.filter(([name]) => name !== "Off") },
+};
+
 // BF II Options screen for a new host or an in-lobby edit.
 export function CampaignSettingsScreen({
   mode,
   campaignName: _campaignName,
-  singleplayer: singleplayerProp,
+  play: playProp,
   crumbs: crumbsProp,
   onBack,
   onConfirm,
@@ -425,11 +435,15 @@ export function CampaignSettingsScreen({
   const view = useCampaignView();
   const session = useConquestSession();
   const { isHost: seatIsHost, localPlayer } = useConquestStatus();
-  const sessionSingleplayer = useIsSingleplayer();
+  const sessionPlay = usePlay();
   const devSp =
     import.meta.env.DEV &&
     new URLSearchParams(window.location.search).has("sp");
-  const isSingleplayer = singleplayerProp ?? (sessionSingleplayer || devSp);
+  const play: Play = playProp ?? (devSp ? "singleplayer" : sessionPlay);
+  const isSingleplayer = play === "singleplayer";
+  const isCoop = play === "coop";
+  // Co-op's AI side has no players, so its bot fill cannot be Off.
+  const firstBotFill = isCoop ? 1 : 0;
   const draft = useLobbyDraft();
   const direct = draft.network.mode === "direct" ? draft.network : null;
   const directProblem = direct ? directNetworkProblem(direct) : null;
@@ -559,7 +573,7 @@ export function CampaignSettingsScreen({
   }, [selectedGalaxy, settings.galaxyId, mapper]);
 
   const catalogFocused = group === "mods" && focus.startsWith("cat:");
-  const baseHelp = HELP[focus] ?? HELP[focus.split(":")[0]] ?? HELP.maxPlayers;
+  const baseHelp = (isCoop ? COOP_HELP[focus] : undefined) ?? HELP[focus] ?? HELP[focus.split(":")[0]] ?? HELP.maxPlayers;
   const help =
     focus === "connection" && direct ? { ...baseHelp, facts: [...(baseHelp.facts ?? []), ...(reachFacts(reach) ?? [])] } : baseHelp;
   const gp = settings.gameplay;
@@ -571,7 +585,7 @@ export function CampaignSettingsScreen({
 
   // Moves the bot fill stepper by one option.
   function stepBotFill(delta: number) {
-    const next = BOT_FILL_OPTIONS[Math.min(BOT_FILL_OPTIONS.length - 1, Math.max(0, botFillIndex + delta))]!;
+    const next = BOT_FILL_OPTIONS[Math.min(BOT_FILL_OPTIONS.length - 1, Math.max(firstBotFill, botFillIndex + delta))]!;
     applyPatch({
       botFillTeams: next.botFillTeams,
       botFillCapacity: next.botFillCapacity,
@@ -644,22 +658,38 @@ export function CampaignSettingsScreen({
     </>
   );
 
-  // Multiplayer lobby size and where late joiners go.
+  // What the AI earns; singleplayer and co-op only.
+  const aiIncomeRow = (
+    <SettingRow id="aiIncome" label="AI income" focus={focus} onFocus={focusRow} error={fieldErrors.aiIncomePercent}>
+      <Slider
+        min={AI_INCOME.min}
+        max={AI_INCOME.max}
+        step={AI_INCOME.step}
+        value={settings.aiIncomePercent}
+        valueLabel={incomeLabel(settings.aiIncomePercent)}
+        onChange={(aiIncomePercent) => applyPatch({ aiIncomePercent })}
+      />
+    </SettingRow>
+  );
+
+  // Multiplayer lobby size and, in PvP, where late joiners go (co-op has one team to join).
   const lobbyRows = (
     <>
       <SettingRow id="maxPlayers" label="Max players" focus={focus} onFocus={focusRow} error={fieldErrors.maxPlayers}>
         {playersSlider}
       </SettingRow>
-      <SettingRow id="lateJoin" label="Late joiners" focus={focus} onFocus={focusRow}>
-        <Segment
-          value={settings.lateJoin}
-          options={[
-            { id: "auto-balance", label: "Auto balance" },
-            { id: "player-chooses", label: "Player chooses" },
-          ]}
-          onChange={(v) => applyPatch({ lateJoin: v })}
-        />
-      </SettingRow>
+      {isCoop ? null : (
+        <SettingRow id="lateJoin" label="Late joiners" focus={focus} onFocus={focusRow}>
+          <Segment
+            value={settings.lateJoin}
+            options={[
+              { id: "auto-balance", label: "Auto balance" },
+              { id: "player-chooses", label: "Player chooses" },
+            ]}
+            onChange={(v) => applyPatch({ lateJoin: v })}
+          />
+        </SettingRow>
+      )}
     </>
   );
 
@@ -716,7 +746,7 @@ export function CampaignSettingsScreen({
     mode === "create"
       ? isSingleplayer
         ? ["Play", "Singleplayer", "New"]
-        : ["Play", "Multiplayer", "New"]
+        : ["Play", "Multiplayer", PLAY_LABELS[play], "New"]
       : ["Lobby"]
   );
   const displayName = localPlayer?.name ?? getPlayerDisplayName();
@@ -983,16 +1013,7 @@ export function CampaignSettingsScreen({
               <SettingRow id="botAim" label="Bot aim" focus={focus} onFocus={focusRow} error={fieldErrors.botAim} tall>
                 <BotAimSlider aim={settings.botAim} onChange={(botAim) => applyPatch({ botAim })} />
               </SettingRow>
-              <SettingRow id="aiIncome" label="AI income" focus={focus} onFocus={focusRow} error={fieldErrors.aiIncomePercent}>
-                <Slider
-                  min={AI_INCOME.min}
-                  max={AI_INCOME.max}
-                  step={AI_INCOME.step}
-                  value={settings.aiIncomePercent}
-                  valueLabel={incomeLabel(settings.aiIncomePercent)}
-                  onChange={(aiIncomePercent) => applyPatch({ aiIncomePercent })}
-                />
-              </SettingRow>
+              {aiIncomeRow}
               {battleSizeRows}
             </>
           ) : (
@@ -1000,7 +1021,7 @@ export function CampaignSettingsScreen({
               <SettingRow id="botFill" label="Bot fill" focus={focus} onFocus={focusRow}>
                 <Stepper
                   value={BOT_FILL_OPTIONS[botFillIndex]!.label}
-                  prevDisabled={botFillIndex <= 0}
+                  prevDisabled={botFillIndex <= firstBotFill}
                   nextDisabled={botFillIndex >= BOT_FILL_OPTIONS.length - 1}
                   onPrev={() => stepBotFill(-1)}
                   onNext={() => stepBotFill(1)}
@@ -1021,6 +1042,7 @@ export function CampaignSettingsScreen({
                   <BotAimSlider aim={settings.botAim} onChange={(botAim) => applyPatch({ botAim })} />
                 </SettingRow>
               </CollapsibleRows>
+              {isCoop ? aiIncomeRow : null}
             </>
           )}
           {!isSingleplayer ? <div className="cs-sec">Lobby</div> : null}

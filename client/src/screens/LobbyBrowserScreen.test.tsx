@@ -21,6 +21,7 @@ const SAMPLE: ListedCampaign = {
   password: false,
   matchID: "mock1abcd",
   fingerprint: "ab".repeat(32),
+  play: "coop",
 };
 
 class FakeListingPort extends ListingPort {

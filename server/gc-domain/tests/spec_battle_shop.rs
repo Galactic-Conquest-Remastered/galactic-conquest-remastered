@@ -557,7 +557,7 @@ fn surrender_is_refused_in_multiplayer_and_hands_the_battle_to_the_ai_in_singlep
         Err(Reject::NotSingleplayer)
     );
     let mut s = Driver::started(&Options {
-        singleplayer: true,
+        play: gc_domain::Play::Singleplayer,
         seats: vec![seat(0, Side::A)],
         ..Options::default()
     });
@@ -829,7 +829,7 @@ fn bots_filling_the_lobby_never_count_toward_pack_size() {
         "a 1v1 multiplayer pack is sized for one player"
     );
     let mut single = Driver::started(&Options {
-        singleplayer: true,
+        play: gc_domain::Play::Singleplayer,
         seats: vec![seat(0, Side::A)],
         settings: with_empty_loadout(settings),
         ..Options::default()
@@ -1371,7 +1371,7 @@ fn bots_on_a_human_side_never_get_heroes_from_a_buy() {
 #[test]
 fn the_ai_side_buys_the_bot_pack_into_its_one_stock() {
     let mut s = Driver::started(&Options {
-        singleplayer: true,
+        play: gc_domain::Play::Singleplayer,
         seats: vec![seat(0, Side::A)],
         settings: with_empty_loadout(json!({ "gameplay": { "startingUnits": 20, "packScaling": { "bots": { "reinforcements": 9, "vehicles": 3 } } } })),
         ..Options::default()

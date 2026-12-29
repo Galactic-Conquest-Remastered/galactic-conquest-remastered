@@ -280,7 +280,7 @@ fn create_campaign(config: &ServerConfig, content: &Content) -> anyhow::Result<S
     let id = new_campaign_id();
     let settings = Settings::from_json(&config.campaign, content)
         .map_err(|err| anyhow::anyhow!("Invalid server config: campaign — {err}"))?;
-    let hosting = Hosting { mods_editable: config.hosting.mode == HostingMode::Local, singleplayer: config.hosting.singleplayer };
+    let hosting = Hosting { mods_editable: config.hosting.mode == HostingMode::Local, play: config.hosting.play() };
     let mut rng = ChaCha20Rng::from_os_rng();
     let cx = Cx { now: config.tuning.clock.now(), rng: &mut rng, content };
     let campaign =

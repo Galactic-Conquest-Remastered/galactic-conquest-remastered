@@ -1,4 +1,5 @@
 // Saved session metadata and display name for join/host flows.
+import type { Play } from "@shared/game/play.js";
 import { isRemoteOrigin } from "./app/ServerPing.js";
 import { SessionCatalog, type CatalogEntry } from "./app/SessionCatalog.js";
 import { ShippedCatalog } from "./app/ShippedCatalog.js";
@@ -8,6 +9,7 @@ const PLAYER_NAME_KEY = "battlefront.player.displayName";
 
 export type SavedCampaign = {
   id: string;
+  play: Play;
   name: string;
   matchup: string;
   /** The galaxy's display name, or its id when this PC no longer has that galaxy. */
@@ -18,6 +20,7 @@ export type SavedCampaign = {
 
 export type RunningMatch = {
   id: string;
+  play: Play;
   name: string;
   matchup: string;
   galaxy: string;
@@ -35,17 +38,12 @@ export function listSavedCampaigns(): SavedCampaign[] {
   return SessionCatalog.instance.listHostedSaves().map(toSavedCampaign);
 }
 
-/** Hosted saves that Host existing may open as multiplayer; singleplayer saves are left out. */
-export function listMultiplayerSaves(): SavedCampaign[] {
-  return SessionCatalog.instance.listMultiplayerSaves().map(toSavedCampaign);
+/** Hosted saves of one mode: what that mode's Host existing or Resume may load. */
+export function listSaves(play: Play): SavedCampaign[] {
+  return SessionCatalog.instance.listSaves(play).map(toSavedCampaign);
 }
 
-/** Hosted saves that singleplayer Resume may load; multiplayer saves are left out. */
-export function listSingleplayerSaves(): SavedCampaign[] {
-  return SessionCatalog.instance.listSingleplayerSaves().map(toSavedCampaign);
-}
-
-/** The newest campaign this PC hosted (singleplayer or multiplayer), or undefined when there is none. */
+/** The newest campaign this PC hosted in any mode, or undefined when there is none. */
 export function lastHostedCampaign(): CatalogEntry | undefined {
   return SessionCatalog.instance.listHostedSaves()[0];
 }
@@ -54,6 +52,7 @@ export function lastHostedCampaign(): CatalogEntry | undefined {
 function toSavedCampaign(entry: CatalogEntry): SavedCampaign {
   return {
     id: entry.id,
+    play: entry.play,
     name: entry.campaignName,
     matchup: entry.matchupLabel,
     galaxy: ShippedCatalog.instance.findGalaxy(entry.galaxyLabel)?.name ?? entry.galaxyLabel,
@@ -70,6 +69,7 @@ export function listRunningMatches(): RunningMatch[] {
     .map((entry) => ({
       origin: entry.serverOrigin,
       id: entry.id,
+      play: entry.play,
       name: entry.campaignName,
       matchup: entry.matchupLabel,
       galaxy: entry.galaxyLabel,

@@ -50,7 +50,9 @@ const REJECT_TEXT: Record<RejectCode, string> = {
   "setup-locked": "The galaxy and factions are fixed once the campaign starts.",
   unreadable: "The server could not read that command.",
   "rate-limited": "Too many commands at once. Try again in a moment.",
-  "waiting-for-players": "Paused until both sides have a player.",
+  "waiting-for-players": "Paused until every team has a player.",
+  "not-alone": "Surrender is only possible while you are alone in the match.",
+  "ai-side": "The AI plays that side.",
 };
 
 /** Why a petition is blocked. */

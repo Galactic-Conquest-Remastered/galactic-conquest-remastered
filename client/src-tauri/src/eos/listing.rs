@@ -9,13 +9,26 @@ pub const BUCKET: &str = "gc-conquest:2";
 /// Longest attribute value EOS stores (`EOS_LOBBYMODIFICATION_MAX_ATTRIBUTE_LENGTH`).
 const MAX_VALUE: usize = 64;
 /// Every attribute key a listing writes.
-pub const KEYS: [&str; 11] = ["name", "fa", "fb", "planets", "players", "max", "started", "live", "pw", "match", "pin"];
+pub const KEYS: [&str; 12] = ["name", "fa", "fb", "planets", "players", "max", "started", "live", "pw", "match", "pin", "play"];
+
+/// The mode of a listed campaign.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ListedPlay {
+    /// One team against the AI.
+    Coop,
+    /// Two teams; what every listing from before co-op was.
+    #[default]
+    Pvp,
+}
 
 /// What a host advertises about its running campaign.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Listing {
     pub name: String,
+    #[serde(default)]
+    pub play: ListedPlay,
     pub faction_a: String,
     pub faction_b: String,
     /// Planets on the campaign's galaxy map.
@@ -65,6 +78,10 @@ impl Listing {
             ("pw", Value::Number(i64::from(self.password))),
             ("match", text(&self.match_id)),
             ("pin", text(&self.fingerprint)),
+            ("play", text(match self.play {
+                ListedPlay::Coop => "coop",
+                ListedPlay::Pvp => "pvp",
+            })),
         ]
     }
 
@@ -80,6 +97,8 @@ impl Listing {
         };
         let listing = Self {
             name: text("name")?,
+            // A listing without the attribute is from before co-op and must still be shown.
+            play: if text("play").as_deref() == Some("coop") { ListedPlay::Coop } else { ListedPlay::Pvp },
             faction_a: text("fa")?,
             faction_b: text("fb")?,
             planets: u32::try_from(number("planets")?).ok()?,
@@ -131,6 +150,7 @@ mod tests {
     fn sample() -> Listing {
         Listing {
             name: "Friday night".into(),
+            play: ListedPlay::Coop,
             faction_a: "Rebel Alliance".into(),
             faction_b: "Galactic Empire".into(),
             planets: 20,
@@ -155,6 +175,13 @@ mod tests {
         assert_eq!(Listing::from_attributes(&as_map(&listing)), Some(listing));
         let written: Vec<&str> = sample().attributes().into_iter().map(|(key, _)| key).collect();
         assert_eq!(written, KEYS);
+    }
+
+    #[test]
+    fn a_listing_from_before_co_op_is_shown_as_pvp() {
+        let mut old = as_map(&sample());
+        old.remove("play");
+        assert_eq!(Listing::from_attributes(&old), Some(Listing { play: ListedPlay::Pvp, ..sample() }));
     }
 
     #[test]

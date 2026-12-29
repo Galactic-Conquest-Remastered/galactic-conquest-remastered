@@ -140,6 +140,12 @@ pub enum Reject {
     /// Surrender is only possible against the AI opponent.
     #[error("surrender is only possible against the AI")]
     NotSingleplayer,
+    /// A co-op commander may give a battle up only while nobody else is in the match.
+    #[error("surrender is only possible while you are alone in the match")]
+    NotAlone,
+    /// Co-op seats go on the team's side only.
+    #[error("the AI plays that side")]
+    AiSide,
     /// The frame named a command id, but its command did not parse.
     #[error("the command could not be read: {0}")]
     Unreadable(String),

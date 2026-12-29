@@ -12,7 +12,7 @@ use support::{Driver, Options, seat};
 fn singleplayer(settings: Value) -> Driver {
     Driver::started(&Options {
         seats: vec![seat(0, Side::A)],
-        singleplayer: true,
+        play: gc_domain::Play::Singleplayer,
         settings,
         ..Options::default()
     })

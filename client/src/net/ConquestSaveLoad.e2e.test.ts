@@ -1,8 +1,9 @@
 // @vitest-environment node
-// Play, save, load, and play on: a whole campaign against gc-master, in singleplayer and in multiplayer.
+// Play, save, load, and play on: a whole campaign against gc-master, in singleplayer, co-op, and PvP.
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import shippedDefaults from "@shared/config/campaign.defaults.json";
+import type { Play } from "@shared/game/play.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { HostLaunchConfigBuilder } from "../app/HostLaunchConfigBuilder.js";
 import { ConquestApi } from "./ConquestApi.js";
@@ -19,15 +20,18 @@ const HOST_PASSWORD = "e2e-host-password-long-enough";
 /** Most turns and battles a campaign may take to reach a winner after its saves. */
 const MAX_STEPS = 80;
 
-/** One campaign being played: its server and each human's live session, the host first. */
-type Table = { master: GcMaster; singleplayer: boolean; humans: ConquestSession[] };
+/** One campaign being played: its server, the side the host plays, and each human's live session, the host first. */
+type Table = { master: GcMaster; play: Play; side: Side; humans: ConquestSession[] };
+
+/** The other side. */
+const rival = (side: Side): Side => (side === "a" ? "b" : "a");
 
 /** The launch config the app builds from its lobby draft, with Kyber off so the host reports each battle's winner. */
-function launchConfig(singleplayer: boolean, draft: Record<string, unknown>): Record<string, unknown> {
+function launchConfig(play: Play, draft: Record<string, unknown>): Record<string, unknown> {
   const config = HostLaunchConfigBuilder.instance.build({
     draft: { ...shippedDefaults, galaxyId: "classic", expandedMaps: false, ...draft } as never,
     bootstrapToken: BOOTSTRAP,
-    singleplayer,
+    play,
   });
   return {
     ...config,
@@ -55,12 +59,15 @@ async function everyView(table: Table, done: (view: CampaignView) => boolean, la
   await E2eCampaign.waitFor(() => table.humans.every((human) => done(viewOf(human))), label, 30_000);
 }
 
-/** Hosts and starts a campaign: the host on side A and, in multiplayer, a friend on side B. */
-async function newCampaign(singleplayer: boolean): Promise<Table> {
-  const master = await GcMaster.start(launchConfig(singleplayer, { name: "Save me", winCondition: "capital" }));
-  const table: Table = { master, singleplayer, humans: [] };
+/**
+ * Hosts and starts a campaign: the host on side A against a friend (PvP), or with a friend or alone against the AI. A
+ * co-op host moves the team to side B first, so a load has a chosen side to bring back.
+ */
+async function newCampaign(play: Play): Promise<Table> {
+  const master = await GcMaster.start(launchConfig(play, { name: "Save me", winCondition: "capital" }));
+  const table: Table = { master, play, side: play === "coop" ? "b" : "a", humans: [] };
   const api = ConquestApi.forOrigin(master.origin);
-  for (const name of singleplayer ? ["Host"] : ["Host", "Friend"]) {
+  for (const name of play === "singleplayer" ? ["Host"] : ["Host", "Friend"]) {
     const joined = await api.join(master.ready.matchID, { name });
     if (joined.isErr) throw new Error(joined.error.error.message);
     if (name === "Host") {
@@ -76,8 +83,12 @@ async function newCampaign(singleplayer: boolean): Promise<Table> {
   }
   const [host, friend] = table.humans as [ConquestSession, ConquestSession?];
   await E2eCampaign.waitFor(() => host.getSnapshot().localPlayer?.isHost === true, "host flag");
-  await accept(host.commands.switchSide("a"), "host side");
-  if (friend) await accept(friend.commands.switchSide("b"), "friend side");
+  if (play === "coop") {
+    await accept(host.commands.setCoopSide(table.side), "team side");
+  } else {
+    await accept(host.commands.switchSide("a"), "host side");
+    if (friend) await accept(friend.commands.switchSide("b"), "friend side");
+  }
   await accept(host.commands.start(), "start");
   await everyView(table, (view) => view.phase === "planning", "planning");
   return table;
@@ -88,7 +99,7 @@ async function saveAndLoad(table: Table): Promise<void> {
   const seats = table.humans.map((human) => ({ seat: human.seat(), name: viewOf(human).you!.name }));
   table.humans.splice(0).forEach((human) => human.dispose());
   // The app builds the resume config from whatever its lobby draft holds now; the save's settings must win over it.
-  await table.master.restartWith(launchConfig(table.singleplayer, { name: "A different draft", winCondition: "all-planets" }));
+  await table.master.restartWith(launchConfig(table.play, { name: "A different draft", winCondition: "all-planets" }));
   for (const { seat, name } of seats) {
     const opened = await ConquestSession.open({ ...seat, serverUrl: table.master.origin, displayName: name });
     table.humans.push(
@@ -152,22 +163,23 @@ async function buySomething(session: ConquestSession): Promise<void> {
   }
 }
 
-/** Orders the host's first ship one lane toward side B's capital, returning the order. */
-async function advanceOnCapital(host: ConquestSession): Promise<{ ship: string; to: PlanetId }> {
+/** Orders the host's first ship one lane toward the rival capital, returning the order. */
+async function advanceOnCapital(host: ConquestSession, side: Side): Promise<{ ship: string; to: PlanetId }> {
   const view = viewOf(host);
-  const capital = view.galaxy.planets.find((planet) => planet.capital === "b")!.id;
-  const ship = view.fleets.a.ships.find((candidate) => !candidate.destroyed && candidate.planet)!;
+  const capital = view.galaxy.planets.find((planet) => planet.capital === rival(side))!.id;
+  const ship = view.fleets[side].ships.find((candidate) => !candidate.destroyed && candidate.planet)!;
   const to = stepTo(view, ship.planet!, capital);
   await accept(host.commands.setOrder(ship.id, to), `order ${ship.planet} -> ${to}`);
   return { ship: ship.id, to };
 }
 
-/** Ends the planning turn for every human (the AI plays its own side) and waits for it to resolve. */
+/** Ends the planning turn for every commander (the AI plays its own side) and waits for it to resolve. */
 async function endTurn(table: Table): Promise<void> {
   const [host, friend] = table.humans as [ConquestSession, ConquestSession?];
   const turn = viewOf(host).turn;
   await accept(host.commands.confirmTurn(), "host end turn");
-  if (friend) await accept(friend.commands.skipTurn(), "friend end turn");
+  // A co-op friend shares the host's side and its commander, so has no turn to end.
+  if (friend && table.play === "pvp") await accept(friend.commands.skipTurn(), "friend end turn");
   await everyView(table, (view) => view.phase !== "planning" || view.turn > turn, `turn ${turn} to resolve`);
 }
 
@@ -187,9 +199,9 @@ async function winBattle(table: Table, winner: Side): Promise<void> {
 /** Plays one turn or one battle: the host advances on the enemy capital and wins its battles. */
 async function playOn(table: Table): Promise<void> {
   const host = table.humans[0]!;
-  if (viewOf(host).phase === "battle") return winBattle(table, "a");
+  if (viewOf(host).phase === "battle") return winBattle(table, table.side);
   for (const human of table.humans) await buySomething(human);
-  await advanceOnCapital(host);
+  await advanceOnCapital(host, table.side);
   await endTurn(table);
 }
 
@@ -214,29 +226,43 @@ describe.skipIf(!GcMaster.available())("Saving and loading a campaign (gc-master
   });
 
   it.each([
-    { mode: "singleplayer", singleplayer: true },
-    { mode: "multiplayer", singleplayer: false },
-  ])("plays, loads mid-turn and mid-battle, and finishes a saved $mode campaign", { timeout: 120_000 }, async ({ singleplayer }) => {
-    table = await newCampaign(singleplayer);
-    expect(viewOf(table.humans[0]!).hosting.singleplayer).toBe(singleplayer);
-    // Only multiplayer turns are timed, so only there must a load hand the clock back to the host.
-    expect(viewOf(table.humans[0]!).clock?.deadline != null).toBe(!singleplayer);
+    { play: "singleplayer" as Play },
+    { play: "coop" as Play },
+    { play: "pvp" as Play },
+  ])("plays, loads mid-turn and mid-battle, and finishes a saved $play campaign", { timeout: 120_000 }, async ({ play }) => {
+    table = await newCampaign(play);
+    const side = table.side;
+    expect(viewOf(table.humans[0]!).hosting.play).toBe(play);
+    // Only singleplayer turns are untimed, so elsewhere a load must hand the clock back to the host.
+    expect(viewOf(table.humans[0]!).clock?.deadline != null).toBe(play !== "singleplayer");
 
     // Play until a battle has been fought and the next planning turn is open.
     await playUntil(table, (view) => view.phase === "planning" && view.battle.historyCount > 0, "a first fought battle");
 
     // Save in the middle of a turn: a purchase made and a ship ordered, the turn not ended.
-    const funds = () => viewOf(table!.humans[0]!).treasury.a!;
+    const funds = () => viewOf(table!.humans[0]!).treasury[side]!;
     const unspent = funds();
     for (const human of table.humans) await buySomething(human);
     await E2eCampaign.waitFor(() => funds() < unspent, "the host's purchase");
-    const order = await advanceOnCapital(table.humans[0]!);
+    const order = await advanceOnCapital(table.humans[0]!, side);
+    // A co-op friend sees the team's orders and purse too, a moment after the host's ack.
+    const seen = funds();
+    await everyView(
+      table,
+      (view) => view.you?.side !== side || (view.treasury[side] === seen && view.fleets[side].ships.some((ship) => ship.order === order.to)),
+      "the order in every team view",
+    );
     const turn = viewOf(table.humans[0]!).turn;
     await expectSameAfterLoad(table);
     const loaded = viewOf(table.humans[0]!);
     expect(loaded.settings.name).toBe("Save me");
     expect(loaded.settings.winCondition).toBe("capital");
-    expect(loaded.fleets.a.ships.find((ship) => ship.id === order.ship)?.order).toBe(order.to);
+    expect(loaded.hosting.play, "the load kept the mode").toBe(play);
+    if (play === "coop") {
+      expect(loaded.coopSide, "the load kept the team's side").toBe("b");
+      expect(table.humans.map((human) => viewOf(human).you!.side)).toEqual(["b", "b"]);
+    }
+    expect(loaded.fleets[side].ships.find((ship) => ship.id === order.ship)?.order).toBe(order.to);
     await endTurn(table);
     expect(viewOf(table.humans[0]!).turn + (viewOf(table.humans[0]!).phase === "battle" ? 1 : 0)).toBeGreaterThan(turn);
 
@@ -250,13 +276,13 @@ describe.skipIf(!GcMaster.available())("Saving and loading a campaign (gc-master
     expect(viewOf(table.humans[0]!).battle.kind).toBe("failed");
     await accept(table.humans[0]!.commands.retryBattleServer(), "start the battle again");
     await everyView(table, (view) => view.battle.kind === "starting", "the battle server starting again");
-    await winBattle(table, "a");
+    await winBattle(table, side);
     expect(viewOf(table.humans[0]!).battle.historyCount).toBeGreaterThan(fought);
 
     // Play the loaded campaign to its end, then load the finished save.
     const over = await playUntil(table, (view) => view.phase === "gameover", "a winner");
-    expect(over.winner).toBe("a");
+    expect(over.winner).toBe(side);
     await expectSameAfterLoad(table);
-    expect(viewOf(table.humans[0]!).winner).toBe("a");
+    expect(viewOf(table.humans[0]!).winner).toBe(side);
   });
 });

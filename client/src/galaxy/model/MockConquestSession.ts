@@ -13,6 +13,7 @@ import type { CampaignEvent } from "../../net/wire/events.js";
 import type { CampaignView } from "../../net/wire/view.js";
 import { WireFixtures } from "../../net/wire/WireFixtures.js";
 import { MoveTestSink, moveTestBoard } from "./MockMoveTest.js";
+import type { Play } from "@shared/game/play.js";
 
 export type MockSessionOptions = {
   /** Local link warning preview: degraded | losing | disconnected. */
@@ -49,8 +50,8 @@ export type MockSessionOptions = {
   moveDemo?: boolean;
   /** Gives the viewer's side the comeback bonus after a short delay: on its first ship (`ship`) or on a respawn (`respawn`). */
   comebackDemo?: string;
-  /** Singleplayer preview: hosting marked singleplayer and a planning clock with no time limit, as the server sends it. */
-  singleplayer?: boolean;
+  /** Mode preview: `singleplayer` also drops the planning clock's time limit, as the server does. */
+  play?: Play;
   /** History preview: 30 turns of made-up credits, troops and total upgrades per side in place of the fixture's one. */
   longTrends?: boolean;
   /** Move test: enemy ships beside the viewer's first ship, orders that stick, and a Reset button. */
@@ -109,7 +110,7 @@ export class MockConquestSession extends ConquestSessionPort {
     const shown = options.battleFailed ? MockConquestSession.withFailedServer(fixture) : fixture;
     const paused = options.waiting ? { ...shown, waitingFor: ["b" as const] } : shown;
     const filled = options.fullFleets ? MockConquestSession.withFullFleets(paused) : paused;
-    const solo = options.singleplayer ? MockConquestSession.asSingleplayer(filled) : filled;
+    const solo = options.play ? MockConquestSession.asPlay(filled, options.play) : filled;
     const trended = options.longTrends ? MockConquestSession.withLongTrends(solo) : solo;
     const view = options.moveTest ? moveTestBoard(trended) : trended;
     ServerClock.instance.noteServerNow(view.serverTime);
@@ -333,10 +334,14 @@ export class MockConquestSession extends ConquestSessionPort {
     return { ...view, trends: { a: side(0), b: side(1) } };
   }
 
-  /** The view as a singleplayer campaign: no turn timer, so a planning clock carries neither a deadline nor a paused remainder. */
-  private static asSingleplayer(view: CampaignView): CampaignView {
-    const clock = view.clock ? { ...view.clock, deadline: null, pausedRemainingMs: null, secondsLeft: 0 } : null;
-    return { ...view, hosting: { ...view.hosting, singleplayer: true }, clock };
+  /**
+   * The view as a campaign of mode `play`: co-op puts the team on the viewer's side; singleplayer has no turn timer, so
+   * a planning clock carries neither a deadline nor a paused remainder.
+   */
+  private static asPlay(view: CampaignView, play: Play): CampaignView {
+    const hosted = { ...view, hosting: { ...view.hosting, play }, coopSide: play === "coop" ? (view.you?.side ?? "a") : null };
+    if (play !== "singleplayer" || !view.clock) return hosted;
+    return { ...hosted, clock: { ...view.clock, deadline: null, pausedRemainingMs: null, secondsLeft: 0 } };
   }
 
   /** The battle view with its server marked failed, as the server shows a launch that did not start. */

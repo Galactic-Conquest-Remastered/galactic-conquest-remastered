@@ -28,7 +28,7 @@ pub(crate) fn clone_wars(side: Side) -> (Map, State, CampaignView) {
 
 /// A started singleplayer campaign with `settings`, the AI commanding both sides.
 fn started(settings: serde_json::Value) -> support::Driver {
-    let options = support::Options { seats: vec![support::seat(0, Side::A)], singleplayer: true, settings, ..support::Options::default() };
+    let options = support::Options { seats: vec![support::seat(0, Side::A)], play: gc_domain::Play::Singleplayer, settings, ..support::Options::default() };
     let mut driver = support::Driver::started(&options);
     driver.player(0, Command::AssignSide { player: PlayerId::new(0), side: None }).expect("the host steps off its side");
     driver

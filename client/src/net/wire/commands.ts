@@ -36,6 +36,7 @@ export const CommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("kick"), player: PlayerIdSchema }),
   z.object({ type: z.literal("ban"), player: PlayerIdSchema }),
   z.object({ type: z.literal("assignSide"), player: PlayerIdSchema, side: SideSchema.nullable() }),
+  z.object({ type: z.literal("setCoopSide"), side: SideSchema }),
   z.object({ type: z.literal("setMods"), mods: z.array(ModEntrySchema) }),
   z.object({ type: z.literal("start"), commanders: perSide(PlayerIdSchema.nullable()) }),
   z.object({ type: z.literal("pauseClock") }),

@@ -12,6 +12,7 @@ use std::time::Duration;
 use gc_battle::{Host, Keys, Link, plan};
 use gc_content::{Content, PlanetId, Side};
 use gc_domain::{Actor, Campaign, Command, Cx, Millis, Phase, Viewer};
+use gc_protocol::PROTOCOL_VERSION;
 use gc_server::store::CampaignDir;
 use rand::SeedableRng as _;
 use rand_chacha::ChaCha8Rng;
@@ -74,6 +75,13 @@ async fn rejoin(client: &Client, seat: &Seat) -> (Socket, Value) {
     (socket, snapshot["view"].clone())
 }
 
+/// An old save is singleplayer or PvP, never co-op.
+fn assert_mode(old: &Old, view: &Value) {
+    let play = if old.singleplayer { "singleplayer" } else { "pvp" };
+    assert_eq!(view["hosting"]["play"], play, "{}: the mode changed", old.name);
+    assert_eq!(view["coopSide"], Value::Null, "{}", old.name);
+}
+
 /// The settings every player of `old` must see.
 fn assert_kept(old: &Old, settings: &Value) {
     assert_eq!(settings["botAim"], old.bot_aim, "{}: bot aim changed", old.name);
@@ -91,6 +99,7 @@ async fn old_saves_load_keep_their_settings_and_let_their_seats_back_in() {
             let host = seat(&seats, "host");
             let (host_ws, view) = rejoin(&client, &host).await;
             assert_kept(old, &view["settings"]);
+            assert_mode(old, &view);
             assert_eq!(view["turn"], u32::from(old.started), "{} (reload {reload})", old.name);
             let me = view["players"].as_array().unwrap().iter().find(|row| row["id"] == host.0).expect("the host is seated");
             assert_eq!(me["isHost"], true, "{}: the host lost the campaign", old.name);
@@ -137,6 +146,27 @@ async fn old_multiplayer_saves_play_on_with_both_commanders() {
         for (request, socket) in [(2, &mut host), (3, &mut joiner)] {
             socket.command(request, json!({ "type": "confirmTurn" })).await;
             assert_eq!(socket.until_reply(request).await.last().unwrap()["type"], "ack", "{}", old.name);
+        }
+        stop(running).await;
+    }
+}
+
+#[tokio::test]
+async fn old_multiplayer_saves_stay_team_against_team() {
+    for old in OLD.iter().filter(|old| !old.singleplayer) {
+        let (data, id, seats) = install(old);
+        let running = resume(old, data.path(), &id).await;
+        let client = Client::new(&running);
+        let (mut host, _) = rejoin(&client, &seat(&seats, "host")).await;
+        let (mut joiner, view) = rejoin(&client, &seat(&seats, "joiner")).await;
+        assert_mode(old, &view);
+        host.command(1, json!({ "type": "setCoopSide", "side": "a" })).await;
+        assert_eq!(host.until_reply(1).await.last().unwrap()["type"], "rejected", "{}: an old save turned co-op", old.name);
+        if old.started {
+            host.command(2, json!({ "type": "confirmTurn" })).await;
+            assert_eq!(host.until_reply(2).await.last().unwrap()["type"], "ack", "{}", old.name);
+            let early = joiner.snapshot_where(Duration::from_secs(1), |frame| frame["view"]["turn"] == 2);
+            assert!(early.await.is_none(), "{}: an AI played the other side", old.name);
         }
         stop(running).await;
     }
@@ -232,7 +262,7 @@ async fn an_app_from_before_the_change_is_told_to_update() {
     let running = resume(old, data.path(), &id).await;
     let mut socket = Client::new(&running).socket_as(&seat(&seats, "joiner"), "?protocol=3&release=0.1.1").await;
 
-    assert_eq!(socket.next_of("welcome").await["protocolVersion"], 4);
+    assert_eq!(socket.next_of("welcome").await["protocolVersion"], PROTOCOL_VERSION);
     assert_eq!(socket.next_within("snapshot", Duration::from_secs(2)).await, None, "an old app must not be fed the new views");
     stop(running).await;
 }
@@ -254,6 +284,25 @@ async fn an_old_server_config_keeps_its_difficulty_as_bot_aim() {
         let settings = fresh_settings(json!({ "botDifficulty": difficulty })).await;
         assert_eq!(settings["botAim"], aim, "{difficulty}");
     }
+}
+
+/// The mode a fresh server with `hosting` in its config reports.
+async fn fresh_play(hosting: Value) -> Value {
+    let data = tempfile::tempdir().unwrap();
+    let running = start(data.path(), json!({ "hosting": hosting })).await;
+    let client = Client::new(&running);
+    let leia = client.join("Leia").await;
+    let (_, view) = rejoin(&client, &leia).await;
+    stop(running).await;
+    view["hosting"]["play"].clone()
+}
+
+#[tokio::test]
+async fn an_old_server_config_keeps_its_mode() {
+    assert_eq!(fresh_play(json!({ "singleplayer": true })).await, "singleplayer");
+    assert_eq!(fresh_play(json!({ "singleplayer": false })).await, "pvp");
+    assert_eq!(fresh_play(json!({})).await, "pvp");
+    assert_eq!(fresh_play(json!({ "play": "coop" })).await, "coop");
 }
 
 #[tokio::test]

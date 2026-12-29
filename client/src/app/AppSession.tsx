@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
+import type { Play } from "@shared/game/play.js";
 import type { ConquestSession } from "../net/ConquestSession.js";
 import { SessionStore } from "../net/SessionStore.js";
 import { MasterServerHost } from "./MasterServerHost.js";
@@ -15,7 +16,7 @@ export type AppSessionMeta = {
   role: "host" | "joiner";
   joinCode: string;
   campaignName: string;
-  singleplayer?: boolean;
+  play?: Play;
   flowLabel?: "Host new" | "Host existing" | "New singleplayer" | "Resume";
 };
 
@@ -75,18 +76,23 @@ export function useIsHost(): boolean {
   return useContext(AppSessionContext)?.meta?.role === "host";
 }
 
-/** True when the active session runs in singleplayer mode against the AI (app meta, else the server's hosting flag). */
-export function useIsSingleplayer(): boolean {
+/** The active session's mode: what the server says, else what the app started or joined it as. */
+export function usePlay(): Play {
   const context = useContext(AppSessionContext);
   const session = context?.session ?? null;
-  const read = () => session?.getSnapshot().view?.hosting.singleplayer === true;
+  const read = () => session?.getSnapshot().view?.hosting.play ?? null;
   const fromServer = useSyncExternalStore((listener) => session?.subscribe(listener) ?? (() => {}), read, read);
-  if (context?.meta?.singleplayer === true || fromServer) return true;
   if (import.meta.env.DEV && typeof window !== "undefined") {
     const params = new URLSearchParams(window.location.search);
-    if (params.has("mock") && params.get("singleplayer") === "1") return true;
+    if (params.has("mock") && params.get("singleplayer") === "1") return "singleplayer";
+    if (params.has("mock") && params.get("coop") === "1") return "coop";
   }
-  return false;
+  return fromServer ?? context?.meta?.play ?? "pvp";
+}
+
+/** True when one player plays the active session against the AI. */
+export function useIsSingleplayer(): boolean {
+  return usePlay() === "singleplayer";
 }
 
 /** Active join code for lobby display (empty until master start or join). */

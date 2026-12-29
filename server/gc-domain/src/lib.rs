@@ -20,6 +20,7 @@ mod ids;
 mod office;
 mod orders;
 mod phase;
+mod play;
 mod policy;
 mod reject;
 mod roster;
@@ -50,6 +51,7 @@ pub use office::{
 };
 pub use orders::{Orders, Vote};
 pub use phase::{Cursor, Phase, PhaseName, Turn};
+pub use play::Play;
 pub use reject::Reject;
 pub use roster::{KyberIdentity, ModSync, Player, Role, Roster, SyncStatus, clean_name};
 pub use settings::{

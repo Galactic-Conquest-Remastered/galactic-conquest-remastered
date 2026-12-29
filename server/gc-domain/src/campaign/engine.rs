@@ -41,10 +41,14 @@ impl Campaign {
         self.open_offices(cx.now);
     }
 
-    /// Players per side for pack sizes: the rounded-up average of both teams' connected humans; bots and offline seats never count.
+    /// Players per side for pack sizes: connected humans averaged over the sides humans play, rounded up; the AI's
+    /// side, bots and offline seats never count.
     fn effective_players_per_side(&self) -> u32 {
-        let players = Side::BOTH.iter().map(|side| self.roster.active(*side).len()).sum::<usize>();
-        u32::try_from(players.div_ceil(2)).unwrap_or(u32::MAX).max(1)
+        let ai = self.ai_sides();
+        let teams: Vec<usize> =
+            Side::BOTH.into_iter().filter(|side| !ai.contains(side)).map(|side| self.roster.active(side).len()).collect();
+        let average = teams.iter().sum::<usize>().div_ceil(teams.len().max(1));
+        u32::try_from(average).unwrap_or(u32::MAX).max(1)
     }
 
     /// Ends planning: records each side's standing, then resolves first mover's orders, then the other side's.
@@ -182,7 +186,7 @@ impl Campaign {
 
     /// The battle an arrival starts: orbit when an enemy ship is there, otherwise a ground fight.
     fn invasion(&mut self, side: Side, ship: ShipId, planet: PlanetId, enemy_ship: bool, cx: &mut Cx<'_>) -> Fight {
-        let rules = playable(cx.content, &self.meta.settings, self.meta.hosting.singleplayer);
+        let rules = playable(cx.content, &self.meta.settings, self.meta.hosting.play.is_solo());
         let galaxy = &self.snapshot.galaxy;
         let (stage, battle) = if enemy_ship {
             (Stage::Orbit, orbit_battle(galaxy, planet.as_str(), &rules, cx.content, cx.rng))

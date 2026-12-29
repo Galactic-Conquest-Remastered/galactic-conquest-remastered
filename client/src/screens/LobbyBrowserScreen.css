@@ -138,6 +138,14 @@
   color: var(--muted);
 }
 
+/* Co-op or PvP, ahead of the matchup. */
+.lbx-row-mode {
+  margin-right: 12px;
+  font-weight: 500;
+  color: var(--title);
+  text-transform: uppercase;
+}
+
 .lbx-row-players {
   flex: none;
   display: flex;

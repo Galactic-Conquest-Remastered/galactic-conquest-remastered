@@ -186,6 +186,8 @@ pub struct CampaignView {
     pub settings: Settings,
     /// Hosting facts.
     pub hosting: Hosting,
+    /// The side a co-op team plays; the AI plays the other. `None` in the other modes.
+    pub coop_side: Option<Side>,
     /// The host seat and name.
     pub host: Option<(PlayerId, String)>,
     /// Set when the local host left.
@@ -256,6 +258,7 @@ impl Campaign {
             you: seat.map(|(id, player)| self.you_view(id, player)),
             settings: self.meta().settings.clone(),
             hosting: self.meta().hosting,
+            coop_side: self.coop_side(),
             host: self.meta().host.and_then(|id| {
                 self.roster()
                     .get(id)

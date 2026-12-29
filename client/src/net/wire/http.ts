@@ -1,5 +1,6 @@
 // HTTP request and response bodies on `/v1` (mirrors gc-protocol http.rs and the gc-server routes).
 import { z } from "zod";
+import { PlaySchema } from "@shared/game/play.js";
 import { CountSchema, PhaseNameSchema, PlayerIdSchema, SlugSchema, perSide } from "./primitives.js";
 
 /** `GET /v1/health`. */
@@ -17,7 +18,8 @@ export const InfoSchema = z.object({
   phase: PhaseNameSchema,
   joinPasswordRequired: z.boolean(),
   hostingMode: z.enum(["local", "dedicated"]),
-  singleplayer: z.boolean(),
+  /** Hosts from before co-op report none; only their multiplayer ones can be reached, and those were PvP. */
+  play: PlaySchema.default("pvp"),
   modsEditable: z.boolean(),
   galaxy: z.object({ name: z.string(), planetCount: CountSchema }),
 });

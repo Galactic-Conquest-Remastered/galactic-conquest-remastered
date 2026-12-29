@@ -1,12 +1,14 @@
 // Public campaign listings over EOS: what a host advertises, how the browser finds them, and the dev mock.
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Result } from "true-myth";
+import type { TeamPlay } from "@shared/game/play.js";
 import { isDevMockQuery } from "../galaxy/model/devMock.js";
 import { JoinCodes } from "../net/JoinCodes.js";
 
 /** What a host advertises about its running campaign. */
 export type Listing = {
   name: string;
+  play: TeamPlay;
   factionA: string;
   factionB: string;
   /** Planets on the campaign's galaxy map. */
@@ -125,20 +127,21 @@ export class MockListingPort extends ListingPort {
 
 /** Sample listings relative to `now` (unix seconds). */
 export function mockListings(now: number): ListedCampaign[] {
-  const rows: [string, string, string, number, number, number, number, boolean, boolean][] = [
+  const rows: [string, string, string, number, number, number, number, boolean, boolean, TeamPlay?][] = [
     ["Friday night GC", "Rebel Alliance", "Galactic Empire", 20, 6, 16, 3_960, true, false],
-    ["Clone Wars weekend", "Galactic Republic", "Separatist Alliance", 46, 11, 20, 12_480, true, true],
+    ["Clone Wars weekend", "Galactic Republic", "Separatist Alliance", 46, 4, 10, 12_480, true, true, "coop"],
     ["Endor rematch", "Rebel Alliance", "Galactic Empire", 6, 2, 8, 420, false, false],
-    ["Outer Rim skirmish", "Resistance", "First Order", 20, 4, 12, 1_800, false, true],
+    ["Outer Rim skirmish", "Resistance", "First Order", 20, 4, 6, 1_800, false, true, "coop"],
     ["Hoth open server", "Rebel Alliance", "Galactic Empire", 20, 14, 32, 25_200, true, false],
     ["Mustafar push", "Galactic Republic", "Separatist Alliance", 20, 1, 8, 60, false, false],
     ["Sequel trilogy night", "Resistance", "First Order", 46, 9, 24, 7_320, true, false],
     ["Kashyyyk liberation", "Galactic Republic", "Separatist Alliance", 6, 3, 6, 2_700, true, true],
     ["Yavin night watch", "Rebel Alliance", "Galactic Empire", 46, 18, 40, 41_000, true, false],
   ];
-  return rows.map(([name, factionA, factionB, planets, players, maxPlayers, age, inProgress, password], index) => ({
+  return rows.map(([name, factionA, factionB, planets, players, maxPlayers, age, inProgress, password, play = "pvp"], index) => ({
     host: (index + 1).toString(16).padStart(32, "0"),
     name,
+    play,
     factionA,
     factionB,
     planets,

@@ -117,7 +117,7 @@ pub fn ai_vs_ai_with(setup: Setup, seed: u64, gameplay: &serde_json::Value) -> D
     }
     let options = Options {
         seats: vec![seat(0, Side::A)],
-        singleplayer: true,
+        play: gc_domain::Play::Singleplayer,
         settings,
         seed,
         ..Options::default()

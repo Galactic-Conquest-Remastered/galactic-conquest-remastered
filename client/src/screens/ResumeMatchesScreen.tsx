@@ -1,5 +1,6 @@
 // Lists remote campaigns this player joined. Each row pings its server for live status; online rows join.
 import { useEffect, useState } from "react";
+import { PLAY_LABELS } from "@shared/game/play.js";
 import { pingServer, type PingResult } from "../app/ServerPing";
 import {
   getPlayerDisplayName,
@@ -124,7 +125,7 @@ function MatchRow({ match, result, delayMs, onJoin }: MatchRowProps) {
         {match.name} <span className={`rm-status is-${status.toLowerCase()}`}>{status}</span>
       </span>
       <span className="rm-row-meta">
-        {galaxy} · {players} players · turn {match.turn}
+        {PLAY_LABELS[info?.play ?? match.play]} · {galaxy} · {players} players · turn {match.turn}
       </span>
       <span className="rm-row-era">{factions}</span>
     </button>

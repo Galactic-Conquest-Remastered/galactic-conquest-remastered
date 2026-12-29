@@ -1,5 +1,6 @@
 // Lobbies tab: public campaigns listed over EOS as a BF II mission list, with the focused campaign beside it.
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { PLAY_LABELS } from "@shared/game/play.js";
 import { CampaignListing, filterListings, runningFor, type ListedCampaign } from "../app/CampaignListing.js";
 import { ShippedCatalog } from "../app/ShippedCatalog.js";
 import { FactionEmblem } from "../galaxy/FactionEmblem";
@@ -165,6 +166,7 @@ export function LobbyBrowserScreen({ onJoin, joining, decode: decodeProp = false
                     {campaign.name}
                   </span>
                   <span className="lbx-row-factions">
+                    <b className="lbx-row-mode">{PLAY_LABELS[campaign.play]}</b>
                     {campaign.factionA} vs {campaign.factionB}
                   </span>
                 </span>
@@ -211,6 +213,10 @@ function CampaignDetail({ campaign, now }: { campaign: ListedCampaign; now: numb
         <FactionLine side="b" name={campaign.factionB} opponent={campaign.factionA} />
       </div>
       <div className="lbx-kvs">
+        <div className="lbx-kv">
+          <span>Mode</span>
+          <b>{PLAY_LABELS[campaign.play]}</b>
+        </div>
         <div className="lbx-kv">
           <span>Planets</span>
           <b>{campaign.planets}</b>

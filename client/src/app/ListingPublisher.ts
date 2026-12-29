@@ -19,11 +19,14 @@ export type ListingIdentity = {
 export function listingFromView(view: CampaignView, identity: ListingIdentity): Listing {
   return {
     name: view.settings.name,
+    // Singleplayer is never listed.
+    play: view.hosting.play === "coop" ? "coop" : "pvp",
     factionA: view.factions.a.name,
     factionB: view.factions.b.name,
     planets: view.galaxy.planets.length,
     players: view.players.filter((player) => player.connected).length,
-    maxPlayers: view.settings.maxPlayers,
+    // A co-op team fills one side, so only its seats are on offer.
+    maxPlayers: view.hosting.play === "coop" ? Math.floor(view.settings.maxPlayers / 2) : view.settings.maxPlayers,
     startedAt: identity.startedAt,
     inProgress: view.phase !== "lobby",
     password: identity.password,

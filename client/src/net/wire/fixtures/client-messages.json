@@ -44,12 +44,20 @@
     "type": "command",
     "id": 3,
     "command": {
-      "type": "leave"
+      "type": "setCoopSide",
+      "side": "b"
     }
   },
   {
     "type": "command",
     "id": 4,
+    "command": {
+      "type": "leave"
+    }
+  },
+  {
+    "type": "command",
+    "id": 5,
     "command": {
       "type": "setKyberIdentity",
       "userId": "12345",
@@ -58,7 +66,7 @@
   },
   {
     "type": "command",
-    "id": 5,
+    "id": 6,
     "command": {
       "type": "reportModSync",
       "synced": 1,
@@ -68,7 +76,7 @@
   },
   {
     "type": "command",
-    "id": 6,
+    "id": 7,
     "command": {
       "type": "editSettings",
       "patch": {
@@ -79,7 +87,7 @@
   },
   {
     "type": "command",
-    "id": 7,
+    "id": 8,
     "command": {
       "type": "kick",
       "player": "2"
@@ -87,19 +95,10 @@
   },
   {
     "type": "command",
-    "id": 8,
+    "id": 9,
     "command": {
       "type": "ban",
       "player": "2"
-    }
-  },
-  {
-    "type": "command",
-    "id": 9,
-    "command": {
-      "type": "assignSide",
-      "player": "2",
-      "side": "a"
     }
   },
   {
@@ -108,12 +107,21 @@
     "command": {
       "type": "assignSide",
       "player": "2",
-      "side": null
+      "side": "a"
     }
   },
   {
     "type": "command",
     "id": 11,
+    "command": {
+      "type": "assignSide",
+      "player": "2",
+      "side": null
+    }
+  },
+  {
+    "type": "command",
+    "id": 12,
     "command": {
       "type": "setMods",
       "mods": [
@@ -127,7 +135,7 @@
   },
   {
     "type": "command",
-    "id": 12,
+    "id": 13,
     "command": {
       "type": "start",
       "commanders": {
@@ -138,21 +146,21 @@
   },
   {
     "type": "command",
-    "id": 13,
+    "id": 14,
     "command": {
       "type": "pauseClock"
     }
   },
   {
     "type": "command",
-    "id": 14,
+    "id": 15,
     "command": {
       "type": "resumeClock"
     }
   },
   {
     "type": "command",
-    "id": 15,
+    "id": 16,
     "command": {
       "type": "setOrder",
       "ship": "1",
@@ -161,7 +169,7 @@
   },
   {
     "type": "command",
-    "id": 16,
+    "id": 17,
     "command": {
       "type": "clearOrder",
       "ship": "1"
@@ -169,7 +177,7 @@
   },
   {
     "type": "command",
-    "id": 17,
+    "id": 18,
     "command": {
       "type": "buyShip",
       "planet": "naboo"
@@ -177,7 +185,7 @@
   },
   {
     "type": "command",
-    "id": 18,
+    "id": 19,
     "command": {
       "type": "buyItem",
       "item": "rebel-rocket-trooper"
@@ -185,28 +193,28 @@
   },
   {
     "type": "command",
-    "id": 19,
+    "id": 20,
     "command": {
       "type": "confirmTurn"
     }
   },
   {
     "type": "command",
-    "id": 20,
+    "id": 21,
     "command": {
       "type": "skipTurn"
     }
   },
   {
     "type": "command",
-    "id": 21,
+    "id": 22,
     "command": {
       "type": "reopenTurn"
     }
   },
   {
     "type": "command",
-    "id": 22,
+    "id": 23,
     "command": {
       "type": "shopVote",
       "item": "rebel-rocket-trooper"
@@ -214,14 +222,14 @@
   },
   {
     "type": "command",
-    "id": 23,
+    "id": 24,
     "command": {
       "type": "clearShopVote"
     }
   },
   {
     "type": "command",
-    "id": 24,
+    "id": 25,
     "command": {
       "type": "fleetVote",
       "ship": "1",
@@ -230,7 +238,7 @@
   },
   {
     "type": "command",
-    "id": 25,
+    "id": 26,
     "command": {
       "type": "holdVote",
       "hold": true
@@ -238,7 +246,7 @@
   },
   {
     "type": "command",
-    "id": 26,
+    "id": 27,
     "command": {
       "type": "holdVote",
       "hold": null
@@ -246,21 +254,21 @@
   },
   {
     "type": "command",
-    "id": 27,
+    "id": 28,
     "command": {
       "type": "callElection"
     }
   },
   {
     "type": "command",
-    "id": 28,
+    "id": 29,
     "command": {
       "type": "stand"
     }
   },
   {
     "type": "command",
-    "id": 29,
+    "id": 30,
     "command": {
       "type": "castBallot",
       "candidate": "2"
@@ -268,14 +276,14 @@
   },
   {
     "type": "command",
-    "id": 30,
+    "id": 31,
     "command": {
       "type": "surrender"
     }
   },
   {
     "type": "command",
-    "id": 31,
+    "id": 32,
     "command": {
       "type": "reportBattle",
       "winner": "a",
@@ -330,7 +338,7 @@
   },
   {
     "type": "command",
-    "id": 32,
+    "id": 33,
     "command": {
       "type": "setBattleHost",
       "state": "starting"
@@ -338,7 +346,7 @@
   },
   {
     "type": "command",
-    "id": 33,
+    "id": 34,
     "command": {
       "type": "setBattleHost",
       "state": "ready",
@@ -347,7 +355,7 @@
   },
   {
     "type": "command",
-    "id": 34,
+    "id": 35,
     "command": {
       "type": "setBattleHost",
       "state": "failed",
@@ -356,14 +364,14 @@
   },
   {
     "type": "command",
-    "id": 35,
+    "id": 36,
     "command": {
       "type": "tick"
     }
   },
   {
     "type": "command",
-    "id": 36,
+    "id": 37,
     "command": {
       "type": "presence",
       "player": "2",
@@ -372,7 +380,7 @@
   },
   {
     "type": "command",
-    "id": 37,
+    "id": 38,
     "command": {
       "type": "health",
       "player": "2",
@@ -386,7 +394,7 @@
   },
   {
     "type": "command",
-    "id": 38,
+    "id": 39,
     "command": {
       "type": "bindHost",
       "player": "2"
@@ -394,7 +402,7 @@
   },
   {
     "type": "command",
-    "id": 39,
+    "id": 40,
     "command": {
       "type": "setServerMods",
       "mods": [
@@ -408,7 +416,7 @@
   },
   {
     "type": "command",
-    "id": 40,
+    "id": 41,
     "command": {
       "type": "endByHost",
       "name": null
@@ -416,7 +424,7 @@
   },
   {
     "type": "command",
-    "id": 41,
+    "id": 42,
     "command": {
       "type": "reload"
     }

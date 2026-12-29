@@ -1,5 +1,5 @@
 // Builds gc-master and the battle rig, then runs a live headless two-PC battle test: client/src/net/HeadlessBattle.live.test.ts,
-// or with `--suite limits` first, client/src/net/BattleLimits.live.test.ts (`--suite faults`: JoinFaults.live.test.ts, `--suite eos-battle`: EosBattle.live.test.ts, `--suite after-battle`: AfterBattle.live.test.ts, `--suite lag`: KyberLag.live.test.ts, `--suite sample`: GameUpdateSample.live.test.ts, `--suite ai-side`: AiSide.live.test.ts, `--suite own-mods`: HostOwnMods.live.test.ts).
+// or with `--suite limits` first, client/src/net/BattleLimits.live.test.ts (`--suite faults`: JoinFaults.live.test.ts, `--suite eos-battle`: EosBattle.live.test.ts, `--suite after-battle`: AfterBattle.live.test.ts, `--suite lag`: KyberLag.live.test.ts, `--suite sample`: GameUpdateSample.live.test.ts, `--suite ai-side`: AiSide.live.test.ts, `--suite own-mods`: HostOwnMods.live.test.ts, `--suite coop`: CoopBattle.live.test.ts).
 import { spawnSync } from "node:child_process";
 import { join, resolve } from "node:path";
 import { clampFutureMtimes } from "./mtime.mjs";
@@ -37,6 +37,8 @@ const SUITES = {
   "ai-side": { file: "src/net/AiSide.live.test.ts" },
   preround: { file: "src/net/Preround.live.test.ts" },
   "own-mods": { file: "src/net/HostOwnMods.live.test.ts" },
+  // Co-op: both PCs on one team against gc-master's AI, bots matching the team, and surrender for a lone commander only.
+  coop: { file: "src/net/CoopBattle.live.test.ts" },
 };
 const args = process.argv.slice(2);
 const suite = args[0] === "--suite" ? args.splice(0, 2)[1] : "battle";

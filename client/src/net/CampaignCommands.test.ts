@@ -27,6 +27,7 @@ function sendAll(commands: CampaignCommands): void {
   void commands.kick("2");
   void commands.ban("2");
   void commands.assignSide("2", null);
+  void commands.setCoopSide("b");
   void commands.setMods([]);
   void commands.start();
   void commands.pauseClock();

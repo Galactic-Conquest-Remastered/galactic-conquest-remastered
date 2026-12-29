@@ -8,6 +8,7 @@ use crate::cx::Cx;
 use crate::event::{Event, IncomeSource};
 use crate::ids::{Credits, PlayerId, ShipId};
 use crate::phase::{Cursor, Phase};
+use crate::play::Play;
 use crate::reject::Reject;
 use crate::roster::Role;
 
@@ -36,10 +37,13 @@ impl Campaign {
         Ok(())
     }
 
-    /// Gives the current battle to the AI opponent (singleplayer only).
+    /// Gives the current battle to the AI opponent: the singleplayer's player, or a co-op commander while nobody
+    /// else is in the match.
     pub(super) fn surrender(&mut self, player: PlayerId, cx: &mut Cx<'_>) -> Result<(), Reject> {
-        if !self.meta.hosting.singleplayer {
-            return Err(Reject::NotSingleplayer);
+        match self.play() {
+            Play::Pvp => return Err(Reject::NotSingleplayer),
+            Play::Coop => self.check_lone_commander(player)?,
+            Play::Singleplayer => {}
         }
         let Phase::Battle { fight, .. } = &self.turn.phase else { return Err(Reject::NoBattle) };
         let seat = self.roster.get(player).ok_or(Reject::UnknownPlayer)?;
@@ -48,6 +52,17 @@ impl Campaign {
             return Err(Reject::NotAParticipant);
         }
         self.settle(side.opponent(), &Report::default(), false, cx);
+        Ok(())
+    }
+
+    /// Refuses unless `player` commands their side and no other seat is connected.
+    fn check_lone_commander(&self, player: PlayerId) -> Result<(), Reject> {
+        if !Side::BOTH.iter().any(|side| self.offices[*side].is_commander(player)) {
+            return Err(Reject::NotCommander);
+        }
+        if self.roster.iter().any(|(id, seat)| id != player && seat.connected) {
+            return Err(Reject::NotAlone);
+        }
         Ok(())
     }
 

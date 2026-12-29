@@ -50,6 +50,8 @@ const PLAIN_CODES = [
   "setup-locked",
   "rate-limited",
   "waiting-for-players",
+  "not-alone",
+  "ai-side",
 ] as const;
 
 /** A refused command; the campaign did not change. */

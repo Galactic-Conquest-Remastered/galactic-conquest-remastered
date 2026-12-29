@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use gc_content::{Content, Era, Faction, KitRules, PerSide, Side, Slug};
 use gc_content::ItemCategory;
-use gc_domain::{BattleSize, BotCaps, Campaign, CatalogItem, Fight, LARGE_BATTLE_SIDE, Phase, Settings, Stage};
+use gc_domain::{BattleSize, BotCaps, Campaign, CatalogItem, Fight, LARGE_BATTLE_SIDE, Phase, Play, Settings, Stage};
 use serde::{Deserialize, Serialize};
 
 use crate::unlocks::{Progression, revoked};
@@ -153,7 +153,8 @@ pub struct PluginConfig {
     pub battle_size: BattleSize,
     /// Kyber `AutoPlayers.AimNoiseScale`.
     pub bot_aim_noise_scale: u32,
-    /// Singleplayer campaign: bots on the player's team never play heroes.
+    /// An AI opponent plays a side (singleplayer and co-op): bots on a team with humans never play heroes. The key
+    /// keeps its older name, which the plugin reads.
     pub singleplayer: bool,
     /// Singleplayer caps on bot reinforcements alive at once, by difficulty and battle size; omitted in
     /// multiplayer, where bots may fill what the mode's own limits leave after the humans.
@@ -285,7 +286,7 @@ fn plugin_config(
     keys: Keys,
 ) -> PluginConfig {
     let settings = &campaign.meta().settings;
-    let singleplayer = campaign.meta().hosting.singleplayer;
+    let ai_opponent = campaign.play() != Play::Pvp;
     PluginConfig {
         schema_version: 1,
         secret: keys.secret,
@@ -301,8 +302,8 @@ fn plugin_config(
         bot_fill_capacity: settings.bot_fill_capacity,
         battle_size: settings.battle_size,
         bot_aim_noise_scale: settings.bot_aim,
-        singleplayer,
-        bot_caps: singleplayer.then(|| BotCaps::singleplayer(large_battle(settings, content, fight, host))),
+        singleplayer: ai_opponent,
+        bot_caps: ai_opponent.then(|| BotCaps::singleplayer(large_battle(settings, content, fight, host))),
         max_players: player_cap(fill_players(settings, content, fight), host),
     }
 }

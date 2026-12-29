@@ -11,7 +11,7 @@ const INFO = {
   phase: "lobby",
   joinPasswordRequired: false,
   hostingMode: "dedicated",
-  singleplayer: false,
+  play: "pvp",
   modsEditable: false,
   galaxy: { name: "Classic", planetCount: 20 },
 };

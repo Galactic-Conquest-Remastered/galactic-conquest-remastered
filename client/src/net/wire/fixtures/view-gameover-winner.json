@@ -293,8 +293,9 @@
     },
     "hosting": {
       "modsEditable": true,
-      "singleplayer": false
+      "play": "pvp"
     },
+    "coopSide": null,
     "host": [
       "0",
       "Dev_Rebel"

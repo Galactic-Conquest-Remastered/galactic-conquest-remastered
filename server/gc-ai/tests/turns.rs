@@ -13,7 +13,7 @@ use support::{Driver, Options, seat};
 fn singleplayer(seed: u64) -> Driver {
     let options = Options {
         seats: vec![seat(0, Side::A)],
-        singleplayer: true,
+        play: gc_domain::Play::Singleplayer,
         settings: serde_json::json!({ "gameplay": { "startingUnits": 5 } }),
         seed,
         ..Options::default()

@@ -36,6 +36,11 @@ pub enum Command {
         /// The side.
         side: Side,
     },
+    /// Host: in a co-op lobby, moves the whole team to a side; the AI takes the other.
+    SetCoopSide {
+        /// The team's side.
+        side: Side,
+    },
     /// Leaves the campaign for good.
     Leave,
     /// Stores the caller's Battlefront identity.
@@ -147,7 +152,7 @@ pub enum Command {
         /// The candidate.
         candidate: PlayerId,
     },
-    /// Gives the current battle to the AI opponent (singleplayer only).
+    /// Gives the current battle to the AI opponent (singleplayer, or a co-op commander alone in the match).
     Surrender,
     /// Host or server: reports the winner and stats of the current battle.
     ReportBattle {

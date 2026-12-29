@@ -60,7 +60,7 @@ fn singleplayer(seed: u64, setup: Setup) -> Driver {
         gameplay["startingUnits"] = serde_json::json!(units);
     }
     let settings = serde_json::json!({ "galaxyId": "classic-galaxy", "aiIncomePercent": if setup.rich { HIGH_AI_INCOME_PERCENT } else { 200 }, "gameplay": gameplay });
-    let options = Options { seats: vec![seat(0, Side::A)], singleplayer: true, settings, seed, ..Options::default() };
+    let options = Options { seats: vec![seat(0, Side::A)], play: gc_domain::Play::Singleplayer, settings, seed, ..Options::default() };
     Driver::started(&options)
 }
 

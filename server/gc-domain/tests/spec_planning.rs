@@ -409,7 +409,7 @@ fn with_turn_seconds_zero_there_is_no_deadline() {
 fn singleplayer_has_no_deadline_even_with_turn_seconds_set_or_after_a_reload() {
     let mut d = Driver::started(&Options {
         seats: vec![seat(0, Side::A)],
-        singleplayer: true,
+        play: gc_domain::Play::Singleplayer,
         settings: json!({ "gameplay": { "turnSeconds": 120 } }),
         ..Options::default()
     });

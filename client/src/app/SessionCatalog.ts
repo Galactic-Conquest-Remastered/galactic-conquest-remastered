@@ -1,5 +1,6 @@
 // Indexed history of hosted/joined sessions on this machine (display + resume).
 import { DEFAULT_GALAXY_ID } from "@shared/galaxy/defaults.js";
+import { playOf, type Play } from "@shared/game/play.js";
 import { PLAYER_RANGE, type CampaignSettings } from "@shared/game/settings.js";
 import type { Info as GcInfo } from "../net/wire/http.js";
 import { ConquestApi } from "../net/ConquestApi.js";
@@ -24,7 +25,8 @@ export type CatalogEntry = PersistedSession & {
   maxPlayers: number;
   turn: number;
   tag: "Hosted" | "Joined";
-  singleplayer?: boolean;
+  /** Singleplayer, co-op or PvP. */
+  play: Play;
   savedSettings?: CampaignSettings;
   /** Last hosting connection choice (EOS vs Direct + address/port) for re-hosting. */
   network?: HostNetwork;
@@ -37,7 +39,7 @@ type ConnectedRecord = {
   info?: GcInfo;
   settings?: CampaignSettings;
   /** Known by the host flow; used when the campaign info could not be fetched. */
-  singleplayer?: boolean;
+  play?: Play;
   /** Hosting network config chosen when starting this campaign. */
   network?: HostNetwork;
 };
@@ -78,14 +80,9 @@ export class SessionCatalog {
     return this.entries.filter((entry) => entry.role === "host");
   }
 
-  /** Hosted saves that may be hosted again as multiplayer: singleplayer saves stay singleplayer. */
-  listMultiplayerSaves(): readonly CatalogEntry[] {
-    return this.listHostedSaves().filter((entry) => entry.singleplayer !== true);
-  }
-
-  /** Hosted singleplayer saves, the only ones singleplayer Resume loads. */
-  listSingleplayerSaves(): readonly CatalogEntry[] {
-    return this.listHostedSaves().filter((entry) => entry.singleplayer === true);
+  /** Hosted saves of one mode; a campaign is only ever hosted again in its own. */
+  listSaves(play: Play): readonly CatalogEntry[] {
+    return this.listHostedSaves().filter((entry) => entry.play === play);
   }
 
   /** Finds one catalog row by id. */
@@ -103,6 +100,7 @@ export class SessionCatalog {
     const fresh = this.toEntry(opts, info);
     const entry: CatalogEntry = {
       ...fresh,
+      play: info?.play ?? opts.play ?? previous?.play ?? fresh.play,
       ...(fresh.savedSettings || !previous?.savedSettings ? {} : { savedSettings: previous.savedSettings }),
       ...(fresh.network || !previous?.network ? {} : { network: previous.network }),
       ...(opts.settings || !previous ? {} : { galaxyLabel: previous.galaxyLabel }),
@@ -142,7 +140,7 @@ export class SessionCatalog {
       ? `${factions.a.name} vs ${factions.b.name}`
       : "Rebel Alliance vs Galactic Empire";
     const galaxyLabel = settings?.galaxyId ?? DEFAULT_GALAXY_ID;
-    const singleplayer = info?.singleplayer ?? record.singleplayer;
+    const play = info?.play ?? record.play ?? "pvp";
     const savedSettings = settings
       ? structuredClone({
           name: settings.name,
@@ -177,7 +175,7 @@ export class SessionCatalog {
       maxPlayers: info?.max ?? settings?.maxPlayers ?? PLAYER_RANGE.max,
       turn: info?.phase === "lobby" ? 0 : 1,
       tag: role === "host" ? "Hosted" : "Joined",
-      ...(singleplayer !== undefined ? { singleplayer } : {}),
+      play,
       ...(savedSettings ? { savedSettings } : {}),
       ...(record.network ? { network: parseHostNetwork(record.network) } : {}),
     };
@@ -197,13 +195,15 @@ export class SessionCatalog {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return [];
       const parsed = JSON.parse(raw) as Array<
-        Partial<CatalogEntry> & { era?: string }
+        Partial<CatalogEntry> & { era?: string; singleplayer?: boolean }
       >;
       if (!Array.isArray(parsed)) return [];
       return parsed
         .filter((row) => typeof row?.matchID === "string" && typeof row?.serverOrigin === "string" && typeof row?.playerID === "string")
-        .map((row) => ({
+        // App 0.1.1 stored `singleplayer` instead of `play`.
+        .map(({ singleplayer, ...row }: Partial<CatalogEntry> & { era?: string; singleplayer?: boolean }) => ({
           ...(row as CatalogEntry),
+          play: playOf({ play: row.play, singleplayer }),
           credentials: SeatVault.instance.peek(row.matchID as string, row.playerID as string) ?? "",
           matchupLabel: row.matchupLabel ?? formatLegacyEra(row.era),
         }));

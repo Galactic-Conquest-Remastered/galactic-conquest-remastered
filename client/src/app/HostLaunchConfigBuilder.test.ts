@@ -72,6 +72,19 @@ describe("HostLaunchConfigBuilder", () => {
     expect(config.kyber).toEqual({ enabled: true, maxPlayers: 64 });
   });
 
+  it.each(["singleplayer", "coop", "pvp"] as const)("tells the server the campaign is %s", (play) => {
+    const config = HostLaunchConfigBuilder.instance.build({ draft: sampleDraft, bootstrapToken: "bootstrap-token-16chars", play });
+    expect(config.hosting).toEqual({ mode: "local", play });
+  });
+
+  it("starts a co-op server with the lobby's own bot fill, AI income and player cap, unlike singleplayer's fixed team", () => {
+    const draft = { ...sampleDraft, botFillTeams: true, botFillCapacity: false, aiIncomePercent: 300, maxPlayers: 10 };
+    const config = HostLaunchConfigBuilder.instance.build({ draft, bootstrapToken: "bootstrap-token-16chars", play: "coop", network: { mode: "eos" } });
+    expect(config.campaign).toMatchObject({ botFillTeams: true, botFillCapacity: false, aiIncomePercent: 300, maxPlayers: 10 });
+    expect(config.campaign.gameplay.turnSeconds).toBe(sampleDraft.gameplay.turnSeconds);
+    expect(config.server).toMatchObject({ tls: true, joinPassword: "join-gate" });
+  });
+
   it("carries draft mods into the campaign settings the server starts with", () => {
     const mods = [{ name: "GC Plus", version: "2.4.1" }];
     const config = HostLaunchConfigBuilder.instance.build({

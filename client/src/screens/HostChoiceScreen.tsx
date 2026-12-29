@@ -1,5 +1,6 @@
-// Two-card mode pickers for Play, Singleplayer, and Multiplayer flows.
-import { listMultiplayerSaves, listSingleplayerSaves } from "../campaigns";
+// Two-card mode pickers for Play, Singleplayer, Multiplayer, Co-op, and PvP flows.
+import { PLAY_LABELS, type TeamPlay } from "@shared/game/play.js";
+import { listSaves } from "../campaigns";
 import { TwoCardChoiceScreen } from "./TwoCardChoiceScreen";
 import { gameAsset } from "../ui/gameAssets";
 
@@ -9,6 +10,8 @@ const tileStarfighter = gameAsset("menu/singleplayer-resume.jpg");
 const tileNew = gameAsset("menu/multiplayer-new.jpg");
 const tilePrequel = gameAsset("menu/mode-multiplayer.jpg");
 const tileSequel = gameAsset("menu/mode-singleplayer.jpg");
+const tileCoop = gameAsset("menu/mode-coop.jpg");
+const tilePvp = gameAsset("menu/mode-pvp.jpg");
 
 type PlayChoiceScreenProps = {
   onBack: () => void;
@@ -38,7 +41,7 @@ export function PlayChoiceScreen({
         {
           id: "multiplayer",
           title: "Multiplayer",
-          body: "Host a campaign for friends.",
+          body: "Play online with friends.",
           stat: "Online",
           art: tilePrequel,
           onOpen: onMultiplayer,
@@ -60,7 +63,7 @@ export function SingleplayerChoiceScreen({
   onNew,
   onResume,
 }: SingleplayerChoiceScreenProps) {
-  const saveCount = listSingleplayerSaves().length;
+  const saveCount = listSaves("singleplayer").length;
   return (
     <TwoCardChoiceScreen
       crumbs={["Play", "Singleplayer"]}
@@ -90,29 +93,65 @@ export function SingleplayerChoiceScreen({
   );
 }
 
-type HostChoiceScreenProps = {
+type MultiplayerChoiceScreenProps = {
   onBack: () => void;
-  onExisting: () => void;
-  onNew: () => void;
+  onPick: (play: TeamPlay) => void;
 };
 
-// Picks whether to reopen a multiplayer save or start a new multiplayer campaign; singleplayer saves stay singleplayer.
-export function HostChoiceScreen({
-  onBack,
-  onExisting,
-  onNew,
-}: HostChoiceScreenProps) {
-  const saveCount = listMultiplayerSaves().length;
+// Picks between a team against the AI (co-op) and team against team (PvP).
+export function MultiplayerChoiceScreen({ onBack, onPick }: MultiplayerChoiceScreenProps) {
   return (
     <TwoCardChoiceScreen
       crumbs={["Play", "Multiplayer"]}
       onBack={onBack}
       cards={[
         {
+          id: "coop",
+          title: PLAY_LABELS.coop,
+          body: "Fight the AI as one team.",
+          stat: "Online · vs AI",
+          art: tileCoop,
+          onOpen: () => onPick("coop"),
+        },
+        {
+          id: "pvp",
+          title: PLAY_LABELS.pvp,
+          body: "Team against team.",
+          stat: "Online · vs players",
+          art: tilePvp,
+          onOpen: () => onPick("pvp"),
+        },
+      ]}
+    />
+  );
+}
+
+type HostChoiceScreenProps = {
+  play: TeamPlay;
+  onBack: () => void;
+  onExisting: () => void;
+  onNew: () => void;
+};
+
+// Picks whether to reopen a save of this mode or start a new campaign; a save keeps the mode it was made in.
+export function HostChoiceScreen({
+  play,
+  onBack,
+  onExisting,
+  onNew,
+}: HostChoiceScreenProps) {
+  const saveCount = listSaves(play).length;
+  const label = PLAY_LABELS[play];
+  return (
+    <TwoCardChoiceScreen
+      crumbs={["Play", "Multiplayer", label]}
+      onBack={onBack}
+      cards={[
+        {
           id: "mp-new",
           title: "Host new",
           crumb: "New",
-          body: "Start a new multiplayer campaign.",
+          body: `Start a new ${label} campaign.`,
           stat: "This PC",
           art: tileNew,
           onOpen: onNew,
@@ -125,7 +164,7 @@ export function HostChoiceScreen({
           stat: `${saveCount} saved`,
           art: tileExisting,
           disabled: saveCount === 0,
-          disabledReason: "You have no multiplayer saves",
+          disabledReason: `You have no ${label} saves`,
           onOpen: onExisting,
         },
       ]}

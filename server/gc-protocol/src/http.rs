@@ -1,7 +1,7 @@
 //! HTTP request and response bodies.
 
 use gc_content::{PerSide, Slug};
-use gc_domain::{PhaseName, PlayerId};
+use gc_domain::{PhaseName, Play, PlayerId};
 use serde::{Deserialize, Serialize};
 
 /// Longest release number a client's report is read to.
@@ -147,8 +147,8 @@ pub struct Info {
     pub join_password_required: bool,
     /// Where battle servers run.
     pub hosting_mode: HostingMode,
-    /// Singleplayer against the AI.
-    pub singleplayer: bool,
+    /// Singleplayer, co-op or PvP.
+    pub play: Play,
     /// True when the host may edit mods.
     pub mods_editable: bool,
     /// The galaxy.

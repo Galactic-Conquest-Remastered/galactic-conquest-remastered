@@ -1,5 +1,6 @@
 // What one viewer may see of the campaign, with the rule-derived values already computed (mirrors gc-domain view/).
 import { z } from "zod";
+import { PlaySchema } from "@shared/game/play.js";
 import { RecordSchema, StageSchema, SuccessionReasonSchema } from "./events.js";
 import { GalaxySchema } from "./galaxy.js";
 import {
@@ -367,7 +368,9 @@ export const CampaignViewSchema = z.object({
   winner: SideSchema.nullable(),
   you: YouViewSchema.nullable(),
   settings: SettingsSchema,
-  hosting: z.object({ modsEditable: z.boolean(), singleplayer: z.boolean() }),
+  hosting: z.object({ modsEditable: z.boolean(), play: PlaySchema }),
+  /** The side a co-op team plays; the AI plays the other. Null in the other modes. */
+  coopSide: SideSchema.nullable(),
   host: z.tuple([PlayerIdSchema, z.string()]).nullable(),
   ended: z.object({ by: z.string() }).nullable(),
   galaxy: GalaxySchema,

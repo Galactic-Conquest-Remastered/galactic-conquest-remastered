@@ -26,6 +26,11 @@ export class CampaignCommands {
     return this.sink.send({ type: "switchSide", side });
   }
 
+  /** Host: moves a co-op team to `side`; the AI takes the other. */
+  setCoopSide(side: Side): CommandTask {
+    return this.sink.send({ type: "setCoopSide", side });
+  }
+
   /** Leaves the campaign for good. */
   leave(): CommandTask {
     return this.sink.send({ type: "leave" });
@@ -152,7 +157,7 @@ export class CampaignCommands {
     return this.sink.send({ type: "castBallot", candidate });
   }
 
-  /** Gives the current battle to the AI opponent (singleplayer). */
+  /** Gives the current battle to the AI opponent (singleplayer, or a co-op commander alone in the match). */
   surrender(): CommandTask {
     return this.sink.send({ type: "surrender" });
   }

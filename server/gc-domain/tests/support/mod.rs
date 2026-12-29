@@ -44,8 +44,8 @@ pub struct Options {
     pub seats: Vec<Seat>,
     /// Host seat; defaults to the first seat.
     pub host: Option<u32>,
-    /// Singleplayer hosting.
-    pub singleplayer: bool,
+    /// Singleplayer, co-op or PvP.
+    pub play: gc_domain::Play,
     /// Local hosting (host may edit mods).
     pub mods_editable: bool,
     /// Random seed.
@@ -59,7 +59,7 @@ impl Default for Options {
             settings: json!({}),
             seats: vec![seat(0, Side::A), seat(1, Side::B)],
             host: None,
-            singleplayer: false,
+            play: gc_domain::Play::Pvp,
             mods_editable: true,
             seed: 1,
         }
@@ -140,7 +140,7 @@ impl Driver {
     pub fn lobby(options: &Options) -> Driver {
         let content = content();
         let settings = Settings::from_json(&merged(json!({ "galaxyId": "spec-line" }), &options.settings), &content).unwrap();
-        let hosting = Hosting { mods_editable: options.mods_editable, singleplayer: options.singleplayer };
+        let hosting = Hosting { mods_editable: options.mods_editable, play: options.play };
         let mut rng = ChaCha8Rng::seed_from_u64(options.seed);
         let campaign = {
             let cx = Cx { now: Millis::new(START), rng: &mut rng, content: &content };

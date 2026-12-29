@@ -186,7 +186,7 @@ export function HubScreen({
 // True when Resume opens another menu at once; a dialog (nothing to resume, or a singleplayer load) keeps the hub up.
 function resumeLeavesHub(): boolean {
   const last = lastHostedCampaign();
-  return last ? !last.singleplayer : listRunningMatches().length > 0;
+  return last ? last.play !== "singleplayer" : listRunningMatches().length > 0;
 }
 
 type HomeBodyProps = {

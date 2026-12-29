@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use gc_content::{Content, ContentFiles, PerSide, PlanetId, Side, Slug, Source, TextFile};
 use gc_domain::{
     Actor, CallBlock, Campaign, Command, Cx, Event, Health, HealthStatus, HostStatus, Hosting, Millis, ModEntry, ModSync,
-    PhaseName, PlayerId, PlayerStat, Reject, Report, Settings, ShipId, ShopItemView, SyncStatus, Viewer,
+    PhaseName, Play, PlayerId, PlayerStat, Reject, Report, Settings, ShipId, ShopItemView, SyncStatus, Viewer,
 };
 use gc_protocol::{
     BattleTicket, CampaignList, ChatChannel, ChatLine, ChatRefusal, ClientMsg, CloseReason, ContentProblem, ErrorBody, FactionList, FactionSummary, GalaxyList,
@@ -124,7 +124,7 @@ impl<'a> Scenario<'a> {
     /// A fresh lobby with the given settings over the mock defaults.
     fn new(content: &'a Content, settings: &Value) -> Self {
         let settings = Settings::from_json(settings, content).unwrap();
-        let hosting = Hosting { mods_editable: true, singleplayer: false };
+        let hosting = Hosting { mods_editable: true, play: Play::Pvp };
         let mut rng = ChaCha8Rng::seed_from_u64(7);
         let campaign = Campaign::new(settings, hosting, &Cx { now: Millis::new(START), rng: &mut rng, content }).unwrap();
         Self { campaign, content, now: Millis::new(START), rng, version: 1, log: Vec::new() }
@@ -435,6 +435,7 @@ fn commands() -> Vec<ClientMsg> {
     let list = vec![
         Command::Join { name: "Dev_Rebel".to_owned() },
         Command::SwitchSide { side: Side::B },
+        Command::SetCoopSide { side: Side::B },
         Command::Leave,
         Command::SetKyberIdentity { user_id: "12345".to_owned(), persona: "DevPersona".to_owned() },
         Command::ReportModSync(ModSync { synced: 1, total: 2, status: SyncStatus::Downloading }),
@@ -566,7 +567,9 @@ fn next_reject(reason: &Reject) -> Option<Reject> {
         Reject::NotSingleplayer => Reject::Unreadable("missing field `planet`".to_owned()),
         Reject::Unreadable(_) => Reject::RateLimited,
         Reject::RateLimited => Reject::WaitingForPlayers,
-        Reject::WaitingForPlayers => return None,
+        Reject::WaitingForPlayers => Reject::NotAlone,
+        Reject::NotAlone => Reject::AiSide,
+        Reject::AiSide => return None,
     })
 }
 
@@ -643,7 +646,7 @@ fn http(content: &Content) -> BTreeMap<&'static str, Value> {
         phase: PhaseName::Lobby,
         join_password_required: false,
         hosting_mode: HostingMode::Local,
-        singleplayer: false,
+        play: Play::Pvp,
         mods_editable: true,
         galaxy: InfoGalaxy { name: lobby.campaign.snapshot().galaxy.name().to_owned(), planet_count: 24 },
     };

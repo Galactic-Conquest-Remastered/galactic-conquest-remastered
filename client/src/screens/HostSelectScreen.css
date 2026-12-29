@@ -126,6 +126,23 @@
   text-align: left;
 }
 
+.hs-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The save's mode, quiet beside its name. */
+.hs-row-mode {
+  flex: none;
+  margin-left: 16px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
 .hs-row:first-child {
   border-top: 0;
 }

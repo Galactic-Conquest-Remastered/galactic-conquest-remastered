@@ -6,6 +6,10 @@ import { parseLuaLiteral } from "./LuaLiteral.js";
 /** The parts of gc-master's match config (`server/gc-config.lua`) the live checks read. */
 export type MatchConfig = {
   teams: Record<string, "a" | "b">;
+  /** True when an AI plays a side: singleplayer and co-op. */
+  singleplayer: boolean;
+  botFillTeams?: boolean;
+  botFillCapacity?: boolean;
   budget: Record<"a" | "b", Record<string, number>>;
   botBudget: Record<"a" | "b", Record<string, number>>;
   units: Array<{ itemId: string; side: "a" | "b" | null; assetNames: string[]; category: string }>;

@@ -33,7 +33,7 @@ export async function createDevMockSessionIfRequested(): Promise<ConquestSession
     creditsDemo: params.get("credits") === "1",
     moveDemo: params.get("moves") === "1",
     comebackDemo: params.get("comeback") ?? undefined,
-    singleplayer: params.get("singleplayer") === "1",
+    play: params.get("singleplayer") === "1" ? "singleplayer" : params.get("coop") === "1" ? "coop" : undefined,
     longTrends: params.get("trends") === "long",
     moveTest: params.get("movetest") === "1",
   });

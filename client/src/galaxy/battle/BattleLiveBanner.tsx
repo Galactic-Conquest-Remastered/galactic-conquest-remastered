@@ -37,7 +37,7 @@ function joinLabel(kind: BattleJoinProp["state"]["kind"]): string {
   return "Join";
 }
 
-// Starting pulse or in-progress line, plus Join, the host's Retry, and singleplayer Surrender actions.
+// Starting pulse or in-progress line, plus Join, the host's Retry, and Surrender (solo, or a co-op commander alone) actions.
 export function BattleLiveBanner({ status, join, surrender, retry }: Props) {
   const starting = status.kind === "starting";
   const failed = status.kind === "failed";

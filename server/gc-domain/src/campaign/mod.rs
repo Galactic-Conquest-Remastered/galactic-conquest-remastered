@@ -24,6 +24,7 @@ use crate::ids::{Credits, Millis, PlayerId};
 use crate::office::Office;
 use crate::orders::Orders;
 use crate::phase::{Phase, Turn};
+use crate::play::Play;
 use crate::policy::{is_planning_move, permit};
 use crate::reject::Reject;
 use crate::roster::{Role, Roster};
@@ -33,12 +34,30 @@ use crate::stats::Stats;
 
 /// How the server hosts this campaign; fixed when the campaign is created.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", from = "SavedHosting")]
 pub struct Hosting {
     /// True on a host's own machine: the host may edit the mod list.
     pub mods_editable: bool,
-    /// True when an AI opponent plays any side without humans.
-    pub singleplayer: bool,
+    /// Singleplayer, co-op or PvP.
+    pub play: Play,
+}
+
+/// [`Hosting`] as any save wrote it: releases up to 0.1.1 stored `singleplayer` instead of `play`.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SavedHosting {
+    mods_editable: bool,
+    play: Option<Play>,
+    #[serde(default)]
+    singleplayer: bool,
+}
+
+impl From<SavedHosting> for Hosting {
+    /// An old multiplayer campaign was always team against team.
+    fn from(saved: SavedHosting) -> Hosting {
+        let old = if saved.singleplayer { Play::Singleplayer } else { Play::Pvp };
+        Hosting { mods_editable: saved.mods_editable, play: saved.play.unwrap_or(old) }
+    }
 }
 
 /// Why a campaign ended early.
@@ -62,6 +81,14 @@ pub struct Meta {
     pub host: Option<PlayerId>,
     /// Set when the local host left.
     pub ended: Option<Ended>,
+    /// In co-op, the side the humans play; the AI plays the other. Older saves lack it.
+    #[serde(default = "first_side")]
+    pub coop_side: Side,
+}
+
+/// The side a co-op team plays until the host picks.
+const fn first_side() -> Side {
+    Side::A
 }
 
 /// Full turns a high-income AI must wait after buying a ship before it may buy another (bought on 5, next on 8).
@@ -113,6 +140,7 @@ impl Campaign {
                 hosting,
                 host: None,
                 ended: None,
+                coop_side: first_side(),
             },
             snapshot,
             roster: Roster::default(),
@@ -169,6 +197,7 @@ impl Campaign {
         match command {
             Command::Join { name } => self.join(seat(actor)?, &name, cx.now),
             Command::SwitchSide { side } => self.switch_side(seat(actor)?, side),
+            Command::SetCoopSide { side } => self.set_coop_side(side, cx),
             Command::Leave => self.leave(seat(actor)?, cx),
             Command::SetKyberIdentity { user_id, persona } => {
                 self.set_identity(seat(actor)?, &user_id, &persona, cx)
@@ -290,22 +319,33 @@ impl Campaign {
             .collect()
     }
 
-    /// Sides the AI opponent plays: in singleplayer, every side with no human players.
+    /// Singleplayer, co-op or PvP.
+    #[must_use]
+    pub fn play(&self) -> Play {
+        self.meta.hosting.play
+    }
+
+    /// The side the humans of a co-op campaign play; `None` in the other modes.
+    #[must_use]
+    pub fn coop_side(&self) -> Option<Side> {
+        (self.play() == Play::Coop).then_some(self.meta.coop_side)
+    }
+
+    /// Sides the AI opponent plays: in singleplayer every side with no human players, in co-op the side the team
+    /// does not, in PvP none.
     #[must_use]
     pub fn ai_sides(&self) -> Vec<Side> {
-        if !self.meta.hosting.singleplayer {
-            return Vec::new();
+        match self.play() {
+            Play::Pvp => Vec::new(),
+            Play::Coop => vec![self.meta.coop_side.opponent()],
+            Play::Singleplayer => Side::BOTH.into_iter().filter(|side| !self.roster.has_human_on(*side)).collect(),
         }
-        Side::BOTH
-            .into_iter()
-            .filter(|side| !self.roster.has_human_on(*side))
-            .collect()
     }
 
     /// Seconds each planning window lasts; 0 means no limit, and singleplayer never has one since nobody waits on the player.
     #[must_use]
     pub fn turn_seconds(&self) -> u32 {
-        if self.meta.hosting.singleplayer { 0 } else { self.meta.settings.gameplay.turn_seconds }
+        if self.play().is_solo() { 0 } else { self.meta.settings.gameplay.turn_seconds }
     }
 
     /// The treasury `side` started the campaign with.
@@ -462,8 +502,8 @@ fn starting_credits(snapshot: &Snapshot, settings: &Settings, side: Side) -> u64
         .starting_credits()
 }
 
-/// Refuses settings the hosting cannot use: a multiplayer galaxy needs a non-CO-OP battle (or fallback) everywhere its
-/// EraLock runs.
+/// Refuses settings the hosting cannot use: co-op needs bots, since nobody plays the AI side, and a galaxy for more than
+/// one player needs a non-CO-OP battle (or fallback) everywhere its EraLock runs.
 ///
 /// # Errors
 /// Returns [`SettingsError`] for a galaxy the campaign cannot play.
@@ -472,7 +512,10 @@ fn check_hosting(
     hosting: Hosting,
     content: &gc_content::Content,
 ) -> Result<(), SettingsError> {
-    settings.check_coverage(content, hosting.singleplayer)
+    if hosting.play == Play::Coop && !settings.bot_fill_teams && !settings.bot_fill_capacity {
+        return Err(SettingsError("co-op needs bot fill: the AI side has no players".to_owned()));
+    }
+    settings.check_coverage(content, hosting.play.is_solo())
 }
 
 #[cfg(test)]

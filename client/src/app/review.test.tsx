@@ -93,7 +93,7 @@ describe("review: campaign listings", () => {
   it("drops a malformed listing from search instead of letting it break the browser", async () => {
     const good: ListedCampaign = {
       name: "Good", factionA: "Rebels", factionB: "Empire", planets: 10, players: 1, maxPlayers: 8, startedAt: 0,
-      inProgress: false, password: false, matchID: "good1234", fingerprint: "ab".repeat(32), host: "a".repeat(32),
+      inProgress: false, password: false, matchID: "good1234", fingerprint: "ab".repeat(32), host: "a".repeat(32), play: "pvp",
     };
     const bad = { ...good, matchID: "bad", host: "not-an-eos-id", fingerprint: "zz" } as ListedCampaign;
     class Port extends MockListingPort {

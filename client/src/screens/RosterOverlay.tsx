@@ -23,6 +23,8 @@ type RosterOverlayProps = {
   onSetSide?: (playerId: string, side: Side | null) => Promise<string | null>;
   /** Sides that already hold half of max players. */
   fullSides?: Record<Side, boolean>;
+  /** The co-op side the AI plays: nobody can be moved onto it. */
+  aiSide?: Side | null;
   onClose: () => void;
 };
 
@@ -40,6 +42,7 @@ export function RosterOverlay({
   onBan,
   onSetSide,
   fullSides = { a: false, b: false },
+  aiSide = null,
   onClose,
 }: RosterOverlayProps) {
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -95,6 +98,7 @@ export function RosterOverlay({
           players={sideA}
           pickedId={pickedId}
           youHere={sideA.some((p) => p.you)}
+          ai={aiSide === "a"}
           hasMods={hasMods}
           onPick={pick}
         />
@@ -105,6 +109,7 @@ export function RosterOverlay({
           players={sideB}
           pickedId={pickedId}
           youHere={sideB.some((p) => p.you)}
+          ai={aiSide === "b"}
           hasMods={hasMods}
           onPick={pick}
         />
@@ -154,6 +159,7 @@ export function RosterOverlay({
           position={menuPos}
           factionNames={factionNames}
           fullSides={fullSides}
+          aiSide={aiSide}
           error={menuError}
           onSetSide={onSetSide && ((side) => void run(() => onSetSide(picked.id, side)))}
           onKick={() => void run(() => onKick(picked.id))}
@@ -196,6 +202,7 @@ type HostMenuProps = {
   position: { left: number; top: number; caret: "left" | "right" };
   factionNames: { a: string; b: string };
   fullSides: Record<Side, boolean>;
+  aiSide: Side | null;
   error: string | null;
   /** Absent when the host may not move players. */
   onSetSide?: (side: Side | null) => void;
@@ -204,7 +211,7 @@ type HostMenuProps = {
 };
 
 // Host menu beside a roster row: move to a side or observers, kick, ban, and the last refusal.
-function HostMenu({ player, position, factionNames, fullSides, error, onSetSide, onKick, onBan }: HostMenuProps) {
+function HostMenu({ player, position, factionNames, fullSides, aiSide, error, onSetSide, onKick, onBan }: HostMenuProps) {
   const observing = player.role === "observer";
   return (
     <div className={`rs-menu rs-menu--${position.caret}`} role="menu" style={{ left: position.left, top: position.top }}>
@@ -213,7 +220,7 @@ function HostMenu({ player, position, factionNames, fullSides, error, onSetSide,
       </div>
       {error ? <div className="rs-merr" role="alert">{error}</div> : null}
       {onSetSide &&
-        SIDES.map((side) => {
+        SIDES.filter((side) => side !== aiSide).map((side) => {
           const current = !observing && player.side === side;
           return (
             <MenuItem
@@ -267,6 +274,8 @@ type TeamColumnProps = {
   players: LobbyRosterRow[];
   pickedId: string | null;
   youHere: boolean;
+  /** The AI plays this side. */
+  ai: boolean;
   /** True when the campaign has mods, so the Mods column shows. */
   hasMods: boolean;
   onPick: (player: LobbyRosterRow, event: MouseEvent<HTMLButtonElement>) => void;
@@ -280,6 +289,7 @@ function TeamColumn({
   players,
   pickedId,
   youHere,
+  ai,
   hasMods,
   onPick,
 }: TeamColumnProps) {
@@ -297,7 +307,7 @@ function TeamColumn({
       </div>
       <div className="rs-rows">
         {players.length === 0 ? (
-          <div className="rs-empty">No players</div>
+          <div className="rs-empty">{ai ? "AI" : "No players"}</div>
         ) : (
           players.map((player, i) => (
             <button

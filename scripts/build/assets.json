@@ -24,6 +24,14 @@
           "use": "Multiplayer card"
         },
         {
+          "path": "client/game-assets/menu/mode-coop.jpg",
+          "use": "Multiplayer: Co-op card"
+        },
+        {
+          "path": "client/game-assets/menu/mode-pvp.jpg",
+          "use": "Multiplayer: PvP card"
+        },
+        {
           "path": "client/game-assets/menu/singleplayer-new.jpg",
           "use": "Singleplayer: New card"
         },

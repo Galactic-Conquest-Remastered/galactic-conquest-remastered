@@ -16,7 +16,7 @@ use std::time::Duration;
 use gc_battle::link::{self, Message, RosterUpdate, Show};
 use gc_battle::{Armed, Outcome, PluginEvent, RosterRow};
 use gc_content::{Content, PerSide, Side};
-use gc_domain::{Actor, Campaign, Command, Cx, Event, HostStatus, Millis, Phase, PlayerId, Reject, Role};
+use gc_domain::{Actor, Campaign, Command, Cx, Event, HostStatus, Millis, Phase, Play, PlayerId, Reject, Role};
 use gc_protocol::{
     BattleTicket, ChatChannel, ChatLine, ChatRefusal, ClientVersion, CloseReason, HostingMode, Info, InfoFaction, InfoGalaxy, JoinResponse,
     PROTOCOL_VERSION, ServerMsg,
@@ -576,9 +576,10 @@ impl CampaignActor {
         }
     }
 
-    /// Queues the AI's turn for every AI side that has not planned this turn; true when it queued any.
+    /// Queues the AI's turn for every AI side that has not planned this turn; true when it queued any. It waits while
+    /// the campaign does, since the rules would refuse the moves and the turn's one try would be spent.
     fn play_ai(&mut self) -> bool {
-        if !matches!(self.campaign.turn().phase, Phase::Planning { .. }) {
+        if !matches!(self.campaign.turn().phase, Phase::Planning { .. }) || !self.campaign.waiting_for().is_empty() {
             return false;
         }
         let turn = self.campaign.turn().number;
@@ -600,7 +601,7 @@ impl CampaignActor {
 
     /// Issues a seat and joins it; the seat is withdrawn when the rules refuse.
     fn join(&mut self, name: String) -> Result<JoinResponse, Denied> {
-        if self.campaign.meta().hosting.singleplayer && self.campaign.roster().playing_count() >= 1 {
+        if self.campaign.play().is_solo() && self.campaign.roster().playing_count() >= 1 {
             return Err(Denied::Singleplayer);
         }
         if self.seats.len() >= MAX_SEATS {
@@ -897,17 +898,19 @@ impl CampaignActor {
         let settings = &self.campaign.meta().settings;
         let faction =
             |side: Side| InfoFaction { id: snapshot.factions[side].id.clone(), name: snapshot.factions[side].name.clone() };
+        // A co-op team fills one side, so only its seats are on offer.
+        let seats = if self.campaign.play() == Play::Coop { settings.max_players / 2 } else { settings.max_players };
         Info {
             protocol: PROTOCOL_VERSION,
             name: settings.name.clone(),
             factions: PerSide::from_fn(faction),
             match_id: self.id.clone(),
             players: u32::try_from(self.campaign.roster().connected_playing_count()).unwrap_or(u32::MAX),
-            max: settings.max_players,
+            max: seats,
             phase: self.campaign.turn().phase.name(),
             join_password_required: self.shared.process.join_password_required,
             hosting_mode: self.shared.process.hosting_mode,
-            singleplayer: self.campaign.meta().hosting.singleplayer,
+            play: self.campaign.play(),
             mods_editable: self.campaign.meta().hosting.mods_editable,
             galaxy: InfoGalaxy {
                 name: snapshot.galaxy.name().to_owned(),

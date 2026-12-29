@@ -350,7 +350,7 @@ pub struct Market<'a> {
     pub balance: &'a Balance,
     /// Effective players per side frozen for this turn's pack sizes.
     pub pack_players: u32,
-    /// True on a side only bots play (the AI side in singleplayer): its purchases add the bot packs.
+    /// True on a side only bots play (the AI side in singleplayer and co-op): its purchases add the bot packs.
     pub bots_only: bool,
 }
 

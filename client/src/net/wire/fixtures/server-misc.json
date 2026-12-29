@@ -2,7 +2,7 @@
   {
     "type": "welcome",
     "playerId": "2",
-    "protocolVersion": 4
+    "protocolVersion": 5
   },
   {
     "type": "ack",

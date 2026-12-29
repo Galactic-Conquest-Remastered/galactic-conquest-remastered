@@ -1,6 +1,6 @@
 // Galaxy map HUD: turn bar, tabs, planet card, and Tab scoreboard.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useIsHost, useIsSingleplayer, useLeaveCampaign } from "../app/AppSession.js";
+import { useIsHost, useLeaveCampaign, usePlay } from "../app/AppSession.js";
 import { MasterServerHost } from "../app/MasterServerHost.js";
 import { useCampaignView } from "../net/hooks/useCampaignView.js";
 import { CampaignSummaryDialog, quitCampaignCopy } from "./battle/CampaignEnd";
@@ -54,6 +54,7 @@ import { PauseClockSync } from "./hud/PauseClockSync.js";
 import { useHasChildren } from "./hud/useHasChildren.js";
 import { turnBarFill, turnMsLeft } from "./hud/turnClock.js";
 import { SettingsScreen } from "../screens/SettingsScreen";
+import { maySurrender } from "./battle/surrender.js";
 import { BattleLiveBanner } from "./battle/BattleLiveBanner";
 import { BattleResultCard } from "./battle/BattleResultCard";
 import { OutcomeBanner } from "./battle/VictoryBanner";
@@ -144,7 +145,8 @@ export function GalaxyHud({
   onGoToShip,
 }: GalaxyHudProps) {
   const commands = useCommands();
-  const singleplayer = useIsSingleplayer();
+  const play = usePlay();
+  const singleplayer = play === "singleplayer";
   const leftStackRef = useRef<HTMLDivElement>(null);
   const noticesUp = useHasChildren(leftStackRef);
   const viewerShips = state.viewerSide ? state.fleets.find((fleet) => fleet.side === state.viewerSide)?.ships : undefined;
@@ -186,6 +188,12 @@ export function GalaxyHud({
     const me = state.viewerPlayerId;
     return (players ?? []).filter((player) => player.id !== me && player.connected).length;
   }, [players, state.viewerPlayerId]);
+  const surrenderable = maySurrender({
+    play,
+    isCommander: state.commanders.some((commander) => commander.side === state.viewerSide && commander.playerId === state.viewerPlayerId),
+    others: displaced,
+    participates: state.battle.viewerParticipates,
+  });
   const turnBarRef = useRef<HTMLDivElement>(null);
   // Result card shows per finished battle (incl. auto-victory skips) off `lastResult`, which the server
   // always provides regardless of whether it has already chained into a new battle's live `kind`; stays
@@ -515,14 +523,10 @@ export function GalaxyHud({
           status={state.battle}
           join={{ state: battleJoin.state, onJoin: () => void battleJoin.join() }}
           retry={serverSaysHost ? { onRetry: () => void commands.retryBattleServer() } : undefined}
-          surrender={
-            singleplayer && state.battle.viewerParticipates
-              ? { onSurrender: () => setSurrenderOpen(true) }
-              : undefined
-          }
+          surrender={surrenderable ? { onSurrender: () => setSurrenderOpen(true) } : undefined}
         />
       ) : null}
-      {surrenderOpen && singleplayer && inLiveBattle && state.battle.viewerParticipates ? (
+      {surrenderOpen && inLiveBattle && surrenderable ? (
         <ConfirmDialog
           aur="Surrender"
           title="Surrender this battle?"

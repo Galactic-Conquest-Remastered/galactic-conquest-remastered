@@ -391,5 +391,19 @@
     "reason": {
       "code": "waiting-for-players"
     }
+  },
+  {
+    "type": "rejected",
+    "id": 56,
+    "reason": {
+      "code": "not-alone"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 57,
+    "reason": {
+      "code": "ai-side"
+    }
   }
 ]

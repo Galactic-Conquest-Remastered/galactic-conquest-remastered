@@ -11,6 +11,7 @@ use crate::cx::Cx;
 use crate::event::Event;
 use crate::ids::{Millis, PlayerId};
 use crate::phase::Phase;
+use crate::play::Play;
 use crate::reject::Reject;
 use crate::roster::{Role, SyncStatus};
 use crate::settings::ModEntry;
@@ -73,6 +74,7 @@ impl Campaign {
     /// Moves a seat to a side as a player, or off both as an observer who cannot pick a side; clears its votes
     /// and office on the side it leaves.
     pub(super) fn assign_side(&mut self, player: PlayerId, side: Option<Side>, cx: &Cx<'_>) -> Result<(), Reject> {
+        side.map_or(Ok(()), |side| self.check_human_side(side))?;
         let full = side.is_some_and(|side| !self.has_room_on(side));
         let seat = self.roster.get_mut(player).ok_or(Reject::UnknownPlayer)?;
         if full && !(seat.side == side && seat.role == Role::Player) {
@@ -114,10 +116,11 @@ impl Campaign {
 
     /// Starts the campaign: seats turn-one commanders, re-freezes content, and opens turn 1.
     pub(super) fn start(&mut self, named: &PerSide<Option<PlayerId>>, host: PlayerId, cx: &mut Cx<'_>) -> Result<(), Reject> {
-        let ready = if self.meta.hosting.singleplayer {
-            Side::BOTH.iter().any(|side| self.roster.has_human_on(*side))
-        } else {
-            Side::BOTH.iter().all(|side| self.roster.has_human_on(*side))
+        let manned = |side: &Side| self.roster.has_human_on(*side);
+        let ready = match self.play() {
+            Play::Singleplayer => Side::BOTH.iter().any(manned),
+            Play::Coop => manned(&self.meta.coop_side),
+            Play::Pvp => Side::BOTH.iter().all(manned),
         };
         if !ready {
             return Err(Reject::NotEnoughPlayers);
@@ -138,7 +141,7 @@ impl Campaign {
         let settings = &self.meta.settings;
         let Some(era) = settings.native_era().filter(|_| !settings.expanded_maps) else { return };
         let (worlds, maps) = (cx.content.native_worlds(), cx.content.maps());
-        let remap = NativeRemap::new(era, worlds, maps, self.meta.hosting.singleplayer, settings.runs_ioi());
+        let remap = NativeRemap::new(era, worlds, maps, self.meta.hosting.play.is_solo(), settings.runs_ioi());
         self.snapshot.galaxy = self.snapshot.galaxy.with_native_battles(&remap, cx.rng);
     }
 
@@ -150,7 +153,7 @@ impl Campaign {
             let connected = self.roster.active(side);
             let members = if connected.is_empty() { self.roster.members(side) } else { connected };
             let choice = match members.as_slice() {
-                [] if self.meta.hosting.singleplayer => {
+                [] if self.ai_sides().contains(&side) => {
                     self.offices[side].vacate();
                     continue;
                 }

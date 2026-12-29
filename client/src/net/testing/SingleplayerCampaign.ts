@@ -87,7 +87,7 @@ export async function openSingleplayer(
     ...options.settings,
   });
   // As the app hosts singleplayer: no network argument, so gc-master binds plain loopback and the draft's network is unused.
-  const config = HostLaunchConfigBuilder.instance.build({ draft: { ...draft, network: { mode: "eos" } }, bootstrapToken: BOOTSTRAP, singleplayer: true });
+  const config = HostLaunchConfigBuilder.instance.build({ draft: { ...draft, network: { mode: "eos" } }, bootstrapToken: BOOTSTRAP, play: "singleplayer" });
   const liveConfig = { ...config, galaxies: { userDir: join(work, "galaxies") }, factions: { userDir: join(work, "factions") } };
   // Kyber off: battles wait for the host to report a winner, which the fast-forward does.
   const master = await GcMaster.start({ ...liveConfig, kyber: { ...liveConfig.kyber, enabled: false } });
@@ -184,8 +184,8 @@ export async function goLive(campaign: SingleplayerCampaign, track: { sessions: 
   checkGames([campaign.rig]);
 }
 
-/** The human's ship move one lane toward the nearest AI world no AI ship guards, or null when none can reach one. */
-function humanMove(view: CampaignView): { ship: string; from: string; to: string; hops: number } | null {
+/** The human's (side A) ship move one lane toward the nearest AI world no AI ship guards, or null when none can reach one. */
+export function humanMove(view: CampaignView): { ship: string; from: string; to: string; hops: number } | null {
   const moves = view.fleets[HUMAN].ships
     .filter((ship) => !ship.destroyed && ship.planet)
     .map((ship) => ({ ship: ship.id, from: ship.planet!, step: stepTowardEnemy(view, ship.planet!, AI) }))

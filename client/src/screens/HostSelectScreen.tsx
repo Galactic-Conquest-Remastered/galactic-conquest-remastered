@@ -1,11 +1,11 @@
-// Saved-campaign list. Modes: multiplayer (Host), singleplayer (Play), manage (home card: select and delete only).
+// Saved-campaign list. Modes: coop or pvp (Host), singleplayer (Play), manage (home card: select and delete only).
 import { useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { PLAY_LABELS, type Play } from "@shared/game/play.js";
 import { SessionCatalog } from "../app/SessionCatalog";
 import {
   getPlayerDisplayName,
-  listMultiplayerSaves,
   listSavedCampaigns,
-  listSingleplayerSaves,
+  listSaves,
   type SavedCampaign,
 } from "../campaigns";
 import { useModCatalogs } from "../mods/catalog/ModCatalogStore.js";
@@ -20,7 +20,7 @@ import { playClickSound, playHoverSound } from "../ui/sounds";
 import "../ui/menuMotion.css";
 import "./HostSelectScreen.css";
 
-export type HostSelectMode = "multiplayer" | "singleplayer" | "manage";
+export type HostSelectMode = Play | "manage";
 
 type HostSelectScreenProps = {
   mode?: HostSelectMode;
@@ -30,7 +30,7 @@ type HostSelectScreenProps = {
 };
 
 // Saved-campaign list. Click selects one save and it stays selected; checkboxes pick several saves to delete together.
-export function HostSelectScreen({ mode = "multiplayer", onBack, onHost }: HostSelectScreenProps) {
+export function HostSelectScreen({ mode = "pvp", onBack, onHost }: HostSelectScreenProps) {
   const sp = mode === "singleplayer";
   const manage = mode === "manage";
   const { backThen } = useCardTransit();
@@ -39,7 +39,7 @@ export function HostSelectScreen({ mode = "multiplayer", onBack, onHost }: HostS
   const listRef = useRef<HTMLDivElement>(null);
   const [fades, setFades] = useState(false);
   void version;
-  const saves = mode === "multiplayer" ? listMultiplayerSaves() : sp ? listSingleplayerSaves() : listSavedCampaigns();
+  const saves = mode === "manage" ? listSavedCampaigns() : listSaves(mode);
   const [selection, setSelection] = useState<Selection>(() => singleSelection(saves[0]?.id));
   const selected = saves.find((save) => save.id === selection.anchor);
   const deleteTargets = saves.filter((save) => selection.ids.has(save.id));
@@ -95,6 +95,12 @@ export function HostSelectScreen({ mode = "multiplayer", onBack, onHost }: HostS
             <i>/</i>
             {sp ? "Singleplayer" : "Multiplayer"}
             <i>/</i>
+            {sp ? null : (
+              <>
+                {PLAY_LABELS[mode]}
+                <i>/</i>
+              </>
+            )}
             <b>{sp ? "Resume" : "Existing"}</b>
           </>
         )}
@@ -116,7 +122,8 @@ export function HostSelectScreen({ mode = "multiplayer", onBack, onHost }: HostS
                 clickRow(save.id, event);
               }}
             >
-              {save.name}
+              <span className="hs-row-name">{save.name}</span>
+              <span className="hs-row-mode">{PLAY_LABELS[save.play]}</span>
             </button>
           );
         })}
@@ -215,6 +222,10 @@ function HostSelectDetail({ save }: { save: SavedCampaign | undefined }) {
       <div className="hs-aur">{save.name}</div>
       <h1 className="hs-title">{save.name}</h1>
       <div className="hs-kvs">
+        <div className="hs-kv">
+          <span>Mode</span>
+          <b>{PLAY_LABELS[save.play]}</b>
+        </div>
         <div className="hs-kv">
           <span>Matchup</span>
           <b>{save.matchup}</b>

@@ -23,7 +23,7 @@ function serveInfo(joinPasswordRequired: boolean, protocol: number | null = 3): 
         phase: "lobby",
         joinPasswordRequired,
         hostingMode: "local",
-        singleplayer: false,
+        play: "pvp",
         modsEditable: true,
         galaxy: { name: "Classic", planetCount: 20 },
       }),

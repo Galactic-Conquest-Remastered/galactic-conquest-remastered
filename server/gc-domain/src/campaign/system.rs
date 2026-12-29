@@ -72,21 +72,23 @@ impl Campaign {
             .is_some_and(|sync| sync.status == crate::roster::SyncStatus::Synced)
     }
 
-    /// Sides the multiplayer campaign waits for during planning: those with no connected, synced player in the match.
+    /// Sides a co-op or PvP campaign waits for during planning: those humans play with no connected, synced player.
     #[must_use]
     pub fn waiting_for(&self) -> Vec<Side> {
-        if self.meta.hosting.singleplayer || !matches!(self.turn.phase, Phase::Planning { .. }) {
+        if self.play().is_solo() || !matches!(self.turn.phase, Phase::Planning { .. }) {
             return Vec::new();
         }
+        let ai = self.ai_sides();
         Side::BOTH
             .into_iter()
+            .filter(|side| !ai.contains(side))
             .filter(|side| !self.roster.active(*side).into_iter().any(|id| self.is_seat_synced(id)))
             .collect()
     }
 
     /// Pauses the planning clock while the campaign is short of players, and resumes it once it is not.
     pub(super) fn sync_wait(&mut self, now: Millis) {
-        let short = if self.meta.hosting.singleplayer { !self.roster.anyone_connected() } else { !self.waiting_for().is_empty() };
+        let short = if self.play().is_solo() { !self.roster.anyone_connected() } else { !self.waiting_for().is_empty() };
         if let Phase::Planning { clock } = &mut self.turn.phase {
             if short {
                 clock.pause(now, PauseCause::Empty);
