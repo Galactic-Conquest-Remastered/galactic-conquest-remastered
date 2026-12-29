@@ -1,11 +1,10 @@
 // Swaps a planet's surface between its base bake and sharper bakes, drawing each a little per frame and crossfading it in.
 import type { WebGLRenderer } from "three";
+import { BakePacer } from "./BakePacer";
 import { PlanetBaker, type BakeTerrain, type PlanetBake } from "./PlanetBaker";
 import type { PlanetRecipe } from "./PlanetRecipe";
 import type { PlanetMaterials } from "./planetShaders";
 
-// Sharp bake cost drawn per frame, in PlanetBaker units of about 1 ms of GPU time, so no frame pays the whole bake.
-const FRAME_BUDGET = 5;
 // Crossfade from the bake on screen to the finished new one.
 const FADE_MS = 350;
 
@@ -45,11 +44,14 @@ export class SharpBlend {
     this.fadeStart = null;
   }
 
-  /** Draws more of the incoming bake or steps its fade, and points the surface material at the result; call once a frame. */
-  frame(materials: PlanetMaterials): void {
+  /**
+   * Draws more of the incoming bake or steps its fade, and points the surface material at the result; call once a
+   * frame. While `paused` nothing more is drawn, so a moving camera does not pay for the bake.
+   */
+  frame(materials: PlanetMaterials, paused: boolean): void {
     if (this.incoming) {
       if (this.fadeStart === null) {
-        PlanetBaker.instance.advance(this.incoming, FRAME_BUDGET);
+        if (!paused) PlanetBaker.instance.advance(this.incoming, BakePacer.instance.take());
         if (!PlanetBaker.instance.isComplete(this.incoming)) {
           showBakes(materials, this.shown, this.shown, 0);
           return;

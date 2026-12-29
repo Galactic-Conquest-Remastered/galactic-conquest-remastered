@@ -5,6 +5,7 @@ import { MathUtils, PerspectiveCamera } from "three";
 import { cameraZoom } from "./sceneShared";
 import {
   applyBattleShot,
+  cameraStillMoving,
   clampCameraGoal,
   stepTurnFocus,
   type CameraBounds,
@@ -271,6 +272,7 @@ export function CameraRig({
     rig.z += (rig.gz - rig.z) * k;
     rig.dist += (rig.goalDist - rig.dist) * (1 - Math.exp(-ZOOM_DAMP * step));
     cameraZoom.dist = rig.dist;
+    cameraZoom.moving = cameraStillMoving(rig);
     const pitch = pitchFor(rig.dist, maxDistRef.current);
     camera.position.set(rig.x, rig.dist * Math.sin(pitch), rig.z + rig.dist * Math.cos(pitch));
     camera.lookAt(rig.x, 0, rig.z);

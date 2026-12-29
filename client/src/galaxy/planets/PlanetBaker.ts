@@ -73,8 +73,8 @@ const DISPOSE_DELAY_MS = 2000;
 const PASS_INDEX: Record<Pass, number> = { albedo: 0, relief: 1, clouds: 2 };
 // Texels an ordinary recipe draws per bake cost unit: one map-scale cube face, about 1 ms of GPU time.
 const COST_UNIT_TEXELS = 512 * 512;
-// Largest cost of one step; a costlier face is drawn as several bands, so no single draw stalls a frame.
-const MAX_STEP_COST = 3;
+// Largest cost of one step; a costlier face is drawn as several bands, so a slow GPU can take one small draw a frame.
+const MAX_STEP_COST = 1;
 
 const BAKE_VERT = /* glsl */ `
 void main() {
