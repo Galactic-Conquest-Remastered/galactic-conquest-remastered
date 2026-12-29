@@ -280,7 +280,6 @@
         "maxShips": 3,
         "elections": {
           "petitionMinimum": 2,
-          "petitionPercent": 25,
           "ballotSeconds": 30,
           "quorumPercent": 40,
           "immunityTurns": 0,

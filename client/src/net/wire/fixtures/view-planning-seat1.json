@@ -287,7 +287,6 @@
         "maxShips": 3,
         "elections": {
           "petitionMinimum": 2,
-          "petitionPercent": 25,
           "ballotSeconds": 30,
           "quorumPercent": 40,
           "immunityTurns": 0,
@@ -1923,8 +1922,8 @@
       "status": "idle",
       "standingCount": 0,
       "standingNeed": 2,
-      "eligibleVoters": 1,
-      "quorum": 1,
+      "eligibleVoters": 0,
+      "quorum": 0,
       "ballotEndsAt": null,
       "ballotTotalSeconds": 30,
       "commander": "1",

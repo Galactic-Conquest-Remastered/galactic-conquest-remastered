@@ -108,6 +108,7 @@ export function ElectionPanel({
         {election.status === "ballot" ? (
           <BallotCard
             election={election}
+            isCommander={isCommander}
             seconds={ballotSeconds}
             totalSeconds={election.ballotTotalSeconds}
             selectedId={selectedId}
@@ -259,6 +260,8 @@ function IdleCard({ election, canCallElection, isCommander, turn, tooLate, onCal
 
 type BallotCardProps = {
   election: ElectionViewState;
+  /** The commander watches the ballot but has no vote. */
+  isCommander: boolean;
   seconds: number;
   totalSeconds: number;
   selectedId: string;
@@ -271,6 +274,7 @@ type BallotCardProps = {
 // Timed vote between ballot candidates.
 function BallotCard({
   election,
+  isCommander,
   seconds,
   totalSeconds,
   selectedId,
@@ -333,7 +337,13 @@ function BallotCard({
             ) : null}
           </div>
           <div className="gx-elec-acts">
-            <button type="button" className="gx-elec-act" onMouseEnter={playHoverSound} onClick={withClick(onVote)}>
+            <button
+              type="button"
+              className="gx-elec-act"
+              disabled={isCommander}
+              onMouseEnter={isCommander ? undefined : playHoverSound}
+              onClick={isCommander ? undefined : withClick(onVote)}
+            >
               {election.myBallotCandidateId === selectedId ? "Voted" : "Vote"}
             </button>
             {election.canJoinBallot ? (

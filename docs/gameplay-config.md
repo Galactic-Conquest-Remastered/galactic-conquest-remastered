@@ -95,9 +95,11 @@ The ladders' labels and the rank each star-unlock rung grants live in `shop-rule
 
 ### `elections`
 
-Defaults: `petitionMinimum` 3, `petitionPercent` 25, `ballotSeconds` 30, `quorumPercent` 40, `immunityTurns` 2, `callCooldownTurns` 1, `commanderDisconnectGraceSeconds` 5.
+Defaults: `petitionMinimum` 2, `ballotSeconds` 30, `quorumPercent` 40, `immunityTurns` 2, `callCooldownTurns` 1, `commanderDisconnectGraceSeconds` 5.
 
-Ranges: `petitionMinimum` at least 1, `petitionPercent` 0 to 100, `ballotSeconds` at least 1, `quorumPercent` 0 to 100, `commanderDisconnectGraceSeconds` 0 to 60.
+Ranges: `petitionMinimum` at least 1, `ballotSeconds` at least 1, `quorumPercent` 0 to 100, `commanderDisconnectGraceSeconds` 0 to 60.
+
+`quorumPercent` of a side's connected players must stand to open a ballot (never fewer than `petitionMinimum`) and must then vote for the result to count. The commander does neither, so both numbers are capped at the rest of the side.
 
 ## Price lookup order
 

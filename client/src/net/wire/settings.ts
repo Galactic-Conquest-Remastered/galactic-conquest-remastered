@@ -58,7 +58,6 @@ const LoadoutSchema = z.object({
 
 const ElectionRulesSchema = z.object({
   petitionMinimum: CountSchema,
-  petitionPercent: CountSchema,
   ballotSeconds: CountSchema,
   quorumPercent: CountSchema,
   immunityTurns: CountSchema,

@@ -409,13 +409,11 @@ pub struct Loadout {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ElectionRules {
-    /// Minimum petition signatures (at least 1).
+    /// Fewest players who must stand to open a ballot (at least 1).
     pub petition_minimum: u32,
-    /// Petition signatures as a percent of the side (0 to 100).
-    pub petition_percent: u32,
     /// Ballot length in seconds (at least 1).
     pub ballot_seconds: u32,
-    /// Percent of the side that must vote (0 to 100).
+    /// Percent of the side that must stand to open a ballot, and then vote in it (0 to 100).
     pub quorum_percent: u32,
     /// Turns a new commander is immune from petitions.
     pub immunity_turns: u32,
@@ -429,8 +427,7 @@ impl Default for ElectionRules {
     /// Schema defaults.
     fn default() -> Self {
         Self {
-            petition_minimum: 3,
-            petition_percent: 25,
+            petition_minimum: 2,
             ballot_seconds: 30,
             quorum_percent: 40,
             immunity_turns: 2,
@@ -593,7 +590,6 @@ impl Balance {
         }
         let rules = &self.elections;
         need(rules.petition_minimum >= 1, "elections.petitionMinimum", "Must be at least 1");
-        need(rules.petition_percent <= 100, "elections.petitionPercent", "Must be between 0 and 100");
         need(rules.ballot_seconds >= 1, "elections.ballotSeconds", "Must be at least 1");
         need(rules.quorum_percent <= 100, "elections.quorumPercent", "Must be between 0 and 100");
         need(rules.commander_disconnect_grace_seconds <= 60, "elections.commanderDisconnectGraceSeconds", "Must be between 0 and 60");

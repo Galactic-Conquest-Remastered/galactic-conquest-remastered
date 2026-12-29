@@ -47,7 +47,7 @@ pub use hunt::Hunt;
 pub use ids::{Credits, Millis, PlayerId, ShipId};
 pub use office::{
     BallotResult, CallBlock, Contest, Decision, Office, Succession, SuccessionReason,
-    petition_threshold, quorum,
+    electorate, petition_threshold, quorum,
 };
 pub use orders::{Orders, Vote};
 pub use phase::{Cursor, Phase, PhaseName, Turn};

@@ -20,7 +20,7 @@ describe("GameplayConfigSchema", () => {
       turnSeconds: 180,
       maxShips: 3,
     });
-    expect(DEFAULT_GAMEPLAY.elections.petitionMinimum).toBe(3);
+    expect(DEFAULT_GAMEPLAY.elections.petitionMinimum).toBe(2);
     expect(GameplayConfigSchema.parse({ turnSeconds: 90 }).itemCosts["empire-death-trooper"]).toBe(1);
     const parsed = GameplayConfigSchema.parse({});
     parsed.loadout.a.counts.trooper = 1;

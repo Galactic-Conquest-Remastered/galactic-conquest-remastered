@@ -136,6 +136,31 @@ describe("Election commander gating", () => {
     session.dispose();
   });
 
+  it("disables Vote on the ballot for a commander", async () => {
+    const view = await fixtureView("view-ballot");
+    const { session } = await openSession(view);
+    const election = aggregateOf(view).election!;
+
+    await act(async () => {
+      root.render(
+        createElement(ConquestProvider, {
+          session,
+          children: createElement(ElectionPanel, {
+            election,
+            canCallElection: false,
+            isCommander: true,
+            turn: view.turn,
+            turnSecondsLeft: 60,
+          }),
+        }),
+      );
+    });
+    const vote = host.querySelector<HTMLButtonElement>(".gx-elec-acts .gx-elec-act")!;
+    expect(vote.textContent?.trim()).toMatch(/^Vote/);
+    expect(vote.disabled).toBe(true);
+    session.dispose();
+  });
+
   it("wires commander status from GalaxyHud to ElectionPanel for seat 0", async () => {
     const view = await fixtureView("view-planning-seat0");
     const { session } = await openSession(view);

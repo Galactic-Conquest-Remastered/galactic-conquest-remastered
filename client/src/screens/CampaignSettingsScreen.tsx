@@ -397,7 +397,7 @@ const HELP: Record<string, Help> = {
   },
   quorumPercent: {
     title: "Quorum",
-    body: "Share of the side's connected players who must vote. If fewer vote, the commander stays.",
+    body: "Share of a side's connected players needed to open a commander ballot (at least 2) and then to vote in it. Too few votes and the commander stays.",
     facts: [
       ["Default", "40%"],
       ["Range", "0 – 100%"],

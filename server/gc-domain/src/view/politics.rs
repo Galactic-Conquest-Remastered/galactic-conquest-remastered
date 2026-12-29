@@ -8,7 +8,7 @@ use serde::Serialize;
 use crate::campaign::Campaign;
 use crate::health::{Health, HealthStatus, commander_link_is_bad};
 use crate::ids::{Millis, PlayerId};
-use crate::office::{CallBlock, Contest, SuccessionReason, call_cutoff_seconds, petition_threshold, quorum};
+use crate::office::{CallBlock, Contest, SuccessionReason, call_cutoff_seconds, electorate, petition_threshold, quorum};
 
 /// One ballot candidate.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -125,9 +125,9 @@ impl Campaign {
         ElectionView {
             status: contest.status,
             standing_count: narrow(contest.standing),
-            standing_need: narrow(petition_threshold(self.roster(), side, rules)),
-            eligible_voters: narrow(active),
-            quorum: narrow(quorum(active, rules)),
+            standing_need: narrow(petition_threshold(self.roster(), side, office.commander(), rules)),
+            eligible_voters: narrow(electorate(self.roster(), side, office.commander()).len()),
+            quorum: narrow(quorum(self.roster(), side, office.commander(), rules)),
             ballot_ends_at: contest.ends_at,
             ballot_total_seconds: rules.ballot_seconds,
             commander: office.commander(),

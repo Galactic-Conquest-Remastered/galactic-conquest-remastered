@@ -80,18 +80,13 @@ fn a_connected_player_may_call_a_petition_during_planning() {
 #[test]
 fn a_petition_needs_petition_minimum_connected_players() {
     let mut d = teams(2, &json!({}));
-    assert_eq!(
-        d.player(2, Command::CallElection),
-        Err(Reject::ElectionBlocked(CallBlock::TeamTooSmall))
-    );
-    let mut e = teams(3, &json!({}));
-    e.system(Command::Presence {
-        player: PlayerId::new(4),
+    d.system(Command::Presence {
+        player: PlayerId::new(0),
         connected: false,
     })
     .unwrap();
     assert_eq!(
-        e.player(2, Command::CallElection),
+        d.player(2, Command::CallElection),
         Err(Reject::ElectionBlocked(CallBlock::TeamTooSmall))
     );
 }
@@ -126,15 +121,55 @@ fn only_one_contest_runs_per_side() {
 #[test]
 fn the_ballot_opens_at_the_petition_bar() {
     let mut d = teams(4, &json!({}));
-    petition(&mut d, &[2, 4]);
+    petition(&mut d, &[2]);
     assert_eq!(status(&d), "petition");
-    d.ok(6, Command::Stand);
+    d.ok(4, Command::Stand);
     assert_eq!(status(&d), "ballot");
     let mut big = teams(16, &json!({}));
-    petition(&mut big, &[2, 4, 6]);
-    assert_eq!(status(&big), "petition", "25% of 16 is 4");
-    big.ok(8, Command::Stand);
+    petition(&mut big, &[2, 4, 6, 8, 10, 12]);
+    assert_eq!(status(&big), "petition", "40% of 16 is 7");
+    big.ok(14, Command::Stand);
     assert_eq!(status(&big), "ballot");
+}
+
+/// The quorum percentage also sets how many must stand.
+#[test]
+fn the_quorum_percentage_sets_the_petition_bar() {
+    let mut d = teams(8, &json!({ "elections": { "quorumPercent": 75 } }));
+    petition(&mut d, &[2, 4, 6, 8, 10]);
+    assert_eq!(status(&d), "petition", "75% of 8 is 6");
+    d.ok(12, Command::Stand);
+    assert_eq!(status(&d), "ballot");
+}
+
+/// The commander may not vote in the ballot on their own office.
+#[test]
+fn the_commander_cannot_vote() {
+    let mut d = teams(4, &json!({}));
+    petition(&mut d, &[2, 4, 6]);
+    let ballot = Command::CastBallot { candidate: PlayerId::new(0) };
+    assert_eq!(d.player(0, ballot), Err(Reject::CommanderCannot));
+}
+
+/// At 100% the stands and ballots needed stop at everyone but the commander.
+#[test]
+fn the_quorum_is_capped_at_those_who_can_take_part() {
+    let mut d = teams(4, &json!({ "elections": { "quorumPercent": 100 } }));
+    petition(&mut d, &[2, 4, 6]);
+    assert_eq!(status(&d), "ballot");
+    vote(&mut d, 2, 2);
+    vote(&mut d, 4, 2);
+    vote(&mut d, 6, 2);
+    close_ballot(&mut d);
+    assert_eq!(last(&d), (Some(2), Decision::Plurality));
+}
+
+/// A side of three can fill a ballot: both players besides the commander stand.
+#[test]
+fn a_side_of_three_can_open_a_ballot() {
+    let mut d = teams(3, &json!({}));
+    petition(&mut d, &[2, 4]);
+    assert_eq!(status(&d), "ballot");
 }
 
 #[test]
@@ -284,7 +319,7 @@ fn ties_go_to_the_incumbent_then_to_the_earliest_stander() {
     let mut e = teams(4, &json!({}));
     petition(&mut e, &[4, 2, 6]);
     vote(&mut e, 6, 2);
-    vote(&mut e, 0, 4);
+    vote(&mut e, 4, 4);
     close_ballot(&mut e);
     assert_eq!(last(&e), (Some(4), Decision::TieEarliest));
 }

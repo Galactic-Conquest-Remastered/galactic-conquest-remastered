@@ -265,7 +265,7 @@ impl Office {
                 if !standing.contains(&player) {
                     standing.push(player);
                 }
-                if standing.len() >= petition_threshold(roster, side, rules) {
+                if standing.len() >= petition_threshold(roster, side, self.commander, rules) {
                     let standing = standing.clone();
                     self.open_ballot(standing, rules, now);
                 }
@@ -296,11 +296,14 @@ impl Office {
     /// Records a secret ballot.
     ///
     /// # Errors
-    /// Returns why the vote is refused: no open ballot, a closed one, or a name not on it.
+    /// Returns why the vote is refused: the commander voting, no open ballot, a closed one, or a name not on it.
     pub fn cast(&mut self, voter: PlayerId, candidate: PlayerId, now: Millis) -> Result<(), Reject> {
         let Contest::Ballot { candidates, ballots, ends_at, .. } = &mut self.contest else { return Err(Reject::NoBallot) };
         if *ends_at <= now {
             return Err(Reject::NoBallot);
+        }
+        if self.commander == Some(voter) {
+            return Err(Reject::CommanderCannot);
         }
         if !candidates.contains(&candidate) {
             return Err(Reject::NotACandidate);
@@ -315,7 +318,7 @@ impl Office {
         if *ends_at > now {
             return None;
         }
-        let eligible = roster.active(side);
+        let eligible = electorate(roster, side, self.commander);
         let mut tallies: BTreeMap<PlayerId, u32> = candidates.iter().map(|id| (*id, 0)).collect();
         let mut cast = 0;
         for (voter, choice) in ballots {
@@ -324,7 +327,7 @@ impl Office {
                 cast += 1;
             }
         }
-        let result = if cast < quorum(eligible.len(), rules) || candidates.is_empty() {
+        let result = if cast < quorum(roster, side, self.commander, rules) || candidates.is_empty() {
             BallotResult { winner: self.commander, tallies, quorum_met: false, decision: Decision::QuorumFailed }
         } else {
             let (winner, decision) = decide(candidates, standing, &tallies, self.commander);
@@ -391,19 +394,25 @@ pub fn call_cutoff_seconds(rules: &ElectionRules) -> u32 {
     rules.ballot_seconds.saturating_add(CALL_MARGIN_SECONDS)
 }
 
-/// Stand count that opens a ballot: the larger of the minimum and the percent of connected players.
+/// The connected players of a side who take part in its elections: everyone but the commander.
 #[must_use]
-pub fn petition_threshold(roster: &Roster, side: Side, rules: &ElectionRules) -> usize {
-    let connected = roster.active(side).len();
-    let percent = usize::try_from(rules.petition_percent).unwrap_or(usize::MAX);
-    let minimum = usize::try_from(rules.petition_minimum).unwrap_or(usize::MAX);
-    minimum.max((connected * percent).div_ceil(100))
+pub fn electorate(roster: &Roster, side: Side, commander: Option<PlayerId>) -> Vec<PlayerId> {
+    roster.active(side).into_iter().filter(|id| Some(*id) != commander).collect()
 }
 
-/// Ballots needed for a valid result.
+/// Stand count that opens a ballot: the quorum, but never below the minimum.
 #[must_use]
-pub fn quorum(eligible: usize, rules: &ElectionRules) -> usize {
-    (eligible * usize::try_from(rules.quorum_percent).unwrap_or(usize::MAX)).div_ceil(100)
+pub fn petition_threshold(roster: &Roster, side: Side, commander: Option<PlayerId>, rules: &ElectionRules) -> usize {
+    let minimum = usize::try_from(rules.petition_minimum).unwrap_or(usize::MAX);
+    minimum.max(quorum(roster, side, commander, rules))
+}
+
+/// The set percentage of a side's connected players, capped at those who can take part.
+#[must_use]
+pub fn quorum(roster: &Roster, side: Side, commander: Option<PlayerId>, rules: &ElectionRules) -> usize {
+    let percent = usize::try_from(rules.quorum_percent).unwrap_or(usize::MAX);
+    let share = (roster.active(side).len() * percent).div_ceil(100);
+    share.min(electorate(roster, side, commander).len())
 }
 
 /// Picks the winner from a non-empty candidate list: plurality, then the incumbent among the tied,
