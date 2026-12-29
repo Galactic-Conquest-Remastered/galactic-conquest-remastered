@@ -39,8 +39,8 @@
       "allowAiReinforcements": true,
       "botFillTeams": false,
       "botFillCapacity": true,
-      "botDifficulty": "knight",
-      "cruelAi": false,
+      "botAim": 3,
+      "aiIncomePercent": 250,
       "debugSkipBattles": false,
       "shopEnabled": true,
       "comebackAfterLosses": 1,
@@ -2126,7 +2126,7 @@
         ],
         "credits": [
           6000,
-          6000
+          6500
         ],
         "troops": [
           15,

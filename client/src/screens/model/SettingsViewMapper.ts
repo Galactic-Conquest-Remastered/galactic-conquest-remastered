@@ -1,9 +1,7 @@
 // Converts CampaignSettings values to BF II menu labels and validates patches.
 import {
-  BOT_DIFFICULTIES,
   CampaignSettingsSchema,
   COMEBACK_LOSSES_MAX,
-  type BotDifficulty,
   type CampaignSettings,
   type WinCondition,
 } from "@shared/game/settings.js";
@@ -31,12 +29,6 @@ export class SettingsViewMapper {
   private readonly winLabels: Record<WinCondition, string> = {
     "all-planets": "Capture all planets",
     capital: "Capture enemy capital",
-  };
-
-  private readonly botDifficultyLabels: Record<BotDifficulty, string> = {
-    padawan: "Padawan",
-    knight: "Knight",
-    master: "Master",
   };
 
   private constructor() {}
@@ -78,24 +70,6 @@ export class SettingsViewMapper {
   /** Ordered win conditions for the stepper. */
   winConditionOptions(): WinCondition[] {
     return ["all-planets", "capital"];
-  }
-
-  /** Bot difficulty label for the stepper. */
-  botDifficultyLabel(difficulty: BotDifficulty): string {
-    return this.botDifficultyLabels[difficulty];
-  }
-
-  /** Ordered shared difficulty levels from Padawan to Master. */
-  botDifficultyOptions(): readonly BotDifficulty[] {
-    return BOT_DIFFICULTIES;
-  }
-
-  /** Next or previous bot difficulty preset without wrapping past ends. */
-  stepBotDifficulty(current: BotDifficulty, dir: -1 | 1): BotDifficulty {
-    const idx = BOT_DIFFICULTIES.indexOf(current);
-    const start = idx < 0 ? BOT_DIFFICULTIES.indexOf("knight") : idx;
-    const nextIdx = Math.max(0, Math.min(BOT_DIFFICULTIES.length - 1, start + dir));
-    return BOT_DIFFICULTIES[nextIdx] ?? "knight";
   }
 
   /** Inclusive max-ships bounds from GameplayConfigSchema. */
@@ -219,7 +193,8 @@ export class SettingsViewMapper {
         key === "galaxyId" ||
         key === "winCondition" ||
         key === "maxPlayers" ||
-        key === "botDifficulty" ||
+        key === "botAim" ||
+        key === "aiIncomePercent" ||
         key === "mods"
       ) {
         out[key] ??= issue.message;

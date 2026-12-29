@@ -1,7 +1,7 @@
 //! How much of the shop upgrades may take: troops come first, so upgrades may hold at most [`UPGRADE_SHARE`] of
 //! everything the side has spent in the shop over the campaign, and only the credits beyond a covered troop reserve
 //! go to them freely. The share grows the allowance with the campaign whatever its length, keeps the opening turns on
-//! troops (the first rung waits for three times its price in other buys), and lets excess income (a cruel factor,
+//! troops (the first rung waits for three times its price in other buys), and lets excess income (a high AI income,
 //! trade hubs) reach upgrades once a battle's worth of troops is in stock. Troops are more fun to fight than upgrade
 //! stats, so this holds even where upgrades would be the stronger buy.
 

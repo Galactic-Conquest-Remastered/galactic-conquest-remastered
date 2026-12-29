@@ -1,14 +1,11 @@
-//! Goals: the side's stance, what each target is worth to it, and which ship works toward which target.
-
-use std::collections::BTreeMap;
+//! Goals: the side's stance and what each target is worth to it.
 
 use gc_content::Side;
-use gc_domain::{ShipId, WinCondition};
+use gc_domain::WinCondition;
 
 use crate::gain;
-use crate::level::Awareness;
 use crate::map::Map;
-use crate::state::{ATTACK_ODDS, Hull, State};
+use crate::state::{ATTACK_ODDS, State};
 
 /// Value bias for free neutral worlds while any are left: they cost no battle, so they come first.
 const EXPAND_BIAS: f64 = 1.5;
@@ -42,18 +39,22 @@ pub(crate) struct Objective {
 pub(crate) struct Goals {
     side: Side,
     stance: Stance,
-    awareness: Awareness,
 }
 
 impl Goals {
     /// The goals of `side` on this board.
-    pub(crate) fn new(map: &Map, state: &State, side: Side, awareness: Awareness) -> Goals {
-        Goals { side, stance: stance(map, state, side), awareness }
+    pub(crate) fn new(map: &Map, state: &State, side: Side) -> Goals {
+        Goals { side, stance: stance(map, state, side) }
     }
 
     /// The side these goals belong to.
     pub(crate) fn side(self) -> Side {
         self.side
+    }
+
+    /// Worth of the most valuable world of ours that a ship at `planet` can reach next turn.
+    pub(crate) fn exposed(self, map: &Map, state: &State, planet: usize) -> f64 {
+        map.links(planet).iter().filter(|next| state.owner(**next) == Some(self.side)).map(|next| map.worth(self.side, *next)).fold(0.0, f64::max)
     }
 
     /// What landing on `planet` is worth to the side: the expected gain, biased by stance and threats.
@@ -69,34 +70,6 @@ impl Goals {
             .collect()
     }
 
-    /// The target each ship works toward: best value-over-distance first, each target once while ships remain.
-    pub(crate) fn assign(self, map: &Map, state: &State) -> BTreeMap<ShipId, Objective> {
-        let objectives = self.objectives(map, state);
-        let mut pairs: Vec<(f64, Hull, Objective)> = state
-            .fleet(self.side)
-            .iter()
-            .flat_map(|hull| objectives.iter().map(move |objective| (priority(map, hull.at(), *objective), *hull, *objective)))
-            .collect();
-        pairs.sort_by(|a, b| b.0.total_cmp(&a.0));
-        let mut plan = BTreeMap::new();
-        for (_, hull, objective) in &pairs {
-            if !plan.contains_key(&hull.id()) && plan.values().all(|taken: &Objective| taken.target != objective.target) {
-                plan.insert(hull.id(), *objective);
-            }
-        }
-        for (_, hull, objective) in &pairs {
-            plan.entry(hull.id()).or_insert(*objective);
-        }
-        plan
-    }
-
-    /// How well placed the side's ships are: each ship's best target value over its distance, summed.
-    pub(crate) fn potential(self, map: &Map, state: &State) -> f64 {
-        let objectives = self.objectives(map, state);
-        let best = |hull: &Hull| objectives.iter().map(|objective| priority(map, hull.at(), *objective)).fold(0.0, f64::max);
-        state.fleet(self.side).iter().map(best).sum()
-    }
-
     /// Stance bias for one target.
     fn bias(self, map: &Map, state: &State, planet: usize) -> f64 {
         match self.stance {
@@ -108,11 +81,10 @@ impl Goals {
 
     /// Extra worth of striking an enemy ship that can reach one of our worlds next turn, scaled by the best one.
     fn urgency(self, map: &Map, state: &State, planet: usize) -> f64 {
-        if self.awareness == Awareness::Myopic || !state.ship_at(self.side.opponent(), planet) {
+        if !state.ship_at(self.side.opponent(), planet) {
             return 0.0;
         }
-        let exposed = map.links(planet).iter().filter(|next| state.owner(**next) == Some(self.side)).map(|next| map.worth(self.side, *next)).fold(0.0, f64::max);
-        ATTACK_ODDS * DEFEND_BIAS * exposed
+        ATTACK_ODDS * DEFEND_BIAS * self.exposed(map, state, planet)
     }
 }
 
@@ -136,23 +108,20 @@ mod tests {
 
     use super::Goals;
     use crate::fixture::{at, board};
-    use crate::level::Awareness;
 
     #[test]
     fn the_capital_rule_makes_the_enemy_capital_the_best_target() {
         let (map, state, _) = board("classic", "capital", Side::A);
-        let goals = Goals::new(&map, &state, Side::A, Awareness::Threats);
+        let goals = Goals::new(&map, &state, Side::A);
         let best = goals.objectives(&map, &state).into_iter().max_by(|a, b| a.value.total_cmp(&b.value)).expect("targets exist");
         assert_eq!(Some(best.target), map.capital(Side::B));
     }
 
     #[test]
-    fn threat_awareness_values_striking_a_ship_beside_our_world() {
+    fn a_ship_beside_our_world_is_worth_striking() {
         let (map, mut state, _) = board("spec-line", "all-planets", Side::A);
         let w1 = at(&map, "w1");
         state.place_only_ship(Side::B, w1);
-        let aware = Goals::new(&map, &state, Side::A, Awareness::Threats).value(&map, &state, w1);
-        let myopic = Goals::new(&map, &state, Side::A, Awareness::Myopic).value(&map, &state, w1);
-        assert!(aware > myopic, "aware {aware} > myopic {myopic}");
+        assert!(Goals::new(&map, &state, Side::A).urgency(&map, &state, w1) > 0.0);
     }
 }

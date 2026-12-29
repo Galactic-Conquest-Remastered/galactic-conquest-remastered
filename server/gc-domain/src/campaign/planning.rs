@@ -6,11 +6,19 @@ use super::{Campaign, market_of};
 use crate::command::Actor;
 use crate::cx::Cx;
 use crate::event::Event;
+use crate::hunt::Hunt;
 use crate::ids::{PlayerId, ShipId};
 use crate::orders::Vote;
 use crate::reject::Reject;
 
 impl Campaign {
+    /// Keeps what the AI will remember about its invasion targets.
+    pub(super) fn remember_hunt(&mut self, actor: Actor, hunt: Hunt) -> Result<(), Reject> {
+        let side = self.commanded_side(actor)?;
+        self.hunts[side] = hunt;
+        Ok(())
+    }
+
     /// Plans one ship's jump to a neighboring planet without a friendly ship; one moving ship per side.
     pub(super) fn set_order(&mut self, actor: Actor, ship: ShipId, to: PlanetId) -> Result<(), Reject> {
         let side = self.commanded_side(actor)?;

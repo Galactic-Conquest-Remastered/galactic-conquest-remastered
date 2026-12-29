@@ -62,7 +62,7 @@ pub enum Reject {
     /// The side has its maximum number of ships.
     #[error("ship limit reached")]
     ShipLimit,
-    /// The cruel AI bought a ship too recently to buy another.
+    /// A high-income AI bought a ship too recently to buy another.
     #[error("ship purchase on cooldown")]
     ShipCooldown,
     /// Ships may only be built on an owned, empty, capturable planet.

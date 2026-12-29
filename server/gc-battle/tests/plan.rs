@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use gc_battle::{Host, Keys, Link, plan, roster_rows};
 use gc_content::Side;
-use gc_domain::{Actor, BotDifficulty, Command, ModSync, Phase, PlayerId, SyncStatus};
+use gc_domain::{Actor, BotCaps, Command, ModSync, Phase, PlayerId, SyncStatus};
 use serde_json::{Value, json};
 use support::{Driver, Options, content, content_without};
 
@@ -182,27 +182,28 @@ fn star_unlock_rung_drives_bot_card_rank_and_revokes_reinforcement_cards() {
 }
 
 #[test]
-fn singleplayer_sends_bot_caps_by_difficulty_and_battle_size_and_multiplayer_leaves_them_to_the_mode() {
+fn singleplayer_sends_bot_caps_by_battle_size_and_multiplayer_leaves_them_to_the_mode() {
     let mp = in_battle();
     let mp_plan = plan(&mp.campaign, &content(), open_host(), keys()).unwrap();
     assert!(!mp_plan.plugin.singleplayer);
     assert_eq!(mp_plan.plugin.bot_caps, None);
 
-    for difficulty in [BotDifficulty::Padawan, BotDifficulty::Knight, BotDifficulty::Master] {
-        let name = serde_json::to_value(difficulty).unwrap();
-        let mut sp = Driver::started(&Options {
-            settings: json!({ "botDifficulty": name }),
-            seats: vec![support::seat(0, Side::A)],
-            singleplayer: true,
-            ..Options::default()
-        });
-        sp.order(Side::A, "bcap").unwrap();
-        sp.confirm(Side::A).unwrap();
-        sp.send(gc_domain::Actor::Ai(Side::B), Command::ConfirmTurn).unwrap();
-        let sp_plan = plan(&sp.campaign, &content(), open_host(), keys()).unwrap();
-        let large = sp_plan.plugin.max_players / 2 >= gc_domain::LARGE_BATTLE_SIDE;
-        assert!(sp_plan.plugin.singleplayer);
-        assert_eq!(sp_plan.plugin.bot_caps, Some(difficulty.bot_reinforcement_caps(large)));
+    let mut sp = Driver::started(&Options { seats: vec![support::seat(0, Side::A)], singleplayer: true, ..Options::default() });
+    sp.order(Side::A, "bcap").unwrap();
+    sp.confirm(Side::A).unwrap();
+    sp.send(gc_domain::Actor::Ai(Side::B), Command::ConfirmTurn).unwrap();
+    let sp_plan = plan(&sp.campaign, &content(), open_host(), keys()).unwrap();
+    let large = sp_plan.plugin.max_players / 2 >= gc_domain::LARGE_BATTLE_SIDE;
+    assert!(sp_plan.plugin.singleplayer);
+    assert_eq!(sp_plan.plugin.bot_caps, Some(BotCaps::singleplayer(large)));
+}
+
+#[test]
+fn the_plugin_gets_the_campaigns_bot_aim() {
+    for aim in [0, 3, 6] {
+        let driver = in_battle_with(json!({ "botAim": aim }));
+        let planned = plan(&driver.campaign, &content(), open_host(), keys()).unwrap();
+        assert_eq!(planned.plugin.bot_aim_noise_scale, aim);
     }
 }
 

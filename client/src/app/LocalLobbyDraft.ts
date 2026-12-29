@@ -1,7 +1,7 @@
 // Pre-start host campaign settings draft (local until lobby Start spawns master).
 import { useSyncExternalStore } from "react";
 import type { CampaignSettings } from "@shared/game/settings.js";
-import { CampaignSettingsSchema, snapPlayerCap } from "@shared/game/settings.js";
+import { CampaignSettingsSchema, snapPlayerCap, upgradeRetiredSettings } from "@shared/game/settings.js";
 import { mergeGameplay, type GameplayConfig } from "@shared/gameplay/schema.js";
 import shippedDefaults from "@shared/config/campaign.defaults.json";
 import { DEFAULT_HOST_NETWORK, parseHostNetwork, type HostNetwork } from "./HostNetwork.js";
@@ -114,14 +114,14 @@ export class LocalLobbyDraft {
     this.emit();
   }
 
-  /** Loads campaign fields from a saved catalog row; saves from before the connection option get EOS and old player caps snap into range. */
+  /** Loads campaign fields from a saved catalog row; older rows get the current settings, EOS, and a player cap in range. */
   loadFromCampaignSettings(
     settings: Partial<CampaignSettings> & { name: string; network?: unknown },
   ): void {
     const { network, ...campaignFields } = settings;
     const merged = CampaignSettingsSchema.parse({
       ...shippedDefaults,
-      ...campaignFields,
+      ...upgradeRetiredSettings(campaignFields),
       ...(campaignFields.maxPlayers !== undefined
         ? { maxPlayers: snapPlayerCap(campaignFields.maxPlayers) }
         : {}),

@@ -300,9 +300,9 @@ fn plugin_config(
         bot_fill_teams: settings.bot_fill_teams,
         bot_fill_capacity: settings.bot_fill_capacity,
         battle_size: settings.battle_size,
-        bot_aim_noise_scale: settings.bot_difficulty.aim_noise_scale(),
+        bot_aim_noise_scale: settings.bot_aim,
         singleplayer,
-        bot_caps: singleplayer.then(|| settings.bot_difficulty.bot_reinforcement_caps(large_battle(settings, content, fight, host))),
+        bot_caps: singleplayer.then(|| BotCaps::singleplayer(large_battle(settings, content, fight, host))),
         max_players: player_cap(fill_players(settings, content, fight), host),
     }
 }

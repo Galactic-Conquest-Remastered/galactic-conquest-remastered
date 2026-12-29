@@ -19,6 +19,7 @@ use crate::command::{Actor, Command};
 use crate::cx::Cx;
 use crate::economy::{Economy, Market};
 use crate::event::Event;
+use crate::hunt::Hunt;
 use crate::ids::{Credits, Millis, PlayerId};
 use crate::office::Office;
 use crate::orders::Orders;
@@ -26,7 +27,7 @@ use crate::phase::{Phase, Turn};
 use crate::policy::{is_planning_move, permit};
 use crate::reject::Reject;
 use crate::roster::{Role, Roster};
-use crate::settings::{Settings, SettingsError};
+use crate::settings::{HIGH_AI_INCOME_PERCENT, Settings, SettingsError};
 use crate::snapshot::Snapshot;
 use crate::stats::Stats;
 
@@ -53,6 +54,7 @@ pub struct Ended {
 #[serde(rename_all = "camelCase")]
 pub struct Meta {
     /// Host settings.
+    #[serde(deserialize_with = "Settings::from_save")]
     pub settings: Settings,
     /// How it is hosted.
     pub hosting: Hosting,
@@ -62,12 +64,8 @@ pub struct Meta {
     pub ended: Option<Ended>,
 }
 
-/// Full turns the cruel AI must wait after buying a ship before it may buy another (bought on 5, next on 8).
-const CRUEL_SHIP_COOLDOWN_TURNS: u32 = 2;
-/// Percent of each battle credit an AI side earns, at every difficulty (user, 2026-12-13: 2x).
-pub const AI_CREDIT_PERCENT: u64 = 200;
-/// Percent of each battle credit the cruel AI earns instead, at every difficulty (user, 2026-12-13: 3.5x).
-pub const CRUEL_AI_CREDIT_PERCENT: u64 = 350;
+/// Full turns a high-income AI must wait after buying a ship before it may buy another (bought on 5, next on 8).
+const HIGH_INCOME_SHIP_COOLDOWN_TURNS: u32 = 2;
 
 /// The whole campaign. Change it only through [`Campaign::handle`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -88,6 +86,9 @@ pub struct Campaign {
     /// Each side's battle losses in a row and comeback bonus; older saves lack it.
     #[serde(default)]
     streaks: PerSide<Streak>,
+    /// Each AI side's invasion memory; older saves lack it.
+    #[serde(default)]
+    hunts: PerSide<Hunt>,
     #[serde(skip)]
     outbox: Vec<Event>,
 }
@@ -128,6 +129,7 @@ impl Campaign {
             },
             bans: Bans::default(),
             streaks: PerSide::default(),
+            hunts: PerSide::default(),
             outbox: Vec::new(),
         };
         for side in Side::BOTH {
@@ -181,6 +183,7 @@ impl Campaign {
             Command::Start { commanders } => self.start(&commanders, seat(actor)?, cx),
             Command::PauseClock => infallible(|| self.pause_clock(cx.now)),
             Command::ResumeClock => infallible(|| self.resume_clock(cx.now)),
+            Command::RememberHunt { hunt } => self.remember_hunt(actor, hunt),
             Command::SetOrder { ship, to } => self.set_order(actor, ship, to),
             Command::ClearOrder { ship } => self.clear_order(actor, ship),
             Command::BuyShip { planet } => self.buy_ship(actor, planet),
@@ -249,6 +252,12 @@ impl Campaign {
         &self.offices[side]
     }
 
+    /// What the AI remembers about its invasion targets; empty for a side it never played.
+    #[must_use]
+    pub fn hunt(&self, side: Side) -> &Hunt {
+        &self.hunts[side]
+    }
+
     /// Player totals and battle history.
     #[must_use]
     pub fn stats(&self) -> &Stats {
@@ -305,35 +314,29 @@ impl Campaign {
         starting_credits(&self.snapshot, &self.meta.settings, side)
     }
 
-    /// Percent of each battle credit `side` earns: [`CRUEL_AI_CREDIT_PERCENT`] for the cruel AI,
-    /// [`AI_CREDIT_PERCENT`] for any other AI side, else 100. The starting treasury is never multiplied.
+    /// Percent of each battle credit `side` earns: the AI income setting for an AI side, else 100. The starting treasury
+    /// is never multiplied.
     #[must_use]
     pub fn credit_percent(&self, side: Side) -> u64 {
-        if !self.ai_sides().contains(&side) {
-            100
-        } else if self.meta.settings.cruel_ai {
-            CRUEL_AI_CREDIT_PERCENT
-        } else {
-            AI_CREDIT_PERCENT
-        }
+        if self.ai_sides().contains(&side) { u64::from(self.meta.settings.ai_income_percent) } else { 100 }
     }
 
-    /// The first turn `side` may buy a ship again while the cruel AI's ship cooldown runs; `None` when it may buy now.
-    /// Only the cruel AI has a cooldown, and only purchases start it, never respawns.
+    /// The first turn `side` may buy a ship again while a high-income AI's ship cooldown runs; `None` when it may buy
+    /// now. Only that AI has a cooldown, and only purchases start it, never respawns.
     #[must_use]
     pub fn next_ship_turn(&self, side: Side) -> Option<u32> {
         let bought = self
             .board
             .fleet(side)
             .last_purchase_turn()
-            .filter(|_| self.is_cruel_ai(side))?;
-        let next = bought + CRUEL_SHIP_COOLDOWN_TURNS + 1;
+            .filter(|_| self.is_high_income_ai(side))?;
+        let next = bought + HIGH_INCOME_SHIP_COOLDOWN_TURNS + 1;
         (self.turn.number < next).then_some(next)
     }
 
-    /// True when `side` is played by the AI under the cruel AI setting.
-    fn is_cruel_ai(&self, side: Side) -> bool {
-        self.meta.settings.cruel_ai && self.ai_sides().contains(&side)
+    /// True when `side` is played by the AI at [`HIGH_AI_INCOME_PERCENT`] or more.
+    fn is_high_income_ai(&self, side: Side) -> bool {
+        self.meta.settings.ai_income_percent >= HIGH_AI_INCOME_PERCENT && self.ai_sides().contains(&side)
     }
 
     /// The winner, once the campaign is won.
@@ -449,7 +452,7 @@ fn fresh_economies(snapshot: &Snapshot, settings: &Settings) -> PerSide<Economy>
     })
 }
 
-/// The treasury `side` starts with under the balance; the cruel AI starts with the same.
+/// The treasury `side` starts with under the balance; an AI side starts with the same.
 fn starting_credits(snapshot: &Snapshot, settings: &Settings, side: Side) -> u64 {
     let own = snapshot.factions[side].id.as_str();
     let enemy = snapshot.factions[side.opponent()].id.as_str();
@@ -459,19 +462,16 @@ fn starting_credits(snapshot: &Snapshot, settings: &Settings, side: Side) -> u64
         .starting_credits()
 }
 
-/// Refuses settings the hosting cannot use: the cruel AI exists only in singleplayer, and a multiplayer galaxy needs
-/// a non-CO-OP battle (or fallback) everywhere its EraLock runs.
+/// Refuses settings the hosting cannot use: a multiplayer galaxy needs a non-CO-OP battle (or fallback) everywhere its
+/// EraLock runs.
 ///
 /// # Errors
-/// Returns [`SettingsError`] for the cruel AI in multiplayer, or a galaxy the campaign cannot play.
+/// Returns [`SettingsError`] for a galaxy the campaign cannot play.
 fn check_hosting(
     settings: &Settings,
     hosting: Hosting,
     content: &gc_content::Content,
 ) -> Result<(), SettingsError> {
-    if settings.cruel_ai && !hosting.singleplayer {
-        return Err(SettingsError("Cruel AI is singleplayer only".to_owned()));
-    }
     settings.check_coverage(content, hosting.singleplayer)
 }
 

@@ -218,9 +218,9 @@ local function spawnChance(singleplayer)
     return setting("SpecialSpawnProbability_Gameplay", singleplayer)
 end
 
-T.test("bot limits: bots always take a reinforcement they can afford in singleplayer and one roll in five in multiplayer", function()
-    T.eq(spawnChance(true), "1")
-    T.eq(spawnChance(false), "0.2")
+T.test("bot limits: bots take a reinforcement they can afford one roll in two in singleplayer and multiplayer", function()
+    T.eq(spawnChance(true), "0.5")
+    T.eq(spawnChance(false), "0.5")
 end)
 
 T.test("bot limits: bots always try a hero in singleplayer, and multiplayer keeps the game's hero chance", function()

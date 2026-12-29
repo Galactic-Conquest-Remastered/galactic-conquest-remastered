@@ -174,7 +174,7 @@ async fn an_app_on_another_version_is_turned_away_and_named_in_chat() {
 
     // A seat from before the update gets only the welcome that says which protocol the server speaks.
     let mut returning = client.socket_as(&friend, "").await;
-    assert_eq!(returning.next_of("welcome").await["protocolVersion"], 3);
+    assert_eq!(returning.next_of("welcome").await["protocolVersion"], 4);
     assert_eq!(returning.next_within("snapshot", Duration::from_secs(2)).await, None);
     assert_eq!(socket.next_of("chat").await["lines"][0]["name"], "Friend");
     running.shutdown.send_replace(true);

@@ -16,8 +16,8 @@ const sampleDraft: LobbyDraftSnapshot = {
   allowAiReinforcements: false,
   botFillTeams: false,
   botFillCapacity: false,
-  botDifficulty: "knight",
-  cruelAi: false,
+  botAim: 3,
+  aiIncomePercent: 250,
   debugSkipBattles: false,
   shopEnabled: true,
   comebackAfterLosses: 2,
@@ -63,7 +63,7 @@ describe("HostLaunchConfigBuilder", () => {
     });
     expect(config.campaign.name).toBe("Test campaign");
     expect(config.campaign.winCondition).toBe("capital");
-    expect(config.campaign.botDifficulty).toBe("knight");
+    expect(config.campaign.botAim).toBe(3);
     expect(config.campaign.gameplay.maxShips).toBe(4);
     expect("joinPassword" in config.campaign).toBe(false);
     expect(config.server.joinPassword).toBe("join-gate");

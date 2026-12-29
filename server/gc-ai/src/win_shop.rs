@@ -242,7 +242,7 @@ mod tests {
     use crate::allowance::Allowance;
     use crate::saving::{Basket, Saving};
 
-    /// Knight's shop focus.
+    /// A moderate shop focus.
     const FOCUS: f64 = 2.5;
 
     /// Side `side`'s commander shop on the spec-line galaxy, starting with empty stock.
@@ -336,7 +336,7 @@ mod tests {
         let allowance = Allowance::new(&ours, &std::collections::BTreeMap::new());
         assert!(allowance.short(), "arrange: no stock");
         for seed in 0..20 {
-            let turn = basket(&ours, &theirs, 2_000, seed, allowance, Saving::new(5_000.0, true));
+            let turn = basket(&ours, &theirs, 2_000, seed, allowance, Saving::new(5_000.0));
             let first = turn.picks.first().expect("2000 buys a pack");
             assert_eq!(category_of(&ours, first.item().as_str()), "reinforcements", "seed {seed}: {:?}", turn.picks);
         }
@@ -345,7 +345,7 @@ mod tests {
     #[test]
     fn a_stocked_side_keeps_a_dear_targets_price_and_buys_it_once_affordable() {
         let (ours, theirs) = (stocked_with_a_dear_gun_rung(Side::A), stocked_with_a_dear_gun_rung(Side::B));
-        let saving = Saving::new(500.0, true);
+        let saving = Saving::new(500.0);
         let waiting = basket(&ours, &theirs, 500, 1, Allowance::unlimited(), saving);
         assert!(waiting.picks.is_empty() && waiting.kept == 500, "keeps 500 toward the 800 rung: {waiting:?}");
         let ready = basket(&ours, &theirs, 900, 1, Allowance::unlimited(), saving);
@@ -356,7 +356,7 @@ mod tests {
     #[test]
     fn a_target_past_four_turns_of_income_is_not_saved_for() {
         let (ours, theirs) = (stocked_with_a_dear_gun_rung(Side::A), stocked_with_a_dear_gun_rung(Side::B));
-        let turn = basket(&ours, &theirs, 500, 1, Allowance::unlimited(), Saving::new(150.0, true));
+        let turn = basket(&ours, &theirs, 500, 1, Allowance::unlimited(), Saving::new(150.0));
         assert_eq!(turn.kept, 0, "800 is past four turns of 150: {turn:?}");
     }
 

@@ -7,6 +7,7 @@ use serde_json::{Map, Value};
 use crate::battle::{HostStatus, Report};
 use crate::ids::{PlayerId, ShipId};
 use crate::health::Health;
+use crate::hunt::Hunt;
 use crate::roster::ModSync;
 use crate::settings::ModEntry;
 
@@ -83,6 +84,12 @@ pub enum Command {
     PauseClock,
     /// Host or server: resumes the planning clock.
     ResumeClock,
+    /// The AI opponent saves what it remembers for its next turn. Never on the wire.
+    #[serde(skip)]
+    RememberHunt {
+        /// The memory.
+        hunt: Hunt,
+    },
     /// Commander: plans one ship's hyperlane jump.
     SetOrder {
         /// The ship.

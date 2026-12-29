@@ -80,26 +80,24 @@ export const ModEntrySchema = z
 
 export type ModEntry = z.infer<typeof ModEntrySchema>;
 
-/** The shared difficulty levels: each sets the campaign AI and Kyber's bot aim together. */
-export const BOT_DIFFICULTIES = ["padawan", "knight", "master"] as const;
+/** Bot aim range and default: Kyber's `AutoPlayers.AimNoiseScale`, where 0 never misses (mirrors gc-domain `MAX_BOT_AIM`). */
+export const BOT_AIM = { min: 0, max: 6, default: 3 } as const;
 
-export const BotDifficultySchema = z.preprocess(
-  (val) => (val === "hard" ? "padawan" : val),
-  z.enum(BOT_DIFFICULTIES),
-);
+/** The AI's battle income as a percent of a player's (mirrors gc-domain `AI_INCOME_RANGE`). */
+export const AI_INCOME = { min: 100, max: 500, step: 50, default: 250 } as const;
 
-export type BotDifficulty = z.infer<typeof BotDifficultySchema>;
+/** The bot aim each difficulty of 0.1.1 sent to Kyber. */
+const RETIRED_BOT_AIM: Record<string, number> = { padawan: 4, hard: 4, knight: 3, master: 2 };
 
-/** Maps the shared difficulty to Kyber's `AutoPlayers.AimNoiseScale`. */
-export const BOT_DIFFICULTY_AIM_NOISE: Record<BotDifficulty, number> = {
-  padawan: 4,
-  knight: 3,
-  master: 2,
-};
-
-/** Returns Kyber's `AutoPlayers.AimNoiseScale` for a bot difficulty preset. */
-export function botAimNoiseScale(difficulty: BotDifficulty = "knight"): number {
-  return BOT_DIFFICULTY_AIM_NOISE[difficulty];
+/** Rewrites the settings 0.1.1 saved, `botDifficulty` and `cruelAi`, as the bot aim and AI income they gave. */
+export function upgradeRetiredSettings(saved: Record<string, unknown>): Record<string, unknown> {
+  const { botDifficulty, cruelAi, ...rest } = saved;
+  const aim = typeof botDifficulty === "string" ? RETIRED_BOT_AIM[botDifficulty] : undefined;
+  return {
+    ...(aim === undefined ? {} : { botAim: aim }),
+    ...(typeof cruelAi === "boolean" ? { aiIncomePercent: cruelAi ? 350 : 200 } : {}),
+    ...rest,
+  };
 }
 
 /** Most battle losses in a row the comeback setting may ask for (mirrors gc-domain `MAX_COMEBACK_LOSSES`). */
@@ -127,9 +125,9 @@ export const CampaignSettingsSchema = z.object({
   allowAiReinforcements: z.boolean().default(true),
   botFillTeams: z.boolean().default(false),
   botFillCapacity: z.boolean().default(true),
-  botDifficulty: BotDifficultySchema.default("knight"),
-  /** Singleplayer: the AI starts with and earns more credits, x2 padawan, x3 knight, x4 master. */
-  cruelAi: z.boolean().default(false),
+  botAim: z.number().int().min(BOT_AIM.min).max(BOT_AIM.max).default(BOT_AIM.default),
+  /** Singleplayer: the percent of each battle credit the AI earns. */
+  aiIncomePercent: z.number().int().min(AI_INCOME.min).max(AI_INCOME.max).default(AI_INCOME.default),
   /** Debug flag: skips Battlefront/Kyber launch and auto-wins battles for the host side. */
   debugSkipBattles: z.boolean().default(false),
   /** Off removes the shop for every player and the AI. */

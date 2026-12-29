@@ -1,0 +1,35 @@
+// Campaigns listed by app 0.1.1 keep their bot aim and AI income when this app loads their saved settings.
+import { describe, expect, it } from "vitest";
+import { LocalLobbyDraft } from "./LocalLobbyDraft.js";
+
+/** The settings keys app 0.1.1 stored for a campaign that this app retired. */
+type Retired = { botDifficulty: "padawan" | "knight" | "master"; cruelAi: boolean };
+
+/** Loads a 0.1.1 catalog row's saved settings into the draft, as Resume does. */
+function resumed(retired: Retired) {
+  const saved = { name: "Old campaign", galaxyId: "classic-galaxy", shopEnabled: true, ...retired };
+  LocalLobbyDraft.instance.loadFromCampaignSettings(saved);
+  return LocalLobbyDraft.instance.getSnapshot();
+}
+
+describe("settings saved by app 0.1.1", () => {
+  it.each([
+    { botDifficulty: "padawan", botAim: 4 },
+    { botDifficulty: "knight", botAim: 3 },
+    { botDifficulty: "master", botAim: 2 },
+  ] as const)("keeps $botDifficulty bots at aim $botAim", ({ botDifficulty, botAim }) => {
+    expect(resumed({ botDifficulty, cruelAi: false }).botAim).toBe(botAim);
+  });
+
+  it("keeps the AI income Cruel AI gave, and the usual AI income without it", () => {
+    expect(resumed({ botDifficulty: "knight", cruelAi: true }).aiIncomePercent).toBe(350);
+    expect(resumed({ botDifficulty: "knight", cruelAi: false }).aiIncomePercent).toBe(200);
+  });
+
+  it("drops the retired keys", () => {
+    const draft = resumed({ botDifficulty: "master", cruelAi: true });
+
+    expect(draft).not.toHaveProperty("botDifficulty");
+    expect(draft).not.toHaveProperty("cruelAi");
+  });
+});
