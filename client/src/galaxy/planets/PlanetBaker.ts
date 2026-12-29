@@ -200,13 +200,21 @@ export class PlanetBaker {
     return this.rendererState(gl).generation;
   }
 
-  // Tracks a renderer and, on its first use, drops its bakes and compiles whenever its context is restored.
+  // Tracks a renderer and, on its first use, drops its bakes and compiles whenever its context is restored, and
+  // frees its bakes when it is disposed.
   private rendererState(gl: WebGLRenderer): RendererState {
     let state = this.renderers.get(gl);
     if (state) return state;
     const created: RendererState = { id: this.nextRendererId++, generation: 0 };
     this.renderers.set(gl, created);
     gl.domElement.addEventListener("webglcontextrestored", () => this.onContextRestored(gl, created));
+    // A canvas that unmounts releases its bakes, then disposes its renderer within the grace period. three
+    // forgets its targets on dispose and throws if one is freed afterwards, so free them all first.
+    const dispose = gl.dispose.bind(gl);
+    gl.dispose = () => {
+      for (const entry of this.drop(gl)) for (const target of entry.targets) target.dispose();
+      dispose();
+    };
     return created;
   }
 
@@ -215,12 +223,20 @@ export class PlanetBaker {
     state.generation += 1;
     this.compiles.delete(gl);
     this.compileTarget = undefined;
+    this.drop(gl);
+    for (const listener of this.listeners) listener();
+  }
+
+  // Forgets every bake made on a renderer, cancelling its pending free, and returns them.
+  private drop(gl: WebGLRenderer): Entry[] {
+    const dropped: Entry[] = [];
     for (const [key, entry] of this.cache) {
       if (entry.gl !== gl) continue;
       if (entry.disposeTimer !== null) window.clearTimeout(entry.disposeTimer);
       this.cache.delete(key);
+      dropped.push(entry);
     }
-    for (const listener of this.listeners) listener();
+    return dropped;
   }
 
   /** Compiles a recipe's bake programs off the main thread; acquire() after this resolves never blocks on a compile. */
