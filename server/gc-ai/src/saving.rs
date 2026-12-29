@@ -10,31 +10,29 @@ use crate::spend::Offer;
 /// Turns of income a target may cost at most (user, 2026-12-13: was 2, which kept every hero out of reach).
 const REACH_TURNS: f64 = 4.0;
 
-/// Whether and how far a side saves.
+/// How far a side saves.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Saving {
     /// The side's expected income per turn (see `income`).
     income: f64,
-    /// False for a side that never saves and spends everything.
-    saves: bool,
 }
 
 impl Saving {
-    /// A side expecting `income` per turn that saves for targets when `saves`.
-    pub(crate) fn new(income: f64, saves: bool) -> Self {
-        Saving { income, saves }
+    /// A side expecting `income` per turn.
+    pub(crate) fn new(income: f64) -> Self {
+        Saving { income }
     }
 
-    /// A side that never saves.
+    /// A side with no income to reach any target with.
     #[cfg(test)]
     pub(crate) fn never() -> Self {
-        Saving { income: 0.0, saves: false }
+        Saving { income: 0.0 }
     }
 
-/// The most a target may cost; 0 when the side never saves.
+    /// The most a target may cost; 0 with no income.
     #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "income is a non-negative credit amount far below 2^52")]
     fn reach(self) -> u64 {
-        if self.saves { (self.income * REACH_TURNS).max(0.0) as u64 } else { 0 }
+        (self.income * REACH_TURNS).max(0.0) as u64
     }
 }
 
@@ -63,7 +61,7 @@ mod tests {
 
     #[test]
     fn the_target_is_the_best_row_within_four_turns_of_income() {
-        let saving = Saving::new(250.0, true);
+        let saving = Saving::new(250.0);
         let rows = [(0, 400, 1.0), (1, 900, 2.0), (2, 1_500, 5.0)];
         assert_eq!(target(&rows, 400, saving), Some((1, 900)), "1500 is past four turns of 250");
         assert_eq!(target(&rows, 400, Saving::never()), None);
@@ -71,7 +69,7 @@ mod tests {
 
     #[test]
     fn an_affordable_best_row_is_the_target_and_a_tie_is_none() {
-        let saving = Saving::new(500.0, true);
+        let saving = Saving::new(500.0);
         assert_eq!(target(&[(0, 400, 3.0), (1, 900, 2.0)], 400, saving), Some((0, 400)));
         assert_eq!(target(&[(0, 400, 3.0), (1, 450, 3.0)], 500, saving), None);
     }

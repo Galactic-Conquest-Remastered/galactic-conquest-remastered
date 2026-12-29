@@ -8,9 +8,8 @@ local AiPolicy = {}
 -- Seconds after a level loads during which roster sides count as humans who have not joined yet.
 AiPolicy.JOIN_GRACE_SECONDS = 20
 
--- Bot spawn chance for reinforcements: in singleplayer always taken when the limits and battle points allow one, in
--- multiplayer nine rolls in ten.
-AiPolicy.SPECIAL_SPAWN_PROBABILITY = { singleplayer = 1, multiplayer = 0.9 }
+-- Bot spawn chance for reinforcements: one roll in two when the limits and battle points allow one.
+AiPolicy.SPECIAL_SPAWN_PROBABILITY = { singleplayer = 0.5, multiplayer = 0.5 }
 
 -- Bot hero spawn chance in singleplayer: always tried, as the game reads 0 on its own (checked 2026-12-13); the hero
 -- caps keep bots on the human's team off heroes. Multiplayer keeps the game's own chance.
@@ -92,9 +91,9 @@ function AiPolicy.pushBotLimits(match, teamId, force)
     match.botLimits:push(match, teamId, allowed[teamId] ~= false, heroes[teamId] ~= false, force, heroPrice)
 end
 
--- Sets the bot aim noise from the campaign difficulty (AutoPlayers.AimNoiseScale, 4 padawan, 3 knight, 2 master), the
--- bot reinforcement spawn chance (100% in singleplayer, 90% in multiplayer), and in singleplayer the hero spawn chance.
-local function applyBotDifficulty(match, active)
+-- Sets the campaign's bot aim (AutoPlayers.AimNoiseScale: 0 never misses, 5 is the unmodded game), the
+-- bot reinforcement spawn chance, and in singleplayer the hero spawn chance.
+local function applyBotTuning(match, active)
     if not active or Console == nil or Console.Execute == nil then
         return
     end
@@ -132,7 +131,7 @@ end
 -- singleplayer bots on a team with humans never play heroes. reset also re-sends the fallback kits and both teams'
 -- kit quotas; every push refreshes the bot alive limits.
 function AiPolicy.push(match, active, reset)
-    applyBotDifficulty(match, active)
+    applyBotTuning(match, active)
     pushBotProgressionLimits(match, active)
     if not active or Console == nil or Console.SetBotReinforcements == nil then
         return

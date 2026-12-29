@@ -189,7 +189,7 @@ export const FleetViewSchema = z.object({
   holdVotes: z.object({ voted: CountSchema, voters: CountSchema, myVote: z.boolean() }),
   shipCost: CreditsSchema,
   maxShips: CountSchema,
-  /** First turn the side may buy a ship again while the cruel AI's ship cooldown runs (own side only). */
+  /** First turn the side may buy a ship again while a high-income AI's ship cooldown runs (own side only). */
   nextShipTurn: CountSchema.nullable(),
 });
 export type FleetView = z.infer<typeof FleetViewSchema>;

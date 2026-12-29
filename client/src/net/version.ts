@@ -5,7 +5,7 @@ import { version } from "../../package.json";
 export const APP_RELEASE: string = version;
 
 /** The wire protocol this client speaks; gc-protocol's PROTOCOL_VERSION must match it. */
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 /** Which end of a refused join has to update. */
 export type Outdated = "client" | "host";

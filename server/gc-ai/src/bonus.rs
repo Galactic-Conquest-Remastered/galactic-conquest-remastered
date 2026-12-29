@@ -21,6 +21,15 @@ const BUILD_SITE_WORTH: f64 = 0.5;
 /// Worth of a row about a shop item the side cannot price.
 const UNKNOWN_ITEM_WORTH: f64 = 0.5;
 
+/// True for a row that only acts through the shop. With the shop off every unit is simply available in battle, so
+/// such a row is worth nothing; credit rows and shipyards still count, since credits still buy ships.
+pub(crate) fn needs_shop(bonus: &BonusView) -> bool {
+    match bonus {
+        BonusView::ShopDiscount { .. } | BonusView::RecruitmentCenter { .. } | BonusView::Grant { .. } | BonusView::Unlock { .. } => true,
+        BonusView::BattleIncome { .. } | BonusView::TradeHub { .. } | BonusView::Shipyard { .. } => false,
+    }
+}
+
 /// What the side holding the rows can see of prices.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Prices<'a> {

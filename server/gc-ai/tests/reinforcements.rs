@@ -1,5 +1,5 @@
 //! The AI side buys reinforcements in a singleplayer campaign, more of them than anything else and of several types,
-//! buys no ship in the opening turns, and its battles hand that stock to its bots; with and without the cruel AI.
+//! buys no ship in the opening turns, and its battles hand that stock to its bots; with and without a high AI income.
 
 #[path = "../../gc-domain/tests/support/mod.rs"]
 mod support;
@@ -8,13 +8,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use gc_battle::{Host, Keys, Link, ShopLimits, plan};
 use gc_content::Side;
-use gc_domain::{Actor, BotDifficulty, CatalogItem, Command, Cx, Event, PhaseName, Report};
+use gc_domain::{Actor, CatalogItem, Command, Cx, Event, HIGH_AI_INCOME_PERCENT, PhaseName, Report};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 use support::{Driver, Options, seat};
 
-/// Every shared difficulty level.
-const LEVELS: [BotDifficulty; 3] = [BotDifficulty::Padawan, BotDifficulty::Knight, BotDifficulty::Master];
 /// Planning turns and battles played per campaign.
 const STEPS: u64 = 30;
 /// Reinforcements category id.
@@ -25,23 +23,23 @@ const FIRST_SHIP_TURN: u32 = 5;
 const STOCKED_START_UNITS: u32 = 40;
 /// Reinforcement spawns of one row the AI's bots use in a reported battle (the arena's modeled use).
 const USED_PER_ROW: u32 = 10;
-/// Most credits a cruel AI may hold after its turn on average over a campaign (one hero's price): once a battle's
+/// Most credits a high-income AI may hold after its turn on average over a campaign (one hero's price): once a battle's
 /// troops are covered it saves toward a dear row (a hero) rather than build a bank.
 const HOARD_LIMIT: u64 = 2_500;
 
 /// The campaign options a test plays with.
 #[derive(Debug, Clone, Copy)]
 struct Setup {
-    /// The cruel AI: the AI side earns two to four times the battle credits and waits between ship buys.
-    cruel: bool,
+    /// The AI side earns [`HIGH_AI_INCOME_PERCENT`] of each battle credit and waits between ship buys, else 200%.
+    rich: bool,
     /// The human buys a pack of every reinforcement it can afford each turn, so the AI faces a stocked opponent.
     human_stocks: bool,
     /// Starting treasury of both sides in units (`gameplay.startingUnits`); `None` keeps the default.
     starting_units: Option<u32>,
 }
 
-/// The usual singleplayer setup: no mods, no cruel AI, a human who buys nothing, the default treasury.
-const PLAIN: Setup = Setup { cruel: false, human_stocks: false, starting_units: None };
+/// The usual setup: no mods, an AI on 200% income, a human who buys nothing, the default treasury.
+const PLAIN: Setup = Setup { rich: false, human_stocks: false, starting_units: None };
 
 /// Zeroes the shipped starting loadout so AI reinforcement-buying tests start from an empty stock.
 fn empty_loadout() -> serde_json::Value {
@@ -56,12 +54,12 @@ fn empty_loadout() -> serde_json::Value {
 }
 
 /// A singleplayer campaign on the shipped classic galaxy with `setup`: one human on side `a`, the AI on side `b`.
-fn singleplayer(seed: u64, level: BotDifficulty, setup: Setup) -> Driver {
+fn singleplayer(seed: u64, setup: Setup) -> Driver {
     let mut gameplay = serde_json::json!({ "loadout": empty_loadout() });
     if let Some(units) = setup.starting_units {
         gameplay["startingUnits"] = serde_json::json!(units);
     }
-    let settings = serde_json::json!({ "botDifficulty": level, "galaxyId": "classic-galaxy", "cruelAi": setup.cruel, "gameplay": gameplay });
+    let settings = serde_json::json!({ "galaxyId": "classic-galaxy", "aiIncomePercent": if setup.rich { HIGH_AI_INCOME_PERCENT } else { 200 }, "gameplay": gameplay });
     let options = Options { seats: vec![seat(0, Side::A)], singleplayer: true, settings, seed, ..Options::default() };
     Driver::started(&options)
 }
@@ -166,10 +164,10 @@ fn report_used(driver: &mut Driver, winner: Side) {
     driver.system(Command::ReportBattle { winner, report }).unwrap();
 }
 
-/// Plays a campaign at `level`: the AI plans, the human confirms, and battles alternate winners. Returns what the
+/// Plays a campaign: the AI plans, the human confirms, and battles alternate winners. Returns what the
 /// AI bought and how many battles were fought with AI reinforcement stock on hand.
-fn play(seed: u64, level: BotDifficulty, setup: Setup) -> (Bought, usize) {
-    let mut driver = singleplayer(seed, level, setup);
+fn play(seed: u64, setup: Setup) -> (Bought, usize) {
+    let mut driver = singleplayer(seed, setup);
     let mut bought = Bought::default();
     let mut stocked_battles = 0;
     for step in 0..STEPS {
@@ -184,7 +182,7 @@ fn play(seed: u64, level: BotDifficulty, setup: Setup) -> (Bought, usize) {
                 }
             }
             PhaseName::Battle => {
-                let context = format!("{level:?} seed {seed} step {step} {setup:?}");
+                let context = format!("seed {seed} step {step} {setup:?}");
                 assert_bots_get_the_stock(&driver, &battle_limits(&driver), &context);
                 let pool = driver.campaign.economy(Side::B).pool();
                 if pool.iter().any(|(item, stock)| *stock > 0 && category_of(&driver, item.as_str()) == REINFORCEMENTS) {
@@ -198,22 +196,22 @@ fn play(seed: u64, level: BotDifficulty, setup: Setup) -> (Bought, usize) {
     (bought, stocked_battles)
 }
 
-/// Plays six campaigns (two seeds per level) and checks what the AI bought. Each campaign buys reinforcements,
-/// fights with them in stock, buys no ship before `FIRST_SHIP_TURN`, and with the cruel AI holds on average no
+/// Plays six campaigns and checks what the AI bought. Each campaign buys reinforcements,
+/// fights with them in stock, buys no ship before `FIRST_SHIP_TURN`, and with a high-income AI holds on average no
 /// more than `HOARD_LIMIT` after its turns; together they buy more reinforcements than
 /// any other category, and at least `min_varied` campaigns buy two or more reinforcement types. A single campaign
 /// buys only a handful of rows, so the mix is checked over all six.
 fn assert_reinforcement_heavy(setup: Setup, min_varied: usize) {
     let mut total = Bought::default();
     let mut varied = 0;
-    for (seed, level) in (1..=6).zip(LEVELS.iter().cycle()) {
-        let (bought, stocked_battles) = play(seed, *level, setup);
-        let context = format!("{level:?} seed {seed} {setup:?}: {bought:?}");
+    for seed in 1..=6 {
+        let (bought, stocked_battles) = play(seed, setup);
+        let context = format!("seed {seed} {setup:?}: {bought:?}");
         assert!(bought.count(REINFORCEMENTS) > 0, "{context}: the AI bought reinforcements");
         assert!(stocked_battles > 0, "{context}: a battle had AI reinforcement stock");
         assert!(bought.ship_turns.iter().all(|turn| *turn >= FIRST_SHIP_TURN), "{context}: no ship before turn {FIRST_SHIP_TURN}");
         let held = bought.credits_after.iter().sum::<u64>() / u64::try_from(bought.credits_after.len().max(1)).unwrap_or(1);
-        assert!(!setup.cruel || held <= HOARD_LIMIT, "{context}: the cruel AI holds {held} on average after its turns");
+        assert!(!setup.rich || held <= HOARD_LIMIT, "{context}: the rich AI holds {held} on average after its turns");
         varied += usize::from(bought.reinforcement_types.len() >= 2);
         for (category, count) in bought.by_category {
             *total.by_category.entry(category).or_default() += count;
@@ -233,9 +231,9 @@ fn the_ai_buys_mostly_reinforcements_of_several_types_and_its_bots_get_them() {
 }
 
 #[test]
-fn a_cruel_ai_spends_its_extra_credits_mostly_on_reinforcements() {
+fn a_high_income_ai_spends_its_extra_credits_mostly_on_reinforcements() {
     // Over 30 campaigns 13 mix types, so six seeds only guarantee two.
-    assert_reinforcement_heavy(Setup { cruel: true, ..PLAIN }, 2);
+    assert_reinforcement_heavy(Setup { rich: true, ..PLAIN }, 2);
 }
 
 #[test]
@@ -244,8 +242,8 @@ fn a_stocked_player_makes_the_ai_buy_more_reinforcements() {
     // test human earns nothing from reported battles, so both runs start with a treasury the human can spend.
     let share = |setup: Setup| {
         let mut total = Bought::default();
-        for (seed, level) in (1..=6).zip(LEVELS.iter().cycle()) {
-            for (category, count) in play(seed, *level, setup).0.by_category {
+        for seed in 1..=6 {
+            for (category, count) in play(seed, setup).0.by_category {
                 *total.by_category.entry(category).or_default() += count;
             }
         }
@@ -260,7 +258,7 @@ fn a_stocked_player_makes_the_ai_buy_more_reinforcements() {
 #[test]
 fn a_reinforcement_the_ai_side_owns_reaches_its_bots_budget() {
     // The AI side buys a Rocket Trooper pack as soon as it can afford one, then plans the rest of its turn.
-    let mut driver = singleplayer(1, BotDifficulty::Knight, PLAIN);
+    let mut driver = singleplayer(1, PLAIN);
     let item = gc_content::Slug::parse("empire-rocket-trooper").unwrap();
     for step in 0..STEPS {
         match driver.phase() {

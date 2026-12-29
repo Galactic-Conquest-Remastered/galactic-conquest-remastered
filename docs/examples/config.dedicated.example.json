@@ -24,7 +24,7 @@
     },
     "winCondition": "all-planets",
     "maxPlayers": 40,
-    "botDifficulty": "knight",
+    "botAim": 3,
     "gameplay": {
       "turnSeconds": 90,
       "maxShips": 3,

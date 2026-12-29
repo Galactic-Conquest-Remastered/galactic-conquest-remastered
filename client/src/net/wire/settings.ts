@@ -22,7 +22,6 @@ export type LateJoin = z.infer<typeof LateJoinSchema>;
 export const BattleSizeSchema = z.enum(["vanilla", "custom"]);
 export type BattleSize = z.infer<typeof BattleSizeSchema>;
 
-export const BotDifficultySchema = z.enum(["padawan", "knight", "master"]);
 
 const CategoryCostsSchema = z.object({ reinforcement: UnitsSchema, vehicle: UnitsSchema, hero: UnitsSchema });
 
@@ -114,8 +113,8 @@ export const SettingsSchema = z.object({
   allowAiReinforcements: z.boolean(),
   botFillTeams: z.boolean(),
   botFillCapacity: z.boolean(),
-  botDifficulty: BotDifficultySchema,
-  cruelAi: z.boolean(),
+  botAim: CountSchema,
+  aiIncomePercent: CountSchema,
   debugSkipBattles: z.boolean(),
   shopEnabled: z.boolean(),
   /** Battle losses in a row that give a side the comeback bonus until it next wins; 0 is off. */

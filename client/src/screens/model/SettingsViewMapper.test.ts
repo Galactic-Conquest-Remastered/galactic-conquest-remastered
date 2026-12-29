@@ -63,16 +63,10 @@ describe("SettingsViewMapper", () => {
     expect(mapper.gatedWinCondition("all-planets", false)).toBe("all-planets");
   });
 
-  it("maps and steps botDifficulty from Padawan to Master without wrapping", () => {
-    expect(mapper.botDifficultyOptions()).toEqual(["padawan", "knight", "master"]);
-    expect(mapper.botDifficultyLabel("knight")).toBe("Knight");
-    expect(mapper.stepBotDifficulty("padawan", -1)).toBe("padawan");
-    expect(mapper.stepBotDifficulty("padawan", 1)).toBe("knight");
-    expect(mapper.stepBotDifficulty("knight", 1)).toBe("master");
-    expect(mapper.stepBotDifficulty("master", 1)).toBe("master");
-    expect(
-      mapper.validatePatch(DEFAULT_SETTINGS, { botDifficulty: "legendary" }).botDifficulty,
-    ).toBeTruthy();
+  it("refuses bot aim and AI income outside their ranges", () => {
+    expect(mapper.validatePatch(DEFAULT_SETTINGS, { botAim: 7 }).botAim).toBeDefined();
+    expect(mapper.validatePatch(DEFAULT_SETTINGS, { aiIncomePercent: 50 }).aiIncomePercent).toBeDefined();
+    expect(mapper.validatePatch(DEFAULT_SETTINGS, { botAim: 0, aiIncomePercent: 500 })).toEqual({});
   });
 
   it("clamps max ships and rejects values outside the schema", () => {

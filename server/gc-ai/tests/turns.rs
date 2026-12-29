@@ -4,20 +4,17 @@
 mod support;
 
 use gc_content::Side;
-use gc_domain::{Actor, BotDifficulty, Command, Cx, PhaseName};
+use gc_domain::{Actor, Command, Cx, PhaseName};
 use rand::SeedableRng;
 use rand_chacha::ChaCha8Rng;
 use support::{Driver, Options, seat};
 
-/// Every shared difficulty level.
-const LEVELS: [BotDifficulty; 3] = [BotDifficulty::Padawan, BotDifficulty::Knight, BotDifficulty::Master];
-
-/// A singleplayer campaign at `level`: one human on side `a`, the AI on side `b`.
-fn singleplayer(seed: u64, level: BotDifficulty) -> Driver {
+/// A singleplayer campaign: one human on side `a`, the AI on side `b`.
+fn singleplayer(seed: u64) -> Driver {
     let options = Options {
         seats: vec![seat(0, Side::A)],
         singleplayer: true,
-        settings: serde_json::json!({ "botDifficulty": level, "gameplay": { "startingUnits": 5 } }),
+        settings: serde_json::json!({ "gameplay": { "startingUnits": 5 } }),
         seed,
         ..Options::default()
     };
@@ -43,30 +40,28 @@ fn ai_turn(driver: &mut Driver, seed: u64) {
 
 #[test]
 fn every_planned_command_applies_and_the_turn_resolves() {
-    for (seed, level) in (0..12).zip(LEVELS.iter().cycle()) {
-        let mut driver = singleplayer(seed, *level);
+    for seed in 0..12 {
+        let mut driver = singleplayer(seed);
         ai_turn(&mut driver, seed);
         assert!(driver.campaign.orders(Side::B).done());
         driver.confirm(Side::A).unwrap();
         let resolved = driver.campaign.turn().number == 2 || driver.phase() == PhaseName::Battle;
-        assert!(resolved, "seed {seed} at {level:?}: planning ended in a battle or the next turn");
+        assert!(resolved, "seed {seed}: planning ended in a battle or the next turn");
     }
 }
 
 #[test]
 fn the_plan_ignores_the_humans_hidden_order() {
-    for level in LEVELS {
-        let mut driver = singleplayer(3, level);
-        let before = planned(&driver, 3);
-        driver.order(Side::A, "a2").unwrap();
-        assert_eq!(planned(&driver, 3), before, "{level:?}");
-    }
+    let mut driver = singleplayer(3);
+    let before = planned(&driver, 3);
+    driver.order(Side::A, "a2").unwrap();
+    assert_eq!(planned(&driver, 3), before);
 }
 
 #[test]
 fn the_ai_survives_many_turns_with_battles_resolved_for_it() {
-    for level in LEVELS {
-        play_thirty_turns(singleplayer(7, level));
+    for seed in [7, 8, 9] {
+        play_thirty_turns(singleplayer(seed));
     }
 }
 
@@ -90,6 +85,6 @@ fn play_thirty_turns(mut driver: Driver) {
 
 #[test]
 fn the_ai_cannot_command_a_side_with_a_human() {
-    let mut driver = singleplayer(1, BotDifficulty::Knight);
+    let mut driver = singleplayer(1);
     assert!(driver.send(Actor::Ai(Side::A), Command::ConfirmTurn).is_err());
 }

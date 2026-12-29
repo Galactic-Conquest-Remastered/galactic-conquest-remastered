@@ -109,7 +109,7 @@ pub struct FleetView {
     pub ship_cost: Credits,
     /// Ship cap.
     pub max_ships: u32,
-    /// First turn the side may buy a ship again while the cruel AI's ship cooldown runs (own side only).
+    /// First turn the side may buy a ship again while a high-income AI's ship cooldown runs (own side only).
     pub next_ship_turn: Option<u32>,
 }
 

@@ -42,7 +42,7 @@ fn orbit(map: &Map, state: &State, side: Side, to: usize) -> f64 {
 }
 
 /// [`WIN_WORTH`] when owning `to` would win the campaign for `side`, else 0.
-fn decisive(map: &Map, state: &State, side: Side, to: usize) -> f64 {
+pub(crate) fn decisive(map: &Map, state: &State, side: Side, to: usize) -> f64 {
     let wins = match map.win() {
         WinCondition::Capital => map.capital(side.opponent()) == Some(to),
         WinCondition::AllPlanets => map.planets().filter(|planet| map.capturable(*planet) && *planet != to).all(|planet| state.owner(planet) == Some(side)),

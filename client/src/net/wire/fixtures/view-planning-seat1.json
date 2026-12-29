@@ -39,8 +39,8 @@
       "allowAiReinforcements": true,
       "botFillTeams": false,
       "botFillCapacity": true,
-      "botDifficulty": "knight",
-      "cruelAi": false,
+      "botAim": 3,
+      "aiIncomePercent": 250,
       "debugSkipBattles": false,
       "shopEnabled": true,
       "comebackAfterLosses": 1,
@@ -1540,7 +1540,7 @@
     "succession": null,
     "treasury": {
       "a": null,
-      "b": 6000
+      "b": 6500
     },
     "shop": {
       "side": "b",
@@ -2054,7 +2054,7 @@
         ],
         "credits": [
           6000,
-          6000
+          6500
         ],
         "troops": [
           15,

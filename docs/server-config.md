@@ -89,13 +89,15 @@ Unknown keys here are ignored without a warning, so check spelling.
 | `winCondition` | `all-planets` | `all-planets` (own every capturable world) or `capital` (own the enemy capital; the galaxy needs a capital for both sides). |
 | `maxPlayers` | `40` | Most players, an even number from 2 to 40. |
 | `battleSize` | `"vanilla"` | With `botFillCapacity`: `"vanilla"` fills each battle to its mode's player count (from `server/gc-content/data/map-catalog.json`), and past it bots only even the sides; `"custom"` fills every battle to `maxPlayers`. Saves without it read `"custom"`. |
-| `botDifficulty` | `knight` | `padawan`, `knight` or `master`. Sets the campaign AI and bot aim together. |
+| `botAim` | `3` | How widely bots miss, 0 to 6: `0` never misses, `5` is the unmodded game. |
 | `allowAiReinforcements` | `false` | Bots on human teams get their own copy of the reinforcement stock. |
 | `botFillTeams` | `false` | Fill uneven teams with bots. |
 | `botFillCapacity` | `true` | Fill matches with bots up to the battle size (see `battleSize`). |
-| `cruelAi` | `false` | Singleplayer only: the AI side earns 3.5x battle credits instead of the usual AI's 2x, at every difficulty. Its starting treasury is the usual one. |
+| `aiIncomePercent` | `250` | Singleplayer: the percent of each battle credit the AI side earns, 100 to 500. From `350` the AI may also buy more rows a turn and waits two turns between ship buys. Its starting treasury is the usual one. |
 | `debugSkipBattles` | `false` | Debug: skip Kyber and auto-win battles for the host side. |
 | `gameplay` | shipped balance | See [Gameplay config](gameplay-config.md). |
+
+Configs written for 0.1.1 still work: `botDifficulty` (`padawan`, `knight`, `master`) is read as `botAim` 4, 3 or 2, and `cruelAi` (`true`, `false`) as `aiIncomePercent` 350 or 200.
 
 `mods` is ignored here; mods are chosen in the app's campaign settings.
 

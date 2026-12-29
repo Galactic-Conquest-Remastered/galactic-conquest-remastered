@@ -1,6 +1,8 @@
 // Host campaign settings — BF II Options layout bound to CampaignSettings.
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
+  AI_INCOME,
+  BOT_AIM,
   COMEBACK_LOSSES_MAX,
   PLAYER_RANGE,
   snapPlayerCap,
@@ -220,29 +222,16 @@ const HELP: Record<string, Help> = {
     ],
     facts: [["Default", "Fill to mode"]],
   },
-  botDifficulty: {
-    title: "Bot difficulty",
-    body: "How well bots shoot, from Padawan to Master.",
-    facts: [
-      ["Default", "Knight"],
-      ["Range", "Padawan .. Master"],
-    ],
+  botAim: {
+    title: "Bot aim",
+    body: "How well bots shoot. The further right, the fewer shots they miss.",
   },
-  aiDifficulty: {
-    title: "AI difficulty",
-    body: "How well the AI commander plans and how well bots shoot, from Padawan to Master. Singleplayer fills both sides to the battle size with reinforcement bots.",
+  aiIncome: {
+    title: "AI income",
+    body: "Multiplies the credits the AI earns. It needs to be high: the AI will lose most battles, which earns it less, and without a boost it can't afford anything.",
     facts: [
-      ["Default", "Knight"],
-      ["Range", "Padawan .. Master"],
-    ],
-  },
-  cruelAi: {
-    title: "Cruel AI",
-    body: "The AI earns more credits. It starts with the usual treasury.",
-    facts: [
-      ["Default", "Off"],
-      ["Off", "x2 earnings"],
-      ["On", "x3.5 earnings"],
+      ["Default", incomeLabel(AI_INCOME.default)],
+      ["Range", `${incomeLabel(AI_INCOME.min)} – ${incomeLabel(AI_INCOME.max)}`],
     ],
   },
   password: {
@@ -827,15 +816,6 @@ export function CampaignSettingsScreen({
 
   const winOptions = mapper.winConditionOptions();
   const winIndex = winOptions.indexOf(settings.winCondition);
-  const botDifficultyOptions = mapper.botDifficultyOptions();
-  const botDifficultyIndex = botDifficultyOptions.indexOf(settings.botDifficulty);
-
-  // Steps the shared difficulty between Padawan and Master.
-  function stepBotDifficulty(dir: -1 | 1) {
-    const next = mapper.stepBotDifficulty(settings.botDifficulty, dir);
-    if (next !== settings.botDifficulty) applyPatch({ botDifficulty: next });
-  }
-
   // Steps win condition, skipping capital on maps that have none.
   function stepWin(dir: -1 | 1) {
     const options = supportsCapitals
@@ -1000,29 +980,17 @@ export function CampaignSettingsScreen({
           <div className="cs-sec">Bots</div>
           {isSingleplayer ? (
             <>
-              <SettingRow
-                id="aiDifficulty"
-                label="AI difficulty"
-                focus={focus}
-                onFocus={focusRow}
-                error={fieldErrors.botDifficulty}
-              >
-                <Stepper
-                  value={mapper.botDifficultyLabel(settings.botDifficulty)}
-                  prevDisabled={botDifficultyIndex <= 0}
-                  nextDisabled={botDifficultyIndex >= botDifficultyOptions.length - 1}
-                  onPrev={() => stepBotDifficulty(-1)}
-                  onNext={() => stepBotDifficulty(1)}
-                />
+              <SettingRow id="botAim" label="Bot aim" focus={focus} onFocus={focusRow} error={fieldErrors.botAim} tall>
+                <BotAimSlider aim={settings.botAim} onChange={(botAim) => applyPatch({ botAim })} />
               </SettingRow>
-              <SettingRow id="cruelAi" label="Cruel AI" focus={focus} onFocus={focusRow}>
-                <Segment
-                  value={settings.cruelAi ? "on" : "off"}
-                  options={[
-                    { id: "off", label: "Off" },
-                    { id: "on", label: "On" },
-                  ]}
-                  onChange={(v) => applyPatch({ cruelAi: v === "on" })}
+              <SettingRow id="aiIncome" label="AI income" focus={focus} onFocus={focusRow} error={fieldErrors.aiIncomePercent}>
+                <Slider
+                  min={AI_INCOME.min}
+                  max={AI_INCOME.max}
+                  step={AI_INCOME.step}
+                  value={settings.aiIncomePercent}
+                  valueLabel={incomeLabel(settings.aiIncomePercent)}
+                  onChange={(aiIncomePercent) => applyPatch({ aiIncomePercent })}
                 />
               </SettingRow>
               {battleSizeRows}
@@ -1049,20 +1017,8 @@ export function CampaignSettingsScreen({
                     onChange={(v) => applyPatch({ allowAiReinforcements: v === "on" })}
                   />
                 </SettingRow>
-                <SettingRow
-                  id="botDifficulty"
-                  label="Bot difficulty"
-                  focus={focus}
-                  onFocus={focusRow}
-                  error={fieldErrors.botDifficulty}
-                >
-                  <Stepper
-                    value={mapper.botDifficultyLabel(settings.botDifficulty)}
-                    prevDisabled={botDifficultyIndex <= 0}
-                    nextDisabled={botDifficultyIndex >= botDifficultyOptions.length - 1}
-                    onPrev={() => stepBotDifficulty(-1)}
-                    onNext={() => stepBotDifficulty(1)}
-                  />
+                <SettingRow id="botAim" label="Bot aim" focus={focus} onFocus={focusRow} error={fieldErrors.botAim} tall>
+                  <BotAimSlider aim={settings.botAim} onChange={(botAim) => applyPatch({ botAim })} />
                 </SettingRow>
               </CollapsibleRows>
             </>
@@ -1662,6 +1618,45 @@ function Picker({ value, onClick }: { value: string; onClick: () => void }) {
       {value}
       <span aria-hidden="true" />
     </button>
+  );
+}
+
+/** The bot aim of the unmodded game. */
+const VANILLA_BOT_AIM = 5;
+
+/** The bot aim values named under its slider. */
+const BOT_AIM_LANDMARKS: Record<number, string> = { [VANILLA_BOT_AIM]: "Vanilla", [BOT_AIM.default]: "Default", [BOT_AIM.min]: "Perfect" };
+
+// An AI income percent as a multiple of a player's, such as 2.5x.
+function incomeLabel(percent: number): string {
+  return `${percent / 100}x`;
+}
+
+// Bot aim picker: a thumb that snaps along ticks, worst on the left and perfect on the right, the named ones labelled.
+function BotAimSlider({ aim, onChange }: { aim: number; onChange: (aim: number) => void }) {
+  const at = (value: number) => `${((BOT_AIM.max - value) / (BOT_AIM.max - BOT_AIM.min)) * 100}%`;
+  return (
+    <div className="cs-notches">
+      <span className="cs-notch-rail" aria-hidden="true">
+        {Array.from({ length: BOT_AIM.max - BOT_AIM.min + 1 }, (_, step) => {
+          const value = BOT_AIM.max - step;
+          return (
+            <i key={value} style={{ left: at(value) }}>
+              {BOT_AIM_LANDMARKS[value]}
+            </i>
+          );
+        })}
+        <b style={{ left: at(aim) }} />
+      </span>
+      <input
+        type="range"
+        aria-label="Bot aim"
+        min={BOT_AIM.min}
+        max={BOT_AIM.max}
+        value={BOT_AIM.max - aim}
+        onChange={(event) => onChange(BOT_AIM.max - Number(event.target.value))}
+      />
+    </div>
   );
 }
 

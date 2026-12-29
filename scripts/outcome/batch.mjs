@@ -17,7 +17,7 @@ const MATCHES = Number.parseInt(arg("--matches", "30"), 10);
 const TIMESCALE = arg("--timescale", "8");
 /** How many times their normal battle points bots earn (the plugin's GC_BOT_BP_RATE dev knob). */
 const BOT_BP_RATE = arg("--bot-bp-rate", "4");
-/** Bot aim noise, as a campaign difficulty sets it (4 Padawan, 3 Knight, 2 Master). */
+/** Bot aim noise, as the campaign's bot aim setting sends it (0 never misses, 5 is the unmodded game). */
 const BOT_AIM = Number(arg("--bot-aim", "3"));
 const RUN = arg("--run", new Date().toISOString().slice(0, 10));
 const ONLY = new Set(arg("--only", "").split(",").filter(Boolean));

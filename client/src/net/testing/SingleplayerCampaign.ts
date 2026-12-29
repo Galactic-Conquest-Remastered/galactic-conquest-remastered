@@ -25,7 +25,7 @@ export type SingleplayerOptions = {
   galaxy: { id: string; name: string; battle: TestBattle };
   /** The campaign's mods, as a host's collection syncs them. */
   mods: Array<{ name: string; version: string; fileSize: number }>;
-  /** Settings over the shipped defaults (factions, AI level, cruel AI). */
+  /** Settings over the shipped defaults (factions, bot aim, AI income). */
   settings?: Record<string, unknown>;
 };
 
@@ -111,7 +111,7 @@ export async function openSingleplayer(
   const total = draft.mods.length;
   await human.commands.reportModSync({ synced: total, total, status: "synced" });
   await waitFor(() => human.getSnapshot().view?.waitingFor.length === 0, "the human's mods synced", MINUTE);
-  note(`singleplayer campaign started: ${draft.factions.a} (human) vs ${draft.factions.b} (AI ${draft.botDifficulty}${draft.cruelAi ? ", cruel" : ""})`);
+  note(`singleplayer campaign started: ${draft.factions.a} (human) vs ${draft.factions.b} (AI income ${draft.aiIncomePercent}%, bot aim ${draft.botAim})`);
   return { rig, master, human, liveConfig };
 }
 

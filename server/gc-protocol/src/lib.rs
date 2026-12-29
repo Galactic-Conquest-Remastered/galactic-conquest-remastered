@@ -27,7 +27,7 @@ pub const MAX_CLIENT_FRAME_BYTES: usize = 64 * 1024;
 
 /// The wire protocol version; a client that speaks another one is told to update instead of misreading frames.
 /// Raise it whenever a frame, view field, or enum value changes in a way an older client cannot read.
-pub const PROTOCOL_VERSION: u32 = 3;
+pub const PROTOCOL_VERSION: u32 = 4;
 
 /// What an app that reports no protocol speaks: the releases before the version check, v0.1.0 among them.
 pub const UNREPORTED_PROTOCOL_VERSION: u32 = 2;

@@ -18,6 +18,8 @@ enum Issuer {
     Commander,
     /// Any seat (each rule then checks the seat itself).
     Seat,
+    /// Only the AI opponent.
+    Ai,
 }
 
 /// The issuer rule for a command.
@@ -48,6 +50,7 @@ fn issuer(command: &Command) -> Issuer {
         | Command::ConfirmTurn
         | Command::SkipTurn
         | Command::ReopenTurn => Issuer::Commander,
+        Command::RememberHunt { .. } => Issuer::Ai,
         _ => Issuer::Seat,
     }
 }
@@ -62,6 +65,7 @@ fn phases(command: &Command) -> Option<&'static [PhaseName]> {
         // After the start only a late joiner without a side may pick (`Campaign::switch_side`).
         Command::SwitchSide { .. } => Some(&[Lobby, Planning, Battle]),
         Command::SetOrder { .. }
+        | Command::RememberHunt { .. }
         | Command::ClearOrder { .. }
         | Command::BuyShip { .. }
         | Command::BuyItem { .. }
@@ -88,7 +92,7 @@ pub fn is_planning_move(command: &Command) -> bool {
         Command::SwitchSide { .. } | Command::Leave | Command::SetKyberIdentity { .. } | Command::ReportModSync(_)
     );
     !seat_keeping
-        && matches!(issuer(command), Issuer::Commander | Issuer::Seat)
+        && matches!(issuer(command), Issuer::Commander | Issuer::Seat | Issuer::Ai)
         && phases(command).is_some_and(|allowed| allowed.contains(&PhaseName::Planning))
 }
 
@@ -104,6 +108,7 @@ pub fn permit(actor: Actor, host: Option<crate::ids::PlayerId>, phase: PhaseName
         Issuer::Host => is_host,
         Issuer::Commander => matches!(actor, Actor::Player(_) | Actor::Ai(_)),
         Issuer::Seat => matches!(actor, Actor::Player(_)),
+        Issuer::Ai => matches!(actor, Actor::Ai(_)),
     };
     if !allowed {
         return Err(Reject::NotAllowed);
@@ -123,6 +128,15 @@ mod tests {
 
     const HOST: PlayerId = PlayerId::new(0);
     const GUEST: PlayerId = PlayerId::new(1);
+
+    #[test]
+    fn only_the_ai_writes_its_memory_and_never_over_the_wire() {
+        let remember = Command::RememberHunt { hunt: crate::hunt::Hunt::default() };
+        assert_eq!(permit(Actor::Player(HOST), Some(HOST), PhaseName::Planning, &remember), Err(Reject::NotAllowed));
+        assert_eq!(permit(Actor::System, Some(HOST), PhaseName::Planning, &remember), Err(Reject::NotAllowed));
+        assert_eq!(permit(Actor::Ai(Side::B), Some(HOST), PhaseName::Planning, &remember), Ok(()));
+        assert!(serde_json::from_str::<Command>(r#"{"type":"rememberHunt","hunt":{}}"#).is_err());
+    }
 
     #[test]
     fn only_the_server_runs_timers() {

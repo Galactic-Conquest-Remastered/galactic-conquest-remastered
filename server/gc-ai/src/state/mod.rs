@@ -1,13 +1,13 @@
-//! The live board the planner reasons over: owners, visible ships, treasuries, and who moves first.
-
-mod turn;
+//! The live board the planner reasons over: owners, visible ships, and treasuries.
 
 use gc_content::{PerSide, Side};
 use gc_domain::{CampaignView, ShipId};
 
 use crate::map::Map;
 
-pub(crate) use turn::{ATTACK_ODDS, Outcome};
+/// Chance the attacker wins a battle. Battles are Battlefront matches the planner cannot foresee, so it assumes even
+/// odds; raising it makes the side bolder.
+pub(crate) const ATTACK_ODDS: f64 = 0.5;
 
 /// One visible ship and the planet it orbits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,12 +45,10 @@ pub(crate) struct State {
     owners: Vec<Option<Side>>,
     fleets: PerSide<Vec<Hull>>,
     credits: PerSide<u64>,
-    first: Side,
-    winner: Option<Side>,
 }
 
 impl State {
-    /// The board in a commander's view: living ships it may see, both treasuries, and the turn order.
+    /// The board in a commander's view: living ships it may see and both treasuries.
     pub(crate) fn new(view: &CampaignView, map: &Map) -> State {
         let hulls = |side: Side| -> Vec<Hull> {
             view.fleets[side]
@@ -64,8 +62,6 @@ impl State {
             owners: view.planets.iter().map(|planet| planet.owner).collect(),
             fleets: PerSide::from_fn(hulls),
             credits: PerSide::from_fn(|side| view.treasury[side].or(view.treasury[side.opponent()]).map_or(0, |credits| credits.get())),
-            first: view.first_mover,
-            winner: view.winner,
         }
     }
 
@@ -94,11 +90,6 @@ impl State {
         self.credits[side]
     }
 
-    /// The side that has won, once one has.
-    pub(crate) fn winner(&self) -> Option<Side> {
-        self.winner
-    }
-
     /// Every jump `side` may plan: one lane for one ship, never onto a friendly ship.
     pub(crate) fn jumps(&self, map: &Map, side: Side) -> Vec<Jump> {
         self.fleets[side]
@@ -122,6 +113,12 @@ impl State {
     pub(crate) fn place_only_ship(&mut self, side: Side, at: usize) {
         assert_eq!(self.fleets[side].len(), 1, "side {side} has one ship");
         self.fleets[side][0].at = at;
+    }
+
+    /// Gives `side` another ship at `at` (test arrangement).
+    pub(crate) fn add_ship(&mut self, side: Side, at: usize) {
+        let id = ShipId::new(u32::try_from(self.fleets[side].len()).expect("few ships") + 100);
+        self.fleets[side].push(Hull { id, at });
     }
 
     /// Hands a planet to `owner` (test arrangement).
