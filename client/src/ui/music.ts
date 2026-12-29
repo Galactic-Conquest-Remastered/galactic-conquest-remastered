@@ -1,4 +1,5 @@
 // Background music: a crossfading playlist bed (menu, GC ambient, GC battle), silent while the app window is unfocused.
+import { appLogOnce, describeError } from "../app/AppLog";
 import { loadMusicTracks, musicTracks, pickTracks, shuffleTracks, type MusicBucket, type MusicTrack } from "./musicTracks";
 import { isAppFocused, subscribeAppFocus } from "./appFocus";
 import { channelGain, masterVolume, musicVolume } from "./volume";
@@ -82,6 +83,10 @@ function makeElement(url: string): HTMLAudioElement {
   const el = new Audio(url);
   el.preload = "auto";
   el.volume = 0;
+  el.addEventListener("error", () => {
+    const name = decodeURIComponent(url).split(/[\\/]/).pop();
+    appLogOnce("warn", "music", `Track failed to load: ${name} (media error ${el.error?.code ?? "unknown"})`);
+  });
   return el;
 }
 
@@ -94,7 +99,11 @@ function openDeck(el: HTMLAudioElement): Deck {
 
 // Plays an element; autoplay refusals retry on the next user gesture.
 function tryPlay(el: HTMLAudioElement): void {
-  void el.play().catch(() => armGestureRetry());
+  void el.play().catch((err: unknown) => {
+    // A pause that lands while play() is still starting is routine, not a fault.
+    if ((err as Error | null)?.name !== "AbortError") appLogOnce("warn", "music", `Playback refused: ${describeError(err)}`);
+    armGestureRetry();
+  });
 }
 
 let gestureArmed = false;
