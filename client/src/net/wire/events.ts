@@ -126,6 +126,8 @@ export const CampaignEventSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("campaignWon"), winner: SideSchema }),
   z.object({ type: z.literal("campaignEnded") }),
+  /** The host loaded a save: the campaign went back to it, so nothing that happened since still holds. */
+  z.object({ type: z.literal("saveLoaded"), name: z.string() }),
 ]);
 export type CampaignEvent = z.infer<typeof CampaignEventSchema>;
 export type CampaignEventType = CampaignEvent["type"];

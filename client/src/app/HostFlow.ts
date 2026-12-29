@@ -32,6 +32,8 @@ export type HostStartResult = {
 export type HostStartOptions = {
   /** A new campaign is PvP unless said otherwise; a loaded one keeps its own mode. */
   play?: Play;
+  /** For a loaded campaign: a save it goes back to before the server serves it. */
+  loadSave?: string;
 };
 
 /** Orchestrates self-hosted master startup and host seat connection. */
@@ -142,7 +144,7 @@ export class HostFlow {
     if (!credentials) return Result.err("This PC no longer has the host seat for this campaign.");
 
     // The save's folder already has a registered host, so this token is never used.
-    const booted = await bootMaster(draft, generateBootstrapToken(), `./data/campaigns/${folder.value}`, play);
+    const booted = await bootMaster(draft, generateBootstrapToken(), `./data/campaigns/${folder.value}`, play, opts?.loadSave);
     if (booted.isErr) return Result.err(booted.error);
     const { master, joinCode, origin } = booted.value;
     // The server creates a fresh campaign when the save does not load; that is not the campaign the player picked.
@@ -182,6 +184,7 @@ async function bootMaster(
   bootstrapToken: string,
   dataDir: string,
   play: Play,
+  loadSave?: string,
 ): Promise<Result<BootedMaster, string>> {
   const network = play === "singleplayer" ? undefined : draft.network;
   let config;
@@ -194,6 +197,7 @@ async function bootMaster(
       port: 0,
       play,
       network,
+      loadSave,
     });
   } catch (error) {
     return Result.err(error instanceof Error ? error.message : "Invalid campaign settings.");

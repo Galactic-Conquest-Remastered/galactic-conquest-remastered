@@ -54,6 +54,7 @@ import { PauseClockSync } from "./hud/PauseClockSync.js";
 import { useHasChildren } from "./hud/useHasChildren.js";
 import { turnBarFill, turnMsLeft } from "./hud/turnClock.js";
 import { SettingsScreen } from "../screens/SettingsScreen";
+import { SaveFilesDialog, type SaveFilesMode } from "./SaveFilesDialog";
 import { maySurrender, mayWin } from "./battle/surrender.js";
 import { BattleLiveBanner } from "./battle/BattleLiveBanner";
 import { BattleResultCard } from "./battle/BattleResultCard";
@@ -163,18 +164,21 @@ export function GalaxyHud({
   const [campaignBannerDismissed, setCampaignBannerDismissed] = useState(false);
   // Inaction banner plays once per timed-out turn; one already recorded when the map mounts counts as seen.
   const [ackedInaction, setAckedInaction] = useState(state.lastInaction);
-  const [quitOpen, setQuitOpen] = useState(false);
+  // Where the quit confirm was opened from, so that cancelling it goes back there; null while it is closed.
+  const [quitFrom, setQuitFrom] = useState<"menu" | "map" | null>(null);
+  const quitOpen = quitFrom !== null;
   // Kept above ShopPanel so an in-flight buy/vote/revoke stays pending across Shop tab remounts.
   const [pendingShopAction, setPendingShopAction] = useState<ShopAction | null>(null);
-  // Escape on the map opens the pause menu (Settings / Quit); Settings covers the map, blurred.
+  // Escape on the map opens the pause menu (Settings / Save / Load / Quit); Settings covers the map, blurred.
   const [pauseOpen, setPauseOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [savesOpen, setSavesOpen] = useState<SaveFilesMode | null>(null);
   // Singleplayer pause: the planning clock stops while the pause menu, its Settings, or the quit confirm is up.
   const pauseSync = useMemo(
     () => new PauseClockSync({ pause: () => void commands.pauseClock(), resume: () => void commands.resumeClock() }),
     [commands],
   );
-  const menuPaused = singleplayer && (pauseOpen || settingsOpen || quitOpen);
+  const menuPaused = singleplayer && (pauseOpen || settingsOpen || quitOpen || savesOpen !== null);
   useEffect(() => {
     pauseSync.update(menuPaused, `${state.turn}:${state.phase}`);
   }, [pauseSync, menuPaused, state.turn, state.phase]);
@@ -304,13 +308,13 @@ export function GalaxyHud({
         return;
       }
       // Open dialogs swallow Escape themselves; other tabs close with their own handlers.
-      if (tab === "fleet" && !quitOpen && !pauseOpen && !settingsOpen && !surrenderOpen && !endTurnConfirmOpen) {
+      if (tab === "fleet" && !quitOpen && !pauseOpen && !settingsOpen && !savesOpen && !surrenderOpen && !endTurnConfirmOpen) {
         setPauseOpen(true);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClearSelection, selectedId, tab, quitOpen, pauseOpen, settingsOpen, surrenderOpen, endTurnConfirmOpen]);
+  }, [onClearSelection, selectedId, tab, quitOpen, pauseOpen, settingsOpen, savesOpen, surrenderOpen, endTurnConfirmOpen]);
 
   useEffect(() => {
     if (election?.status !== "petition") setCallDismissed(false);
@@ -436,7 +440,7 @@ export function GalaxyHud({
         <CampaignSummaryDialog
           state={state}
           onViewGalaxy={() => setSummaryOpen(false)}
-          onExit={() => setQuitOpen(true)}
+          onExit={() => setQuitFrom("map")}
         />
       ) : null}
       {state.winner && (campaignBannerDismissed || !viewerSide) && !summaryOpen ? (
@@ -445,7 +449,7 @@ export function GalaxyHud({
           <button type="button" className="gx-over-btn" onClick={() => setSummaryOpen(true)}>
             Summary
           </button>
-          <button type="button" className="gx-over-btn" onClick={() => setQuitOpen(true)}>
+          <button type="button" className="gx-over-btn" onClick={() => setQuitFrom("map")}>
             Exit
           </button>
         </div>
@@ -456,15 +460,50 @@ export function GalaxyHud({
             setPauseOpen(false);
             setSettingsOpen(true);
           }}
+          {...(isHost
+            ? {
+                onSave: () => {
+                  setPauseOpen(false);
+                  setSavesOpen("save");
+                },
+              }
+            : {})}
+          {...(isHost && singleplayer
+            ? {
+                onLoad: () => {
+                  setPauseOpen(false);
+                  setSavesOpen("load");
+                },
+              }
+            : {})}
           onQuit={() => {
             setPauseOpen(false);
-            setQuitOpen(true);
+            setQuitFrom("menu");
           }}
           onCancel={() => setPauseOpen(false)}
         />
       ) : null}
       {settingsOpen ? (
-        <SettingsScreen overlay crumbs={["Campaign"]} onBack={() => setSettingsOpen(false)} />
+        <SettingsScreen
+          overlay
+          crumbs={["Campaign"]}
+          onBack={() => {
+            setSettingsOpen(false);
+            setPauseOpen(true);
+          }}
+        />
+      ) : null}
+      {savesOpen ? (
+        <SaveFilesDialog
+          mode={savesOpen}
+          campaignName={campaign.settings.campaignName}
+          turn={state.turn}
+          onClose={() => {
+            setSavesOpen(null);
+            setPauseOpen(true);
+          }}
+          onLoaded={() => setSavesOpen(null)}
+        />
       ) : null}
       {quitOpen ? (
         <ConfirmDialog
@@ -476,9 +515,12 @@ export function GalaxyHud({
             displaced,
           })}
           kind="bad"
-          onCancel={() => setQuitOpen(false)}
+          onCancel={() => {
+            setPauseOpen(quitFrom === "menu");
+            setQuitFrom(null);
+          }}
           onConfirm={() => {
-            setQuitOpen(false);
+            setQuitFrom(null);
             void leaveCampaign();
           }}
         />

@@ -26,6 +26,7 @@ use crate::config::{Env, HostingMode, ServerConfig, is_loopback};
 use crate::http::{App, router};
 use crate::ids::new_campaign_id;
 use crate::ingest::{self, Ingest};
+use crate::saves::{self, SaveSlots};
 use crate::seats::Seats;
 use crate::store::{self, CampaignDir, SCHEMA_VERSION, Save, Saver, latest_saved, saved_campaigns, write_json};
 use crate::{content, link, listen, tls};
@@ -98,6 +99,11 @@ pub async fn start(config: ServerConfig, content_dir: &Path, env: &Env) -> anyho
     let (host, queue) = battle_host(&config, env, content_dir).await;
     let shared =
         Arc::new(Shared::new(Arc::clone(&content), battle_setup(&config, host).await?, process(&config, shutdown.clone())));
+    if let Some(save) = &config.load_save {
+        // A dedicated server keeps its config, and would go back to the save on every restart.
+        anyhow::ensure!(config.hosting.mode == HostingMode::Local, "Invalid server config: loadSave is only for local hosting");
+        saves::load_before_serving(&config.data_dir, save, config.tuning.clock.now())?;
+    }
     let campaigns = open_campaigns(&config, &content, &shared)?;
     drop(shared);
     let certificate = certificate(&config)?;
@@ -272,7 +278,7 @@ fn open_campaign(config: &ServerConfig, id: &str) -> anyhow::Result<Stored> {
     let dir = CampaignDir::new(&config.data_dir, id);
     let save = dir.load()?.with_context(|| format!("Campaign {id} vanished while loading"))?;
     let chat = Chat::open(dir.chat()).with_context(|| format!("Could not open the chat of campaign {id}"))?;
-    Ok(Stored { save, saver: Saver::start(dir.state()), chat })
+    Ok(Stored { save, saver: Saver::start(dir.state()), chat, slots: SaveSlots::new(&dir) })
 }
 
 /// Creates and saves a new campaign from the configured settings; returns its id.

@@ -1,4 +1,5 @@
 // DEV-only session for `?mock=1`: serves Rust-generated fixture views, acks every command without rules, and echoes chat.
+import { Result } from "true-myth/result";
 import { Task } from "true-myth/task";
 import { CampaignCommands, CommandSink } from "../../net/CampaignCommands.js";
 import { ConquestSessionPort, type SeatAuth } from "../../net/ConquestSessionPort.js";
@@ -9,6 +10,7 @@ import { ChatHistory } from "../../net/ChatHistory.js";
 import { ServerClock } from "../../net/ServerClock.js";
 import type { ChatChannel, ChatLine } from "../../net/wire/chat.js";
 import type { Command } from "../../net/wire/commands.js";
+import type { SaveAction, SaveList, SaveSummary } from "../../net/wire/http.js";
 import type { CampaignEvent } from "../../net/wire/events.js";
 import type { CampaignView } from "../../net/wire/view.js";
 import { WireFixtures } from "../../net/wire/WireFixtures.js";
@@ -98,6 +100,7 @@ class AckingSink extends CommandSink {
 /** Fake session used with `?mock` in DEV builds. */
 export class MockConquestSession extends ConquestSessionPort {
   private commandSenders = new CampaignCommands(new AckingSink());
+  private saveSlots: SaveSummary[] = sampleSaves();
   /** Move test only: puts the starting board back; null otherwise. */
   resetMoveTest: (() => void) | null = null;
 
@@ -395,8 +398,29 @@ export class MockConquestSession extends ConquestSessionPort {
     return null;
   }
 
+  /** Sample saves kept in memory, so the Save and Load dialogs can be previewed. */
+  async saves(action: SaveAction): Promise<Result<SaveList, string>> {
+    const turn = this.store.getSnapshot().view?.turn ?? 1;
+    const made = (id: string, name: string): SaveSummary => ({ id, name, turn, savedAt: Date.now() });
+    if (action.type === "create") this.saveSlots = [made(`mock${this.saveSlots.length}`, action.name), ...this.saveSlots];
+    if (action.type === "overwrite") this.saveSlots = [made(action.saveId, action.name), ...this.saveSlots.filter((row) => row.id !== action.saveId)];
+    if (action.type === "rename") this.saveSlots = this.saveSlots.map((row) => (row.id === action.saveId ? { ...row, name: action.name } : row));
+    if (action.type === "delete") this.saveSlots = this.saveSlots.filter((row) => row.id !== action.saveId);
+    return Result.ok({ saves: this.saveSlots });
+  }
+
   /** Marks the mock session disconnected. */
   dispose(): void {
     this.store.update({ status: "disconnected", closedReason: "stopped" });
   }
+}
+
+/** Saves the preview opens with, newest first. */
+function sampleSaves(): SaveSummary[] {
+  const at = (month: number, day: number, hour: number, minute: number) => new Date(2026, month - 1, day, hour, minute).getTime();
+  return [
+    { id: "mock-c", name: "Before the Hoth assault", turn: 7, savedAt: at(12, 28, 21, 42) },
+    { id: "mock-b", name: "New campaign - Turn 5", turn: 5, savedAt: at(12, 27, 14, 5) },
+    { id: "mock-a", name: "New campaign - Turn 2", turn: 2, savedAt: at(12, 24, 9, 16) },
+  ];
 }

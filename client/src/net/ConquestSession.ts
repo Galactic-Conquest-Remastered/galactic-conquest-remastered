@@ -3,6 +3,7 @@ import { Result } from "true-myth/result";
 import { CampaignCommands } from "./CampaignCommands.js";
 import { ChatHistory } from "./ChatHistory.js";
 import { CampaignSocket, type SocketEvent } from "./CampaignSocket.js";
+import { ConquestApi } from "./ConquestApi.js";
 import { ConquestSessionPort, type SeatAuth } from "./ConquestSessionPort.js";
 import { ConquestSessionStore, type ConquestSnapshot } from "./ConquestSessionStore.js";
 import type { EventLog } from "./EventLog.js";
@@ -10,6 +11,7 @@ import { ServerClock } from "./ServerClock.js";
 import { SessionStore } from "./SessionStore.js";
 import { BrowserWebSocket, campaignSocketUrl, type WebSocketPort } from "./WebSocketPort.js";
 import type { ChatChannel } from "./wire/chat.js";
+import type { SaveAction, SaveList } from "./wire/http.js";
 import type { ServerMsg } from "./wire/messages.js";
 import { OUTDATED } from "./version.js";
 
@@ -115,6 +117,13 @@ export class ConquestSession extends ConquestSessionPort {
   /** This seat's in-memory credentials for the HTTP seat routes. */
   seat(): SeatAuth {
     return this.auth;
+  }
+
+  /** Lists or changes the campaign's saves over the seat route; the error is the server's own wording. */
+  async saves(action: SaveAction): Promise<Result<SaveList, string>> {
+    const { origin, matchID, playerID, credentials } = this.auth;
+    const result = await ConquestApi.forOrigin(origin).saves(matchID, { playerID, credentials, action });
+    return result.isOk ? Result.ok(result.value) : Result.err(result.error.error.message);
   }
 
   /** Closes the socket for good. */

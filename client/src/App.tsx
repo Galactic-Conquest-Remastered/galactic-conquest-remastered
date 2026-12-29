@@ -134,7 +134,12 @@ function crumbStep(flowLabel: FlowLabel): string {
 }
 
 /** A saved campaign being loaded, and the menu its lobby's Back returns to. */
-type ResumeTarget = { id: string; back: "hub" | "host-select" | "sp-resume" };
+type ResumeTarget = {
+  id: string;
+  back: "hub" | "host-select" | "sp-resume";
+  /** A save the server goes back to as it starts; dropped once it has, so hosting again does not load it twice. */
+  loadSave?: string;
+};
 
 /** A menu a settings screen or lobby can return to. */
 type MenuBack = "hub" | "host-select" | "host-choice" | "sp-choice" | "sp-resume";
@@ -551,7 +556,7 @@ function App() {
     const hosting: Promise<HostStart> = !resume
       ? HostFlow.start(draft, getPlayerDisplayName(), { play })
       : saved
-        ? HostFlow.resume(draft, saved, getPlayerDisplayName(), { play })
+        ? HostFlow.resume(draft, saved, getPlayerDisplayName(), { play, loadSave: resume.loadSave })
         : Promise.resolve(err("This campaign is no longer in the saved campaigns."));
     const result: HostStart = await hosting.catch(
       (error: unknown) => err(error instanceof Error ? error.message : "Could not start the campaign server.") as HostStart,
@@ -591,7 +596,7 @@ function App() {
       play,
       flowLabel: resolvedFlow,
       hostingOnly,
-      resume,
+      resume: resume && { id: resume.id, back: resume.back },
     });
   }
 
@@ -968,7 +973,7 @@ function App() {
   }
 
   // Loads a hosted singleplayer campaign from its save into its lobby; the row is absent only if the catalog changed under the list.
-  function resumeSingleplayer(row: CatalogEntry | undefined, back: "hub" | "sp-resume") {
+  function resumeSingleplayer(row: CatalogEntry | undefined, back: "hub" | "sp-resume", loadSave?: string) {
     if (!row) return;
     LocalLobbyDraft.instance.loadFromCampaignSettings({
       ...(row.savedSettings ?? {}),
@@ -977,11 +982,11 @@ function App() {
       botFillCapacity: true,
       allowAiReinforcements: true,
     });
-    void beginHost("singleplayer", "Resume", false, { id: row.id, back });
+    void beginHost("singleplayer", "Resume", false, { id: row.id, back, loadSave });
   }
 
   // Host existing: loads a hosted multiplayer campaign's saved settings into the draft and opens its hosting settings.
-  function openExistingCampaign(row: CatalogEntry | undefined, play: TeamPlay, back: "hub" | "host-select") {
+  function openExistingCampaign(row: CatalogEntry | undefined, play: TeamPlay, back: "hub" | "host-select", loadSave?: string) {
     if (row) {
       LocalLobbyDraft.instance.loadFromCampaignSettings({
         ...(row.savedSettings ?? {}),
@@ -995,7 +1000,7 @@ function App() {
       play,
       flowLabel: "Host existing",
       hostingOnly: true,
-      ...(row ? { resume: { id: row.id, back } } : {}),
+      ...(row ? { resume: { id: row.id, back, loadSave } } : {}),
     });
   }
 
@@ -1152,7 +1157,7 @@ function App() {
           cancelHostBoot();
           setPhase({ kind: "sp-choice" });
         }}
-        onHost={(save) => resumeSingleplayer(SessionCatalog.instance.find(save.id), "sp-resume")}
+        onHost={(campaign, loadSave) => resumeSingleplayer(SessionCatalog.instance.find(campaign.id), "sp-resume", loadSave)}
       />
     ) : phase.kind === "host-choice" ? (
       <HostChoiceScreen
@@ -1168,10 +1173,10 @@ function App() {
           cancelHostBoot();
           setPhase({ kind: "host-choice", play: phase.play });
         }}
-        onHost={(save) => {
-          const row = SessionCatalog.instance.find(save.id);
+        onHost={(campaign, loadSave) => {
+          const row = SessionCatalog.instance.find(campaign.id);
           if (row && row.play !== phase.play) return;
-          openExistingCampaign(row, phase.play, "host-select");
+          openExistingCampaign(row, phase.play, "host-select", loadSave);
         }}
       />
     ) : phase.kind === "saved" ? (

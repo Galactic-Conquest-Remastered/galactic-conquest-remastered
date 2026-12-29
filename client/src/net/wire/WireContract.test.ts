@@ -1,6 +1,6 @@
 // Parses every Rust-generated fixture with the TS wire schemas and checks nothing is lost or left untyped.
 import { describe, expect, it } from "vitest";
-import type { z } from "zod";
+import { z } from "zod";
 import { CampaignSettingsSchema } from "@shared/game/settings.js";
 import { CommandSchema } from "./commands.js";
 import { CampaignEventSchema } from "./events.js";
@@ -115,6 +115,8 @@ describe("wire contract with the Rust server", () => {
       joinRequest: Http.JoinRequestSchema,
       joinResponse: Http.JoinResponseSchema,
       seatProof: Http.SeatProofSchema,
+      savesRequest: z.array(Http.SavesRequestSchema),
+      saveList: Http.SaveListSchema,
       battleTicket: Http.BattleTicketSchema,
       galaxyList: Http.GalaxyListSchema,
       galaxy: GalaxySchema,

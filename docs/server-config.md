@@ -22,6 +22,7 @@ Later entries win:
 | `kyber` | no | disabled | Battle server settings. |
 | `galaxies.userDir` | no | `<dataDir>/galaxies` | Extra galaxy files, added to the built-in ones. |
 | `factions.userDir` | no | `<dataDir>/factions` | Extra faction files, added to the built-in ones. |
+| `loadSave` | no | none | Local mode only, set by the desktop app: the id of one of the campaign's saves to go back to before serving it. A dedicated server refuses to start with it, as it would go back to the save on every restart. |
 
 ## `server`
 

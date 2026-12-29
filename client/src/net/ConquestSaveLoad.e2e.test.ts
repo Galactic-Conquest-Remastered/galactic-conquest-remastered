@@ -12,6 +12,7 @@ import { E2eCampaign } from "./testing/E2eCampaign.js";
 import { GcMaster, TEST_GALAXIES_DIR } from "./testing/GcMaster.js";
 import { OpaqueJsHostClaim } from "./testing/OpaqueJsHostClaim.js";
 import type { Report } from "./wire/commands.js";
+import type { SaveAction, SaveList } from "./wire/http.js";
 import type { PlanetId, Side } from "./wire/primitives.js";
 import type { CampaignView } from "./wire/view.js";
 
@@ -27,11 +28,12 @@ type Table = { master: GcMaster; play: Play; side: Side; humans: ConquestSession
 const rival = (side: Side): Side => (side === "a" ? "b" : "a");
 
 /** The launch config the app builds from its lobby draft, with Kyber off so the host reports each battle's winner. */
-function launchConfig(play: Play, draft: Record<string, unknown>): Record<string, unknown> {
+function launchConfig(play: Play, draft: Record<string, unknown>, loadSave?: string): Record<string, unknown> {
   const config = HostLaunchConfigBuilder.instance.build({
     draft: { ...shippedDefaults, galaxyId: "classic", expandedMaps: false, ...draft } as never,
     bootstrapToken: BOOTSTRAP,
     play,
+    ...(loadSave ? { loadSave } : {}),
   });
   return {
     ...config,
@@ -94,12 +96,16 @@ async function newCampaign(play: Play): Promise<Table> {
   return table;
 }
 
-/** Quits the app (every session and gc-master), then loads the save the way the app resumes it, with each stored seat. */
-async function saveAndLoad(table: Table): Promise<void> {
+/**
+ * Quits the app (every session and gc-master), then resumes the campaign the way the app does, with each stored seat,
+ * going back to save `loadSave` first when one is picked.
+ */
+async function saveAndLoad(table: Table, loadSave?: string): Promise<void> {
   const seats = table.humans.map((human) => ({ seat: human.seat(), name: viewOf(human).you!.name }));
   table.humans.splice(0).forEach((human) => human.dispose());
   // The app builds the resume config from whatever its lobby draft holds now; the save's settings must win over it.
-  await table.master.restartWith(launchConfig(table.play, { name: "A different draft", winCondition: "all-planets" }));
+  const draft = { name: "A different draft", winCondition: "all-planets" };
+  await table.master.restartWith(launchConfig(table.play, draft, loadSave));
   for (const { seat, name } of seats) {
     const opened = await ConquestSession.open({ ...seat, serverUrl: table.master.origin, displayName: name });
     table.humans.push(
@@ -137,6 +143,31 @@ async function expectSameAfterLoad(table: Table): Promise<void> {
   expect(clock.pausedRemainingMs).toBeGreaterThan(0);
   await accept(table.humans[0]!.commands.resumeClock(), "resume the clock");
   await everyView(table, (view) => view.clock?.deadline != null, "the clock running again");
+}
+
+/** What every human sees of the campaign, leaving out what a load resets: a waiting battle's server, and the clock. */
+function atTable(table: Table): unknown[] {
+  return table.humans.map((human) => ({ ...(savedBattle(viewOf(human)) as object), clockPausedBy: undefined }));
+}
+
+/** Loads the named save the way the app does: in place when playing alone, by hosting again with others. */
+async function loadNamed(table: Table, saveId: string, arrived: (view: CampaignView) => boolean): Promise<void> {
+  if (table.play === "singleplayer") await saves(table, { type: "load", saveId });
+  else await saveAndLoad(table, saveId);
+  await everyView(table, arrived, "the loaded save");
+}
+
+/** The host's saves after `action`; fails the test when the server refuses it. */
+async function saves(table: Table, action: SaveAction): Promise<SaveList["saves"]> {
+  const answered = await table.humans[0]!.saves(action);
+  if (answered.isErr) throw new Error(`${action.type} refused: ${answered.error}`);
+  return answered.value.saves;
+}
+
+/** Waits for the AI to finish its part of the opening turn, so two looks at the turn compare equal. */
+async function aiSettled(table: Table): Promise<void> {
+  if (table.play === "pvp") return;
+  await everyView(table, (view) => view.fleets[rival(table.side)].done, "the AI's orders");
 }
 
 /** The first lane of a shortest path from `from` to `goal`. */
@@ -223,6 +254,105 @@ describe.skipIf(!GcMaster.available())("Saving and loading a campaign (gc-master
     table?.humans.forEach((human) => human.dispose());
     await table?.master.stop();
     table = undefined;
+  });
+
+  it("saves, plays on, and loads the save without leaving a singleplayer campaign", { timeout: 60_000 }, async () => {
+    table = await newCampaign("singleplayer");
+    const host = table.humans[0]!;
+    await aiSettled(table);
+    const before = saved(viewOf(host));
+    const [save] = await saves(table, { type: "create", name: "Opening" });
+    expect(save).toMatchObject({ name: "Opening", turn: 1 });
+    await playOn(table);
+    expect(saved(viewOf(host))).not.toEqual(before);
+
+    await saves(table, { type: "load", saveId: save!.id });
+
+    await everyView(table, (view) => view.turn === 1 && view.phase === "planning", "the loaded turn");
+    expect(saved(viewOf(host))).toEqual(before);
+    expect(host.getSnapshot().events.loads, "the map was not told to start over").toBe(1);
+    // The same session plays on from the loaded turn.
+    await playOn(table);
+    expect(saved(viewOf(host))).not.toEqual(before);
+  });
+
+  it.each([{ play: "coop" as Play }, { play: "pvp" as Play }])(
+    "loads a save of a $play campaign only as it is hosted again, for everyone in it",
+    { timeout: 60_000 },
+    async ({ play }) => {
+      table = await newCampaign(play);
+      await aiSettled(table);
+      const before = table.humans.map((human) => saved(viewOf(human)));
+      const [save] = await saves(table, { type: "create", name: "Opening" });
+      await playOn(table);
+      const running = await table.humans[0]!.saves({ type: "load", saveId: save!.id });
+      expect(running.isErr, "a running multiplayer campaign loaded a save").toBe(true);
+
+      await saveAndLoad(table, save!.id);
+
+      expect(viewOf(table.humans[0]!).turn).toBe(1);
+      // A timed turn waits for the host after a load, so the clock's own fields are left out of the comparison.
+      const steady = (view: unknown) => ({ ...(view as Record<string, unknown>), clock: undefined, clockPausedBy: undefined });
+      table.humans.forEach((human, index) => expect(steady(saved(viewOf(human)))).toEqual(steady(before[index])));
+      expect((await saves(table, { type: "list" })).map((row) => row.name)).toEqual(["Opening"]);
+    },
+  );
+
+  it.each([
+    { play: "singleplayer" as Play },
+    { play: "coop" as Play },
+    { play: "pvp" as Play },
+  ])("goes back to saves made mid-turn and mid-battle of a $play campaign, after playing past them", { timeout: 120_000 }, async ({ play }) => {
+    table = await newCampaign(play);
+    const side = table.side;
+    const host = () => table!.humans[0]!;
+
+    // Save in the middle of a later turn: a battle behind it, something bought, and a ship ordered.
+    await playUntil(table, (view) => view.phase === "planning" && view.battle.historyCount > 0, "a first fought battle");
+    await aiSettled(table);
+    const funds = () => viewOf(host()).treasury[side]!;
+    const unspent = funds();
+    for (const human of table.humans) await buySomething(human);
+    await E2eCampaign.waitFor(() => funds() < unspent, "the host's purchase");
+    const order = await advanceOnCapital(host(), side);
+    const spent = funds();
+    await everyView(
+      table,
+      (view) => view.you?.side !== side || (view.treasury[side] === spent && view.fleets[side].ships.some((ship) => ship.order === order.to)),
+      "the order in every team view",
+    );
+    const midTurn = { turn: viewOf(host()).turn, fought: viewOf(host()).battle.historyCount, seen: atTable(table) };
+    const [turnSave] = await saves(table, { type: "create", name: "Mid turn" });
+    expect(turnSave).toMatchObject({ name: "Mid turn", turn: midTurn.turn });
+
+    // Save again with a battle waiting for its result, then fight it.
+    await endTurn(table);
+    await playUntil(table, (view) => view.phase === "battle", "a pending battle");
+    const midBattle = { fought: viewOf(host()).battle.historyCount, planet: viewOf(host()).battle.planet, seen: atTable(table) };
+    const battleSave = (await saves(table, { type: "create", name: "Mid battle" })).find((row) => row.name === "Mid battle")!;
+    await winBattle(table, side);
+    expect(atTable(table)).not.toEqual(midBattle.seen);
+
+    // The battle comes back, waiting for the host to start its server again, and can be fought.
+    await loadNamed(table, battleSave.id, (view) => view.phase === "battle" && view.battle.historyCount === midBattle.fought);
+    expect(atTable(table)).toEqual(midBattle.seen);
+    expect(viewOf(host()).battle.planet).toBe(midBattle.planet);
+    expect(viewOf(host()).battle.kind).toBe("failed");
+    await accept(host().commands.retryBattleServer(), "start the battle again");
+    await everyView(table, (view) => view.battle.kind === "starting", "the battle server starting again");
+    await winBattle(table, side);
+
+    // Further back, to the middle of the earlier turn, which plays on from there.
+    await loadNamed(
+      table,
+      turnSave!.id,
+      (view) => view.phase === "planning" && view.turn === midTurn.turn && view.battle.historyCount === midTurn.fought,
+    );
+    expect(atTable(table)).toEqual(midTurn.seen);
+    if (play !== "singleplayer") await accept(host().commands.resumeClock(), "resume the clock");
+    await endTurn(table);
+    expect(atTable(table)).not.toEqual(midTurn.seen);
+    expect((await saves(table, { type: "list" })).map((row) => row.name).sort()).toEqual(["Mid battle", "Mid turn"]);
   });
 
   it.each([

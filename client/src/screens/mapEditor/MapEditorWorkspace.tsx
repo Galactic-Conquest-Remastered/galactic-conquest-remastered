@@ -96,7 +96,9 @@ export function MapEditorWorkspace({ initial, savedId, onExit, onReady }: Worksp
   const [paintOwner, setPaintOwner] = useState<PaintOwner>("a");
   const [dragBox, setDragBox] = useState<EditorBox | null>(null);
   const [battle, setBattle] = useState<BattleTarget>(null);
-  const [leaveOpen, setLeaveOpen] = useState(false);
+  // Where the unsaved-changes warning was opened from, so that Stay goes back there; null while it is closed.
+  const [leaveFrom, setLeaveFrom] = useState<"menu" | "editor" | null>(null);
+  const leaveOpen = leaveFrom !== null;
   // Escape with nothing else to back out of opens the pause menu (Settings / Quit); its Settings covers the editor.
   const [pauseOpen, setPauseOpen] = useState(false);
   const [appSettingsOpen, setAppSettingsOpen] = useState(false);
@@ -143,10 +145,13 @@ export function MapEditorWorkspace({ initial, savedId, onExit, onReady }: Worksp
   }, [onExit]);
 
   // Exits immediately if nothing changed, or opens the warning modal if unsaved edits exist.
-  const requestExit = useCallback(() => {
-    if (dirty) setLeaveOpen(true);
-    else exit();
-  }, [dirty, exit]);
+  const requestExit = useCallback(
+    (from: "menu" | "editor") => {
+      if (dirty) setLeaveFrom(from);
+      else exit();
+    },
+    [dirty, exit],
+  );
 
   // Edits one world in place.
   const updatePlanet = useCallback((id: string, patch: Partial<EditorPlanet>) => {
@@ -553,7 +558,7 @@ export function MapEditorWorkspace({ initial, savedId, onExit, onReady }: Worksp
                 onMouseEnter={playHoverSound}
                 onClick={() => {
                   playClickSound("soft");
-                  requestExit();
+                  requestExit("editor");
                 }}
               >
                 Exit
@@ -674,21 +679,37 @@ export function MapEditorWorkspace({ initial, savedId, onExit, onReady }: Worksp
 
       {pauseOpen ? (
         <PauseDialog
+          title="Map editor"
           onSettings={() => {
             setPauseOpen(false);
             setAppSettingsOpen(true);
           }}
           onQuit={() => {
             setPauseOpen(false);
-            requestExit();
+            requestExit("menu");
           }}
           onCancel={() => setPauseOpen(false)}
         />
       ) : null}
       {appSettingsOpen ? (
-        <SettingsScreen overlay crumbs={["Map editor"]} onBack={() => setAppSettingsOpen(false)} />
+        <SettingsScreen
+          overlay
+          crumbs={["Map editor"]}
+          onBack={() => {
+            setAppSettingsOpen(false);
+            setPauseOpen(true);
+          }}
+        />
       ) : null}
-      {leaveOpen ? <LeaveDialog onStay={() => setLeaveOpen(false)} onLeave={exit} /> : null}
+      {leaveOpen ? (
+        <LeaveDialog
+          onStay={() => {
+            setPauseOpen(leaveFrom === "menu");
+            setLeaveFrom(null);
+          }}
+          onLeave={exit}
+        />
+      ) : null}
       {capitalError ? (
         <CapitalConflictDialog message={capitalError} onClose={() => setCapitalError(null)} />
       ) : null}

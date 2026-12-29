@@ -15,7 +15,7 @@ use gc_domain::{
 use gc_protocol::{
     BattleTicket, CampaignList, ChatChannel, ChatLine, ChatRefusal, ClientMsg, CloseReason, ContentProblem, ErrorBody, FactionList, FactionSummary, GalaxyList,
     GalaxySummary, HostSession, HostStatus as AuthStatus, HostingMode, Info, InfoFaction, InfoGalaxy, JoinRequest, JoinResponse,
-    LoginFinish, LoginFinished, LoginStart, LoginStarted, RegisterFinish, RegisterStart, RegisterStarted, SeatProof, ServerMsg,
+    LoginFinish, LoginFinished, LoginStart, LoginStarted, RegisterFinish, RegisterStart, RegisterStarted, SaveAction, SaveList, SaveSummary, SavesRequest, SeatProof, ServerMsg,
     PROTOCOL_VERSION, playback_ms,
 };
 use rand::SeedableRng;
@@ -143,6 +143,14 @@ impl<'a> Scenario<'a> {
     fn seat(&mut self, id: u32, command: Command) -> Vec<Event> {
         let shown = format!("{command:?}");
         self.send(Actor::Player(PlayerId::new(id)), command).unwrap_or_else(|reject| panic!("seat {id} {shown}: {reject}"))
+    }
+
+    /// Loads `save`'s game into this one, as the server does, and logs what it emitted.
+    fn load(&mut self, save: &Scenario<'_>) -> Vec<Event> {
+        let events = self.campaign.restore(save.campaign.clone(), "Before Hoth", self.now);
+        self.log.push(events.clone());
+        self.version += 1;
+        events
     }
 
     /// Applies a server command and panics when it is rejected.
@@ -401,9 +409,11 @@ fn events(content: &Content) -> Vec<ServerMsg> {
     let mut ended = planning.clone();
     ended.system(Command::EndByHost { name: Some("Dev_Rebel".to_owned()) });
     let over = gameover(content);
+    let mut loaded = planning.clone();
+    loaded.load(&battle);
     let mut seen = Vec::new();
     let mut frames = Vec::new();
-    for scenario in [&battle, &planning, &ballot, &succession, &left, &ended, &over] {
+    for scenario in [&battle, &planning, &ballot, &succession, &left, &ended, &over, &loaded] {
         for (version, batch) in (1..).zip(&scenario.log) {
             let visible: Vec<Event> = batch.iter().filter(|event| event.visible_to(Some(Side::A))).cloned().collect();
             let kinds: Vec<String> = visible.iter().map(kind).collect();
@@ -688,6 +698,8 @@ fn http(content: &Content) -> BTreeMap<&'static str, Value> {
         ("joinRequest", value(&JoinRequest { name: "Dev_Rebel".to_owned(), password: Some("pw".to_owned()) })),
         ("joinResponse", value(&JoinResponse { match_id: "mock-campaign".to_owned(), player_id: player, credentials: "secret".to_owned() })),
         ("seatProof", value(&SeatProof { player_id: player, credentials: "secret".to_owned() })),
+        ("savesRequest", value(&saves_requests(player))),
+        ("saveList", value(&SaveList { saves: vec![SaveSummary { id: "s1abc".to_owned(), name: "Before Hoth".to_owned(), turn: 4, saved_at: 1_700_000_000_000 }] })),
         ("battleTicket", value(&BattleTicket { server_id: "kyber-1".to_owned(), password: "pw".to_owned(), nonce: "n1".to_owned() })),
         ("galaxyList", value(&galaxies)),
         ("galaxy", value(content.galaxy("duel").unwrap())),
@@ -702,6 +714,23 @@ fn http(content: &Content) -> BTreeMap<&'static str, Value> {
         ("loginFinish", value(&login_finish)),
         ("loginFinished", value(&LoginFinished { session })),
     ])
+}
+
+/// One saves request of every action.
+fn saves_requests(player_id: PlayerId) -> Vec<SavesRequest> {
+    let save_id = || "s1abc".to_owned();
+    let name = || "Before Hoth".to_owned();
+    [
+        SaveAction::List,
+        SaveAction::Create { name: name() },
+        SaveAction::Overwrite { save_id: save_id(), name: name() },
+        SaveAction::Rename { save_id: save_id(), name: name() },
+        SaveAction::Delete { save_id: save_id() },
+        SaveAction::Load { save_id: save_id() },
+    ]
+    .into_iter()
+    .map(|action| SavesRequest { player_id, credentials: "secret".to_owned(), action })
+    .collect()
 }
 
 /// Encodes a body as JSON.

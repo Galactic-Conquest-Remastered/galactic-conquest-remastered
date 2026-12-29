@@ -24,6 +24,8 @@ export class EventLog {
     /** Server time when the latest frame's animation ends; 0 before any animated frame. */
     readonly playbackUntil: number,
     private readonly nextSeq: number,
+    /** Saves loaded while this log was kept; the map remounts when it grows. */
+    readonly loads: number = 0,
   ) {}
 
   /** An empty log. */
@@ -31,11 +33,14 @@ export class EventLog {
     return new EventLog([], 0, 1);
   }
 
-  /** The log with one more events frame received at `serverNow`. */
+  /** The log with one more events frame received at `serverNow`. A loaded save drops everything before it: what
+   * happened since the save no longer happened. */
   append(version: number, events: readonly CampaignEvent[], playbackMs: number, serverNow: number): EventLog {
+    const loaded = events.some((event) => event.type === "saveLoaded");
     const added = events.map((event, index) => ({ seq: this.nextSeq + index, version, index, event, batch: events }));
-    const entries = [...this.entries, ...added].slice(-KEEP);
-    const until = playbackMs > 0 ? Math.max(this.playbackUntil, serverNow + playbackMs) : this.playbackUntil;
-    return new EventLog(entries, until, this.nextSeq + events.length);
+    const entries = [...(loaded ? [] : this.entries), ...added].slice(-KEEP);
+    const held = loaded ? 0 : this.playbackUntil;
+    const until = playbackMs > 0 ? Math.max(held, serverNow + playbackMs) : held;
+    return new EventLog(entries, until, this.nextSeq + events.length, this.loads + (loaded ? 1 : 0));
   }
 }

@@ -94,3 +94,12 @@ describe("HostLaunchConfigBuilder", () => {
     expect(config.campaign.mods).toEqual(mods);
   });
 });
+
+describe("loading a save before hosting", () => {
+  const input = { draft: sampleDraft, bootstrapToken: "bootstrap-token-16chars" };
+
+  it("names the save in the config only when one was picked", () => {
+    expect(HostLaunchConfigBuilder.instance.build({ ...input, loadSave: "Ab12Cd34" }).loadSave).toBe("Ab12Cd34");
+    expect("loadSave" in HostLaunchConfigBuilder.instance.build(input)).toBe(false);
+  });
+});

@@ -121,6 +121,12 @@ impl Client {
         (status, response.json().await.unwrap_or(Value::Null))
     }
 
+    /// Posts one save action as `seat`; returns the status and body.
+    pub async fn saves(&self, seat: &Seat, action: Value) -> (u16, Value) {
+        let body = json!({ "playerID": seat.0, "credentials": seat.1, "action": action });
+        self.post(&format!("/v1/campaigns/{}/saves", self.campaign), body).await
+    }
+
     /// The join route as an app of this build calls it.
     #[must_use]
     pub fn join_path(&self) -> String {

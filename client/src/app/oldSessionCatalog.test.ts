@@ -48,6 +48,22 @@ describe("a save catalog written by app 0.1.1", () => {
     expect(catalog.listSaves("coop")).toEqual([]);
     expect(catalog.find("solo")).not.toHaveProperty("singleplayer");
   });
+
+  it("lets a campaign be renamed and deleted like any other, with no saved settings to go with it", async () => {
+    vi.resetModules();
+    vi.stubGlobal("localStorage", memoryStorage());
+    localStorage.setItem("battlefront.conquest.catalog", JSON.stringify([oldRow("solo", { singleplayer: true }), oldRow("other", {})]));
+    const { SessionCatalog } = await import("./SessionCatalog.js");
+    const catalog = SessionCatalog.instance;
+    const before = catalog.find("solo")!;
+
+    catalog.rename("solo", "  Outer Rim ");
+
+    expect(catalog.find("solo")).toEqual({ ...before, campaignName: "Outer Rim" });
+    expect(localStorage.getItem("battlefront.conquest.catalog")).toContain("Outer Rim");
+    catalog.remove("solo");
+    expect(catalog.listHostedSaves().map((entry) => entry.id)).toEqual(["other"]);
+  });
 });
 
 describe("what a host on app 0.1.1 reports", () => {

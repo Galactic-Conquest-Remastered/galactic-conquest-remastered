@@ -147,6 +147,12 @@ impl From<Denied> for ApiError {
             Denied::NotParticipant => (StatusCode::FORBIDDEN, "not_participant".to_owned()),
             Denied::NotHost => (StatusCode::FORBIDDEN, "not_host".to_owned()),
             Denied::NotLocal => (StatusCode::CONFLICT, "not_local".to_owned()),
+            Denied::LoadNeedsSingleplayer => (StatusCode::CONFLICT, "not_singleplayer".to_owned()),
+            Denied::NotStarted => (StatusCode::CONFLICT, "not_started".to_owned()),
+            Denied::SaveMissing => (StatusCode::NOT_FOUND, "save_missing".to_owned()),
+            Denied::BadSaveName => (StatusCode::BAD_REQUEST, "bad_save_name".to_owned()),
+            Denied::SaveFailed => (StatusCode::INTERNAL_SERVER_ERROR, "save_failed".to_owned()),
+            Denied::TooManySaves => (StatusCode::CONFLICT, "too_many_saves".to_owned()),
             Denied::Unavailable => (StatusCode::SERVICE_UNAVAILABLE, "unavailable".to_owned()),
         };
         Self::new(status, &code, &message)
@@ -180,6 +186,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/v1/campaigns/:id/join", post(routes::join).route_layer(gate(Gate::Join)))
         .route("/v1/campaigns/:id/battle/ticket", post(routes::ticket).route_layer(gate(Gate::Seat)))
         .route("/v1/campaigns/:id/host/leave", post(routes::host_leave).route_layer(gate(Gate::Seat)))
+        .route("/v1/campaigns/:id/saves", post(routes::saves).route_layer(gate(Gate::Seat)))
         .route("/v1/content/galaxies", get(content::galaxies))
         .route("/v1/content/galaxies/:id", get(content::galaxy))
         .route("/v1/content/factions", get(content::factions))

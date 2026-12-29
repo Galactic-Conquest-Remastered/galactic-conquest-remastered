@@ -311,3 +311,78 @@ async fn a_new_campaign_starts_with_the_new_defaults() {
 
     assert_eq!((&settings["botAim"], &settings["aiIncomePercent"]), (&json!(3), &json!(250)));
 }
+
+/// Lists, or changes, an old campaign's saves as its host; returns the list.
+async fn saves(client: &Client, host: &Seat, action: Value) -> Vec<Value> {
+    let (status, body) = client.saves(host, action.clone()).await;
+    assert_eq!(status, 200, "{action}: {body}");
+    body["saves"].as_array().unwrap().clone()
+}
+
+#[tokio::test]
+async fn old_campaigns_start_with_no_saves_and_listing_leaves_them_untouched() {
+    for old in &OLD {
+        let (data, id, seats) = install(old);
+        let running = resume(old, data.path(), &id).await;
+        let listed = saves(&Client::new(&running), &seat(&seats, "host"), json!({ "type": "list" })).await;
+        assert_eq!(listed, Vec::<Value>::new(), "{}", old.name);
+        stop(running).await;
+        assert!(!data.path().join("campaigns").join(&id).join("saves").exists(), "{}: listing wrote something", old.name);
+    }
+}
+
+#[tokio::test]
+async fn old_singleplayer_campaigns_can_be_saved_and_loaded() {
+    for old in OLD.iter().filter(|old| old.singleplayer) {
+        let (data, id, seats) = install(old);
+        let running = resume(old, data.path(), &id).await;
+        let client = Client::new(&running);
+        let host = seat(&seats, "host");
+        let (mut ws, _) = rejoin(&client, &host).await;
+        let save = saves(&client, &host, json!({ "type": "create", "name": "From 0.1.1" })).await[0]["id"].clone();
+        ws.command(1, json!({ "type": "confirmTurn" })).await;
+        // Against the AI the first turn may end in a battle instead of turn 2.
+        let played = ws.snapshot_where(Duration::from_secs(10), |frame| frame["view"]["turn"] == 2 || frame["view"]["phase"] == "battle");
+        assert!(played.await.is_some(), "{}: the turn never ended", old.name);
+
+        saves(&client, &host, json!({ "type": "load", "saveId": save })).await;
+
+        let loaded = ws.snapshot_where(Duration::from_secs(10), |frame| frame["view"]["turn"] == 1 && frame["view"]["phase"] == "planning");
+        let view = loaded.await.unwrap_or_else(|| panic!("{}: the save did not load", old.name))["view"].clone();
+        assert_kept(old, &view["settings"]);
+        assert_mode(old, &view);
+        ws.close().await;
+        stop(running).await;
+    }
+}
+
+#[tokio::test]
+async fn old_multiplayer_campaigns_load_a_save_as_they_are_hosted_again() {
+    for old in OLD.iter().filter(|old| !old.singleplayer && old.started) {
+        let (data, id, seats) = install(old);
+        let (host, joiner) = (seat(&seats, "host"), seat(&seats, "joiner"));
+        let running = resume(old, data.path(), &id).await;
+        let client = Client::new(&running);
+        let save = saves(&client, &host, json!({ "type": "create", "name": "Before the fight" })).await[0]["id"].clone();
+        stop(running).await;
+
+        let running = start(data.path(), json!({ "hosting": { "singleplayer": false }, "loadSave": save })).await;
+        assert_eq!(running.ready.match_id, id, "{}", old.name);
+        let client = Client::new(&running);
+        let (_host_ws, view) = rejoin(&client, &host).await;
+        let (_joiner_ws, _) = rejoin(&client, &joiner).await;
+        assert_kept(old, &view["settings"]);
+        assert_eq!(view["turn"], 1, "{}", old.name);
+        stop(running).await;
+    }
+}
+
+#[tokio::test]
+async fn an_old_campaign_still_in_its_lobby_has_nothing_to_save() {
+    let old = &OLD[4];
+    let (data, id, seats) = install(old);
+    let running = resume(old, data.path(), &id).await;
+    let (status, body) = Client::new(&running).saves(&seat(&seats, "host"), json!({ "type": "create", "name": "Too early" })).await;
+    assert_eq!((status, body["error"]["code"].as_str()), (409, Some("not_started")));
+    stop(running).await;
+}

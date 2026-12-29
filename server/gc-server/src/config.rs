@@ -155,6 +155,9 @@ pub struct ServerConfig {
     /// Campaign data folder.
     #[serde(default = "default_data_dir")]
     pub data_dir: PathBuf,
+    /// A save of the campaign in `data_dir` to go back to before serving it.
+    #[serde(default)]
+    pub load_save: Option<String>,
     /// Host login.
     #[serde(default)]
     pub auth: AuthConfig,

@@ -13,12 +13,15 @@ import {
   HostStatusSchema,
   InfoSchema,
   JoinResponseSchema,
+  SaveListSchema,
   type BattleTicket,
   type FactionList,
   type GalaxyList,
   type Info,
   type JoinRequest,
   type JoinResponse,
+  type SaveList,
+  type SavesRequest,
   type SeatProof,
 } from "./wire/http.js";
 import { BrowserHttpFetch, fetchWithin, type HttpFetchPort } from "./HttpFetchPort.js";
@@ -91,6 +94,11 @@ export class ConquestApi {
   /** `POST /v1/campaigns/:id/host/leave`: the local host ends the campaign and the server exits. */
   hostLeave(matchID: string, seat: SeatProof): Promise<GcResult<undefined>> {
     return this.request(`${this.campaign(matchID)}/host/leave`, NoContentSchema, seat);
+  }
+
+  /** `POST /v1/campaigns/:id/saves`: the host lists or changes the campaign's saves. */
+  saves(matchID: string, request: SavesRequest): Promise<GcResult<SaveList>> {
+    return this.request(`${this.campaign(matchID)}/saves`, SaveListSchema, request);
   }
 
   /** `GET /v1/content/galaxies`. */

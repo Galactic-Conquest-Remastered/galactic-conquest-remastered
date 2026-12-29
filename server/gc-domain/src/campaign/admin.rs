@@ -190,6 +190,57 @@ impl Campaign {
         }
     }
 
+    /// Takes the campaign back to `saved`, an earlier state of itself, saved under `name`. The war goes back; the
+    /// people and the host's choices stay as they are now: seats and their sides, bans, the host, and the campaign's
+    /// name, player cap, battle size, late-join rule and mods. A battle in the save has to be started again.
+    pub fn restore(&mut self, saved: Campaign, name: &str, now: Millis) -> Vec<Event> {
+        let mut next = saved;
+        let seats: Vec<(PlayerId, Option<Side>)> = next.roster.iter().map(|(player, seat)| (player, seat.side)).collect();
+        // Seats that are gone, or have changed side, take their votes, candidacies and office with them.
+        for (player, side) in seats {
+            match self.roster.get(player) {
+                None => {
+                    next.remove_seat(player);
+                }
+                Some(seat) if seat.side != side => {
+                    for left in Side::BOTH {
+                        next.orders[left].forget_voter(player);
+                        next.economy[left].forget_voter(player);
+                        next.offices[left].forget_player(player);
+                    }
+                }
+                Some(_) => {}
+            }
+        }
+        for (player, _) in self.roster.iter() {
+            if !next.roster.contains(player) {
+                next.stats.add_player(player);
+            }
+        }
+        next.roster = self.roster.clone();
+        next.bans = self.bans.clone();
+        next.meta.host = self.meta.host;
+        next.meta.hosting = self.meta.hosting;
+        let current = &self.meta.settings;
+        let settings = &mut next.meta.settings;
+        settings.name.clone_from(&current.name);
+        settings.max_players = current.max_players;
+        settings.battle_size = current.battle_size;
+        settings.late_join = current.late_join;
+        settings.mods.clone_from(&current.mods);
+        settings.without_unsupported_shop();
+        next.reload(now);
+        for side in Side::BOTH {
+            next.vacate_absent_commander(side, now);
+        }
+        next.sync_wait(now);
+        // The clean-up above is part of loading, not news: the server would revoke a seat it reads as having left.
+        next.outbox = vec![Event::SaveLoaded { name: name.to_owned() }];
+        let events = std::mem::take(&mut next.outbox);
+        *self = next;
+        events
+    }
+
     /// Ends the campaign because the local host left.
     pub(super) fn end_by_host(&mut self, name: Option<String>) {
         let by = name.filter(|name| !name.is_empty()).or_else(|| self.host_name().map(str::to_owned)).unwrap_or_else(|| "Host".to_owned());

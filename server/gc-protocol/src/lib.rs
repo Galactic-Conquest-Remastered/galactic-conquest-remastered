@@ -15,7 +15,7 @@ pub use chat::{ChatChannel, ChatLine, ChatRefusal, MAX_CHAT_CHARS};
 pub use http::{
     BattleTicket, CampaignList, ClientVersion, ContentProblem, ErrorBody, ErrorDetail, FactionList, FactionSummary, GalaxyList, GalaxySummary, HostSession,
     HostStatus, HostingMode, Info, InfoFaction, InfoGalaxy, JoinRequest, JoinResponse, LoginFinish, LoginFinished, LoginStart, LoginStarted, RegisterFinish,
-    RegisterStart, RegisterStarted, SeatProof,
+    RegisterStart, RegisterStarted, SaveAction, SaveList, SaveSummary, SavesRequest, SeatProof,
 };
 pub use playback::{
     MOTION_MS_ARRIVAL, MOTION_MS_PER_CAPTURE, MOTION_MS_PER_DESTROY, MOTION_MS_PER_MOVE, MOTION_MS_PER_PURCHASE, MOTION_MS_PER_REGEN,

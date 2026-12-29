@@ -111,6 +111,17 @@ export class SessionCatalog {
     return entry;
   }
 
+  /** Renames a campaign in its row and in the settings a resume hosts it with. */
+  rename(id: string, name: string): void {
+    const campaignName = name.trim();
+    this.entries = this.entries.map((entry) =>
+      entry.id === id
+        ? { ...entry, campaignName, ...(entry.savedSettings ? { savedSettings: { ...entry.savedSettings, name: campaignName } } : {}) }
+        : entry,
+    );
+    this.writeDisk();
+  }
+
   /** Removes one catalog row. */
   remove(id: string): void {
     this.entries = this.entries.filter((entry) => entry.id !== id);

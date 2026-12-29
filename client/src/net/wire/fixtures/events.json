@@ -287,5 +287,16 @@
       }
     ],
     "playbackMs": 3000
+  },
+  {
+    "type": "events",
+    "version": 27,
+    "events": [
+      {
+        "type": "saveLoaded",
+        "name": "Before Hoth"
+      }
+    ],
+    "playbackMs": 0
   }
 ]

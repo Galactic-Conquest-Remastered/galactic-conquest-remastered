@@ -15,12 +15,15 @@ export type HostLaunchBuildInput = {
   play?: Play;
   /** How players reach the master; omitted keeps it plain HTTP on loopback (singleplayer, dev). */
   network?: HostNetwork;
+  /** A save of the campaign in `dataDir` for the server to go back to before serving it. */
+  loadSave?: string;
 };
 
 /** The gc-master `ServerConfig` fields a local host sets; gc-master validates the whole file and refuses unknown keys. */
 export type HostLaunchConfig = {
   server: { host: string; port: number; publicAddress: string; tls?: boolean; joinPassword?: string };
   dataDir: string;
+  loadSave?: string;
   galaxies: { userDir: string };
   factions: { userDir: string };
   auth: { bootstrapToken: string };
@@ -54,6 +57,7 @@ export class HostLaunchConfigBuilder {
         ...(input.draft.joinPassword ? { joinPassword: input.draft.joinPassword } : {}),
       },
       dataDir: input.dataDir ?? "./data",
+      ...(input.loadSave ? { loadSave: input.loadSave } : {}),
       // User-made galaxies and factions are shared by every campaign.
       galaxies: { userDir: "./data/galaxies" },
       factions: { userDir: "./data/factions" },

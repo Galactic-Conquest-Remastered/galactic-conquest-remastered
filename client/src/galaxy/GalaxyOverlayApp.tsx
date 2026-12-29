@@ -1,5 +1,5 @@
 // Full-bleed 3D galaxy with the scaled HTML HUD on top.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Side } from "../net/wire/primitives.js";
 import { useIsSingleplayer } from "../app/AppSession.js";
 import { ConquestProvider } from "../net/hooks/ConquestProvider.js";
@@ -63,6 +63,8 @@ export function GalaxyOverlayApp({ onReady }: GalaxyOverlayAppProps = {}) {
     null,
   );
   const [mockReady, setMockReady] = useState(false);
+  // A loaded save rewinds the campaign: the map starts over, so nothing animates from the game that was left.
+  const appSession = useConquestSession();
 
   useEffect(() => {
     let active = true;
@@ -84,13 +86,35 @@ export function GalaxyOverlayApp({ onReady }: GalaxyOverlayAppProps = {}) {
     const reset = mockSession instanceof MockConquestSession ? mockSession.resetMoveTest : null;
     return (
       <ConquestProvider session={mockSession}>
-        <GalaxyOverlayBody onReady={onReady} />
+        <LoadedGalaxy session={mockSession} onReady={onReady} />
         {reset ? <MockResetButton onReset={reset} /> : null}
       </ConquestProvider>
     );
   }
 
-  return <GalaxyOverlayBody onReady={onReady} />;
+  return <LoadedGalaxy session={appSession} onReady={onReady} />;
+}
+
+// The galaxy stage, started over for each save loaded in this session.
+function LoadedGalaxy({ session, onReady }: GalaxyOverlayAppProps & { session: ConquestSessionPort | null }) {
+  const loads = useSyncExternalStore(
+    useCallback((listener: () => void) => session?.subscribe(listener) ?? (() => {}), [session]),
+    () => session?.getSnapshot().events.loads ?? 0,
+  );
+  // A black cover over the start-over, lifted when the new scene has painted. The first mount has none: the match
+  // entry fade covers that one.
+  const [firstLoads] = useState(loads);
+  const [painted, setPainted] = useState(firstLoads);
+  const ready = useCallback(() => {
+    setPainted(loads);
+    onReady?.();
+  }, [loads, onReady]);
+  return (
+    <>
+      <GalaxyOverlayBody key={loads} onReady={ready} />
+      {loads !== firstLoads ? <div className={`gx-load-cover${painted === loads ? " is-done" : ""}`} aria-hidden="true" /> : null}
+    </>
+  );
 }
 
 /** True when DEV mock query is present but the fixture is not ready yet. */

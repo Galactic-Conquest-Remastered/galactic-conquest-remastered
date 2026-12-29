@@ -165,6 +165,11 @@ pub enum Event {
     },
     /// The local host left and the campaign ended.
     CampaignEnded,
+    /// The host loaded a save: the campaign went back to it, so nothing that happened since still holds.
+    SaveLoaded {
+        /// The save's name.
+        name: String,
+    },
 }
 
 impl Event {

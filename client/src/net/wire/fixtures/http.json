@@ -370,6 +370,67 @@
   "registerStarted": {
     "registrationResponse": "res"
   },
+  "saveList": {
+    "saves": [
+      {
+        "id": "s1abc",
+        "name": "Before Hoth",
+        "savedAt": 1700000000000,
+        "turn": 4
+      }
+    ]
+  },
+  "savesRequest": [
+    {
+      "action": {
+        "type": "list"
+      },
+      "credentials": "secret",
+      "playerID": "0"
+    },
+    {
+      "action": {
+        "name": "Before Hoth",
+        "type": "create"
+      },
+      "credentials": "secret",
+      "playerID": "0"
+    },
+    {
+      "action": {
+        "name": "Before Hoth",
+        "saveId": "s1abc",
+        "type": "overwrite"
+      },
+      "credentials": "secret",
+      "playerID": "0"
+    },
+    {
+      "action": {
+        "name": "Before Hoth",
+        "saveId": "s1abc",
+        "type": "rename"
+      },
+      "credentials": "secret",
+      "playerID": "0"
+    },
+    {
+      "action": {
+        "saveId": "s1abc",
+        "type": "delete"
+      },
+      "credentials": "secret",
+      "playerID": "0"
+    },
+    {
+      "action": {
+        "saveId": "s1abc",
+        "type": "load"
+      },
+      "credentials": "secret",
+      "playerID": "0"
+    }
+  ],
   "seatProof": {
     "credentials": "secret",
     "playerID": "0"

@@ -44,6 +44,52 @@
   width: 1000px;
 }
 
+/* The pause menu stands on the left, on the breadcrumb's margin, straight on the blurred screen. The dim bleeds past
+   the stage on every side, so the padding first steps back to the stage's left edge. */
+.bf-dim--menu {
+  justify-content: flex-start;
+  padding-left: calc(100% + 98px);
+}
+
+.bf-dlg--menu {
+  width: 420px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* A black list of hairline-divided rows. */
+.bf-menu {
+  margin-top: 30px;
+  border: 1px solid var(--line);
+  background: #000;
+}
+
+.bf-menu + .bf-menu {
+  margin-top: 16px;
+}
+
+.bf-menu .bf-btn {
+  width: 100%;
+  min-height: 64px;
+  justify-content: flex-start;
+  padding: 0 28px;
+  border: 0;
+  font-size: 21px;
+}
+
+.bf-menu .bf-btn + .bf-btn {
+  border-top: 1px solid var(--rule);
+}
+
+/* A hovered or focused row takes the amber hairline all round, as a campaign row does. */
+.bf-menu .bf-btn:hover,
+.bf-menu .bf-btn:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+  background: var(--amber-scan-row-fill), #0d0805;
+}
+
 .bf-dlg-aur {
   font: 400 15px/1 Aurebesh, "Roboto Condensed", sans-serif;
   color: #6c767a;
@@ -113,6 +159,17 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+
+/* Rename prompt: one wide field, and why a name is refused under it. */
+.bf-dlg-tx.bf-dlg-tx--name {
+  width: 420px;
+  margin-top: 30px;
+}
+
+.bf-dlg p.bf-dlg-refused {
+  color: var(--bad);
+  font-size: 15px;
 }
 
 .bf-dlg-form--join .bf-dlg-tx {
