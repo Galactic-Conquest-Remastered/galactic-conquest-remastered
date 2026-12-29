@@ -164,19 +164,9 @@ export class FleetInteraction {
     return null;
   }
 
-  /** True when a friendly hull is there, or a non-enemy world is already occupied. */
+  /** True when a friendly ship is there. An enemy ship never blocks: arriving on it starts an orbit battle. */
   arrivalBlocked(state: GalaxyViewState, side: Side, planetId: string): boolean {
-    if (this.shipsAt(state, side, planetId).length > 0) return true;
-    const planet = planetById(state, planetId);
-    if (planet && planet.owner != null && planet.owner !== side) return false;
-    return this.planetOccupied(state, planetId);
-  }
-
-  /** True when any hull already sits on the planet. */
-  planetOccupied(state: GalaxyViewState, planetId: string): boolean {
-    return state.fleets.some((fleet) =>
-      fleet.ships.some((ship) => ship.planetId === planetId),
-    );
+    return this.shipsAt(state, side, planetId).length > 0;
   }
 
   /** Legal adjacent destinations plus holding at the current planet. */
@@ -277,6 +267,15 @@ export class FleetInteraction {
     }
     if (this.isViewerFleetAt(state, side, planetId)) return "select_fleet";
     return "select_planet";
+  }
+
+  /** True when a click on a ship's hull picks its planet as the destination: an enemy hull while moving. */
+  hullPicksDestination(
+    side: Side | null,
+    ctx: { moveMode: boolean; fleetFrom: string | null },
+    hullSide: Side,
+  ): boolean {
+    return ctx.moveMode && ctx.fleetFrom != null && hullSide !== side;
   }
 
   /** Planet that should show the Move button, if any. */

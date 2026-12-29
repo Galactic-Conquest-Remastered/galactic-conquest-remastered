@@ -46,7 +46,7 @@ describe("FleetVoteMarks", () => {
     expect(joined.count).toBe(other.value.votes.count + 1);
   });
 
-  it("blocks an occupied friendly neighbor and allows an enemy world", async () => {
+  it("blocks a neighbor holding a friendly ship and opens one holding an enemy ship", async () => {
     const view = await viewA();
     const found = FleetInteraction.instance.ship(view, "a", "1");
     if (found.isNothing) throw new Error("missing ship");
@@ -55,18 +55,23 @@ describe("FleetVoteMarks", () => {
     const neighbors = view.lanes
       .filter(([a, b]) => a === ship.planetId || b === ship.planetId)
       .map(([a, b]) => (a === ship.planetId ? b : a));
-    const friendly = neighbors.find((id) => view.planets.find((planet) => planet.id === id)?.owner !== "b");
-    const enemyWorld = neighbors.find((id) => view.planets.find((planet) => planet.id === id)?.owner === "b");
+    const target = neighbors.find((id) => view.planets.find((planet) => planet.id === id)?.owner !== "b");
+    const friend = view.fleets.find((fleet) => fleet.side === "a")?.ships.find((row) => row.id === "2");
     const enemy = view.fleets.find((fleet) => fleet.side === "b")?.ships[0];
-    if (!enemy || !friendly || !enemyWorld) throw new Error("missing neighbor");
-    enemy.planetId = friendly;
+    if (!enemy || !friend || !target) throw new Error("missing neighbor");
+    const home = friend.planetId;
+    friend.planetId = target;
     const blocked = FleetVoteMarks.instance.destinationRows(view, "a", ship, "Dev_Rebel", null, null);
-    expect(blocked.find((row) => row.key === friendly)?.blocked).toBe(OCCUPIED_PLANET);
-    enemy.planetId = enemyWorld;
-    const open = FleetVoteMarks.instance.destinationRows(view, "a", ship, "Dev_Rebel", null, null);
-    expect(open.find((row) => row.key === enemyWorld)?.blocked).toBeNull();
+    expect(blocked.find((row) => row.key === target)?.blocked).toBe(OCCUPIED_PLANET);
     expect(
-      FleetVoteMarks.instance.blockedDestinations(view, "a", ship.planetId).some((row) => row.planetId === enemyWorld),
+      FleetVoteMarks.instance.blockedDestinations(view, "a", ship.planetId).some((row) => row.planetId === target),
+    ).toBe(true);
+    friend.planetId = home;
+    enemy.planetId = target;
+    const open = FleetVoteMarks.instance.destinationRows(view, "a", ship, "Dev_Rebel", null, null);
+    expect(open.find((row) => row.key === target)?.blocked).toBeNull();
+    expect(
+      FleetVoteMarks.instance.blockedDestinations(view, "a", ship.planetId).some((row) => row.planetId === target),
     ).toBe(false);
   });
 });

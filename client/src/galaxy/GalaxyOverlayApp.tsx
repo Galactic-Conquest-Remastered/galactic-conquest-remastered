@@ -15,6 +15,8 @@ import type { LaneMark } from "./Lanes";
 import { CommandErrorText } from "../net/CommandErrorText.js";
 import { useCommands } from "../net/hooks/useCommands.js";
 import { createDevMockSessionIfRequested } from "./model/devMock.js";
+import { MockConquestSession } from "./model/MockConquestSession.js";
+import { MockResetButton } from "./MockResetButton.js";
 import { useGalaxyView } from "./model/useGalaxyView.js";
 import { serverHolding, usePresentedGalaxy } from "./scene/usePresentedGalaxy.js";
 import { MotionGate } from "./scene/MotionGate.js";
@@ -79,9 +81,11 @@ export function GalaxyOverlayApp({ onReady }: GalaxyOverlayAppProps = {}) {
   }
 
   if (mockSession) {
+    const reset = mockSession instanceof MockConquestSession ? mockSession.resetMoveTest : null;
     return (
       <ConquestProvider session={mockSession}>
         <GalaxyOverlayBody onReady={onReady} />
+        {reset ? <MockResetButton onReset={reset} /> : null}
       </ConquestProvider>
     );
   }
@@ -301,43 +305,6 @@ function GalaxyOverlayBody({ onReady }: GalaxyOverlayAppProps) {
     setSelectedId(null);
   }, []);
 
-  // Selects our hull, or the planet under an enemy hull.
-  const handleSelectFleet = useCallback(
-    (side: Side, fleetId: string) => {
-      if (!galaxy) return;
-      const ship = FleetInteraction.instance.ship(galaxy, side, fleetId);
-      if (ship.isNothing || !ship.value.planetId || ship.value.destroyed) return;
-      const planetId = ship.value.planetId;
-      setMoveMode(false);
-      setDestinationId(null);
-      setSelectedId(planetId);
-      if (!viewerSide || side !== viewerSide) {
-        shipOrderStore.select(null);
-        setFleetFrom(null);
-        return;
-      }
-      shipOrderStore.select(fleetId);
-      setFleetFrom(planetId);
-    },
-    [galaxy, viewerSide],
-  );
-
-  // One-off camera shot from a notice's Go to; a fresh key re-runs it on the same ship.
-  const [goToShot, setGoToShot] = useState<(CameraShot & { key: string }) | null>(null);
-
-  // Go to: selects our ship, back on the map tab, and pans and zooms the camera onto its hull.
-  const goToShip = useCallback(
-    (fleetId: string) => {
-      if (!galaxy || !viewerSide) return;
-      const anchor = ShipLayout.instance.anchor(galaxy, viewerSide, fleetId);
-      if (!anchor) return;
-      setTab("fleet");
-      handleSelectFleet(viewerSide, fleetId);
-      setGoToShot({ ...startShot(anchor), key: `${fleetId}:${Date.now()}` });
-    },
-    [galaxy, handleSelectFleet, viewerSide],
-  );
-
   // Routes a planet click through the pure pick rules.
   const handleSelect = useCallback(
     (id: string | null) => {
@@ -379,6 +346,47 @@ function GalaxyOverlayBody({ onReady }: GalaxyOverlayAppProps) {
       }
     },
     [cancelMove, dispatchFleetTarget, fleetFrom, galaxy, moveMode, selectedFleetId, selectedId, viewerSide],
+  );
+
+  // Selects our hull, or the planet under an enemy hull; while moving, an enemy hull is a destination.
+  const handleSelectFleet = useCallback(
+    (side: Side, fleetId: string) => {
+      if (!galaxy) return;
+      const ship = FleetInteraction.instance.ship(galaxy, side, fleetId);
+      if (ship.isNothing || !ship.value.planetId || ship.value.destroyed) return;
+      const planetId = ship.value.planetId;
+      if (FleetInteraction.instance.hullPicksDestination(viewerSide, { moveMode, fleetFrom }, side)) {
+        handleSelect(planetId);
+        return;
+      }
+      setMoveMode(false);
+      setDestinationId(null);
+      setSelectedId(planetId);
+      if (!viewerSide || side !== viewerSide) {
+        shipOrderStore.select(null);
+        setFleetFrom(null);
+        return;
+      }
+      shipOrderStore.select(fleetId);
+      setFleetFrom(planetId);
+    },
+    [fleetFrom, galaxy, handleSelect, moveMode, viewerSide],
+  );
+
+  // One-off camera shot from a notice's Go to; a fresh key re-runs it on the same ship.
+  const [goToShot, setGoToShot] = useState<(CameraShot & { key: string }) | null>(null);
+
+  // Go to: selects our ship, back on the map tab, and pans and zooms the camera onto its hull.
+  const goToShip = useCallback(
+    (fleetId: string) => {
+      if (!galaxy || !viewerSide) return;
+      const anchor = ShipLayout.instance.anchor(galaxy, viewerSide, fleetId);
+      if (!anchor) return;
+      setTab("fleet");
+      handleSelectFleet(viewerSide, fleetId);
+      setGoToShot({ ...startShot(anchor), key: `${fleetId}:${Date.now()}` });
+    },
+    [galaxy, handleSelectFleet, viewerSide],
   );
 
   // Escape cancels move mode / fleet selection.

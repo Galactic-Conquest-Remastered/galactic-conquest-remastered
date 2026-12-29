@@ -3,7 +3,7 @@
 mod support;
 
 use gc_content::{PerSide, PlanetId, Side};
-use gc_domain::{Command, PhaseName, PlayerId, Reject, Viewer, Vote};
+use gc_domain::{Command, Event, PhaseName, PlayerId, Reject, Stage, Viewer, Vote};
 use serde_json::{Value, json};
 use support::{Driver, Options, seat};
 
@@ -222,6 +222,23 @@ fn a_ship_cannot_be_ordered_onto_a_planet_a_friendly_ship_holds() {
         ),
         Err(Reject::IllegalJump)
     );
+}
+
+/// The counterpart of the friendly-ship refusal, on a neutral waypoint so only the ship is there to fight.
+#[test]
+fn a_ship_may_be_ordered_onto_a_planet_an_enemy_ship_holds_and_it_starts_an_orbit_battle() {
+    let mut d = started(json!({}));
+    d.order(Side::A, "a2").unwrap();
+    d.order(Side::B, "b2").unwrap();
+    d.confirm_both();
+    d.order(Side::B, "w1").unwrap();
+    d.confirm_both();
+    assert!(d.order(Side::A, "w1").is_ok());
+    let events = d.confirm_both();
+    assert!(events.iter().any(|event| matches!(
+        event,
+        Event::BattleDeclared { fight } if fight.planet == planet("w1") && fight.attacker == Side::A && fight.stage == Stage::Orbit
+    )));
 }
 
 #[test]

@@ -12,6 +12,7 @@ import type { Command } from "../../net/wire/commands.js";
 import type { CampaignEvent } from "../../net/wire/events.js";
 import type { CampaignView } from "../../net/wire/view.js";
 import { WireFixtures } from "../../net/wire/WireFixtures.js";
+import { MoveTestSink, moveTestBoard } from "./MockMoveTest.js";
 
 export type MockSessionOptions = {
   /** Local link warning preview: degraded | losing | disconnected. */
@@ -52,6 +53,8 @@ export type MockSessionOptions = {
   singleplayer?: boolean;
   /** History preview: 30 turns of made-up credits, troops and total upgrades per side in place of the fixture's one. */
   longTrends?: boolean;
+  /** Move test: enemy ships beside the viewer's first ship, orders that stick, and a Reset button. */
+  moveTest?: boolean;
 };
 
 /** Delay before the order preview lands, so the first snapshot seeds the notice diff. */
@@ -91,7 +94,9 @@ class AckingSink extends CommandSink {
 
 /** Fake session used with `?mock` in DEV builds. */
 export class MockConquestSession extends ConquestSessionPort {
-  private readonly commandSenders = new CampaignCommands(new AckingSink());
+  private commandSenders = new CampaignCommands(new AckingSink());
+  /** Move test only: puts the starting board back; null otherwise. */
+  resetMoveTest: (() => void) | null = null;
 
   private constructor(private readonly store: ConquestSessionStore) {
     super();
@@ -105,7 +110,8 @@ export class MockConquestSession extends ConquestSessionPort {
     const paused = options.waiting ? { ...shown, waitingFor: ["b" as const] } : shown;
     const filled = options.fullFleets ? MockConquestSession.withFullFleets(paused) : paused;
     const solo = options.singleplayer ? MockConquestSession.asSingleplayer(filled) : filled;
-    const view = options.longTrends ? MockConquestSession.withLongTrends(solo) : solo;
+    const trended = options.longTrends ? MockConquestSession.withLongTrends(solo) : solo;
+    const view = options.moveTest ? moveTestBoard(trended) : trended;
     ServerClock.instance.noteServerNow(view.serverTime);
     const store = new ConquestSessionStore(view.you?.id ?? playerID);
     const link = options.connHealth ? LINK_PREVIEWS[options.connHealth] : undefined;
@@ -117,6 +123,7 @@ export class MockConquestSession extends ConquestSessionPort {
       ...(link ? { localConnection: link } : {}),
     });
     const session = new MockConquestSession(store);
+    if (options.moveTest) session.startMoveTest(view);
     if (options.orderDemo) window.setTimeout(() => session.orderFirstShip(), ORDER_DEMO_MS);
     const comeback = options.comebackDemo;
     if (comeback) window.setTimeout(() => session.gainComeback(comeback === "respawn"), ORDER_DEMO_MS);
@@ -126,6 +133,12 @@ export class MockConquestSession extends ConquestSessionPort {
     if (options.moveDemo) window.setTimeout(() => session.loopMoveDemo(), MOVE_DEMO_FIRST_MS);
     if (options.election === "closing") window.setTimeout(() => void session.closeBallot(), BALLOT_DEMO_MS);
     return session;
+  }
+
+  /** Makes ship orders stick and lets Reset publish `start` again. */
+  private startMoveTest(start: CampaignView): void {
+    this.commandSenders = new CampaignCommands(new MoveTestSink(this.store));
+    this.resetMoveTest = () => this.store.update({ view: start, version: this.store.getSnapshot().version + 1 });
   }
 
   /** The view with its ballot closing a few seconds from now (`closing`), open to the viewer (`join`), or calls on a two-turn cooldown (`cooldown`). */
