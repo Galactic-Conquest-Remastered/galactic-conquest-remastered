@@ -83,6 +83,18 @@ pub struct ShipView {
     pub votes: ShipVotes,
 }
 
+/// A lost last ship waiting to respawn; both sides see it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WaitingView {
+    /// The id it will have.
+    pub id: ShipId,
+    /// Where it waits, if a world was free.
+    pub planet: Option<PlanetId>,
+    /// Turns until it is a ship again; 0 when its wait is over and no world is free.
+    pub turns: u32,
+}
+
 /// Teammates' hold votes; the commander is not counted.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -101,6 +113,8 @@ pub struct HoldVotes {
 pub struct FleetView {
     /// Ships the viewer may see.
     pub ships: Vec<ShipView>,
+    /// The ship waiting to respawn; it is not one of `ships` and counts against `max_ships`.
+    pub respawning: Option<WaitingView>,
     /// True when the side ended its turn.
     pub done: bool,
     /// Hold tally (own side only).
@@ -198,8 +212,14 @@ impl Campaign {
             .filter(|ship| !(hide_new && ship.purchased_turn == Some(turn)))
             .map(|ship| self.ship_view(fleet_side, ship, ours, me))
             .collect();
+        let respawning = self.board().fleet(fleet_side).waiting().map(|waiting| WaitingView {
+            id: waiting.ship,
+            planet: waiting.planet.clone(),
+            turns: waiting.returns_turn.saturating_sub(turn),
+        });
         FleetView {
             ships,
+            respawning,
             done: self.orders(fleet_side).done(),
             hold_votes: if ours { self.hold_votes(fleet_side, me) } else { HoldVotes::default() },
             ship_cost: self.market(fleet_side).ship_price(self.snapshot().factions[fleet_side].ship_cost),

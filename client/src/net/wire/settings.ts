@@ -95,6 +95,7 @@ export const BalanceSchema = z.object({
   loadout: perSide(LoadoutSchema),
   turnSeconds: CountSchema,
   maxShips: CountSchema,
+  respawnTurns: CountSchema,
   elections: ElectionRulesSchema,
 });
 export type Balance = z.infer<typeof BalanceSchema>;

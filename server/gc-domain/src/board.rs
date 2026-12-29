@@ -29,6 +29,19 @@ pub struct Ship {
     pub regenerated_turn: Option<u32>,
 }
 
+/// A lost last ship waiting out its respawn turns. It shows on the map but is no ship yet: nothing can move it,
+/// attack it, or be blocked by it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Waiting {
+    /// The id it will have, unique on its side.
+    pub ship: ShipId,
+    /// Where it waits; `None` when no world was free.
+    pub planet: Option<PlanetId>,
+    /// First turn it is a ship again.
+    pub returns_turn: u32,
+}
+
 /// One side's ships and its id counter.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -38,6 +51,9 @@ pub struct Fleet {
     /// Turn the side last bought a ship; respawns do not count.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     last_purchase_turn: Option<u32>,
+    /// The lost last ship while it waits to respawn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    waiting: Option<Waiting>,
 }
 
 impl Fleet {
@@ -52,7 +68,7 @@ impl Fleet {
             purchased_turn: None,
             regenerated_turn: None,
         };
-        Self { ships: vec![first], next_id: 2, last_purchase_turn: None }
+        Self { ships: vec![first], next_id: 2, last_purchase_turn: None, waiting: None }
     }
 
     /// Ships in id order.
@@ -65,6 +81,18 @@ impl Fleet {
     #[must_use]
     pub fn last_purchase_turn(&self) -> Option<u32> {
         self.last_purchase_turn
+    }
+
+    /// The ship waiting to respawn, if any.
+    #[must_use]
+    pub fn waiting(&self) -> Option<&Waiting> {
+        self.waiting.as_ref()
+    }
+
+    /// Ships that count against the ship cap: those on the board and one waiting to respawn.
+    #[must_use]
+    pub fn size(&self) -> usize {
+        self.ships.len() + usize::from(self.waiting.is_some())
     }
 
     /// Looks up a ship.
@@ -90,10 +118,16 @@ impl Fleet {
         self.ships.iter().any(|ship| ship.planet.is_some())
     }
 
-    /// Adds a ship and returns its new id; ids are never reused.
-    fn launch(&mut self, mut ship: Ship) -> ShipId {
+    /// Takes the next ship id; ids are never reused.
+    fn reserve_id(&mut self) -> ShipId {
         let id = ShipId::new(self.next_id);
         self.next_id += 1;
+        id
+    }
+
+    /// Adds a ship and returns its new id.
+    fn launch(&mut self, mut ship: Ship) -> ShipId {
+        let id = self.reserve_id();
         ship.id = id;
         self.ships.push(ship);
         id
@@ -229,6 +263,47 @@ impl Board {
         })
     }
 
+    /// Sets `side`'s lost ship to wait at its respawn site until turn `returns_turn`.
+    pub fn hold_respawn(
+        &mut self,
+        side: Side,
+        faction: &str,
+        galaxy: &Galaxy,
+        rng: &mut dyn RngCore,
+        returns_turn: u32,
+    ) {
+        let planet = self.respawn_site(side, faction, galaxy, rng);
+        let ship = self.fleets[side].reserve_id();
+        self.fleets[side].waiting = Some(Waiting { ship, planet, returns_turn });
+    }
+
+    /// Turns `side`'s waiting ship into a ship on turn `turn`, where it waited or, when that world is taken or
+    /// occupied, at the next respawn site. `None` keeps it waiting: nothing waits, or no world is free.
+    pub fn return_waiting(
+        &mut self,
+        side: Side,
+        faction: &str,
+        galaxy: &Galaxy,
+        rng: &mut dyn RngCore,
+        turn: u32,
+    ) -> Option<(ShipId, PlanetId)> {
+        let waiting = self.fleets[side].waiting.clone()?;
+        let kept = waiting.planet.filter(|id| self.is_free(side, id));
+        let planet = kept.or_else(|| self.respawn_site(side, faction, galaxy, rng))?;
+        let fleet = &mut self.fleets[side];
+        fleet.waiting = None;
+        fleet.ships.push(Ship {
+            id: waiting.ship,
+            planet: Some(planet.clone()),
+            order: None,
+            destroyed_this_turn: false,
+            purchased_turn: None,
+            regenerated_turn: Some(turn),
+        });
+        fleet.ships.sort_by_key(|ship| ship.id);
+        Some((waiting.ship, planet))
+    }
+
     /// Respawns one ship for `side` (playing `faction`): at the free capital or shipyard nearest its last
     /// loss, else a random free owned world, else nowhere.
     pub fn respawn(
@@ -251,10 +326,15 @@ impl Board {
         (id, planet)
     }
 
+    /// True when `side` owns the planet and no ship orbits it.
+    fn is_free(&self, side: Side, planet: &PlanetId) -> bool {
+        self.owner(planet.as_str()) == Some(side) && !self.any_ship_at(planet.as_str())
+    }
+
     /// Where a respawned ship appears: the fewest hyperlane jumps from the last loss among the free capital
     /// and free owned shipyards (the capital wins a tie), else a random free owned world.
     fn respawn_site(&self, side: Side, faction: &str, galaxy: &Galaxy, rng: &mut dyn RngCore) -> Option<PlanetId> {
-        let free = |id: &PlanetId| self.owner(id.as_str()) == Some(side) && !self.any_ship_at(id.as_str());
+        let free = |id: &PlanetId| self.is_free(side, id);
         let capital = galaxy.capital_of(side).map(gc_content::Planet::id);
         let shipyards = galaxy
             .planets()

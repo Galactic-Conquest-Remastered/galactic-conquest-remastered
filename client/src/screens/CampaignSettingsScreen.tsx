@@ -287,6 +287,14 @@ const HELP: Record<string, Help> = {
       ["Range", "1 – 16"],
     ],
   },
+  respawnTurns: {
+    title: "Respawn wait",
+    body: "Turns a side waits for a new fleet after losing its last one. The waiting fleet cannot move; buying still works.",
+    facts: [
+      ["Default", "1 turn"],
+      ["Range", "At once – 3 turns"],
+    ],
+  },
   turnMinutes: {
     title: "Turn timer",
     body: "How long a commander has to move each turn.",
@@ -1220,6 +1228,21 @@ export function CampaignSettingsScreen({
               onNext={() => {
                 const next = mapper.stepMaxShips(gp.maxShips, 1);
                 if (next !== gp.maxShips) applyGameplay({ maxShips: next });
+              }}
+            />
+          </SettingRow>
+          <SettingRow id="respawnTurns" label="Respawn wait" focus={focus} onFocus={focusRow} error={fieldErrors.respawnTurns}>
+            <Stepper
+              value={mapper.respawnTurnsLabel(gp.respawnTurns)}
+              prevDisabled={gp.respawnTurns <= mapper.respawnTurnsRange().min}
+              nextDisabled={gp.respawnTurns >= mapper.respawnTurnsRange().max}
+              onPrev={() => {
+                const next = mapper.stepRespawnTurns(gp.respawnTurns, -1);
+                if (next !== gp.respawnTurns) applyGameplay({ respawnTurns: next });
+              }}
+              onNext={() => {
+                const next = mapper.stepRespawnTurns(gp.respawnTurns, 1);
+                if (next !== gp.respawnTurns) applyGameplay({ respawnTurns: next });
               }}
             />
           </SettingRow>

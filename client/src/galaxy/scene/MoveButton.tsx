@@ -152,12 +152,18 @@ type PurchaseFleetBadgeViewProps = {
   respawned?: boolean;
   /** The beat announces the side's new comeback bonus. */
   comeback?: boolean;
+  /** Turns left, for a ship still waiting to respawn; 0 when no world is free. */
+  waiting?: number;
 };
 
-// Floating tag shown over a newly bought or respawned fleet, or a ship announcing a comeback bonus, during turn
+// Floating tag shown over a newly bought, respawned or still-waiting fleet, or a ship announcing a comeback bonus, during turn
 // resolution (matches the mover tag style); a comeback on a respawn adds a pipe-divided "+ Comeback bonus" cell.
-export function PurchaseFleetBadgeView({ elRef, respawned = false, comeback = false }: PurchaseFleetBadgeViewProps) {
+export function PurchaseFleetBadgeView({ elRef, respawned = false, comeback = false, waiting }: PurchaseFleetBadgeViewProps) {
   const alone = comeback && !respawned;
+  const label =
+    waiting != null
+      ? waiting === 0 ? "Waiting for a free world" : `${waiting} ${waiting === 1 ? "turn" : "turns"} until respawn`
+      : alone ? "Comeback bonus" : respawned ? "Ship respawned" : "Purchased new fleet";
   return (
     <div ref={elRef} className="gx-fleet-badge gx-fleet-badge--mover" style={{ visibility: "hidden" }}>
       <div className="gx-fleet-badge-full">
@@ -166,7 +172,7 @@ export function PurchaseFleetBadgeView({ elRef, respawned = false, comeback = fa
             <i className="gx-plan-ico" aria-hidden="true">
               {alone ? <StarIcon size={14} /> : <RouteIcon size={14} />}
             </i>
-            <span>{alone ? "Comeback bonus" : respawned ? "Ship respawned" : "Purchased new fleet"}</span>
+            <span>{label}</span>
             {comeback && respawned ? <em className="gx-fleet-badge-count gx-comeback-cell">+ Comeback bonus</em> : null}
           </div>
         </div>

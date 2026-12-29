@@ -411,9 +411,13 @@ fn events(content: &Content) -> Vec<ServerMsg> {
     let over = gameover(content);
     let mut loaded = planning.clone();
     loaded.load(&battle);
+    // Side a's lost ship sits out a turn, then comes back as the next one opens.
+    let mut returned = after_battle(&battle, Side::B);
+    returned.seat(0, Command::ConfirmTurn);
+    returned.seat(1, Command::ConfirmTurn);
     let mut seen = Vec::new();
     let mut frames = Vec::new();
-    for scenario in [&battle, &planning, &ballot, &succession, &left, &ended, &over, &loaded] {
+    for scenario in [&battle, &planning, &ballot, &succession, &left, &ended, &over, &loaded, &returned] {
         for (version, batch) in (1..).zip(&scenario.log) {
             let visible: Vec<Event> = batch.iter().filter(|event| event.visible_to(Some(Side::A))).cloned().collect();
             let kinds: Vec<String> = visible.iter().map(kind).collect();

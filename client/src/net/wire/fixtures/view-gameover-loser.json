@@ -280,6 +280,7 @@
         },
         "turnSeconds": 180,
         "maxShips": 3,
+        "respawnTurns": 1,
         "elections": {
           "petitionMinimum": 2,
           "ballotSeconds": 30,
@@ -1456,6 +1457,7 @@
             }
           }
         ],
+        "respawning": null,
         "done": true,
         "holdVotes": {
           "voted": 0,
@@ -1468,6 +1470,11 @@
       },
       "b": {
         "ships": [],
+        "respawning": {
+          "id": "2",
+          "planet": "coruscant",
+          "turns": 1
+        },
         "done": true,
         "holdVotes": {
           "voted": 0,
@@ -1942,7 +1949,7 @@
     },
     "battle": {
       "kind": "ended",
-      "stage": "orbit",
+      "stage": "ground",
       "planet": "coruscant",
       "map": null,
       "mode": null,
@@ -2061,9 +2068,9 @@
           "attacker": "a",
           "attackerShip": "1",
           "defender": "b",
-          "stage": "orbit",
-          "map": "Levels/MP/DeathStar02_01/DeathStar02_01",
-          "mode": "Mode1"
+          "stage": "ground",
+          "map": "Levels/MP/Yavin_01/Yavin_01",
+          "mode": "PlanetaryBattles"
         },
         "winner": "a",
         "kills": {

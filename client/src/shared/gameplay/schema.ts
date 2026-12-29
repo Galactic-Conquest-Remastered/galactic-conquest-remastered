@@ -205,6 +205,9 @@ export const GAMEPLAY_ROOT_KEYS = [
   "elections",
 ] as const;
 
+/** Most turns a lost last ship may wait before it respawns; 0 respawns it at once. */
+export const RESPAWN_TURNS_MAX = 3;
+
 /** Parsed gameplay object before full-file vs patch preprocess. */
 const GameplayConfigObjectSchema = z.object({
   scale: z.number().positive().default(1000),
@@ -255,6 +258,7 @@ const GameplayConfigObjectSchema = z.object({
   })),
   turnSeconds: z.number().int().min(0).max(3600).default(180),
   maxShips: z.number().int().min(1).max(16).default(3),
+  respawnTurns: z.number().int().min(0).max(RESPAWN_TURNS_MAX).default(1),
   elections: ElectionSettingsSchema.default({
     petitionMinimum: 2,
     ballotSeconds: 30,

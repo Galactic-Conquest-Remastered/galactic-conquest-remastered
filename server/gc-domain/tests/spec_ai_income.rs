@@ -163,7 +163,7 @@ fn an_ai_below_the_high_income_has_no_ship_cooldown() {
 
 #[test]
 fn a_respawned_last_ship_starts_no_ship_cooldown() {
-    let mut d = singleplayer(json!({ "aiIncomePercent": HIGH_AI_INCOME_PERCENT, "gameplay": { "startingUnits": 20 } }));
+    let mut d = singleplayer(json!({ "aiIncomePercent": HIGH_AI_INCOME_PERCENT, "gameplay": { "startingUnits": 20, "respawnTurns": 0 } }));
     ai_ground_battle(&mut d, Side::A);
     let ships = d.campaign.board().fleet(Side::B).ships();
     assert!(

@@ -490,7 +490,7 @@ fn a_payout_is_rounded_once_with_the_magnitude_step_rounding_up() {
 
 #[test]
 fn losing_the_last_ship_respawns_one_with_a_fresh_id_at_the_capital() {
-    let mut d = started(json!({}));
+    let mut d = started(json!({ "gameplay": { "respawnTurns": 0 } }));
     let lost = d.only_ship(Side::A);
     orbit_at_bcap(&mut d);
     d.report(Side::B).unwrap();
@@ -1147,7 +1147,7 @@ fn owning_every_capturable_world_wins_and_waypoints_do_not_count() {
 
 /// A started 1v1 on the shipyard, trade hub, and recruitment center galaxy.
 fn yard() -> Driver {
-    started(json!({ "galaxyId": "spec-yard", "gameplay": { "startingUnits": 2 } }))
+    started(json!({ "galaxyId": "spec-yard", "gameplay": { "startingUnits": 2, "respawnTurns": 0 } }))
 }
 
 #[test]
@@ -1233,7 +1233,7 @@ fn a_last_ship_respawns_at_the_shipyard_nearest_where_it_died() {
 #[test]
 fn a_last_ship_respawns_at_the_capital_even_though_the_capital_sells_no_ships() {
     // spec-hero has capitals and no shipyards.
-    let mut d = started(json!({ "galaxyId": "spec-hero" }));
+    let mut d = started(json!({ "galaxyId": "spec-hero", "gameplay": { "respawnTurns": 0 } }));
     orbit_at_bcap(&mut d);
     d.report(Side::B).unwrap();
     assert_eq!(d.ship_planets(Side::A), [Some("acap".to_owned())]);

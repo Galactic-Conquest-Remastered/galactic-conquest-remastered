@@ -804,7 +804,7 @@ fn votes_are_advisory_and_reset_when_the_next_planning_window_opens() {
 /// A side with no world and an unplaced ship can still end an untimed turn.
 #[test]
 fn a_side_left_with_only_an_unplaced_ship_can_end_its_turn_and_the_turn_resolves() {
-    let mut d = started(json!({ "gameplay": { "turnSeconds": 0 } }));
+    let mut d = started(json!({ "gameplay": { "turnSeconds": 0, "respawnTurns": 0 } }));
     d.order(Side::B, "acap").unwrap();
     d.confirm_both();
     d.report(Side::B).unwrap();

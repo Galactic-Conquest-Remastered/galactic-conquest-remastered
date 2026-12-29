@@ -316,6 +316,8 @@ pub struct CategoryModes {
 
 /// Largest pack one purchase can add.
 pub const MAX_PACK: u32 = 64;
+/// Most turns a lost last ship may wait before it respawns; 0 respawns it at once.
+pub const MAX_RESPAWN_TURNS: u32 = 3;
 
 /// Pack size as a line: `base + per_player * players_per_side`, rounded and kept within 1 to [`MAX_PACK`].
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -484,6 +486,8 @@ pub struct Balance {
     pub turn_seconds: u32,
     /// Ships per side (1 to 16).
     pub max_ships: u32,
+    /// Turns a side's lost last ship waits before it is back (0 to [`MAX_RESPAWN_TURNS`]; 0 respawns it at once).
+    pub respawn_turns: u32,
     /// Commander elections.
     pub elections: ElectionRules,
 }
@@ -513,6 +517,7 @@ impl Default for Balance {
             loadout: PerSide::default(),
             turn_seconds: 180,
             max_ships: 3,
+            respawn_turns: 1,
             elections: ElectionRules::default(),
         }
     }
@@ -581,6 +586,7 @@ impl Balance {
         need(self.tiers.ladders().iter().all(|(_, ladder)| ladder.iter().all(|v| *v >= 0.0)), "tiers", "Must not be negative");
         need(self.turn_seconds <= 3600, "turnSeconds", "Must be between 0 and 3600");
         need((1..=16).contains(&self.max_ships), "maxShips", "Must be between 1 and 16");
+        need(self.respawn_turns <= MAX_RESPAWN_TURNS, "respawnTurns", "Must be between 0 and 3");
         for (path, formula) in [("packScaling.reinforcements", self.pack_scaling.reinforcements), ("packScaling.vehicles", self.pack_scaling.vehicles)] {
             need((0.0..=f64::from(MAX_PACK)).contains(&formula.base), path, "Base must be between 0 and 64");
             need((0.0..=16.0).contains(&formula.per_player), path, "Per player must be between 0 and 16");

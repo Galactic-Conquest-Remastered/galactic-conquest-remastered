@@ -428,7 +428,7 @@ export function GalaxyScene(props: GalaxySceneProps) {
   useEffect(() => MotionGate.instance.subscribe(() => bumpGate((n) => n + 1)), []);
   const activeAction = MotionGate.instance.activeAction();
   const purchaseAnchor = useMemo(() => {
-    // Bought ships read "Purchased new fleet"; auto-regenerated ships read "Ship respawned"; comebacks name the bonus.
+    // Bought ships read "Purchased new fleet"; respawns read "Ship respawned" or the turns left; comebacks name the bonus.
     if (activeAction?.kind !== "purchase") return null;
     return ShipLayout.instance.anchor(props.state, activeAction.side, activeAction.id);
   }, [activeAction, props.state]);
@@ -564,6 +564,7 @@ export function GalaxyScene(props: GalaxySceneProps) {
         elRef={purchaseBadgeRef}
         respawned={activeAction?.kind === "purchase" && activeAction.regen === true}
         comeback={activeAction?.kind === "purchase" && activeAction.comeback === true}
+        waiting={activeAction?.kind === "purchase" ? activeAction.waiting : undefined}
       />
     ) : null}
     {moveButtonId && onMoveStart ? (

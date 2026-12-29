@@ -162,6 +162,7 @@ export class GalaxyViewMapper {
         regeneratedTurn: ship.regeneratedTurn,
         votes: ship.votes,
       })),
+      respawning: fleet.respawning && { shipId: fleet.respawning.id, planetId: fleet.respawning.planet, turns: fleet.respawning.turns },
       done: fleet.done,
       holdVotes: fleet.holdVotes,
       shipCost: fleet.shipCost,

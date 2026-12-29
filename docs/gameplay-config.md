@@ -53,6 +53,7 @@ Defaults are from the shipped file.
 | `modes` | all `"count"` | Per category (`reinforcement`, `vehicle`, `hero`): `"count"` or `"unlock"`. A new singleplayer campaign in the app starts with `reinforcement` and `vehicle` on `"unlock"` and `hero` on `"count"`; multiplayer keeps all `"count"`. |
 | `packScaling` | see below | How many spawns one purchase adds, by lobby size. |
 | `loadout` | empty per side | Starting stock and upgrade rungs, per side `a` and `b`. |
+| `respawnTurns` | `1` | Turns a side's lost last ship waits before it is back, 0 to 3. `0` respawns it at once. |
 | `turnSeconds` | `180` | Planning clock, 0 to 3600. `0` means no clock. Singleplayer never has a clock, whatever this says. |
 | `maxShips` | `3` | Ships per side, 1 to 16. |
 | `elections` | see below | Commander elections. |

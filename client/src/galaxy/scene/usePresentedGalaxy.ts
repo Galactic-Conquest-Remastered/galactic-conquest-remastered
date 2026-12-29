@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { BattleStatusView, CommanderRowView, GalaxyViewState, Side } from "../model/types.js";
 import { ServerClock } from "../../net/ServerClock.js";
-import { MotionGate, type ShipSpot } from "./MotionGate.js";
+import { MotionGate, type ShipSpot, type WaitingSpot } from "./MotionGate.js";
 
 type HeldTurn = {
   turn: number;
@@ -26,6 +26,14 @@ function shipSpots(state: GalaxyViewState): ShipSpot[] {
     }
   }
   return spots;
+}
+
+/** Ships waiting to respawn that have a world to show them on. */
+function waitingSpots(state: GalaxyViewState): WaitingSpot[] {
+  return state.fleets.flatMap((fleet) => {
+    const waiting = fleet.respawning;
+    return waiting?.planetId ? [{ id: waiting.shipId, side: fleet.side, planetId: waiting.planetId, turns: waiting.turns }] : [];
+  });
 }
 
 /**
@@ -107,6 +115,7 @@ export function usePresentedGalaxy(live: GalaxyViewState | undefined): GalaxyVie
       winner: live.winner,
       motionUntil: live.motionUntil,
       comebacks: live.comebacks,
+      waiting: waitingSpots(live),
     });
     const holdingForServer = serverHolding(live);
     if ((queued || holdingForServer) && seen.current && !hold.current) {

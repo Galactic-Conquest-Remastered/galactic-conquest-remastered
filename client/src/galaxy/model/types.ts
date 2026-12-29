@@ -133,12 +133,22 @@ export type HoldVotesView = {
   myVote: boolean;
 };
 
+/** A lost last ship waiting out its respawn turns: shown faded, and no part of the fleet's `ships`. */
+export type WaitingShipView = {
+  shipId: string;
+  /** Null when no world was free. */
+  planetId: string | null;
+  /** Turns until it is back. */
+  turns: number;
+};
+
 /** One side's ships, planning-done flag, and hold-vote tally. */
 export type GalaxyFleetView = {
   id: Side;
   side: Side;
   name: string;
   ships: FleetShipView[];
+  respawning: WaitingShipView | null;
   done: boolean;
   holdVotes: HoldVotesView;
   shipCost: number;

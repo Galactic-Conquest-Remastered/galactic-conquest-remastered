@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { InstancedBufferAttribute, Matrix4, Quaternion, Vector3, type InstancedMesh } from "three";
 import { planetById, type GalaxyState, type Planet, type Side } from "./galaxyData";
 import { HyperspaceJump, JUMP_PHASES, type HullPose } from "./scene/HyperspaceJump.js";
-import { MotionGate, type QueuedMove } from "./scene/MotionGate.js";
+import { MotionGate, WAITING_ALPHA, type QueuedMove } from "./scene/MotionGate.js";
 import { ShipTurn } from "./scene/ShipTurn.js";
 import { ShipLayout, type PlacedShip, type RimArc } from "./scene/ShipLayout.js";
 import { ShipShadows } from "./scene/ShipShadows.js";
@@ -173,7 +173,7 @@ function FleetSide({
       const key = `${side}:${row.id}`;
       if (!knownHulls.current.has(key)) {
         knownHulls.current.add(key);
-        const isOwnerLivePurchase = state.phase === "planning" && state.viewerSide === side;
+        const isOwnerLivePurchase = !row.waiting && state.phase === "planning" && state.viewerSide === side;
         fadeAlphas.current.set(key, isOwnerLivePurchase ? 0 : 1);
       }
       let alpha = fadeAlphas.current.get(key) ?? 1;
@@ -181,11 +181,12 @@ function FleetSide({
         alpha = Math.min(1, alpha + dt / BUY_FADE_SEC);
         fadeAlphas.current.set(key, alpha);
       }
-      if (
-        MotionGate.instance.isPurchaseHidden(side, row.id) ||
-        MotionGate.instance.isHullGone(side, row.id, ghostIdsRef.current.has(row.id))
-      ) {
+      if (row.waiting) alpha = WAITING_ALPHA;
+      const queuedAlpha = MotionGate.instance.queuedAlpha(side, row.id);
+      if (MotionGate.instance.isHullGone(side, row.id, ghostIdsRef.current.has(row.id))) {
         alpha = 0;
+      } else if (queuedAlpha != null) {
+        alpha = queuedAlpha;
       } else if (
         activePurchase &&
         activePurchase.action.side === side &&
@@ -354,8 +355,9 @@ function FleetSide({
     const buf = new Float32Array(placed.length);
     for (const row of placed) {
       const key = `${side}:${row.id}`;
-      if (MotionGate.instance.isPurchaseHidden(side, row.id) || MotionGate.instance.isHullGone(side, row.id, ghostIds.has(row.id))) buf[row.index] = 0;
-      else buf[row.index] = fadeAlphas.current.get(key) ?? (baselined.current && state.phase === "planning" && state.viewerSide === side ? 0 : 1);
+      const fresh = baselined.current && state.phase === "planning" && state.viewerSide === side ? 0 : 1;
+      if (MotionGate.instance.isHullGone(side, row.id, ghostIds.has(row.id))) buf[row.index] = 0;
+      else buf[row.index] = MotionGate.instance.queuedAlpha(side, row.id) ?? (row.waiting ? WAITING_ALPHA : (fadeAlphas.current.get(key) ?? fresh));
     }
     return buf;
   }, [placed, side, state.phase, state.viewerSide, ghostIds]);
@@ -382,6 +384,7 @@ function FleetSide({
       matrices={initial}
       alphas={alphas}
       done={done}
+      inert={new Set(placed.filter((row) => row.waiting).map((row) => row.index))}
       bindMeshes={(meshes) => {
         meshRefs.current = meshes;
       }}

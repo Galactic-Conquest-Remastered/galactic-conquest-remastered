@@ -145,7 +145,10 @@ fn an_orbit_win_destroys_the_defender_and_takes_the_world_with_pay() {
 
 #[test]
 fn losing_the_orbit_fight_destroys_the_attacker_and_it_respawns_next_turn() {
-    let mut driver = Driver::started(&Options::default());
+    let mut driver = Driver::started(&Options {
+        settings: serde_json::json!({ "gameplay": { "respawnTurns": 0 } }),
+        ..Options::default()
+    });
     driver.order(Side::A, "bcap").unwrap();
     driver.confirm_both();
     let events = driver.report(Side::B).unwrap();

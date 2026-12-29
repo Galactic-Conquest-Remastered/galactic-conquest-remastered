@@ -5,7 +5,7 @@ import {
   type CampaignSettings,
   type WinCondition,
 } from "@shared/game/settings.js";
-import { mergeGameplay } from "@shared/gameplay/schema.js";
+import { mergeGameplay, RESPAWN_TURNS_MAX } from "@shared/gameplay/schema.js";
 import type { z } from "zod";
 import { ShippedCatalog } from "../../app/ShippedCatalog.js";
 
@@ -15,6 +15,7 @@ export type SettingsFieldErrors = Partial<
     | "matchup"
     | "elections"
     | "maxShips"
+    | "respawnTurns"
     | "turnSeconds"
     | "startingCredits"
     | "rewardScalePercent",
@@ -81,6 +82,23 @@ export class SettingsViewMapper {
   stepMaxShips(current: number, dir: -1 | 1): number {
     const { min, max } = this.maxShipsRange();
     return Math.min(max, Math.max(min, current + dir));
+  }
+
+  /** Inclusive respawn-wait bounds from GameplayConfigSchema. */
+  respawnTurnsRange(): { min: number; max: number } {
+    return { min: 0, max: RESPAWN_TURNS_MAX };
+  }
+
+  /** Next respawn wait, clamped to the schema range. */
+  stepRespawnTurns(current: number, dir: -1 | 1): number {
+    const { min, max } = this.respawnTurnsRange();
+    return Math.min(max, Math.max(min, current + dir));
+  }
+
+  /** The respawn wait as the settings row shows it: At once, or a count of turns. */
+  respawnTurnsLabel(turns: number): string {
+    if (turns <= 0) return "At once";
+    return `${turns} ${turns === 1 ? "turn" : "turns"}`;
   }
 
   /** Next comeback threshold, from Off (0) to the schema's most losses. */
@@ -181,6 +199,7 @@ export class SettingsViewMapper {
         const nested = issue.path[1];
         if (nested === "elections") out.elections ??= issue.message;
         else if (nested === "maxShips") out.maxShips ??= issue.message;
+        else if (nested === "respawnTurns") out.respawnTurns ??= issue.message;
         else if (nested === "turnSeconds") out.turnSeconds ??= issue.message;
         else if (nested === "startingUnits") out.startingCredits ??= issue.message;
         else if (nested === "scale") out.rewardScalePercent ??= issue.message;

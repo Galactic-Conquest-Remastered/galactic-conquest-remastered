@@ -23,6 +23,8 @@ type ShipInstancesProps = {
   matrices: InstancedBufferAttribute;
   alphas?: Float32Array;
   done?: boolean;
+  /** Hulls that take no clicks or hover (waiting to respawn). */
+  inert?: ReadonlySet<number>;
   bindMeshes?: (meshes: InstancedMesh[]) => void;
   /** Hull click, with the instance index of that ship. */
   onPick?: (index: number) => void;
@@ -136,6 +138,7 @@ export function ShipInstances({
   matrices,
   alphas,
   done = false,
+  inert,
   onPick,
 }: ShipInstancesProps) {
   const [parts, setParts] = useState<ShipPart[] | null>(null);
@@ -160,7 +163,7 @@ export function ShipInstances({
           matrices={matrices}
           alphas={alphas}
           done={done}
-          onPick={onPick}
+          onPick={inert?.has(index) ? undefined : onPick}
         />
       ))}
     </>

@@ -285,6 +285,7 @@
         },
         "turnSeconds": 180,
         "maxShips": 3,
+        "respawnTurns": 1,
         "elections": {
           "petitionMinimum": 2,
           "ballotSeconds": 30,
@@ -1463,6 +1464,7 @@
             }
           }
         ],
+        "respawning": null,
         "done": false,
         "holdVotes": {
           "voted": 0,
@@ -1489,6 +1491,7 @@
             }
           }
         ],
+        "respawning": null,
         "done": false,
         "holdVotes": {
           "voted": 0,

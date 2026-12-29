@@ -31,7 +31,7 @@ mod stats;
 mod view;
 
 pub use battle::{Fight, HostStatus, PlayerStat, Record, Report, Stage, placements};
-pub use board::{Board, Fleet, Ship};
+pub use board::{Board, Fleet, Ship, Waiting};
 pub use campaign::{Campaign, Ended, Hosting, Meta};
 pub use clock::{Clock, PauseCause, Timer};
 pub use comeback::{COMEBACK_CATEGORY, COMEBACK_UPGRADE, Comeback, Streak};
@@ -63,6 +63,6 @@ pub use stats::{Score, Standing, Stats};
 pub use view::{
     BattleKind, BattleView, BonusView, CampaignView, CandidateView, ClockView, CommanderRow,
     ElectionView, FleetView, HoldVotes, MyVote, PlanetView, PlayerRow, RungView, ShipView,
-    ShipVoter, ShipVotes, ShopItemView, ShopView, StockView, SuccessionView, TrendView, Viewer,
+    ShipVoter, ShipVotes, ShopItemView, ShopView, StockView, SuccessionView, TrendView, Viewer, WaitingView,
     YouView,
 };

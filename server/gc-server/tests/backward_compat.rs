@@ -86,6 +86,7 @@ fn assert_mode(old: &Old, view: &Value) {
 fn assert_kept(old: &Old, settings: &Value) {
     assert_eq!(settings["botAim"], old.bot_aim, "{}: bot aim changed", old.name);
     assert_eq!(settings["aiIncomePercent"], old.ai_income, "{}: AI income changed", old.name);
+    assert_eq!(settings["gameplay"]["respawnTurns"], 1, "{}: an old save waits one turn to respawn", old.name);
     assert_eq!((settings.get("botDifficulty"), settings.get("cruelAi")), (None, None), "{}: retired keys remain", old.name);
 }
 

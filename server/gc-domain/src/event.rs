@@ -87,6 +87,17 @@ pub enum Event {
         /// True when the side's new comeback bonus is shown on this ship.
         comeback: bool,
     },
+    /// A side's lost last ship is still waiting to respawn; sent as each such turn opens.
+    ShipRespawning {
+        /// Its side.
+        side: Side,
+        /// The id it will have.
+        ship: ShipId,
+        /// Where it waits; `None` when no world was free.
+        planet: Option<PlanetId>,
+        /// Turns until it is a ship again; 0 when its wait is over and no world is free.
+        turns: u32,
+    },
     /// A side lost enough battles in a row to get the comeback bonus until it next wins.
     ComebackGained {
         /// The side.

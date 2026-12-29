@@ -28,6 +28,8 @@ export type PlacedShip = {
   slot: number;
   /** Number of this side's living hulls on this planet. */
   count: number;
+  /** True for a ship waiting to respawn: drawn faded and not pickable. */
+  waiting: boolean;
 };
 
 /** Orbit arc around a planet center: angles and radii at both ends, hover heights, and the swept angle. */
@@ -71,14 +73,18 @@ export class ShipLayout {
     return (baseDist * hullLength) / this.shipLength({ radius: FOCUS_REF_RADIUS });
   }
 
-  /** Living ships, numbered within their own side on each planet so opposing sides never share a spot. */
+  /** Living ships and any waiting one, numbered within their own side on each planet so opposing sides never share a spot. */
   place(state: GalaxyViewState): PlacedShip[] {
-    const rows: { id: string; side: Side; planetId: string; index: number }[] = [];
+    const rows: { id: string; side: Side; planetId: string; index: number; waiting: boolean }[] = [];
     for (const fleet of state.fleets) {
       const living = fleet.ships.filter((ship) => ship.planetId != null && !ship.destroyed);
       living.forEach((ship, index) => {
-        rows.push({ id: ship.id, side: fleet.side, planetId: ship.planetId!, index });
+        rows.push({ id: ship.id, side: fleet.side, planetId: ship.planetId!, index, waiting: false });
       });
+      const waiting = fleet.respawning;
+      if (waiting?.planetId) {
+        rows.push({ id: waiting.shipId, side: fleet.side, planetId: waiting.planetId, index: living.length, waiting: true });
+      }
     }
     const byGroup = new Map<string, typeof rows>();
     for (const row of rows) {

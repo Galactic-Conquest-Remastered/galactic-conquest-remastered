@@ -183,9 +183,20 @@ export const ShipViewSchema = z.object({
 });
 export type ShipView = z.infer<typeof ShipViewSchema>;
 
+/** A lost last ship waiting to respawn. */
+export const WaitingShipSchema = z.object({
+  id: ShipIdSchema,
+  /** Where it waits; null when no world was free. */
+  planet: PlanetIdSchema.nullable(),
+  /** Turns until it is back. */
+  turns: CountSchema,
+});
+
 /** One side's fleet. */
 export const FleetViewSchema = z.object({
   ships: z.array(ShipViewSchema),
+  /** The ship waiting to respawn; it is not one of `ships` and counts against `maxShips`. */
+  respawning: WaitingShipSchema.nullable(),
   done: z.boolean(),
   holdVotes: z.object({ voted: CountSchema, voters: CountSchema, myVote: z.boolean() }),
   shipCost: CreditsSchema,

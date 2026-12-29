@@ -202,6 +202,7 @@
   },
   "turnSeconds": 180,
   "maxShips": 3,
+  "respawnTurns": 1,
   "elections": {
     "petitionMinimum": 2,
     "ballotSeconds": 30,

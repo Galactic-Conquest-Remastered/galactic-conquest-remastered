@@ -234,7 +234,7 @@ fn bots_on_a_human_side_get_the_bot_quota_of_reinforcements_and_vehicles_and_no_
 fn comeback_battle(unlock_heroes: bool) -> Driver {
     let mode = if unlock_heroes { "unlock" } else { "count" };
     let mut driver = Driver::started(&Options {
-        settings: json!({ "comebackAfterLosses": 1, "gameplay": { "startingUnits": 500, "modes": { "hero": mode } } }),
+        settings: json!({ "comebackAfterLosses": 1, "gameplay": { "startingUnits": 500, "respawnTurns": 0, "modes": { "hero": mode } } }),
         ..Options::default()
     });
     let hero = if unlock_heroes { "leia" } else { "luke" };

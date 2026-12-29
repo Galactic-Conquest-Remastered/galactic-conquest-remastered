@@ -21,7 +21,7 @@ use crate::settings::Settings;
 use crate::snapshot::FactionCard;
 use crate::stats::{Score, Standing};
 
-pub use board::{FleetView, HoldVotes, MyVote, PlanetView, ShipView, ShipVoter, ShipVotes};
+pub use board::{FleetView, HoldVotes, MyVote, PlanetView, ShipView, ShipVoter, ShipVotes, WaitingView};
 pub use politics::{CandidateView, CommanderRow, ElectionView, SuccessionView};
 pub use rewards::BonusView;
 pub use shop::{RungView, ShopItemView, ShopView};

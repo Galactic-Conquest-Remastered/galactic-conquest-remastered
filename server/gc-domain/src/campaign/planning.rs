@@ -60,7 +60,7 @@ impl Campaign {
             return Err(Reject::TurnEnded);
         }
         let cap = usize::try_from(self.meta.settings.gameplay.max_ships).unwrap_or(usize::MAX);
-        if self.board.fleet(side).ships().len() >= cap {
+        if self.board.fleet(side).size() >= cap {
             return Err(Reject::ShipLimit);
         }
         if self.next_ship_turn(side).is_some() {

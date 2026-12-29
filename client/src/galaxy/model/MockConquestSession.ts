@@ -54,6 +54,10 @@ export type MockSessionOptions = {
   moveDemo?: boolean;
   /** Gives the viewer's side the comeback bonus after a short delay: on its first ship (`ship`) or on a respawn (`respawn`). */
   comebackDemo?: string;
+  /** Loses the viewer side's fleet and holds it for this many respawn turns, counting one down every few seconds. */
+  respawnDemo?: number;
+  /** Adds a turn to the respawn demo where no world is free. */
+  respawnBlocked?: boolean;
   /** Mode preview: `singleplayer` also drops the planning clock's time limit, as the server does. */
   play?: Play;
   /** History preview: 30 turns of made-up credits, troops and total upgrades per side in place of the fixture's one. */
@@ -71,6 +75,8 @@ const CREDITS_LOOP_MS = 13000;
 /** Move preview: first move after load, then one move each way per loop (room for orbit, turn, wind-up, jump and arrival). */
 const MOVE_DEMO_FIRST_MS = 2000;
 const MOVE_DEMO_LOOP_MS = 16000;
+/** Respawn preview: how long each turn of the wait lasts. */
+const RESPAWN_DEMO_TURN_MS = 6000;
 /** Ballot length of the closing-election preview. */
 const BALLOT_DEMO_MS = 5000;
 
@@ -134,6 +140,8 @@ export class MockConquestSession extends ConquestSessionPort {
     if (options.orderDemo) window.setTimeout(() => session.orderFirstShip(), ORDER_DEMO_MS);
     const comeback = options.comebackDemo;
     if (comeback) window.setTimeout(() => session.gainComeback(comeback === "respawn"), ORDER_DEMO_MS);
+    const wait = options.respawnDemo;
+    if (wait) window.setTimeout(() => session.waitForRespawn(wait, options.respawnBlocked ?? false), ORDER_DEMO_MS);
     if (options.inactionDemo) window.setTimeout(() => session.timeOutIdleTurn(), ORDER_DEMO_MS);
     if (options.chatDemo) window.setTimeout(() => session.postOthersLine(), ORDER_DEMO_MS);
     if (options.creditsDemo) session.loopCreditsDemo(0);
@@ -309,6 +317,25 @@ export class MockConquestSession extends ConquestSessionPort {
     this.store.update({
       view: { ...view, turn, fleets: { ...view.fleets, [side]: { ...fleet, ships } }, comebacks: { ...view.comebacks, [side]: comeback } },
     });
+  }
+
+  /** Opens a turn with the viewer side's ships gone and one waiting `turns`, counts down until it is back, then loses it again. */
+  private waitForRespawn(wait: number, blocked: boolean, turns = wait): void {
+    const view = this.store.getSnapshot().view;
+    const side = view?.you?.side;
+    if (!view || !side) return;
+    const fleet = view.fleets[side];
+    const planet = fleet.respawning?.planet ?? fleet.ships[0]?.planet;
+    if (!planet) return;
+    const turn = view.turn + 1;
+    const back = { id: "99", planet, order: null, destroyed: false, purchasedTurn: null, regeneratedTurn: turn, votes: { count: 0, myVote: null, voters: [] } };
+    const waiting = turns >= (blocked ? 0 : 1);
+    const next = waiting ? { ...fleet, ships: [], respawning: { id: back.id, planet, turns } } : { ...fleet, ships: [back], respawning: null };
+    this.store.update({
+      view: { ...view, turn, serverTime: ServerClock.instance.nowMs(), fleets: { ...view.fleets, [side]: next } },
+      version: this.store.getSnapshot().version + 1,
+    });
+    window.setTimeout(() => this.waitForRespawn(wait, blocked, waiting ? turns - 1 : wait), RESPAWN_DEMO_TURN_MS);
   }
 
   /** The fixture name for a seat and preview options. */

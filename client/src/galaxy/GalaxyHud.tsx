@@ -881,8 +881,9 @@ export function GalaxyHud({
       ) : null}
       {endTurnConfirmOpen && canCommandFleet ? (
         <ConfirmDialog
-          aur="Don't move"
-          title="End the turn without moving any fleet?"
+          // With no fleet to move (its ship is waiting to respawn) the question cannot be about moving one.
+          aur={viewerFleet?.ships.length === 0 ? "End turn" : "Don't move"}
+          title={viewerFleet?.ships.length === 0 ? "Are you sure?" : "End the turn without moving any fleet?"}
           confirm="End turn"
           onCancel={() => setEndTurnConfirmOpen(false)}
           onConfirm={() => {

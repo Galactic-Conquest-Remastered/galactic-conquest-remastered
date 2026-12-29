@@ -232,29 +232,23 @@
         "winner": "a"
       },
       {
-        "type": "shipRespawned",
+        "type": "shipRespawning",
         "side": "b",
         "ship": "2",
         "planet": "coruscant",
-        "comeback": false
+        "turns": 1
       },
       {
         "type": "turnStarted",
         "turn": 3
       }
     ],
-    "playbackMs": 4550
+    "playbackMs": 4650
   },
   {
     "type": "events",
     "version": 26,
     "events": [
-      {
-        "type": "shipDestroyed",
-        "side": "b",
-        "ship": "2",
-        "planet": "coruscant"
-      },
       {
         "type": "planetCaptured",
         "planet": "coruscant",
@@ -275,9 +269,9 @@
           "attacker": "a",
           "attackerShip": "1",
           "defender": "b",
-          "stage": "orbit",
-          "map": "Levels/MP/DeathStar02_01/DeathStar02_01",
-          "mode": "Mode1"
+          "stage": "ground",
+          "map": "Levels/MP/Yavin_01/Yavin_01",
+          "mode": "PlanetaryBattles"
         },
         "winner": "a"
       },
@@ -286,7 +280,7 @@
         "winner": "a"
       }
     ],
-    "playbackMs": 3000
+    "playbackMs": 1600
   },
   {
     "type": "events",
@@ -298,5 +292,23 @@
       }
     ],
     "playbackMs": 0
+  },
+  {
+    "type": "events",
+    "version": 21,
+    "events": [
+      {
+        "type": "shipRespawned",
+        "side": "a",
+        "ship": "2",
+        "planet": "yavin4",
+        "comeback": true
+      },
+      {
+        "type": "turnStarted",
+        "turn": 3
+      }
+    ],
+    "playbackMs": 1850
   }
 ]
