@@ -68,6 +68,10 @@
           "factions": [
             "rebel-alliance"
           ]
+        },
+        {
+          "type": "shipyard",
+          "percent": 0
         }
       ],
       "winMultiplier": 2,
@@ -440,12 +444,17 @@
           {
             "map": "Kashyyyk",
             "gamemode": "Blast",
-            "weight": 0.35
+            "weight": 0.2334
           },
           {
             "map": "Kashyyyk",
             "gamemode": "Strike",
-            "weight": 0.35
+            "weight": 0.2333
+          },
+          {
+            "map": "Kashyyyk",
+            "gamemode": "Heroes Versus Villains",
+            "weight": 0.2333
           }
         ]
       },
@@ -1183,6 +1192,10 @@
           "factions": [
             "resistance"
           ]
+        },
+        {
+          "type": "shipyard",
+          "percent": 0
         }
       ],
       "winMultiplier": 1.75,
@@ -1573,14 +1586,13 @@
   ],
   "fleetStart": {
     "a": "hoth",
-    "b": "coruscant"
+    "b": "endor"
   },
   "matchups": {
     "galactic-republic@separatist-alliance": {
       "planets": {
         "coruscant": {
-          "owner": "a",
-          "capital": "a"
+          "owner": "a"
         },
         "kamino": {
           "owner": "a"
@@ -1596,8 +1608,7 @@
           "capital": null
         },
         "geonosis": {
-          "owner": "b",
-          "capital": "b"
+          "owner": "b"
         },
         "scarif": {
           "owner": "b"
@@ -1611,7 +1622,7 @@
         },
         "endor": {
           "owner": "a",
-          "capital": null
+          "capital": "a"
         },
         "ajan-kloss": {
           "owner": "b",
@@ -1624,15 +1635,16 @@
           "owner": "a"
         },
         "hoth": {
-          "owner": "b"
+          "owner": "b",
+          "capital": "b"
         },
         "bespin": {
           "owner": "a"
         }
       },
       "fleetStart": {
-        "a": "coruscant",
-        "b": "geonosis"
+        "a": "endor",
+        "b": "hoth"
       }
     },
     "resistance@first-order": {
@@ -1672,11 +1684,10 @@
         },
         "endor": {
           "owner": "b",
-          "capital": null
+          "capital": "b"
         },
         "coruscant": {
-          "owner": "b",
-          "capital": "b"
+          "owner": "b"
         },
         "mustafar": {
           "owner": "b"
@@ -1691,7 +1702,7 @@
       },
       "fleetStart": {
         "a": "hoth",
-        "b": "coruscant"
+        "b": "endor"
       }
     },
     "separatist-alliance@galactic-empire": {
@@ -1715,7 +1726,7 @@
         },
         "endor": {
           "owner": "b",
-          "capital": null
+          "capital": "b"
         },
         "yavin": {
           "owner": "b"
@@ -1763,13 +1774,12 @@
           "owner": "b"
         },
         "coruscant": {
-          "owner": "b",
-          "capital": "b"
+          "owner": "b"
         }
       },
       "fleetStart": {
         "a": "hoth",
-        "b": "coruscant"
+        "b": "endor"
       }
     },
     "galactic-republic@first-order": {

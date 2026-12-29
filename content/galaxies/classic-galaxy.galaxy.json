@@ -63,6 +63,10 @@
             "first-order",
             "galactic-empire"
           ]
+        },
+        {
+          "type": "shipyard",
+          "percent": 0
         }
       ],
       "winMultiplier": 1.75,
@@ -247,6 +251,10 @@
           "factions": [
             "first-order"
           ]
+        },
+        {
+          "type": "shipyard",
+          "percent": 0
         }
       ],
       "winMultiplier": 2,
@@ -260,12 +268,27 @@
           {
             "map": "Kashyyyk",
             "gamemode": "Galactic Assault",
-            "weight": 0.5
+            "weight": 0.15
           },
           {
             "map": "Kashyyyk",
             "gamemode": "Supremacy",
-            "weight": 0.5
+            "weight": 0.15
+          },
+          {
+            "map": "Kashyyyk",
+            "gamemode": "Blast",
+            "weight": 0.2334
+          },
+          {
+            "map": "Kashyyyk",
+            "gamemode": "Strike",
+            "weight": 0.2333
+          },
+          {
+            "map": "Kashyyyk",
+            "gamemode": "Heroes Versus Villains",
+            "weight": 0.2333
           }
         ]
       },
@@ -1241,33 +1264,31 @@
   ],
   "fleetStart": {
     "a": "hoth",
-    "b": "coruscant"
+    "b": "endor"
   },
   "matchups": {
     "galactic-republic@separatist-alliance": {
       "planets": {
         "coruscant": {
-          "owner": "a",
-          "capital": "a"
+          "owner": "a"
         },
         "dagobah": {
           "owner": "b"
         },
         "endor": {
           "owner": "a",
-          "capital": null
+          "capital": "a"
         },
         "felucia": {
           "owner": null,
           "capital": null
         },
         "geonosis": {
-          "owner": "b",
-          "capital": "b"
+          "owner": "b"
         },
         "hoth": {
           "owner": "b",
-          "capital": null
+          "capital": "b"
         },
         "kashyyyk": {
           "owner": null
@@ -1302,19 +1323,18 @@
         }
       },
       "fleetStart": {
-        "a": "coruscant",
-        "b": "geonosis"
+        "a": "endor",
+        "b": "hoth"
       }
     },
     "resistance@first-order": {
       "planets": {
         "coruscant": {
-          "owner": "b",
-          "capital": "b"
+          "owner": "b"
         },
         "endor": {
           "owner": "b",
-          "capital": null
+          "capital": "b"
         },
         "felucia": {
           "owner": null,
@@ -1346,7 +1366,7 @@
       },
       "fleetStart": {
         "a": "hoth",
-        "b": "coruscant"
+        "b": "endor"
       }
     },
     "separatist-alliance@galactic-empire": {
@@ -1362,15 +1382,14 @@
     "galactic-republic@galactic-empire": {
       "planets": {
         "coruscant": {
-          "owner": "b",
-          "capital": "b"
+          "owner": "b"
         },
         "dagobah": {
           "owner": "a"
         },
         "endor": {
           "owner": "b",
-          "capital": null
+          "capital": "b"
         },
         "felucia": {
           "owner": "a"
@@ -1415,7 +1434,7 @@
       },
       "fleetStart": {
         "a": "hoth",
-        "b": "coruscant"
+        "b": "endor"
       }
     },
     "galactic-republic@first-order": {
