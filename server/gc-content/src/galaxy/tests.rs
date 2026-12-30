@@ -5,6 +5,9 @@ use serde_json::{Value, json};
 use super::*;
 use crate::issue::Issue;
 use crate::map_catalog::MapCatalog;
+use crate::native_worlds::{NativeRemap, NativeWorlds};
+use rand::SeedableRng;
+use rand_chacha::ChaCha8Rng;
 
 /// Layout row used by every test planet.
 fn layout(x: f64, z: f64, look: &str) -> Value {
@@ -402,4 +405,52 @@ fn a_capital_a_matchup_sets_replaces_the_base_capital_of_that_side() {
     value["matchups"] = json!({ "x@y": { "planets": { "c": { "owner": "a", "capital": "a" } } } });
     let galaxy = parse(&value).unwrap();
     assert_eq!(capitals_for(&galaxy, "x", "y"), (Some("c".into()), Some("b".into())));
+}
+
+/// `minimal` with stand-ins on `c` for one of its two weighted matches.
+fn with_era_fallbacks() -> Value {
+    let mut value = minimal();
+    value["planets"][2]["battle"] = json!({ "options": [
+        { "map": "Geonosis", "gamemode": "Galactic Assault", "weight": 0.5,
+          "eraFallbacks": { "ot": { "map": "Hoth", "gamemode": "Blast" }, "sequel": { "map": "Crait", "gamemode": "Blast" } } },
+        { "map": "Geonosis", "gamemode": "Supremacy", "weight": 0.5 }
+    ] });
+    value
+}
+
+#[test]
+fn era_fallbacks_are_read_off_each_match_and_survive_a_serde_round_trip() {
+    let galaxy = parse(&with_era_fallbacks()).unwrap();
+    let rows = galaxy.planet("c").unwrap().era_fallbacks();
+    let found: Vec<(Era, &str, &str)> =
+        rows.iter().map(|row| (row.era, row.backs.mode_name.as_str(), row.battle.map_name.as_str())).collect();
+    assert_eq!(found, vec![(Era::Ot, "Galactic Assault", "Hoth"), (Era::Sequel, "Galactic Assault", "Crait")]);
+    let again: Galaxy = serde_json::from_str(&serde_json::to_string(&galaxy).unwrap()).unwrap();
+    assert_eq!(again, galaxy);
+}
+
+#[test]
+fn native_maps_play_the_match_named_for_their_era_and_draw_only_the_rest() {
+    let catalog = MapCatalog::shipped();
+    let worlds = NativeWorlds::shipped(&catalog);
+    let remap = NativeRemap::new(Era::Ot, &worlds, &catalog, false, true);
+    let galaxy = parse(&with_era_fallbacks()).unwrap().with_native_battles(&remap, &mut ChaCha8Rng::seed_from_u64(2));
+    let played = galaxy.planet("c").unwrap();
+    let matches: Vec<&MapMode> = played.battle().unwrap().candidates().collect();
+    assert_eq!((matches[0].map_name.as_str(), matches[0].mode_name.as_str()), ("Hoth", "Blast"));
+    assert!(matches.iter().all(|battle| worlds.is_playable(battle, Era::Ot, true)), "{matches:?}");
+    assert!(played.era_fallbacks().is_empty());
+}
+
+#[test]
+fn a_matching_era_keeps_the_match_and_a_bad_era_fallback_is_rejected() {
+    let catalog = MapCatalog::shipped();
+    let worlds = NativeWorlds::shipped(&catalog);
+    let remap = NativeRemap::new(Era::Prequel, &worlds, &catalog, false, true);
+    let parsed = parse(&with_era_fallbacks()).unwrap();
+    let kept = parsed.with_native_battles(&remap, &mut ChaCha8Rng::seed_from_u64(2));
+    assert_eq!(kept.planet("c").unwrap().battle(), parsed.planet("c").unwrap().battle());
+    let mut value = with_era_fallbacks();
+    value["planets"][2]["battle"]["options"][0]["eraFallbacks"] = json!({ "old": { "map": "Hoth", "gamemode": "Blast" } });
+    assert_eq!(parse(&value).unwrap_err()[0].path(), "planets.2.battle.options.0.eraFallbacks.old");
 }

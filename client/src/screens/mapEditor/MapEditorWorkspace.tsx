@@ -14,12 +14,17 @@ import { FlagIcon, GearIcon, PlusIcon } from "../../ui/icons";
 import { playClickSound, playHoverSound } from "../../ui/sounds";
 import "../LobbyScreen.css";
 import { AddWorldPanel, BLANK_WORLD } from "./AddWorldPanel";
+import { FALLBACK_ERAS, eraAllows, eraOfMatchup } from "./eraLockCompat";
+import type { Era } from "@shared/galaxy/schema.js";
 import { BattlePickerModal } from "./BattlePickerModal";
 import {
   addBattleOption,
   battleOptionsList,
   clearMatchupOverride,
   clearPlanetMatchupOverride,
+  matchKey,
+  moveEraFallbacks,
+  setEraFallback,
   draftFromDefinition,
   draftToGalaxyViewState,
   findExistingCapitalForSide,
@@ -51,6 +56,7 @@ import type { PlanetPreset } from "./planetPresets";
 
 type BattleTarget =
   | { kind: "planet"; id: string; slotIndex: number | "add" }
+  | { kind: "eraFallback"; id: string; slotIndex: number; era: Era }
   | { kind: "space" }
   | { kind: "fallback" }
   | null;
@@ -86,6 +92,12 @@ export function MapEditorWorkspace({ initial, savedId, onExit, onReady }: Worksp
   const savedIdRef = useRef(savedId);
   const { draft, setDraft, undo, redo, canUndo, canRedo } = useDraftHistory(initial);
   const [matchupKey, setMatchupKey] = useState("any");
+  // The preset whose fallbacks the Match tab shows. Picking a map preset moves it; picking it leaves the map alone.
+  const [fallbackEra, setFallbackEra] = useState<Era>("ot");
+  useEffect(() => {
+    const era = eraOfMatchup(matchupKey);
+    if (era) setFallbackEra(era);
+  }, [matchupKey]);
   const matchup = useMemo(() => resolveMatchupKeyDescriptor(matchupKey), [matchupKey]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -385,7 +397,18 @@ export function MapEditorWorkspace({ initial, savedId, onExit, onReady }: Worksp
     [say, serialize],
   );
 
-  const battleModalPlanet = battle?.kind === "planet" ? (draft.planets.find((p) => p.id === battle.id) ?? null) : null;
+  const battleModalPlanet =
+    battle?.kind === "planet" || battle?.kind === "eraFallback"
+      ? (draft.planets.find((p) => p.id === battle.id) ?? null)
+      : null;
+  // The planet match an era fallback is being picked for, and the maps that era can play.
+  const fallbackMatch =
+    battle?.kind === "eraFallback" ? battleOptionsList(battleModalPlanet?.battle)[battle.slotIndex] : undefined;
+  const pickingEra = battle?.kind === "eraFallback" ? battle.era : undefined;
+  const fallbackMaps = useMemo(
+    () => (pickingEra ? (map: string, mode: string) => eraAllows(pickingEra, map, mode) : undefined),
+    [pickingEra],
+  );
   const status = validation.valid
     ? "Ready"
     : !validation.hasSideA || !validation.hasSideB
@@ -506,6 +529,10 @@ export function MapEditorWorkspace({ initial, savedId, onExit, onReady }: Worksp
                 }
                 onSetWaypoint={(id, waypoint) => setDraft((d) => setPlanetWaypoint(d, id, waypoint))}
                 onEditBattleSlot={(id, slotIndex) => setBattle({ kind: "planet", id, slotIndex })}
+                fallbackEra={fallbackEra}
+                onPickFallbackEra={setFallbackEra}
+                onEditEraFallback={(id, slotIndex, era) => setBattle({ kind: "eraFallback", id, slotIndex, era })}
+                onClearEraFallback={(id, match, era) => setDraft((d) => setEraFallback(d, id, match, era, null))}
                 onAddBattleSlot={(id) => setBattle({ kind: "planet", id, slotIndex: "add" })}
                 onUnlink={(a, b) => setDraft((d) => toggleDraftLane(d, a, b))}
                 onSelect={(id) => {
@@ -621,7 +648,12 @@ export function MapEditorWorkspace({ initial, savedId, onExit, onReady }: Worksp
               ? `Battle on ${battleModalPlanet?.name ?? "world"}`
               : battle.kind === "space"
                 ? "Space battle"
-                : "Fallback battle"
+                : battle.kind === "eraFallback"
+                  ? `${
+                      resolveMatchupKeyDescriptor(FALLBACK_ERAS.find((row) => row.id === battle.era)!.matchupKey)
+                        .presetName
+                    } fallback`
+                  : "Fallback battle"
           }
           look={battleModalPlanet?.look ?? "gas"}
           current={
@@ -638,9 +670,16 @@ export function MapEditorWorkspace({ initial, savedId, onExit, onReady }: Worksp
                 })()
               : battle.kind === "space"
                 ? primaryBattlePair(draft.spaceBattle)
-                : (draft.fallbackBattle ?? null)
+                : battle.kind === "eraFallback"
+                  ? ((fallbackMatch &&
+                      battleModalPlanet?.eraFallbacks?.[matchKey(fallbackMatch.map, fallbackMatch.gamemode)]?.[
+                        battle.era
+                      ]) ??
+                    null)
+                  : (draft.fallbackBattle ?? null)
           }
           multi={battle.kind === "planet"}
+          allows={fallbackMaps}
           onSelect={(pairs) => {
             const [pair, ...extra] = pairs;
             if (!pair) return;
@@ -666,7 +705,13 @@ export function MapEditorWorkspace({ initial, savedId, onExit, onReady }: Worksp
                 // Extra shift-picked modes join the list as new options beside the edited slot.
                 for (const added of extra) nextList = addBattleOption(nextList, added);
               }
-              updatePlanet(battle.id, { battle: optionsToBattleSpec(nextList) });
+              const edited = battle.slotIndex === "add" ? undefined : currentList[battle.slotIndex];
+              updatePlanet(battle.id, {
+                battle: optionsToBattleSpec(nextList),
+                ...(edited ? { eraFallbacks: moveEraFallbacks(battleModalPlanet?.eraFallbacks, edited, pair) } : {}),
+              });
+            } else if (battle.kind === "eraFallback") {
+              if (fallbackMatch) setDraft((d) => setEraFallback(d, battle.id, fallbackMatch, battle.era, pair));
             } else if (battle.kind === "space") {
               setDraft((d) => ({ ...d, spaceBattle: { kind: "fixed", ...pair } }));
             } else {

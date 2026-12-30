@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use gc_content::{Content, ContentFiles, PerSide, Slug, TextFile};
+use gc_content::{Content, ContentFiles, Era, PerSide, Slug, TextFile};
 
 /// The repository's built-in content directory for `kind` (`galaxies` or `factions`).
 fn builtin_dir(kind: &str) -> PathBuf {
@@ -217,4 +217,29 @@ fn the_resistance_roster_has_an_at_st_on_the_first_order_kits() {
         faction.items.iter().find(|i| i.id.as_str() == item).unwrap().kits().to_vec()
     };
     assert_eq!(faction_kits("resistance", "resistance-at-st"), faction_kits("first-order", "first-order-at-st"));
+}
+
+#[test]
+fn every_shipped_match_has_an_era_fallback_wherever_native_maps_would_replace_it() {
+    let content = shipped();
+    let worlds = content.native_worlds();
+    for entry in content.galaxies() {
+        for era in Era::ALL {
+            for planet in entry.value.planets() {
+                let Some(link) = planet.battle() else { continue };
+                for battle in link.candidates() {
+                    // Space matches are left to the draw, which keeps them in space.
+                    if worlds.is_native(battle, era) || ["SpaceBattle", "Mode7"].contains(&battle.mode.as_str()) {
+                        continue;
+                    }
+                    let named = planet
+                        .era_fallbacks()
+                        .iter()
+                        .find(|row| row.era == era && row.backs.map == battle.map && row.backs.mode == battle.mode);
+                    let at = format!("{} {} {} {} {era:?}", entry.value.id(), planet.id(), battle.map_name, battle.mode_name);
+                    assert!(named.is_some_and(|row| worlds.is_playable(&row.battle, era, true)), "{at}");
+                }
+            }
+        }
+    }
 }

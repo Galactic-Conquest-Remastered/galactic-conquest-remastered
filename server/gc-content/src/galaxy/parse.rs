@@ -5,11 +5,12 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 use serde_json::Value;
 
-use super::{Galaxy, Layout, MatchupOverride, Planet, PlanetId, rules};
+use super::{EraFallback, Galaxy, Layout, MatchupOverride, Planet, PlanetId, rules};
 use crate::battle_link::{BattleLink, join, parse_fixed, parse_link};
 use crate::bonus::Bonus;
 use crate::issue::Issue;
-use crate::map_catalog::MapCatalog;
+use crate::map_catalog::{MapCatalog, MapMode};
+use crate::native_worlds::Era;
 use crate::slug::Slug;
 use crate::{PerSide, Side};
 
@@ -148,7 +149,11 @@ fn build_planet(row: PlanetInput, index: usize, catalog: &MapCatalog, issues: &m
     let capturable = row.capturable.unwrap_or(true);
     let default_multiplier = if capturable { 1.0 } else { 0.0 };
     check_planet_fields(&row, &path, issues);
-    let battle = row.battle.and_then(|raw| collect(parse_link(&raw, catalog, &join(&path, "battle")), issues));
+    let mut era_fallbacks = Vec::new();
+    let battle = row.battle.and_then(|mut raw| {
+        era_fallbacks = lift_era_fallbacks(&mut raw, catalog, &join(&path, "battle"), issues);
+        collect(parse_link(&raw, catalog, &join(&path, "battle")), issues)
+    });
     let fallback_battle =
         row.fallback_battle.and_then(|raw| collect(parse_fixed(&raw, catalog, &join(&path, "fallbackBattle")), issues));
     Planet {
@@ -164,7 +169,47 @@ fn build_planet(row: PlanetInput, index: usize, catalog: &MapCatalog, issues: &m
         layout: Layout { look: if capturable { row.layout.look } else { None }, ..row.layout },
         battle,
         fallback_battle,
+        era_fallbacks,
     }
+}
+
+/// Takes every `eraFallbacks` block off a plain-English battle (the fixed match or each weighted option), so the
+/// battle parsers only see the match itself.
+fn lift_era_fallbacks(raw: &mut Value, catalog: &MapCatalog, path: &str, issues: &mut Vec<Issue>) -> Vec<EraFallback> {
+    let rows: Vec<(String, &mut Value)> = if raw.get("options").is_some() {
+        let options = raw.get_mut("options").and_then(Value::as_array_mut).into_iter().flatten();
+        options.enumerate().map(|(index, option)| (join(path, &format!("options.{index}")), option)).collect()
+    } else {
+        vec![(path.to_owned(), raw)]
+    };
+    let mut lifted = Vec::new();
+    for (at, row) in rows {
+        let Some(blocks) = row.as_object_mut().and_then(|object| object.remove("eraFallbacks")) else { continue };
+        let Some(backs) = collect(parse_fixed(row, catalog, &at).or_else(|_| resolve_match(row, catalog, &at)), issues) else {
+            continue;
+        };
+        let at = join(&at, "eraFallbacks");
+        let Some(blocks) = blocks.as_object() else {
+            issues.push(Issue::new(at, "Expected an object keyed by era"));
+            continue;
+        };
+        for (key, value) in blocks {
+            let Ok(era) = serde_json::from_value::<Era>(Value::String(key.clone())) else {
+                issues.push(Issue::new(join(&at, key), "Era must be ot, prequel or sequel"));
+                continue;
+            };
+            if let Some(battle) = collect(parse_fixed(value, catalog, &join(&at, key)), issues) {
+                lifted.push(EraFallback { era, backs: backs.clone(), battle });
+            }
+        }
+    }
+    lifted
+}
+
+/// The match a weighted option names, leaving its weight aside.
+fn resolve_match(row: &Value, catalog: &MapCatalog, path: &str) -> Result<MapMode, Vec<Issue>> {
+    let text = |key: &str| row.get(key).and_then(Value::as_str).unwrap_or_default();
+    catalog.resolve_or_explain(text("map"), text("gamemode")).map_err(|message| vec![Issue::new(path, message)])
 }
 
 /// Checks a planet's own fields: non-empty text, multiplier signs, layout ranges, and bonus rows.

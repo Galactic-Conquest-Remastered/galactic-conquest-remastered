@@ -14,7 +14,7 @@ type MatchupSelectorProps = {
 };
 
 // Renders a Battlefront II arrow stepper (`◄ VALUE ►`).
-function MeStepper({
+export function MeStepper({
   value,
   prevLabel,
   nextLabel,

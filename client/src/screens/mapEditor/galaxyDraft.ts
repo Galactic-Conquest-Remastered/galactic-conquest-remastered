@@ -13,6 +13,8 @@ import {
   type NormalizedBattleLink,
   type NormalizedGalaxyDefinition,
   type PlanetLook,
+  type Era,
+  type EraFallback,
 } from "@shared/galaxy/schema.js";
 import { ShippedCatalog } from "../../app/ShippedCatalog.js";
 import { MAP_SPREAD } from "../../galaxy/model/presentation.js";
@@ -54,6 +56,8 @@ export type EditorPlanet = {
   bonuses: PlanetBonus[];
   battle?: EditorBattleSpec;
   fallbackBattle?: { map: string; gamemode: string };
+  /** Per match (`matchKey`), what each era plays instead when cross-era battles are off. */
+  eraFallbacks?: Record<string, Partial<Record<Era, { map: string; gamemode: string }>>>;
 };
 
 export type EditorMatchupPlanetOverride = {
@@ -378,18 +382,73 @@ function fromNormalizedBattle(link: NormalizedBattleLink): EditorBattleSpec {
   };
 }
 
-// Converts a battle spec into clean plain-English `.galaxy.json` object syntax.
-function toJsonBattle(link: EditorBattleSpec): unknown {
+// Converts a battle spec into clean plain-English `.galaxy.json` object syntax, each match with its era fallbacks.
+function toJsonBattle(link: EditorBattleSpec, fallbacks: EditorPlanet["eraFallbacks"]): unknown {
+  const match = (map: string, gamemode: string) => {
+    const eras = fallbacks?.[matchKey(map, gamemode)];
+    return { map, gamemode, ...(eras && Object.keys(eras).length > 0 ? { eraFallbacks: eras } : {}) };
+  };
   if (link.kind === "fixed") {
-    return { map: link.map, gamemode: link.gamemode };
+    return match(link.map, link.gamemode);
   }
   return {
-    options: link.options.map((o) => ({
-      map: o.map,
-      gamemode: o.gamemode,
-      weight: round4(o.weight),
-    })),
+    options: link.options.map((o) => ({ ...match(o.map, o.gamemode), weight: round4(o.weight) })),
   };
+}
+
+// Identifies one match by its Kyber ids, so alias spellings share their fallbacks.
+export function matchKey(map: string, gamemode: string): string {
+  const resolved = MapCatalog.instance.resolve(map, gamemode);
+  return resolved ? `${resolved.map}|${resolved.mode}` : `${map}|${gamemode}`.toLowerCase();
+}
+
+// Groups a parsed planet's era fallbacks by the match they stand in for.
+function fromNormalizedFallbacks(rows: readonly EraFallback[] | undefined): EditorPlanet["eraFallbacks"] {
+  if (!rows?.length) return undefined;
+  const out: NonNullable<EditorPlanet["eraFallbacks"]> = {};
+  for (const row of rows) {
+    const key = matchKey(row.match.mapName, row.match.modeName);
+    out[key] = { ...out[key], [row.era]: { map: row.battle.mapName, gamemode: row.battle.modeName } };
+  }
+  return out;
+}
+
+// Sets or clears (`null`) what one era plays instead of a planet's match.
+export function setEraFallback(
+  draft: EditorGalaxyDraft,
+  planetId: string,
+  match: { map: string; gamemode: string },
+  era: Era,
+  pair: { map: string; gamemode: string } | null,
+): EditorGalaxyDraft {
+  const key = matchKey(match.map, match.gamemode);
+  return {
+    ...draft,
+    planets: draft.planets.map((p) => {
+      if (p.id !== planetId) return p;
+      const eras = { ...p.eraFallbacks?.[key] };
+      if (pair) eras[era] = { map: pair.map, gamemode: pair.gamemode };
+      else delete eras[era];
+      const eraFallbacks = { ...p.eraFallbacks, [key]: eras };
+      if (Object.keys(eras).length === 0) delete eraFallbacks[key];
+      return { ...p, eraFallbacks };
+    }),
+  };
+}
+
+// Carries a match's fallbacks over when the match itself is swapped for another.
+export function moveEraFallbacks(
+  fallbacks: EditorPlanet["eraFallbacks"],
+  from: { map: string; gamemode: string },
+  to: { map: string; gamemode: string },
+): EditorPlanet["eraFallbacks"] {
+  const fromKey = matchKey(from.map, from.gamemode);
+  const eras = fallbacks?.[fromKey];
+  if (!eras) return fallbacks;
+  const next = { ...fallbacks };
+  delete next[fromKey];
+  next[matchKey(to.map, to.gamemode)] = eras;
+  return next;
 }
 
 // Returns the primary `{ map, gamemode }` summary for display and recommended sorting.
@@ -735,6 +794,7 @@ export function draftFromDefinition(
       lossMultiplier: p.lossMultiplier,
       bonuses: structuredClone(p.bonuses),
       battle: p.battle ? fromNormalizedBattle(p.battle) : undefined,
+      eraFallbacks: fromNormalizedFallbacks(p.eraFallbacks),
       fallbackBattle: p.fallbackBattle
         ? { map: p.fallbackBattle.mapName, gamemode: p.fallbackBattle.modeName }
         : undefined,
@@ -793,6 +853,7 @@ export function applyPresetFields(planet: EditorPlanet, preset: PlanetPreset): E
     lossMultiplier: preset.capturable ? (planet.lossMultiplier || 1) : 0,
     battle: presetBattleSpec(preset),
     fallbackBattle: preset.capturable ? planet.fallbackBattle : undefined,
+    eraFallbacks: undefined,
   };
 }
 
@@ -885,6 +946,7 @@ export function setPlanetWaypoint(draft: EditorGalaxyDraft, planetId: string, wa
             capital: undefined,
             look: undefined,
             hero: undefined,
+            eraFallbacks: undefined,
             seed: undefined,
             relief: undefined,
             erosionColor: undefined,
@@ -1204,7 +1266,7 @@ export function serializeGalaxyObject(draft: EditorGalaxyDraft): Record<string, 
       ...(p.capturable && p.owner !== null ? { owner: p.owner } : {}),
       ...(p.capturable && p.capital ? { capital: p.capital } : {}),
       ...(p.capturable && p.hero?.trim() ? { hero: p.hero.trim() } : {}),
-      ...(p.capturable && p.battle ? { battle: toJsonBattle(p.battle) } : {}),
+      ...(p.capturable && p.battle ? { battle: toJsonBattle(p.battle, p.eraFallbacks) } : {}),
       ...(p.capturable && p.fallbackBattle ? { fallbackBattle: p.fallbackBattle } : {}),
       layout: {
         x: round2(p.x),
@@ -1226,7 +1288,7 @@ export function serializeGalaxyObject(draft: EditorGalaxyDraft): Record<string, 
     lanes: draft.lanes,
     fleetStart: draft.fleetStart,
     ...(serializedMatchups ? { matchups: serializedMatchups } : {}),
-    spaceBattle: toJsonBattle(draft.spaceBattle),
+    spaceBattle: toJsonBattle(draft.spaceBattle, undefined),
     ...(draft.fallbackBattle ? { fallbackBattle: draft.fallbackBattle } : {}),
   };
   return out;

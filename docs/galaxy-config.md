@@ -5,7 +5,7 @@ A galaxy is the campaign map: planets, lanes, starting owners, battles and bonus
 ## Files
 
 - A galaxy file is named `<id>.galaxy.json`. Its `id` must equal the file name without that suffix.
-- Built-in galaxies live in the content folder (`content/galaxies/`): `classic-galaxy` ("Classic", the default: the 13 worlds of the 2005 Galactic Conquest map, with its hyperspace junctions as waypoints), `classic-expanded` ("Classic Expanded": every Battlefront II ground world near its canon position, with Classic's junctions and no dead ends). The old `full-galaxy-large` (57 worlds), `full-galaxy-medium` and `full-galaxy-small` are no longer shipped; they live in `content/test/galaxies` as test fixtures.
+- Built-in galaxies live in the content folder (`content/galaxies/`): `classic-galaxy` ("Classic", the default: the 13 worlds of the 2005 Galactic Conquest map, with its hyperspace junctions as waypoints), `classic-expanded` ("Classic Expanded": every Battlefront II ground world near its canon position, with Classic's junctions and no dead ends). Both name [era fallbacks](#era-fallbacks) for their matches. The old `full-galaxy-large` (57 worlds), `full-galaxy-medium` and `full-galaxy-small` are no longer shipped; they live in `content/test/galaxies` as test fixtures.
 - Your own galaxies go in the user galaxies folder: `galaxies.userDir` in the [server config](server-config.md) (default `<dataDir>/galaxies`). Both sets load together. The app's map editor saves there too.
 - To play one, set `campaign.galaxyId` (server config) or pick it in the app's campaign settings.
 
@@ -115,6 +115,17 @@ or a weighted list. Each match rolls one option by its weight:
 4. If nothing is left, the world's `fallbackBattle` is used, then the galaxy's.
 
 A campaign refuses to start if any world has no playable battle after step 3 and no usable fallback. Give every world at least one battle that is not CO-OP, or set a non-CO-OP `fallbackBattle`.
+
+### Era fallbacks
+
+With cross-era battles off, a match from another era cannot be played. A planet's match may name what each era plays instead, in `eraFallbacks` on the match itself (the fixed `battle`, or each entry of `options`):
+
+```json
+{ "map": "Hoth", "gamemode": "Blast", "weight": 0.35,
+  "eraFallbacks": { "prequel": { "map": "Kamino", "gamemode": "Blast" } } }
+```
+
+The keys are `ot`, `prequel` and `sequel`, one per same-era matchup. An era with no entry, or one whose entry cannot be played, gets a random world of the planet's type. Cross-era battles ignore the block. The map editor writes it from the Match tab.
 
 ### Orbit versus ground
 

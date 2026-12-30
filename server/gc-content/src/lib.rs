@@ -37,7 +37,7 @@ pub use bonus::{
 pub use era_lock::{EraLock, EraLocks, NoSupportedBattle, supported};
 pub use faction::{Faction, FactionKyber, Item, ItemCategory, ItemKits, TrooperClass, parse_faction};
 pub use galaxy::{
-    CapitalOverride, FleetStartOverride, Galaxy, Layout, Look, MIN_PLANET_SEPARATION, MatchupOverride, OwnerOverride, Planet, PlanetId,
+    CapitalOverride, EraFallback, FleetStartOverride, Galaxy, Layout, Look, MIN_PLANET_SEPARATION, MatchupOverride, OwnerOverride, Planet, PlanetId,
     PlanetOverride, parse_galaxy,
 };
 pub use defaults::default_galaxy_id;

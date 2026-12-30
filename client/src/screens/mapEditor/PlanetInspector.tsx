@@ -11,11 +11,18 @@ import { PlanetIcon } from "../../galaxy/planets/planetThumbnails";
 import { recipeForLook } from "../../galaxy/planets/recipes";
 import { hashId } from "../../galaxy/sceneShared";
 import { CreditIcon, GemIcon, LockIcon, PlusIcon, RouteIcon, StarIcon, UsersIcon } from "../../ui/icons";
+import { BfButton, BfDialog, useDialogClose } from "../../ui/BfDialog";
 import { ScrollFadeBox } from "../../ui/ScrollFadeBox";
 import { playClickSound, playHoverSound } from "../../ui/sounds";
 import { PLANET_LOOKS, lookInfo } from "./biomeMap";
 import { BonusItemPickerModal } from "./BonusItemPickerModal";
-import { hasIncompatibleMatchup, matchCompatibility, nativeMapsCompatible } from "./eraLockCompat";
+import {
+  FALLBACK_ERAS,
+  eraAllows,
+  hasIncompatibleMatchup,
+  matchCompatibility,
+  nativeMapsCompatible,
+} from "./eraLockCompat";
 import { FactionScopeSelect } from "./FactionScopeSelect";
 import {
   battleOptionsList,
@@ -23,6 +30,7 @@ import {
   findBonusConflict,
   getEffectiveFleetStart,
   getEffectivePlanetControl,
+  matchKey,
   isFleetStartPlanet,
   listBonusItemOptions,
   optionsToBattleSpec,
@@ -35,7 +43,8 @@ import {
   type EditorPlanet,
 } from "./galaxyDraft";
 import { MatchCompatModal } from "./MatchCompatModal";
-import { MatchupSelector } from "./MatchupSelector";
+import type { Era } from "@shared/galaxy/schema.js";
+import { MatchupSelector, MeStepper } from "./MatchupSelector";
 import { MeNumberField } from "./MeNumberField";
 import { MeSlider } from "./MeSlider";
 import type { NumberRule } from "./numberRule";
@@ -106,6 +115,10 @@ type PlanetInspectorProps = {
   onSetFleetStart: (side: GalaxySide, id: string) => void;
   onSetWaypoint: (id: string, waypoint: boolean) => void;
   onEditBattleSlot: (planetId: string, index: number) => void;
+  fallbackEra: Era;
+  onPickFallbackEra: (era: Era) => void;
+  onEditEraFallback: (planetId: string, index: number, era: Era) => void;
+  onClearEraFallback: (planetId: string, match: { map: string; gamemode: string }, era: Era) => void;
   onAddBattleSlot: (planetId: string) => void;
   onUnlink: (a: string, b: string) => void;
   onSelect: (id: string) => void;
@@ -174,6 +187,24 @@ function BonusTypeIcon({ type }: { type: PlanetBonus["type"] }) {
   );
 }
 
+// Explains what a fallback is; Back or Escape closes.
+function AboutFallbacksDialog({ onClose }: { onClose: () => void }) {
+  const [closing, dismiss] = useDialogClose(onClose);
+  return (
+    <BfDialog aur="Fallbacks" title="Fallbacks" size="narrow" closing={closing} onCancel={dismiss}>
+      <p>
+        With cross-era battles off, a match from another era than the campaign's factions cannot be played. Its
+        fallback for that preset is played instead. With none set, a random map that suits the planet is used.
+      </p>
+      <div className="bf-dlg-acts">
+        <BfButton kind="hot" onClick={dismiss}>
+          Back
+        </BfButton>
+      </div>
+    </BfDialog>
+  );
+}
+
 // Edits one selected world on the right; keeps BF2 hairline discipline across World, Surface, Control, Match, and Bonus.
 export function PlanetInspector(props: PlanetInspectorProps) {
   const {
@@ -190,6 +221,10 @@ export function PlanetInspector(props: PlanetInspectorProps) {
     onSetFleetStart,
     onSetWaypoint,
     onEditBattleSlot,
+    fallbackEra: era,
+    onPickFallbackEra,
+    onEditEraFallback,
+    onClearEraFallback,
     onAddBattleSlot,
     onUnlink,
     onSelect,
@@ -238,6 +273,20 @@ export function PlanetInspector(props: PlanetInspectorProps) {
     .map(([a, b]) => (a === planet.id ? b : a));
   const matchOptions = useMemo(() => battleOptionsList(planet.battle), [planet.battle]);
   const probCheck = useMemo(() => validateBattleProbabilities(matchOptions), [matchOptions]);
+  // Fallback controls are hidden until asked for.
+  const [showFallbacks, setShowFallbacks] = useState(false);
+  const [aboutFallbacks, setAboutFallbacks] = useState(false);
+  const eraIndex = FALLBACK_ERAS.findIndex((row) => row.id === era);
+  const presetName = resolveMatchupKeyDescriptor(FALLBACK_ERAS[eraIndex]!.matchupKey).presetName ?? "";
+  // The matches the shown era cannot play, each needing a fallback.
+  const stranded = matchOptions
+    .map((option, index) => ({ option, index }))
+    .filter(({ option }) => !eraAllows(era, option.map, option.gamemode));
+
+  // Shows the previous or next preset's fallbacks, without touching the map's preset.
+  function stepEra(dir: -1 | 1) {
+    onPickFallbackEra(FALLBACK_ERAS[(eraIndex + dir + FALLBACK_ERAS.length) % FALLBACK_ERAS.length]!.id);
+  }
   const matchCompat = useMemo(
     () =>
       matchOptions.map((o) => ({
@@ -808,6 +857,87 @@ export function PlanetInspector(props: PlanetInspectorProps) {
                 </div>
               </div>
             ))}
+            <div className="me-fallbacks">
+              <div className="me-row me-row--last">
+                <span>
+                  Fallbacks
+                  <button
+                    type="button"
+                    className="me-about"
+                    aria-label="About fallbacks"
+                    onMouseEnter={playHoverSound}
+                    onClick={() => {
+                      playClickSound("soft");
+                      setAboutFallbacks(true);
+                    }}
+                  >
+                    i
+                  </button>
+                </span>
+                <Seg
+                  value={showFallbacks ? "show" : "hide"}
+                  options={[
+                    { id: "hide", label: "Hide" },
+                    { id: "show", label: "Show" },
+                  ]}
+                  onPick={(id) => setShowFallbacks(id === "show")}
+                />
+              </div>
+              {showFallbacks ? (
+                <>
+                  <div className="me-row me-row--last">
+                    <span>Preset</span>
+                    <MeStepper
+                      value={presetName}
+                      prevLabel="Previous fallback preset"
+                      nextLabel="Next fallback preset"
+                      onPrev={() => stepEra(-1)}
+                      onNext={() => stepEra(1)}
+                    />
+                  </div>
+                  {stranded.length === 0 ? <em className="me-none">Every match works with this preset.</em> : null}
+                  {stranded.map(({ option, index }) => {
+                    const set = planet.eraFallbacks?.[matchKey(option.map, option.gamemode)]?.[era];
+                    return (
+                      <div key={`${option.map}::${option.gamemode}::${index}`} className="me-fallback">
+                        <span>
+                          {option.map}, {option.gamemode}
+                        </span>
+                        <div className="me-match-line">
+                          <button
+                            type="button"
+                            className="me-match-pick"
+                            onMouseEnter={playHoverSound}
+                            onClick={() => {
+                              playClickSound("soft");
+                              onEditEraFallback(planet.id, index, era);
+                            }}
+                          >
+                            <b>{set?.map ?? "Random"}</b>
+                            <span>{set?.gamemode}</span>
+                          </button>
+                          {set ? (
+                            <button
+                              type="button"
+                              className="me-match-del"
+                              aria-label="Remove fallback"
+                              onMouseEnter={playHoverSound}
+                              onClick={() => {
+                                playClickSound("soft");
+                                onClearEraFallback(planet.id, option, era);
+                              }}
+                            >
+                              ×
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </>
+              ) : null}
+            </div>
+            {aboutFallbacks ? <AboutFallbacksDialog onClose={() => setAboutFallbacks(false)} /> : null}
             {compatOpen && compatIndex !== null ? (
               <MatchCompatModal
                 map={compatOpen.map}
