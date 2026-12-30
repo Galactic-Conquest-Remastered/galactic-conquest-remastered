@@ -1061,12 +1061,13 @@ button.gx-vcard:focus-visible {
   cursor: default;
 }
 
-/* Treasury change lines under the credits widget, after the BF II score log: no box, one line per change, oldest on top. */
+/* Treasury change and battle loss lines under the credits widget, after the BF II score log: no box, one line per
+   change, oldest on top. */
 .gx-ledger {
   position: absolute;
-  left: calc(1596px + var(--edge-x));
+  left: calc(1536px + var(--edge-x));
   top: calc(90px - var(--edge-y));
-  width: 300px;
+  width: 360px;
   margin: 0;
   padding: 0 12px 0 0;
   box-sizing: border-box;
@@ -1118,6 +1119,11 @@ button.gx-vcard:focus-visible {
 
 .gx-ledger-row--spend .gx-ledger-amount {
   color: var(--muted);
+}
+
+.gx-ledger-row--lost .gx-ledger-label,
+.gx-ledger-row--lost .gx-ledger-amount {
+  color: var(--bad);
 }
 
 @keyframes gx-ledger-in {

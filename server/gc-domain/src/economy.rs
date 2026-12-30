@@ -309,28 +309,31 @@ impl Economy {
         self.votes.clear();
     }
 
-    /// Spends stock that died in battle; unlimited unlock-mode items are not counted down.
-    pub fn consume(&mut self, item: &str, count: u32) {
-        let Some(have) = self.pool.get_mut(item) else { return };
-        *have = have.saturating_sub(count);
-        if *have == 0 {
-            self.pool.remove(item);
-        }
+    /// Spends stock that died in battle and returns how many spawns it took; the caller leaves out unlimited units.
+    pub fn consume(&mut self, item: &str, count: u32) -> u32 {
+        take(&mut self.pool, item, count)
     }
 
-    /// Spends bot quota that died in battle.
-    pub fn consume_bots(&mut self, item: &str, count: u32) {
-        let Some(have) = self.bot_pool.get_mut(item) else { return };
-        *have = have.saturating_sub(count);
-        if *have == 0 {
-            self.bot_pool.remove(item);
-        }
+    /// Spends bot quota that died in battle and returns how many spawns it took.
+    pub fn consume_bots(&mut self, item: &str, count: u32) -> u32 {
+        take(&mut self.bot_pool, item, count)
     }
 
     /// Drops every vote for an item that can no longer be bought the voted way.
     fn clear_votes_for(&mut self, item: &Slug) {
         self.votes.retain(|_, voted| voted != item);
     }
+}
+
+/// Takes up to `count` of `item` out of a stock, dropping the row at zero; returns how many it took.
+fn take(stock: &mut BTreeMap<Slug, u32>, item: &str, count: u32) -> u32 {
+    let Some(have) = stock.get_mut(item) else { return 0 };
+    let taken = count.min(*have);
+    *have -= taken;
+    if *have == 0 {
+        stock.remove(item);
+    }
+    taken
 }
 
 /// Read-only pricing for one side: planet bonuses it owns, lobby-size packs, and the balance.

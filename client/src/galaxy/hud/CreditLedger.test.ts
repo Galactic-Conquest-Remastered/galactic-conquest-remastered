@@ -1,10 +1,10 @@
 // Credit ledger pacing: spends at once, income after the turn, one line per step, then the lines clear.
 import { describe, expect, it } from "vitest";
-import type { CreditChangeView } from "../model/types.js";
+import type { LedgerChangeView } from "../model/types.js";
 import { CreditLedger, LEDGER_HOLD_MS, LEDGER_STEP_MS } from "./CreditLedger.js";
 
-const spend = (seq: number, amount: number): CreditChangeView => ({ seq, kind: "spend", amount: -amount, label: `Buy ${seq}` });
-const income = (seq: number, amount: number): CreditChangeView => ({ seq, kind: "income", amount, label: `Earn ${seq}` });
+const spend = (seq: number, amount: number): LedgerChangeView => ({ seq, kind: "spend", amount: -amount, label: `Buy ${seq}` });
+const income = (seq: number, amount: number): LedgerChangeView => ({ seq, kind: "income", amount, label: `Earn ${seq}` });
 
 describe("CreditLedger", () => {
   it("never replays changes that were already in the log", () => {
@@ -38,6 +38,27 @@ describe("CreditLedger", () => {
     ledger.advance(2000 + LEDGER_STEP_MS);
     expect(ledger.visible().map((row) => row.label)).toEqual(["Earn 1", "Earn 2"]);
     expect(ledger.uncounted()).toBe(0);
+  });
+
+  it("holds a loss back with the turn's income and leaves the counter alone", () => {
+    const loss: LedgerChangeView = { seq: 1, kind: "lost", count: 5, label: "Rocket Trooper" };
+    const ledger = new CreditLedger([]);
+    ledger.ingest([loss], false);
+    ledger.advance(1000);
+    expect(ledger.visible()).toEqual([]);
+    expect(ledger.uncounted()).toBe(0);
+    ledger.ingest([loss], true);
+    ledger.advance(2000);
+    expect(ledger.visible().map((row) => row.label)).toEqual(["Rocket Trooper"]);
+  });
+
+  it("lines losses up after every credit line, whatever order they arrived in", () => {
+    const loss: LedgerChangeView = { seq: 1, kind: "lost", count: 5, label: "Rocket Trooper" };
+    const ledger = new CreditLedger([]);
+    ledger.ingest([loss, income(2, 150)], true);
+    ledger.ingest([spend(3, 100)], true);
+    for (const step of [0, 1, 2]) ledger.advance(step * LEDGER_STEP_MS);
+    expect(ledger.visible().map((row) => row.label)).toEqual(["Earn 2", "Buy 3", "Rocket Trooper"]);
   });
 
   it("clears the lines once the hold after the last one runs out", () => {

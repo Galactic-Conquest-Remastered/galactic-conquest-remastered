@@ -264,6 +264,18 @@ fn after_battle<'a>(battle: &Scenario<'a>, winner: Side) -> Scenario<'a> {
     scenario
 }
 
+/// The battle won by side A, whose players and bots each lost some of one unit it holds.
+fn after_losses<'a>(battle: &Scenario<'a>) -> Scenario<'a> {
+    let mut scenario = battle.clone();
+    let economy = scenario.campaign.economy(Side::A);
+    let mut losses = report();
+    losses.used[Side::A] = economy.pool().keys().take(1).map(|id| (id.as_str().to_owned(), 5)).collect();
+    losses.bot_used[Side::A] = economy.bot_pool().keys().take(1).map(|id| (id.as_str().to_owned(), 6)).collect();
+    scenario.advance(842_000);
+    scenario.seat(0, Command::ReportBattle { winner: Side::A, report: losses });
+    scenario
+}
+
 /// Turn 2 planning with a new ship, an order, teammate votes, shop votes, and a purchase.
 fn planning<'a>(won: &Scenario<'a>) -> Scenario<'a> {
     let mut scenario = won.clone();
@@ -415,9 +427,10 @@ fn events(content: &Content) -> Vec<ServerMsg> {
     let mut returned = after_battle(&battle, Side::B);
     returned.seat(0, Command::ConfirmTurn);
     returned.seat(1, Command::ConfirmTurn);
+    let bled = after_losses(&battle);
     let mut seen = Vec::new();
     let mut frames = Vec::new();
-    for scenario in [&battle, &planning, &ballot, &succession, &left, &ended, &over, &loaded, &returned] {
+    for scenario in [&battle, &planning, &ballot, &succession, &left, &ended, &over, &loaded, &returned, &bled] {
         for (version, batch) in (1..).zip(&scenario.log) {
             let visible: Vec<Event> = batch.iter().filter(|event| event.visible_to(Some(Side::A))).cloned().collect();
             let kinds: Vec<String> = visible.iter().map(kind).collect();

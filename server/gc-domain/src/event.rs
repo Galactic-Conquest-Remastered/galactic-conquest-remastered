@@ -1,6 +1,6 @@
 //! What changed, in order; clients animate and notify from these while the state stays the truth.
 
-use gc_content::{PlanetId, Side};
+use gc_content::{PlanetId, Side, Slug};
 use serde::Serialize;
 
 use crate::battle::Fight;
@@ -22,6 +22,16 @@ pub enum IncomeSource {
     Defended,
     /// Trade hubs on owned worlds, paid at the end of the turn.
     Trade,
+}
+
+/// Which stock of a side a battle loss came out of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum StockOwner {
+    /// The team stock its players spawn from.
+    Players,
+    /// The bot quota.
+    Bots,
 }
 
 /// One change worth showing.
@@ -132,6 +142,19 @@ pub enum Event {
         /// The world it came from; `None` for trade.
         planet: Option<PlanetId>,
     },
+    /// A battle took spawns of one unit out of a side's stock.
+    StockLost {
+        /// The losing side.
+        side: Side,
+        /// Whose stock paid for them.
+        owner: StockOwner,
+        /// The unit.
+        item: Slug,
+        /// Its name.
+        name: String,
+        /// Spawns taken.
+        count: u32,
+    },
     /// An arrival started a battle.
     BattleDeclared {
         /// The fight.
@@ -186,14 +209,15 @@ pub enum Event {
 impl Event {
     /// True when a viewer on `side` (or a spectator when `None`) may receive the event.
     ///
-    /// Purchases, income, and ballot results stay with the buying, earning, or voting side; a bought ship is revealed to
-    /// the other side by the board once resolution reaches it.
+    /// Purchases, income, stock losses, and ballot results stay with the side they happened to; a bought ship is revealed
+    /// to the other side by the board once resolution reaches it.
     #[must_use]
     pub fn visible_to(&self, side: Option<Side>) -> bool {
         match self {
             Event::ShipBuilt { side: owner, .. }
             | Event::ItemBought { side: owner, .. }
             | Event::CreditsEarned { side: owner, .. }
+            | Event::StockLost { side: owner, .. }
             | Event::BallotClosed { side: owner, .. } => side == Some(*owner),
             _ => true,
         }

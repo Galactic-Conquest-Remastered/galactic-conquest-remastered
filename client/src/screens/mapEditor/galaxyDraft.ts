@@ -1542,7 +1542,7 @@ export function draftToGalaxyViewState(
     },
     destructions: [],
     captures: [],
-    creditChanges: [],
+    ledgerChanges: [],
     battle: {
       kind: "idle",
       stage: null,

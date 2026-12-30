@@ -1,10 +1,11 @@
-// Team credits widget with its ledger: each treasury change enters as a line and ticks the counter by its amount.
+// Team credits widget with its ledger: each treasury change enters as a line and ticks the counter; battle losses
+// enter as lines of their own.
 import { useEffect, useRef, useState } from "react";
 import { formatCredits } from "@shared/gameplay/creditDisplay.js";
 import { CreditIcon } from "../ui/icons.js";
 import { CreditLedger, type LedgerRow } from "./hud/CreditLedger.js";
 import { usePresence } from "./hud/usePresence.js";
-import type { CreditChangeView } from "./model/types.js";
+import type { LedgerChangeView } from "./model/types.js";
 
 /** Counter tween per change. */
 const TICK_MS = 420;
@@ -14,7 +15,7 @@ const LINE_EXIT_MS = 300;
 type Props = {
   /** Live treasury, including changes the ledger has not shown yet. */
   credits: number;
-  changes: readonly CreditChangeView[];
+  changes: readonly LedgerChangeView[];
   /** True once the finished turn has played out on the map, so its income may show. */
   turnDone: boolean;
   label: string;
@@ -41,10 +42,7 @@ export function CreditsWidget({ credits, changes, turnDone, label }: Props) {
           {lines.map(({ key, item, leaving }) => (
             <li key={key} className={`gx-ledger-row gx-ledger-row--${item.kind}${leaving ? " is-leaving" : ""}`}>
               <span className="gx-ledger-label">{item.label}</span>
-              <span className="gx-ledger-amount">
-                {item.amount >= 0 ? "+" : "−"}
-                {formatCredits(Math.abs(item.amount))}
-              </span>
+              <span className="gx-ledger-amount">{amountText(item)}</span>
             </li>
           ))}
         </ol>
@@ -53,8 +51,14 @@ export function CreditsWidget({ credits, changes, turnDone, label }: Props) {
   );
 }
 
+/** A line's figure: signed credits, or the spawns a battle took. */
+function amountText(change: LedgerChangeView): string {
+  if (change.kind === "lost") return `−${change.count}`;
+  return `${change.amount >= 0 ? "+" : "−"}${formatCredits(Math.abs(change.amount))}`;
+}
+
 /** Feeds changes to one ledger and wakes it on its own schedule; returns the lines and the value the counter heads for. */
-function useLedger(credits: number, changes: readonly CreditChangeView[], turnDone: boolean) {
+function useLedger(credits: number, changes: readonly LedgerChangeView[], turnDone: boolean) {
   const ledgerRef = useRef<CreditLedger | null>(null);
   ledgerRef.current ??= new CreditLedger(changes);
   const ledger = ledgerRef.current;

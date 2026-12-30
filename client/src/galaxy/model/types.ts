@@ -238,8 +238,8 @@ export type GalaxyViewState = {
   factions: Record<Side, { id: string; name: string; shipCost: number }>;
   destructions: ShipDestructionView[];
   captures: PlanetCaptureView[];
-  /** The viewer side's treasury income and spending, numbered by arrival. */
-  creditChanges: CreditChangeView[];
+  /** The viewer side's treasury income, spending, and battle losses, numbered by arrival. */
+  ledgerChanges: LedgerChangeView[];
   /** Server epoch ms when this turn's move/battle/destruction animations should be done; 0 = none pending. */
   motionUntil: number;
   battle: BattleStatusView;
@@ -313,15 +313,26 @@ export type ShopCategoryView = {
   label: string;
 };
 
-/** One treasury change: income from the turn (revealed after its animation) or a purchase (shown at once). */
-export type CreditChangeView = {
+/**
+ * One line under the credits widget: turn income or spawns lost in battle (both revealed after the turn's animation),
+ * or a purchase (shown at once).
+ */
+export type LedgerChangeView = {
   seq: number;
-  kind: "income" | "spend";
-  /** Signed credits: positive income, negative spending. */
-  amount: number;
-  /** Plain-case line text, e.g. "Captured Kuat" or "Rocket Trooper ×4". */
+  /** Plain-case line text, e.g. "Captured Kuat", "Rocket Trooper ×4" or "Rocket Trooper (Bots)". */
   label: string;
-};
+} & (
+  | {
+      kind: "income" | "spend";
+      /** Signed credits: positive income, negative spending. */
+      amount: number;
+    }
+  | {
+      kind: "lost";
+      /** Spawns taken from the players' stock or the bot quota. */
+      count: number;
+    }
+);
 
 export type ShopBuyEventView = {
   seq: number;

@@ -238,6 +238,8 @@ export class MockConquestSession extends ConquestSessionPort {
       { type: "creditsEarned", side, amount: 980, source: capture ? "captured" : "conquered", planet: capture ? "corellia" : "ryloth" },
       { type: "creditsEarned", side, amount: 300, source: "defended", planet: "hoth" },
       { type: "creditsEarned", side, amount: 240, source: "attackLost", planet: "kuat" },
+      { type: "stockLost", side, owner: "players", item: "rebel-rocket-trooper", name: "Rocket Trooper", count: 5 },
+      { type: "stockLost", side, owner: "bots", item: "rebel-rocket-trooper", name: "Rocket Trooper", count: 6 },
       { type: "creditsEarned", side, amount: 150, source: "trade", planet: null },
     ];
     const playback = capture ? 1300 + 300 : 0;

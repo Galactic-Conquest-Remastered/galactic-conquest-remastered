@@ -38,7 +38,7 @@ pub use comeback::{COMEBACK_CATEGORY, COMEBACK_UPGRADE, Comeback, Streak};
 pub use command::{Actor, Command};
 pub use cx::Cx;
 pub use economy::{Economy, Market, Progress, Purchase, TrendPoint, TurnClose, TurnRecord};
-pub use event::{Event, IncomeSource};
+pub use event::{Event, IncomeSource, StockOwner};
 pub use health::{
     HEARTBEAT_DEGRADED_MS, HEARTBEAT_DISCONNECTED_MS, HEARTBEAT_LOSING_MS, Health, HealthStatus,
     PING_BAD_MS, PING_DEGRADED_MS, Signal, classify, commander_link_is_bad,

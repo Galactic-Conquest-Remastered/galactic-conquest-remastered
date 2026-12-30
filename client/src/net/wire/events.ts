@@ -58,6 +58,9 @@ export type Purchase = z.infer<typeof PurchaseSchema>;
 export const IncomeSourceSchema = z.enum(["conquered", "captured", "attackLost", "defended", "trade"]);
 export type IncomeSource = z.infer<typeof IncomeSourceSchema>;
 
+/** Which stock of a side a battle loss came out of: its players' team stock or the bot quota. */
+export const StockOwnerSchema = z.enum(["players", "bots"]);
+
 /** A closed ballot. */
 export const BallotResultSchema = z.object({
   winner: PlayerIdSchema.nullable(),
@@ -120,6 +123,15 @@ export const CampaignEventSchema = z.discriminatedUnion("type", [
     amount: CreditsSchema,
     source: IncomeSourceSchema,
     planet: PlanetIdSchema.nullable(),
+  }),
+  z.object({
+    type: z.literal("stockLost"),
+    side: SideSchema,
+    owner: StockOwnerSchema,
+    item: SlugSchema,
+    name: z.string(),
+    /** Spawns the battle took. */
+    count: CountSchema,
   }),
   z.object({ type: z.literal("battleDeclared"), fight: FightSchema }),
   z.object({ type: z.literal("battleEnded"), fight: FightSchema, winner: SideSchema }),

@@ -1,8 +1,8 @@
-// Turns received events into the effect feeds the map animates: destructions, captures, shop buys, and treasury changes.
+// Turns received events into the effect feeds the map animates: destructions, captures, shop buys, and ledger lines.
 import type { EventLog, LoggedEvent } from "../../net/EventLog.js";
 import type { CampaignEvent, IncomeSource, Purchase } from "../../net/wire/events.js";
 import type { Side } from "../../net/wire/primitives.js";
-import type { CreditChangeView, PlanetCaptureView, ShopBuyEventView, ShipDestructionView } from "./types.js";
+import type { LedgerChangeView, PlanetCaptureView, ShopBuyEventView, ShipDestructionView } from "./types.js";
 
 /** Income line text per source; `planet` is the world's display name. */
 const INCOME_LABEL: Record<IncomeSource, (planet: string) => string> = {
@@ -77,9 +77,12 @@ export class EffectFeed {
     });
   }
 
-  /** The viewer side's income and spending, numbered by arrival; `planetName` maps a planet id to its display name. */
-  creditChanges(log: EventLog, side: Side, planetName: (id: string) => string): CreditChangeView[] {
-    return log.entries.flatMap((entry): CreditChangeView[] => {
+  /**
+   * The viewer side's income, spending, and battle losses, numbered by arrival; `planetName` maps a planet id to its
+   * display name.
+   */
+  ledgerChanges(log: EventLog, side: Side, planetName: (id: string) => string): LedgerChangeView[] {
+    return log.entries.flatMap((entry): LedgerChangeView[] => {
       const event = entry.event;
       if (event.type === "creditsEarned" && event.side === side) {
         const label = INCOME_LABEL[event.source](event.planet ? planetName(event.planet) : "");
@@ -90,6 +93,10 @@ export class EffectFeed {
       }
       if (event.type === "shipBuilt" && event.side === side) {
         return [{ seq: entry.seq, kind: "spend", amount: -event.price, label: `Ship at ${planetName(event.planet)}` }];
+      }
+      if (event.type === "stockLost" && event.side === side) {
+        const label = event.owner === "bots" ? `${event.name} (Bots)` : event.name;
+        return [{ seq: entry.seq, kind: "lost", count: event.count, label }];
       }
       return [];
     });

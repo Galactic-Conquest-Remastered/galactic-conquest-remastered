@@ -73,7 +73,7 @@ export class GalaxyViewMapper {
       factions: view.factions,
       destructions: feed.destructions(events, view.turn),
       captures: feed.captures(events, view.turn),
-      creditChanges: viewerSide ? feed.creditChanges(events, viewerSide, (id) => planetNames.get(id) ?? id) : [],
+      ledgerChanges: viewerSide ? feed.ledgerChanges(events, viewerSide, (id) => planetNames.get(id) ?? id) : [],
       motionUntil: events.playbackUntil,
       battle: this.battle(view),
       commanderSuccession: this.succession(view),

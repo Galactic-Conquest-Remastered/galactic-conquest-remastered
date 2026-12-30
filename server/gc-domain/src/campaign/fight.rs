@@ -5,7 +5,7 @@ use gc_content::{Payout, PayoutInput, PlanetId, Side, battle_income_percent};
 use super::Campaign;
 use crate::battle::{Fight, HostStatus, Record, Report, Stage};
 use crate::cx::Cx;
-use crate::event::{Event, IncomeSource};
+use crate::event::{Event, IncomeSource, StockOwner};
 use crate::ids::{Credits, PlayerId, ShipId};
 use crate::phase::{Cursor, Phase};
 use crate::play::Play;
@@ -267,21 +267,31 @@ impl Campaign {
         f64::from(battle_income_percent(&self.owned_bonuses(side, None), self.snapshot.factions[side].id.as_str()))
     }
 
-    /// Spends stock and bot quota that died in the battle; unlimited unlock-mode items are not counted down.
+    /// Spends stock and bot quota that died in the battle and reports each loss; unlimited unlock-mode items are not
+    /// counted down.
     fn consume_stock(&mut self, report: &Report) {
         for side in Side::BOTH {
-            for (item, count) in &report.bot_used[side] {
-                self.economy[side].consume_bots(item, *count);
-            }
             for (item, count) in &report.used[side] {
                 let unlimited = match self.snapshot.catalogs[side].find(item) {
                     Some(crate::snapshot::CatalogItem::Unit(unit)) => self.market(side).unlimited(unit, &self.economy[side]),
                     _ => false,
                 };
                 if !unlimited {
-                    self.economy[side].consume(item, *count);
+                    let lost = self.economy[side].consume(item, *count);
+                    self.report_loss(side, StockOwner::Players, item, lost);
                 }
             }
+            for (item, count) in &report.bot_used[side] {
+                let lost = self.economy[side].consume_bots(item, *count);
+                self.report_loss(side, StockOwner::Bots, item, lost);
+            }
         }
+    }
+
+    /// Reports the spawns of one unit a battle took from a side's stock; nothing happens for zero.
+    fn report_loss(&mut self, side: Side, owner: StockOwner, item: &str, count: u32) {
+        let Some(unit) = self.snapshot.catalogs[side].find(item).filter(|_| count > 0) else { return };
+        let event = Event::StockLost { side, owner, item: unit.id().clone(), name: unit.name().to_owned(), count };
+        self.emit(event);
     }
 }

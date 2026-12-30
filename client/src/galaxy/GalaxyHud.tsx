@@ -720,7 +720,7 @@ export function GalaxyHud({
 
       <CreditsWidget
         credits={state.treasury.credits}
-        changes={state.creditChanges}
+        changes={state.ledgerChanges}
         turnDone={state.phase === "planning"}
         label={singleplayer ? "Credits" : "Team credits"}
       />

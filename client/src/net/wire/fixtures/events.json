@@ -310,5 +310,63 @@
       }
     ],
     "playbackMs": 1850
+  },
+  {
+    "type": "events",
+    "version": 19,
+    "events": [
+      {
+        "type": "planetCaptured",
+        "planet": "naboo",
+        "from": "b",
+        "to": "a"
+      },
+      {
+        "type": "creditsEarned",
+        "side": "a",
+        "amount": 690,
+        "source": "captured",
+        "planet": "naboo"
+      },
+      {
+        "type": "stockLost",
+        "side": "a",
+        "owner": "players",
+        "item": "rebel-ewok-hunter",
+        "name": "Ewok Hunter",
+        "count": 5
+      },
+      {
+        "type": "stockLost",
+        "side": "a",
+        "owner": "bots",
+        "item": "rebel-ewok-hunter",
+        "name": "Ewok Hunter",
+        "count": 5
+      },
+      {
+        "type": "battleEnded",
+        "fight": {
+          "planet": "naboo",
+          "attacker": "a",
+          "attackerShip": "1",
+          "defender": "b",
+          "stage": "ground",
+          "map": "Levels/MP/Endor_01/Endor_01",
+          "mode": "PlanetaryBattles"
+        },
+        "winner": "a"
+      },
+      {
+        "type": "comebackGained",
+        "side": "b",
+        "ship": "1"
+      },
+      {
+        "type": "turnStarted",
+        "turn": 2
+      }
+    ],
+    "playbackMs": 3250
   }
 ]

@@ -1392,6 +1392,60 @@ fn bot_quota_that_died_is_debited_from_the_bot_quota_only() {
     assert_eq!(bot_pool(&d, Side::A, "rebel-rocket-trooper"), 4);
 }
 
+/// Each `StockLost` in `events` as side, stock owner, item, and count.
+fn losses(events: &[gc_domain::Event]) -> Vec<(Side, gc_domain::StockOwner, &str, u32)> {
+    events
+        .iter()
+        .filter_map(|event| match event {
+            gc_domain::Event::StockLost { side, owner, item, count, .. } => Some((*side, *owner, item.as_str(), *count)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_battle_reports_player_and_bot_losses_apart() {
+    let mut d = started(json!({ "gameplay": { "startingUnits": 5, "packScaling": { "bots": { "reinforcements": 10 } } } }));
+    buy(&mut d, Side::A, "rebel-rocket-trooper").unwrap();
+    orbit_at_bcap(&mut d);
+    let mut used = PerSide::<std::collections::BTreeMap<String, u32>>::default();
+    used[Side::A].insert("rebel-rocket-trooper".into(), 5);
+    let mut bot_used = PerSide::<std::collections::BTreeMap<String, u32>>::default();
+    bot_used[Side::A].insert("rebel-rocket-trooper".into(), 6);
+    let events = d.ok(0, Command::ReportBattle { winner: Side::A, report: Report { used, bot_used, ..Report::default() } });
+    assert_eq!(
+        losses(&events),
+        [(Side::A, gc_domain::StockOwner::Players, "rebel-rocket-trooper", 5), (Side::A, gc_domain::StockOwner::Bots, "rebel-rocket-trooper", 6)]
+    );
+}
+
+#[test]
+fn a_reported_loss_counts_only_what_the_stock_held() {
+    let mut d = started(json!({ "gameplay": { "startingUnits": 5 } }));
+    buy(&mut d, Side::A, "rebel-rocket-trooper").unwrap();
+    let held = pool(&d, Side::A, "rebel-rocket-trooper");
+    orbit_at_bcap(&mut d);
+    let mut used = PerSide::<std::collections::BTreeMap<String, u32>>::default();
+    used[Side::A].insert("rebel-rocket-trooper".into(), held + 4);
+    used[Side::A].insert("luke".into(), 1);
+    let events = d.ok(0, Command::ReportBattle { winner: Side::A, report: Report { used, ..Report::default() } });
+    assert_eq!(losses(&events), [(Side::A, gc_domain::StockOwner::Players, "rebel-rocket-trooper", held)]);
+}
+
+#[test]
+fn a_stock_loss_is_seen_by_its_own_side_only() {
+    let event = gc_domain::Event::StockLost {
+        side: Side::A,
+        owner: gc_domain::StockOwner::Players,
+        item: Driver::slug("rebel-rocket-trooper"),
+        name: "Rocket Trooper".into(),
+        count: 1,
+    };
+    assert!(event.visible_to(Some(Side::A)));
+    assert!(!event.visible_to(Some(Side::B)));
+    assert!(!event.visible_to(None));
+}
+
 /// Item ids of the bonuses side A's commander sees on planet `id`.
 fn bonus_items(d: &Driver, id: &str) -> Vec<String> {
     let view = d.campaign.view(gc_domain::Viewer::Commander(Side::A), d.now());
