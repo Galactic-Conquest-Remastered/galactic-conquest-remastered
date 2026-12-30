@@ -133,7 +133,9 @@ end
 function AiPolicy.push(match, active, reset)
     applyBotTuning(match, active)
     pushBotProgressionLimits(match, active)
-    if not active or Console == nil or Console.SetBotReinforcements == nil then
+    -- With the shop off the config has no units. Enabling Kyber's bot policy then would leave bots no reinforcements
+    -- or heroes, as it keeps only kits with a known count.
+    if not active or Console == nil or Console.SetBotReinforcements == nil or #(match.config:units() or {}) == 0 then
         return
     end
     local config = match.config

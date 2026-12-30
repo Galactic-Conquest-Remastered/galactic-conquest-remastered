@@ -211,6 +211,8 @@ export function writeTestGalaxy(dir: string, id: string, name: string, battle: T
 
 /** The live campaign a file's cases play their battles in: both PCs' rigs, their map sessions, and the battles' mods. */
 export type Campaign = {
+  /** True when the campaign was made with the shop off, so no limits are sent. */
+  shopOff: boolean;
   hostRig: BattleRig;
   joinerRig: BattleRig;
   rigs: BattleRig[];
@@ -283,7 +285,7 @@ export async function joinBattle(campaign: Campaign, battle: ReadyBattle): Promi
     );
   }
   // The client enforces the limits itself, so they must be there before the player picks a kit on the deploy screen.
-  if (!limitsExpected(campaign.mods)) {
+  if (campaign.shopOff || !limitsExpected(campaign.mods)) {
     note("joiner is in the host's server; the shop is off for this campaign, so no limits are expected");
     return;
   }
@@ -492,7 +494,7 @@ export async function openCampaign(options: CampaignOptions, track: { rigs: Batt
   const hostGame = hostRig.liveGames()[0] ?? (await hostRig.park(hostMods));
   const joinerGame = options.joinerPark ? (joinerRig.liveGames()[0] ?? (await joinerRig.park(mods))) : (joinerRig.liveGames()[0] ?? "none (joins through kyber_cli)");
   note(`parked games: host pid ${hostGame}, joiner pid ${joinerGame}`);
-  const campaign = { hostRig, joinerRig, rigs: [hostRig, joinerRig], host, joiner, mods, pluginDir: shell.pluginDir };
+  const campaign = { hostRig, joinerRig, rigs: [hostRig, joinerRig], host, joiner, mods, pluginDir: shell.pluginDir, shopOff: settings.shopEnabled === false };
   checkGames(campaign.rigs);
   return campaign;
 }

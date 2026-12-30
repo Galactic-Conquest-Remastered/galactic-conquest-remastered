@@ -229,6 +229,27 @@ T.test("bot limits: bots always try a hero in singleplayer, and multiplayer keep
     T.eq(setting("HeroSpawnProbability_Gameplay", false), nil)
 end)
 
+T.test("bot limits: a policy push leaves Kyber's bot policy off when the shop is off", function()
+    local AiPolicy = require("gc/ai_policy")
+    local savedConsole = Console
+    local calls = 0
+    local function count()
+        calls = calls + 1
+    end
+    Console = { Execute = function() end, SetBotReinforcements = count, SetBotHeroesAllowed = count, SetTeamFallbackKits = count }
+    local ok, err = pcall(function()
+        local match = fakeMatch(function(raw)
+            raw.units = nil
+        end)
+        AiPolicy.push(match, true, true)
+    end)
+    Console = savedConsole
+    if not ok then
+        error(err, 0)
+    end
+    T.eq(calls, 0)
+end)
+
 T.test("bot limits: pushKitQuotas clamps by perKit and perTeam alive counts and skips unchanged pushes", function()
     local AiPolicy = require("gc/ai_policy")
     local savedConsole = Console
