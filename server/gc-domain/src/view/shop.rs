@@ -218,7 +218,7 @@ impl<'a> Rows<'a> {
         let stock = self.economy.pool().get(&unit.id).copied().unwrap_or(0);
         let granted = market.granted(unit.id.as_str());
         let bot_pack_size = market.bot_pack_for(unit);
-        let bot_owned = bot_pack_size.map(|_| self.economy.bot_pool().get(&unit.id).copied().unwrap_or(0) + granted);
+        let bot_owned = bot_pack_size.map(|_| self.economy.bot_pool().get(&unit.id).copied().unwrap_or(0) + market.bot_granted(unit));
         ShopItemView::Unit {
             id: unit.id.clone(),
             name: unit.name.clone(),

@@ -31,7 +31,7 @@ pub use balance::{
 };
 pub use battle_link::{BattleLink, WeightedOption, parse_fixed, parse_link, roll_weighted};
 pub use bonus::{
-    Bonus, battle_income_percent, granted_qty, has_shipyard, has_unlock, percent_off, price_after, recruits_per_pack,
+    Bonus, Granted, battle_income_percent, granted_of, has_shipyard, has_unlock, percent_off, price_after, recruited_pack,
     ship_percent_off, trade_units,
 };
 pub use era_lock::{EraLock, EraLocks, NoSupportedBattle, supported};

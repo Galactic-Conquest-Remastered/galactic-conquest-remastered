@@ -467,7 +467,7 @@ fn bot_budget(campaign: &Campaign, side: Side) -> BTreeMap<String, u32> {
             budget.insert(id, 0);
         } else {
             let quota = economy.bot_pool().get(&unit.id).copied().unwrap_or(0);
-            budget.insert(id, quota + market.granted(unit.id.as_str()));
+            budget.insert(id, quota + market.bot_granted(unit));
         }
     }
     budget

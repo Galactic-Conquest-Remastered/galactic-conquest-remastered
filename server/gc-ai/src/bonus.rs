@@ -52,11 +52,14 @@ impl Prices<'_> {
             BonusView::ShopDiscount { item_id, percent, .. } => {
                 self.item(item_id.as_str(), |item| item.next_price * f64::from(*percent) / 100.0 * BUYS_AHEAD)
             }
-            BonusView::RecruitmentCenter { item_id, amount, .. } => {
-                self.item(item_id.as_str(), |item| item.per_spawn.map_or(0.0, |each| each * f64::from(*amount) * BUYS_AHEAD))
-            }
-            BonusView::Grant { item_id, qty, .. } => self.item(item_id.as_str(), |item| match item.per_spawn {
-                Some(each) => each * f64::from(*qty) * BATTLES_AHEAD,
+            BonusView::RecruitmentCenter { item_id, amount, in_percent, .. } => self.item(item_id.as_str(), |item| {
+                // A percent is that share of a purchase for free; a flat amount, that many spawns.
+                let each = if *in_percent { item.next_price / 100.0 } else { item.per_spawn.unwrap_or(0.0) };
+                item.per_spawn.map_or(0.0, |_| each * f64::from(*amount) * BUYS_AHEAD)
+            }),
+            BonusView::Grant { item_id, qty, in_packs, .. } => self.item(item_id.as_str(), |item| match item.per_spawn {
+                // A granted pack is worth what buying one costs; an exact count, that many spawns.
+                Some(each) => (if *in_packs { item.next_price } else { each }) * f64::from(*qty) * BATTLES_AHEAD,
                 None => item.next_price * f64::from(*qty),
             }),
             BonusView::Unlock { item_id, .. } => self.item(item_id.as_str(), |item| item.next_price),
@@ -142,5 +145,29 @@ mod tests {
         assert!((blind.worth(&dear) - UNKNOWN_ITEM_WORTH).abs() < 1e-9);
         let missing = BonusView::Unlock { item_id: slug("no-such-item"), item_name: String::new(), free: false, factions: None };
         assert!((own.worth(&missing) - UNKNOWN_ITEM_WORTH).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_pack_grant_is_worth_a_purchase_and_a_count_grant_its_spawns() {
+        let (_, _, view) = board("spec-bonus", "all-planets", Side::A);
+        let shop = view.shop.as_ref().expect("the commander sees its shop");
+        let own = Prices { shop: Some(shop), ship_cost: 1500 };
+        let grant = |qty, in_packs| {
+            own.worth(&BonusView::Grant { item_id: slug("rebel-rocket-trooper"), item_name: String::new(), qty, in_packs, factions: None })
+        };
+        assert!(grant(1, true) > grant(1, false), "a pack holds more than one spawn");
+        assert!((grant(2, true) - 2.0 * grant(1, true)).abs() < 1e-9, "two packs are worth twice one");
+    }
+
+    #[test]
+    fn a_percent_recruitment_center_is_worth_more_the_higher_it_is() {
+        let (_, _, view) = board("spec-bonus", "all-planets", Side::A);
+        let shop = view.shop.as_ref().expect("the commander sees its shop");
+        let own = Prices { shop: Some(shop), ship_cost: 1500 };
+        let center = |amount, in_percent| {
+            own.worth(&BonusView::RecruitmentCenter { item_id: slug("rebel-rocket-trooper"), item_name: String::new(), amount, in_percent, factions: None })
+        };
+        assert!(center(25, true) > 0.0 && center(3, false) > 0.0);
+        assert!((center(50, true) - 2.0 * center(25, true)).abs() < 1e-9);
     }
 }

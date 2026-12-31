@@ -101,6 +101,36 @@ fn shipped_reinforcement_and_vehicle_ids_are_unique_across_factions() {
     }
 }
 
+// Shipped grants of units sold in packs count packs, not spawns, and shipped recruitment centers are percents.
+#[test]
+fn shipped_unit_grants_count_packs_and_recruitment_centers_are_percents() {
+    use gc_content::{Bonus, ItemCategory};
+    let content = shipped();
+    let in_packs: std::collections::BTreeSet<&str> = content
+        .factions()
+        .flat_map(|entry| entry.value.items.iter())
+        .filter(|item| matches!(item.category, ItemCategory::Reinforcements | ItemCategory::Vehicles))
+        .map(|item| item.id.as_str())
+        .collect();
+    let mut checked = 0;
+    for entry in content.galaxies() {
+        for planet in entry.value.planets() {
+            for bonus in planet.bonuses() {
+                if let Bonus::RecruitmentCenter { item, percent, .. } = bonus {
+                    assert!(percent.is_some(), "{} {}: {item} recruits by count", entry.value.id(), planet.name());
+                }
+                if let Bonus::Grant { item, packs, qty, .. } = bonus
+                    && in_packs.contains(item.as_str())
+                {
+                    assert!(packs.is_some() && qty.is_none(), "{} {}: {item} is granted by count", entry.value.id(), planet.name());
+                    checked += 1;
+                }
+            }
+        }
+    }
+    assert!(checked > 0, "arrange: some unit grants");
+}
+
 #[test]
 fn classic_expanded_has_every_stock_world_and_no_dead_ends() {
     let content = shipped();

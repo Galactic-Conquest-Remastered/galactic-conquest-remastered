@@ -257,7 +257,7 @@ fn bots_on_a_human_side_get_the_bot_quota_of_reinforcements_and_vehicles_and_no_
             assert_eq!(quota, Some(&0), "{} is players only", unit.id);
         } else if !market.balance.is_unlock(category) {
             let expected = driver.campaign.economy(Side::A).bot_pool().get(&unit.id).copied().unwrap_or(0)
-                + market.granted(unit.id.as_str());
+                + market.bot_granted(unit);
             assert_eq!(quota, Some(&expected), "{}", unit.id);
             quota_rows += 1;
         }

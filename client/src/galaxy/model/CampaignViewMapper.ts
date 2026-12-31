@@ -12,6 +12,7 @@ import type {
   ScoreRowView,
 } from "./types.js";
 import { bonusCounts, shopRuns } from "./PlanetBonuses.js";
+import { packCount } from "@shared/galaxy/bonuses.js";
 
 const GROUP_ICON: Record<string, CampaignStockGroupView["icon"]> = {
   reinforcements: "users",
@@ -92,7 +93,7 @@ export class CampaignViewMapper {
       case "unlock":
         return { key, label: `${bonus.itemName} unlock`, source, value: bonus.free ? "Free" : "Shop" };
       case "grant":
-        return { key, label: `${bonus.itemName} grant`, source, value: `+${bonus.qty}` };
+        return { key, label: `${bonus.itemName} grant`, source, value: `+${bonus.inPacks ? packCount(bonus.qty) : bonus.qty}` };
       case "battle-income":
         return { key, label: "Battle income", source, value: `+${bonus.percent}%` };
       case "shipyard":
@@ -100,7 +101,7 @@ export class CampaignViewMapper {
       case "trade-hub":
         return { key, label: "Trade hub", source, value: `+${bonus.credits.toLocaleString("en-US")} / turn` };
       case "recruitment-center":
-        return { key, label: `${bonus.itemName} recruits`, source, value: `+${bonus.amount} / pack` };
+        return { key, label: `${bonus.itemName} recruits`, source, value: `+${bonus.amount}${bonus.inPercent ? "%" : ""} per pack` };
     }
   }
 

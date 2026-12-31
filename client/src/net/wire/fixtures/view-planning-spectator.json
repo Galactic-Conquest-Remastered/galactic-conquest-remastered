@@ -1164,6 +1164,7 @@
             "itemId": "rebel-rocket-trooper",
             "itemName": "Rocket Trooper",
             "qty": 2,
+            "inPacks": false,
             "factions": null
           }
         ],

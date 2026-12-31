@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "id": "spec-packs",
+  "name": "Spec spec-packs",
+  "planets": [
+    {
+      "id": "acap",
+      "name": "ACAP",
+      "layout": {
+        "x": -8,
+        "z": 0,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Spec world."
+      },
+      "battle": {
+        "map": "Tatooine",
+        "gamemode": "Galactic Assault"
+      },
+      "winMultiplier": 0.4,
+      "lossMultiplier": 0.75,
+      "owner": "a",
+      "capital": "a",
+      "bonuses": [
+        {
+          "type": "recruitment-center",
+          "itemId": "rebel-rocket-trooper",
+          "percent": 25
+        }
+      ]
+    },
+    {
+      "id": "a2",
+      "name": "A2",
+      "layout": {
+        "x": -4,
+        "z": 0,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Spec world."
+      },
+      "battle": {
+        "map": "Bespin",
+        "gamemode": "Blast"
+      },
+      "winMultiplier": 0.3,
+      "lossMultiplier": 0.5,
+      "owner": "a",
+      "bonuses": [
+        {
+          "type": "recruitment-center",
+          "itemId": "rebel-wookiee-warrior",
+          "amount": 3
+        },
+        {
+          "type": "recruitment-center",
+          "itemId": "rebel-rocket-trooper",
+          "percent": 25
+        }
+      ]
+    },
+    {
+      "id": "n1",
+      "name": "N1",
+      "layout": {
+        "x": 0,
+        "z": 0,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Spec world."
+      },
+      "battle": {
+        "map": "Bespin",
+        "gamemode": "Blast"
+      },
+      "winMultiplier": 0.3,
+      "lossMultiplier": 0.5,
+      "capturable": true,
+      "bonuses": [
+        {
+          "type": "grant",
+          "itemId": "rebel-wookiee-warrior",
+          "packs": 2
+        },
+        {
+          "type": "grant",
+          "itemId": "gun-tier",
+          "packs": 2
+        },
+        {
+          "type": "grant",
+          "itemId": "rebel-rocket-trooper",
+          "packs": 1
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "name": "B2",
+      "layout": {
+        "x": 4,
+        "z": 0,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Spec world."
+      },
+      "battle": {
+        "map": "Bespin",
+        "gamemode": "Blast"
+      },
+      "winMultiplier": 0.3,
+      "lossMultiplier": 0.5,
+      "owner": "b",
+      "bonuses": [
+        {
+          "type": "grant",
+          "itemId": "gun-tier",
+          "packs": 1
+        }
+      ]
+    },
+    {
+      "id": "bcap",
+      "name": "BCAP",
+      "layout": {
+        "x": 8,
+        "z": 0,
+        "radius": 0.5,
+        "look": "rock",
+        "blurb": "Spec world."
+      },
+      "battle": {
+        "map": "Hoth",
+        "gamemode": "Galactic Assault"
+      },
+      "winMultiplier": 0.4,
+      "lossMultiplier": 0.75,
+      "owner": "b",
+      "capital": "b"
+    },
+    {
+      "id": "w1",
+      "name": "W1",
+      "capturable": false,
+      "winMultiplier": 0,
+      "lossMultiplier": 0,
+      "layout": {
+        "x": 0,
+        "z": 3,
+        "radius": 0.4,
+        "look": "rock",
+        "blurb": "Spec waypoint."
+      }
+    }
+  ],
+  "lanes": [
+    [
+      "acap",
+      "a2"
+    ],
+    [
+      "a2",
+      "n1"
+    ],
+    [
+      "n1",
+      "b2"
+    ],
+    [
+      "b2",
+      "bcap"
+    ],
+    [
+      "a2",
+      "w1"
+    ],
+    [
+      "w1",
+      "b2"
+    ],
+    [
+      "acap",
+      "bcap"
+    ]
+  ],
+  "fleetStart": {
+    "a": "acap",
+    "b": "bcap"
+  },
+  "spaceBattle": {
+    "map": "Fondor",
+    "gamemode": "Starfighter Assault"
+  },
+  "fallbackBattle": {
+    "map": "Yavin 4",
+    "gamemode": "Galactic Assault"
+  }
+}

@@ -912,6 +912,72 @@ fn a_grant_world_owned_from_the_start_grants_nothing_until_it_is_conquered() {
     assert_eq!(owned_in_shop(&d, Side::A, "rebel-wookiee-warrior"), Some(2));
 }
 
+/// A started 1v1 on `galaxy` in which A has taken the neutral grant world n1.
+fn holding_the_grant_world(galaxy: &str, gameplay: Value) -> Driver {
+    let mut d = started(json!({ "galaxyId": galaxy, "gameplay": gameplay }));
+    d.order(Side::A, "a2").unwrap();
+    d.confirm_both();
+    d.order(Side::A, "n1").unwrap();
+    d.confirm_both();
+    d
+}
+
+/// The bot quota the side's shop shows for a unit.
+fn bot_owned_in_shop(d: &Driver, side: Side, item: &str) -> Option<u32> {
+    let viewer = gc_domain::Viewer::Seat(PlayerId::new(d.commander_seat(side)));
+    let shop = d.campaign.view(viewer, d.now()).shop?;
+    shop.items.into_iter().find_map(|row| match row {
+        gc_domain::ShopItemView::Unit { id, bot_owned, .. } if id.as_str() == item => bot_owned,
+        _ => None,
+    })
+}
+
+/// The amount and unit of the grant row the side sees on `planet`.
+fn grant_row(d: &Driver, side: Side, planet: &str) -> Option<(u32, bool)> {
+    let viewer = gc_domain::Viewer::Seat(PlayerId::new(d.commander_seat(side)));
+    let view = d.campaign.view(viewer, d.now());
+    let row = view.planets.iter().find(|row| row.id.as_str() == planet)?;
+    row.bonuses.iter().find_map(|bonus| match bonus {
+        gc_domain::BonusView::Grant { qty, in_packs, .. } => Some((*qty, *in_packs)),
+        _ => None,
+    })
+}
+
+#[test]
+fn a_pack_grant_adds_that_many_packs_to_the_stock_and_the_bot_quota() {
+    let gameplay = json!({ "startingUnits": 20, "packScaling": { "reinforcements": { "base": 6, "perPlayer": 0 }, "bots": { "reinforcements": 7 } } });
+    let d = holding_the_grant_world("spec-packs", gameplay);
+    // A pack is one purchase: the lobby pack (or the bot pack) plus the 3 of the recruitment center on a2.
+    assert_eq!(owned_in_shop(&d, Side::A, "rebel-wookiee-warrior"), Some(2 * (6 + 3)));
+    assert_eq!(bot_owned_in_shop(&d, Side::A, "rebel-wookiee-warrior"), Some(2 * (7 + 3)));
+    assert_eq!(grant_row(&d, Side::A, "n1"), Some((2, true)), "the card counts packs");
+}
+
+#[test]
+fn a_pack_grant_grows_with_the_pack_size() {
+    let small = json!({ "startingUnits": 20, "packScaling": { "reinforcements": { "base": 2, "perPlayer": 0 } } });
+    let large = json!({ "startingUnits": 20, "packScaling": { "reinforcements": { "base": 20, "perPlayer": 0 } } });
+    assert_eq!(owned_in_shop(&holding_the_grant_world("spec-packs", small), Side::A, "rebel-wookiee-warrior"), Some(2 * (2 + 3)));
+    assert_eq!(owned_in_shop(&holding_the_grant_world("spec-packs", large), Side::A, "rebel-wookiee-warrior"), Some(2 * (20 + 3)));
+}
+
+#[test]
+fn a_grant_written_before_packs_adds_its_exact_count_whatever_the_pack_size() {
+    let gameplay = json!({ "startingUnits": 20, "packScaling": { "reinforcements": { "base": 20, "perPlayer": 0 }, "bots": { "reinforcements": 15 } } });
+    let d = holding_the_grant_world("spec-bonus", gameplay);
+    assert_eq!(owned_in_shop(&d, Side::A, "rebel-wookiee-warrior"), Some(2));
+    assert_eq!(bot_owned_in_shop(&d, Side::A, "rebel-wookiee-warrior"), Some(2));
+    assert_eq!(grant_row(&d, Side::A, "n1"), Some((2, false)));
+}
+
+#[test]
+fn a_pack_of_an_upgrade_is_one_rung() {
+    let d = holding_the_grant_world("spec-packs", json!({ "startingUnits": 20 }));
+    assert_eq!(d.campaign.market(Side::A).granted("gun-tier"), 2, "two packs of an upgrade are two rungs");
+    // b2 is B's from the start, so A sees the row it could still take, as a plain count.
+    assert_eq!(grant_row(&d, Side::A, "b2"), Some((1, false)));
+}
+
 #[test]
 fn a_free_unlock_world_unlocks_the_unit_for_good_while_held_in_unlock_mode() {
     let mut d = started(
@@ -1196,6 +1262,45 @@ fn a_recruitment_center_adds_its_amount_to_every_pack_of_its_unit() {
     assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 10);
     buy(&mut d, Side::A, "rebel-rocket-trooper").unwrap();
     assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 20);
+}
+
+/// The number and unit of the `item` recruitment center the side sees on `planet`.
+fn center_row(d: &Driver, side: Side, planet: &str, item: &str) -> Option<(u32, bool)> {
+    let viewer = gc_domain::Viewer::Seat(PlayerId::new(d.commander_seat(side)));
+    let view = d.campaign.view(viewer, d.now());
+    let row = view.planets.iter().find(|row| row.id.as_str() == planet)?;
+    row.bonuses.iter().find_map(|bonus| match bonus {
+        gc_domain::BonusView::RecruitmentCenter { item_id, amount, in_percent, .. } if item_id.as_str() == item => Some((*amount, *in_percent)),
+        _ => None,
+    })
+}
+
+// spec-packs gives A two 25% rocket trooper centers, on acap and a2.
+#[test]
+fn percent_recruitment_centers_add_up_on_the_players_pack_and_the_bot_pack() {
+    let gameplay = json!({ "startingUnits": 20, "packScaling": { "reinforcements": { "base": 8, "perPlayer": 0 }, "bots": { "reinforcements": 10 } } });
+    let mut d = started(json!({ "galaxyId": "spec-packs", "gameplay": gameplay }));
+    buy(&mut d, Side::A, "rebel-rocket-trooper").unwrap();
+    assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 12, "50% of 8, not 25% of 25%");
+    assert_eq!(bot_pool(&d, Side::A, "rebel-rocket-trooper"), 15, "50% of the bot pack of 10");
+    assert_eq!(center_row(&d, Side::A, "a2", "rebel-rocket-trooper"), Some((25, true)));
+    assert_eq!(center_row(&d, Side::A, "a2", "rebel-wookiee-warrior"), Some((3, false)));
+}
+
+#[test]
+fn a_granted_pack_is_as_large_as_a_bought_one_with_percent_centers() {
+    let gameplay = json!({ "startingUnits": 20, "packScaling": { "reinforcements": { "base": 8, "perPlayer": 0 }, "bots": { "reinforcements": 10 } } });
+    let d = holding_the_grant_world("spec-packs", gameplay);
+    assert_eq!(owned_in_shop(&d, Side::A, "rebel-rocket-trooper"), Some(12));
+    assert_eq!(bot_owned_in_shop(&d, Side::A, "rebel-rocket-trooper"), Some(15));
+}
+
+#[test]
+fn a_recruitment_center_written_before_percents_adds_the_same_spawns_to_any_pack() {
+    let gameplay = json!({ "startingUnits": 2, "packScaling": { "reinforcements": { "base": 20, "perPlayer": 0 } } });
+    let mut d = started(json!({ "galaxyId": "spec-yard", "gameplay": gameplay }));
+    buy(&mut d, Side::A, "rebel-rocket-trooper").unwrap();
+    assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 22);
 }
 
 #[test]

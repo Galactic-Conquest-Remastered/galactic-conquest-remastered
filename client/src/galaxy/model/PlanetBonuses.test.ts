@@ -12,7 +12,7 @@ const factions: GalaxyViewState["factions"] = {
   b: { id: "galactic-empire", name: "Galactic Empire", shipCost: 0 },
 };
 const rebels = ["rebel-alliance"];
-const trooper = (side: "rebel" | "empire") => ({ type: "grant", itemId: `${side}-rocket-trooper`, itemName: "Rocket Trooper", qty: 2 }) as const;
+const trooper = (side: "rebel" | "empire") => ({ type: "grant", itemId: `${side}-rocket-trooper`, itemName: "Rocket Trooper", qty: 2, inPacks: false }) as const;
 
 describe("planet bonus rows", () => {
   it("prefixes a unit name both sides field, scoped or not", () => {

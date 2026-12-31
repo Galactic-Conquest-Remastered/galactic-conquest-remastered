@@ -63,7 +63,7 @@
         {
           "type": "grant",
           "itemId": "rebel-rocket-trooper",
-          "qty": 20,
+          "packs": 2,
           "factions": [
             "rebel-alliance"
           ]
@@ -71,7 +71,7 @@
         {
           "type": "grant",
           "itemId": "resistance-jump-trooper",
-          "qty": 15,
+          "packs": 2,
           "factions": [
             "resistance"
           ]
@@ -233,7 +233,7 @@
         {
           "type": "recruitment-center",
           "itemId": "rebel-ewok-hunter",
-          "amount": 3,
+          "percent": 30,
           "factions": [
             "rebel-alliance"
           ]
@@ -454,7 +454,7 @@
         {
           "type": "recruitment-center",
           "itemId": "rebel-wookiee-warrior",
-          "amount": 3,
+          "percent": 30,
           "factions": [
             "rebel-alliance"
           ]
@@ -470,7 +470,7 @@
         {
           "type": "recruitment-center",
           "itemId": "republic-wookiee-warrior",
-          "amount": 3,
+          "percent": 30,
           "factions": [
             "galactic-republic"
           ]
@@ -1436,7 +1436,7 @@
         {
           "type": "recruitment-center",
           "itemId": "resistance-jump-trooper",
-          "amount": 2,
+          "percent": 20,
           "factions": [
             "resistance"
           ]
@@ -1493,7 +1493,7 @@
         {
           "type": "recruitment-center",
           "itemId": "rebel-rocket-trooper",
-          "amount": 2,
+          "percent": 20,
           "factions": [
             "rebel-alliance"
           ]
@@ -1508,7 +1508,7 @@
         {
           "type": "grant",
           "itemId": "republic-arc-trooper",
-          "qty": 10,
+          "packs": 1,
           "factions": [
             "galactic-republic"
           ]

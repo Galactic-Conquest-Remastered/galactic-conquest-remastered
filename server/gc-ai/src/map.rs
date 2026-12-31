@@ -278,8 +278,8 @@ mod tests {
         let item = Slug::parse("any-item").expect("a slug");
         let shop_rows = vec![
             BonusView::ShopDiscount { item_id: item.clone(), item_name: String::new(), percent: 50, factions: None },
-            BonusView::RecruitmentCenter { item_id: item.clone(), item_name: String::new(), amount: 1, factions: None },
-            BonusView::Grant { item_id: item.clone(), item_name: String::new(), qty: 1, factions: None },
+            BonusView::RecruitmentCenter { item_id: item.clone(), item_name: String::new(), amount: 1, in_percent: false, factions: None },
+            BonusView::Grant { item_id: item.clone(), item_name: String::new(), qty: 1, in_packs: false, factions: None },
             BonusView::Unlock { item_id: item, item_name: String::new(), free: true, factions: None },
         ];
         view.settings.shop_enabled = false;

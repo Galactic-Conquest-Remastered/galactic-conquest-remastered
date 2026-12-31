@@ -164,10 +164,10 @@ export type PlanetBonusView =
   | { type: "battle-income"; percent: number; credits: number; factions?: string[] }
   | { type: "shipyard"; percent: number; factions?: string[] }
   | { type: "trade-hub"; credits: number; factions?: string[] }
-  | { type: "recruitment-center"; itemId: string; itemName: string; amount: number; factions?: string[] }
+  | { type: "recruitment-center"; itemId: string; itemName: string; amount: number; inPercent: boolean; factions?: string[] }
   | { type: "shop-discount"; itemId: string; percent: number; itemName: string; factions?: string[] }
   | { type: "unlock"; itemId: string; itemName: string; free: boolean; factions?: string[] }
-  | { type: "grant"; itemId: string; itemName: string; qty: number; factions?: string[] };
+  | { type: "grant"; itemId: string; itemName: string; qty: number; inPacks: boolean; factions?: string[] };
 
 export type OwnershipCountsView = {
   a: number;

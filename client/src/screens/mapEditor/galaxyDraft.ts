@@ -1476,11 +1476,11 @@ export function draftToGalaxyViewState(
         if (b.type === "shipyard") return { type: "shipyard", percent: b.percent, ...scope };
         if (b.type === "trade-hub") return { type: "trade-hub", credits: Math.round(1000 * b.units), ...scope };
         if (b.type === "recruitment-center") {
-          return { type: "recruitment-center", itemId: b.itemId, itemName: b.itemId, amount: b.amount, ...scope };
+          return { type: "recruitment-center", itemId: b.itemId, itemName: b.itemId, amount: b.percent ?? b.amount ?? 1, inPercent: b.percent !== undefined, ...scope };
         }
         if (b.type === "shop-discount") return { type: "shop-discount", itemId: b.itemId, percent: b.percent, itemName: b.itemId, ...scope };
         if (b.type === "unlock") return { type: "unlock", itemId: b.itemId, itemName: b.itemId, free: b.free === true, ...scope };
-        return { type: "grant", itemId: b.itemId, itemName: b.itemId, qty: b.qty, ...scope };
+        return { type: "grant", itemId: b.itemId, itemName: b.itemId, qty: b.packs ?? b.qty ?? 1, inPacks: b.packs !== undefined, ...scope };
       }),
       attackWinReward: Math.round(1000 * p.winMultiplier),
       attackLossReward: Math.round(1000 * p.lossMultiplier),

@@ -133,6 +133,7 @@ export const BonusViewSchema = z.discriminatedUnion("type", [
     itemId: SlugSchema,
     itemName: z.string(),
     amount: CountSchema,
+    inPercent: z.boolean(),
     ...ScopeSchema,
   }),
   z.object({
@@ -143,7 +144,7 @@ export const BonusViewSchema = z.discriminatedUnion("type", [
     ...ScopeSchema,
   }),
   z.object({ type: z.literal("unlock"), itemId: SlugSchema, itemName: z.string(), free: z.boolean(), ...ScopeSchema }),
-  z.object({ type: z.literal("grant"), itemId: SlugSchema, itemName: z.string(), qty: CountSchema, ...ScopeSchema }),
+  z.object({ type: z.literal("grant"), itemId: SlugSchema, itemName: z.string(), qty: CountSchema, inPacks: z.boolean(), ...ScopeSchema }),
 ]);
 export type BonusView = z.infer<typeof BonusViewSchema>;
 

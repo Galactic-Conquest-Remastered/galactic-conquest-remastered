@@ -142,10 +142,10 @@ A bonus is a row on a capturable planet. Every row works only while the side own
 { "type": "battle-income", "percent": 25 }
 { "type": "shipyard", "percent": 20 }
 { "type": "trade-hub", "units": 0.25 }
-{ "type": "recruitment-center", "itemId": "empire-at-st", "amount": 2 }
+{ "type": "recruitment-center", "itemId": "empire-at-st", "percent": 25 }
 { "type": "shop-discount", "itemId": "empire-death-trooper", "percent": 10 }
 { "type": "unlock", "itemId": "rebel-ewok-hunter" }
-{ "type": "grant", "itemId": "rebel-rocket-trooper", "qty": 2 }
+{ "type": "grant", "itemId": "rebel-rocket-trooper", "packs": 2 }
 ```
 
 | Type | Fields | Effect |
@@ -153,10 +153,10 @@ A bonus is a row on a capturable planet. Every row works only while the side own
 | `battle-income` | `percent` 1 to 100 | Raises every ground battle payout the owner earns anywhere, win or loss, by the summed percent of its owned rows. Win credits = round(`winReward` x `winMultiplier` x `scale` x (1 + percent/100)); loss credits likewise. A neutral-world capture payout is not changed. |
 | `shipyard` | `percent` 0 to 100 | Sells ships to the owner and cuts the ship price by the summed percent (capped at 100; 0 is no discount). It is also a respawn site for a side's last ship: the free capital or shipyard nearest the death by hyperlane jumps, the capital winning a tie. |
 | `trade-hub` | `units` above 0 | At the end of every turn the owner earns `units` x `scale` credits per hub. |
-| `recruitment-center` | `itemId`, `amount` at least 1 | Every pack the owner buys of that count-mode unit holds `amount` more spawns. Rows for the same id stack. |
+| `recruitment-center` | `itemId`, `percent` 1 to 100 | Every pack the owner buys of that count-mode unit, and the bot pack it adds, is `percent` bigger; granted packs too. Percents for the same id add up (two 25s make 50) and the pack is rounded up. Galaxies written before percents use `amount` instead, a flat number of extra spawns per pack (at least 1) that comes on top of any percents; a row takes one of the two. |
 | `shop-discount` | `itemId`, `percent` 1 to 100 | Cuts the owner's price for that shop item or upgrade. Several owned rows for one id add up to at most 100. |
 | `unlock` | `itemId`, optional `free` (default `false`) | If any planet lists `unlock` for an id, that shop row cannot be bought until the side owns such a planet. Losing it re-locks buying; what was already bought stays. With `free: true` and the unit's category in permanent unlock mode, holding the planet (from the start or after a capture) also unlocks the unit for good, as if bought; losing the planet later does not take it back. In shared stock mode `free` does nothing. |
-| `grant` | `itemId`, `qty` at least 1 (default 1) | Only on conquest: while a side holds a planet it captured during the campaign, adds `qty` copies (or upgrade rungs) of that item for free. A side that owns the planet from the start gets nothing until it loses and retakes it, and does not see the row meanwhile; a side whose faction the row does not apply to never sees it. Grants refresh each battle; losing the planet drops them, bought copies stay. A grant of a unit whose category is in permanent unlock mode does nothing and is not shown on the planet card. |
+| `grant` | `itemId`, `packs` at least 1 | Only on conquest: while a side holds a planet it captured during the campaign, adds `packs` packs of that item for free. A pack is what one purchase adds (it grows with the lobby size and includes owned recruitment centers; the bot quota gets the same number of bot packs); for a hero or an upgrade a pack is one copy or rung. Galaxies written before packs use `qty` instead, an exact number of spawns, copies or rungs, and keep behaving that way; a row takes one of the two, and a row with neither grants one. A side that owns the planet from the start gets nothing until it loses and retakes it, and does not see the row meanwhile; a side whose faction the row does not apply to never sees it. Grants refresh each battle; losing the planet drops them, bought copies stay. A grant of a unit whose category is in permanent unlock mode does nothing and is not shown on the planet card. |
 
 `itemId` is a shop item id or one of the upgrade ids (`gun-tier`, `gun-attachments`, `star-level`, `star-unlocks`). It is not checked against a catalog; an id that matches nothing is a no-op.
 

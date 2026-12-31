@@ -43,15 +43,20 @@ export const TradeHubBonusSchema = z
   })
   .strict();
 
-/** Adds `amount` spawns to every pack the owner buys of one shop unit. */
+/**
+ * Makes every pack the owner buys of one shop unit bigger: by `percent` (the percents of several centers add up),
+ * or by the older flat `amount` of spawns.
+ */
 export const RecruitmentCenterBonusSchema = z
   .object({
     type: z.literal("recruitment-center"),
     itemId: ShopItemIdSchema,
-    amount: z.number().int().min(1),
+    percent: z.number().int().min(1).max(100).optional(),
+    amount: z.number().int().min(1).optional(),
     factions: BonusFactionsSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine((row) => (row.percent === undefined) !== (row.amount === undefined), "A recruitment center takes percent or amount");
 
 /** Shop discounts cut the owning side's price for one catalog or upgrade id. */
 export const ShopDiscountBonusSchema = z
@@ -73,15 +78,37 @@ export const UnlockBonusSchema = z
   })
   .strict();
 
-/** While owned, this planet adds `qty` of a shop row without charging credits. */
+/**
+ * While owned, this planet adds free stock of a shop row: `packs` purchases' worth, or the older exact count `qty`.
+ * A row with neither grants one.
+ */
 export const GrantBonusSchema = z
   .object({
     type: z.literal("grant"),
     itemId: ShopItemIdSchema,
-    qty: z.number().int().min(1).default(1),
+    packs: z.number().int().min(1).optional(),
+    qty: z.number().int().min(1).optional(),
     factions: BonusFactionsSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine((row) => row.packs === undefined || row.qty === undefined, "A grant takes packs or qty, not both");
+
+/** True for the shop categories sold in packs, where a grant counts packs. */
+export function soldInPacks(category: string): boolean {
+  return category === "reinforcements" || category === "vehicles";
+}
+
+/** A unit name in the plural, keeping any "(Faction)" suffix last. */
+export function pluralName(name: string): string {
+  const [, base = name, suffix = ""] = /^(.*?)( \(.*\))?$/.exec(name) ?? [];
+  if (/[^aeiou]y$/i.test(base)) return `${base.slice(0, -1)}ies${suffix}`;
+  return `${base}${/(s|x|ch|sh)$/i.test(base) ? "es" : "s"}${suffix}`;
+}
+
+/** "1 pack" or "3 packs", or with a unit name "3 Jump Trooper packs". */
+export function packCount(packs: number, unit?: string): string {
+  return `${packs} ${unit ? `${unit} ` : ""}${packs === 1 ? "pack" : "packs"}`;
+}
 
 /** One planet bonus row; extend the union to add new bonus kinds. */
 export const PlanetBonusSchema = z.discriminatedUnion("type", [
@@ -158,11 +185,13 @@ export class Bonuses {
     );
   }
 
-  /** Extra copies or rungs granted while these rows are active. */
-  grantedQty(rows: PlanetBonus[], itemId: string, factionId?: string): number {
+  /** Extra spawns, copies or rungs granted while these rows are active, with `packSize` in each granted pack. */
+  grantedQty(rows: PlanetBonus[], itemId: string, factionId?: string, packSize = 1): number {
     let total = 0;
     for (const row of this.forFaction(rows, factionId)) {
-      if (row.type === "grant" && row.itemId === itemId) total += row.qty;
+      if (row.type === "grant" && row.itemId === itemId) {
+        total += row.packs === undefined ? (row.qty ?? 1) : row.packs * packSize;
+      }
     }
     return total;
   }

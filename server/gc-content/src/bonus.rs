@@ -33,13 +33,17 @@ pub enum Bonus {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         factions: Option<Vec<Slug>>,
     },
-    /// Adds `amount` spawns to every pack the owner buys of one count-mode shop unit.
+    /// Makes every pack the owner buys of one count-mode shop unit bigger: by `percent`, or by the older flat `amount`.
     RecruitmentCenter {
         /// Shop unit id.
         #[serde(rename = "itemId")]
         item: Slug,
-        /// Extra spawns per pack, at least 1.
-        amount: u32,
+        /// Percent added to the pack size, 1 to 100; the percents of several centers add up.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        percent: Option<u32>,
+        /// Extra spawns per pack, at least 1; what galaxies written before `percent` use.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        amount: Option<u32>,
         /// Factions the bonus applies to; `None` means every faction.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         factions: Option<Vec<Slug>>,
@@ -67,23 +71,47 @@ pub enum Bonus {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         factions: Option<Vec<Slug>>,
     },
-    /// While owned, adds `qty` copies or upgrade rungs of one shop row for free.
+    /// While owned, adds free stock of one shop row: `packs` purchases' worth, or the older `qty` exact count.
     Grant {
         /// Shop catalog or upgrade id.
         #[serde(rename = "itemId")]
         item: Slug,
-        /// Copies or rungs granted, at least 1.
-        #[serde(default = "one")]
-        qty: u32,
+        /// Packs granted, at least 1; a pack is what one purchase adds (one copy or rung where there are no packs).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        packs: Option<u32>,
+        /// Exact copies or rungs granted by galaxies written before packs; a row with neither grants 1.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        qty: Option<u32>,
         /// Factions the bonus applies to; `None` means every faction.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         factions: Option<Vec<Slug>>,
     },
 }
 
-/// Default grant quantity.
-const fn one() -> u32 {
-    1
+/// What a side's grant rows for one shop row add up to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Granted {
+    /// Exact copies or rungs.
+    pub copies: u32,
+    /// Packs, each as large as one purchase.
+    pub packs: u32,
+}
+
+impl Granted {
+    /// The copies or rungs these come to when one pack holds `pack`.
+    #[must_use]
+    pub fn total(self, pack: u32) -> u32 {
+        self.copies.saturating_add(self.packs.saturating_mul(pack))
+    }
+
+    /// The amount one grant row adds; a row with neither field is one exact copy.
+    #[must_use]
+    pub fn of_row(packs: Option<u32>, qty: Option<u32>) -> Self {
+        match packs {
+            Some(packs) => Self { copies: qty.unwrap_or(0), packs },
+            None => Self { copies: qty.unwrap_or(1), packs: 0 },
+        }
+    }
 }
 
 /// True for `false`; keeps the default free-unlock flag out of written files.
@@ -111,7 +139,8 @@ impl Bonus {
     ///
     /// # Errors
     /// Returns a message for an empty faction list, a percent outside 1..=100 (0..=100 for a shipyard),
-    /// a non-positive trade amount, or a zero grant or recruitment amount.
+    /// a non-positive trade amount, a zero grant or recruitment amount, a grant with both `packs` and `qty`, or a recruitment
+    /// center without exactly one of `percent` and `amount`.
     pub fn check(&self) -> Result<(), String> {
         if self.factions().is_some_and(<[Slug]>::is_empty) {
             return Err("Bonus factions must list at least one faction".to_owned());
@@ -130,8 +159,15 @@ impl Bonus {
             Bonus::TradeHub { units, .. } if !(units.is_finite() && *units > 0.0) => {
                 Err("Trade hub units must be above 0".to_owned())
             }
-            Bonus::RecruitmentCenter { amount: 0, .. } => Err("Recruitment center amount must be at least 1".to_owned()),
-            Bonus::Grant { qty: 0, .. } => Err("Grant quantity must be at least 1".to_owned()),
+            Bonus::RecruitmentCenter { percent: Some(_), amount: Some(_), .. } | Bonus::RecruitmentCenter { percent: None, amount: None, .. } => {
+                Err("A recruitment center takes percent or amount".to_owned())
+            }
+            Bonus::RecruitmentCenter { percent: Some(percent), .. } if !percent_ok(percent) => {
+                Err("Recruitment center percent must be between 1 and 100".to_owned())
+            }
+            Bonus::RecruitmentCenter { amount: Some(0), .. } => Err("Recruitment center amount must be at least 1".to_owned()),
+            Bonus::Grant { packs: Some(_), qty: Some(_), .. } => Err("A grant takes packs or qty, not both".to_owned()),
+            Bonus::Grant { packs: Some(0), .. } | Bonus::Grant { qty: Some(0), .. } => Err("Grant amount must be at least 1".to_owned()),
             _ => Ok(()),
         }
     }
@@ -194,15 +230,18 @@ pub fn trade_units(rows: &[Bonus], faction: &str) -> f64 {
         .sum()
 }
 
-/// Extra spawns per pack of `item` from recruitment center rows.
+/// Spawns in a pack of `item` that holds `base` without recruitment centers. Their percents add up and multiply `base`,
+/// rounded up so a center always adds something; flat amounts come on top.
 #[must_use]
-pub fn recruits_per_pack(rows: &[Bonus], item: &str, faction: &str) -> u32 {
-    for_faction(rows, faction)
-        .filter_map(|row| match row {
-            Bonus::RecruitmentCenter { item: id, amount, .. } if id.as_str() == item => Some(*amount),
-            _ => None,
-        })
-        .fold(0, u32::saturating_add)
+pub fn recruited_pack(rows: &[Bonus], item: &str, faction: &str, base: u32) -> u32 {
+    let (percent, amount) = for_faction(rows, faction).fold((0_u32, 0_u32), |(percents, amounts), row| match row {
+        Bonus::RecruitmentCenter { item: id, percent, amount, .. } if id.as_str() == item => {
+            (percents.saturating_add(percent.unwrap_or(0)), amounts.saturating_add(amount.unwrap_or(0)))
+        }
+        _ => (percents, amounts),
+    });
+    let multiplied = (u64::from(base) * (100 + u64::from(percent))).div_ceil(100);
+    u32::try_from(multiplied).unwrap_or(u32::MAX).saturating_add(amount)
 }
 
 /// Combined percent off one shop item, capped at 100.
@@ -223,15 +262,18 @@ pub fn has_unlock(rows: &[Bonus], item: &str, faction: &str) -> bool {
     for_faction(rows, faction).any(|row| matches!(row, Bonus::Unlock { item: id, .. } if id.as_str() == item))
 }
 
-/// Extra copies or rungs of `item` granted by the rows.
+/// What the rows grant of `item`, exact copies and packs apart.
 #[must_use]
-pub fn granted_qty(rows: &[Bonus], item: &str, faction: &str) -> u32 {
+pub fn granted_of(rows: &[Bonus], item: &str, faction: &str) -> Granted {
     for_faction(rows, faction)
         .filter_map(|row| match row {
-            Bonus::Grant { item: id, qty, .. } if id.as_str() == item => Some(*qty),
+            Bonus::Grant { item: id, packs, qty, .. } if id.as_str() == item => Some(Granted::of_row(*packs, *qty)),
             _ => None,
         })
-        .fold(0, u32::saturating_add)
+        .fold(Granted::default(), |sum, row| Granted {
+            copies: sum.copies.saturating_add(row.copies),
+            packs: sum.packs.saturating_add(row.packs),
+        })
 }
 
 /// Applies a percent off a price; a positive price stays at least 1 and a zero price stays 0.
@@ -271,7 +313,7 @@ mod tests {
         let hub: Bonus = serde_json::from_str(r#"{"type":"trade-hub","units":0.5}"#).unwrap();
         assert_eq!(hub, Bonus::TradeHub { units: 0.5, factions: None });
         let center: Bonus = serde_json::from_str(r#"{"type":"recruitment-center","itemId":"atst","amount":2}"#).unwrap();
-        assert_eq!(center, Bonus::RecruitmentCenter { item: slug("atst"), amount: 2, factions: None });
+        assert_eq!(center, Bonus::RecruitmentCenter { item: slug("atst"), percent: None, amount: Some(2), factions: None });
     }
 
     #[test]
@@ -288,14 +330,63 @@ mod tests {
         assert!(Bonus::Shipyard { percent: 0, factions: None }.check().is_ok(), "a shipyard with no discount");
         assert!(Bonus::TradeHub { units: 0.0, factions: None }.check().is_err());
         assert!(Bonus::TradeHub { units: f64::NAN, factions: None }.check().is_err());
-        assert!(Bonus::RecruitmentCenter { item: slug("atst"), amount: 0, factions: None }.check().is_err());
+        let center = |percent, amount| Bonus::RecruitmentCenter { item: slug("atst"), percent, amount, factions: None };
+        assert!(center(None, Some(0)).check().is_err());
+        assert!(center(Some(0), None).check().is_err());
+        assert!(center(Some(101), None).check().is_err());
+        assert!(center(Some(25), Some(2)).check().is_err());
+        assert!(center(None, None).check().is_err());
+        assert!(center(Some(25), None).check().is_ok());
         assert!(Bonus::TradeHub { units: 0.25, factions: None }.check().is_ok());
     }
 
+    fn grant(item: &str, packs: Option<u32>, qty: Option<u32>) -> Bonus {
+        Bonus::Grant { item: slug(item), packs, qty, factions: None }
+    }
+
     #[test]
-    fn grant_quantity_defaults_to_one() {
-        let bonus: Bonus = serde_json::from_str(r#"{"type":"grant","itemId":"atst"}"#).unwrap();
-        assert!(matches!(bonus, Bonus::Grant { qty: 1, .. }));
+    fn a_grant_written_before_packs_keeps_its_exact_count() {
+        let old: Bonus = serde_json::from_str(r#"{"type":"grant","itemId":"atst","qty":20}"#).unwrap();
+        assert_eq!(old, grant("atst", None, Some(20)));
+        assert!(old.check().is_ok());
+        assert_eq!(granted_of(&[old.clone()], "atst", "x").total(10), 20, "the pack size never scales an exact count");
+        assert_eq!(serde_json::to_string(&old).unwrap(), r#"{"type":"grant","itemId":"atst","qty":20}"#);
+        let bare: Bonus = serde_json::from_str(r#"{"type":"grant","itemId":"atst"}"#).unwrap();
+        assert_eq!(granted_of(&[bare.clone()], "atst", "x").total(10), 1, "a row with neither field still grants one");
+        assert_eq!(serde_json::to_string(&bare).unwrap(), r#"{"type":"grant","itemId":"atst"}"#);
+    }
+
+    #[test]
+    fn a_pack_grant_scales_with_the_pack() {
+        let row: Bonus = serde_json::from_str(r#"{"type":"grant","itemId":"atst","packs":2}"#).unwrap();
+        assert_eq!(row, grant("atst", Some(2), None));
+        assert!(row.check().is_ok());
+        assert_eq!(serde_json::to_string(&row).unwrap(), r#"{"type":"grant","itemId":"atst","packs":2}"#);
+        let granted = granted_of(&[row], "atst", "x");
+        assert_eq!((granted.total(1), granted.total(8), granted.total(13)), (2, 16, 26));
+    }
+
+    #[test]
+    fn recruitment_percents_add_up_then_flat_amounts_come_on_top() {
+        let center = |percent, amount| Bonus::RecruitmentCenter { item: slug("atst"), percent, amount, factions: None };
+        let pack = |rows: &[Bonus], base| recruited_pack(rows, "atst", "rebel-alliance", base);
+        let half = [center(Some(25), None), center(Some(25), None)];
+        assert_eq!(pack(&half, 8), 12);
+        assert_eq!(pack(&half, 5), 8, "7.5 rounds up");
+        assert_eq!(pack(&[center(Some(10), None)], 2), 3, "a center always adds something");
+        assert_eq!(pack(&[center(Some(25), None), center(None, Some(3))], 8), 13);
+        assert_eq!(pack(&[center(None, Some(3))], 8), 11);
+        assert_eq!(pack(&[], 8), 8);
+        let row: Bonus = serde_json::from_str(r#"{"type":"recruitment-center","itemId":"atst","percent":25}"#).unwrap();
+        assert_eq!(row, center(Some(25), None));
+        assert_eq!(serde_json::to_string(&row).unwrap(), r#"{"type":"recruitment-center","itemId":"atst","percent":25}"#);
+    }
+
+    #[test]
+    fn a_grant_needs_one_positive_amount() {
+        assert!(grant("atst", Some(1), Some(5)).check().is_err(), "both amounts");
+        assert!(grant("atst", Some(0), None).check().is_err());
+        assert!(grant("atst", None, Some(0)).check().is_err());
     }
 
     #[test]
@@ -318,13 +409,13 @@ mod tests {
             Bonus::BattleIncome { percent: 15, factions: Some(vec![slug("other")]) },
             Bonus::TradeHub { units: 0.25, factions: None },
             Bonus::TradeHub { units: 0.5, factions: None },
-            Bonus::RecruitmentCenter { item: slug("atst"), amount: 2, factions: None },
-            Bonus::RecruitmentCenter { item: slug("atst"), amount: 1, factions: None },
+            Bonus::RecruitmentCenter { item: slug("atst"), percent: None, amount: Some(2), factions: None },
+            Bonus::RecruitmentCenter { item: slug("atst"), percent: None, amount: Some(1), factions: None },
         ];
         assert_eq!(battle_income_percent(&rows, "x"), 25);
         assert!((trade_units(&rows, "x") - 0.75).abs() < 1e-9);
-        assert_eq!(recruits_per_pack(&rows, "atst", "x"), 3);
-        assert_eq!(recruits_per_pack(&rows, "vader", "x"), 0);
+        assert_eq!(recruited_pack(&rows, "atst", "x", 4), 7);
+        assert_eq!(recruited_pack(&rows, "vader", "x", 4), 4);
     }
 
     #[test]
@@ -337,10 +428,10 @@ mod tests {
     #[test]
     fn cross_era_hero_grant_applies_to_every_listed_faction() {
         let scope = vec![slug("galactic-republic"), slug("rebel-alliance")];
-        let rows = [Bonus::Grant { item: slug("yoda"), qty: 1, factions: Some(scope) }];
-        assert_eq!(granted_qty(&rows, "yoda", "galactic-republic"), 1);
-        assert_eq!(granted_qty(&rows, "yoda", "rebel-alliance"), 1);
-        assert_eq!(granted_qty(&rows, "yoda", "galactic-empire"), 0);
+        let rows = [Bonus::Grant { item: slug("yoda"), packs: None, qty: Some(1), factions: Some(scope) }];
+        assert_eq!(granted_of(&rows, "yoda", "galactic-republic").total(1), 1);
+        assert_eq!(granted_of(&rows, "yoda", "rebel-alliance").total(1), 1);
+        assert_eq!(granted_of(&rows, "yoda", "galactic-empire"), Granted::default());
         let rebels_vs_empire = PerSide::new(slug("rebel-alliance"), slug("galactic-empire"));
         let empire_vs_first_order = PerSide::new(slug("galactic-empire"), slug("first-order"));
         assert!(rows[0].in_match(&rebels_vs_empire));
@@ -356,11 +447,9 @@ mod tests {
     }
 
     #[test]
-    fn grants_sum_their_quantities() {
-        let rows = [
-            Bonus::Grant { item: slug("atst"), qty: 2, factions: None },
-            Bonus::Grant { item: slug("atst"), qty: 3, factions: None },
-        ];
-        assert_eq!(granted_qty(&rows, "atst", "x"), 5);
+    fn grants_sum_their_copies_and_packs_apart() {
+        let rows = [grant("atst", None, Some(2)), grant("atst", None, Some(3)), grant("atst", Some(1), None), grant("atst", Some(2), None)];
+        assert_eq!(granted_of(&rows, "atst", "x"), Granted { copies: 5, packs: 3 });
+        assert_eq!(granted_of(&rows, "atst", "x").total(10), 35);
     }
 }

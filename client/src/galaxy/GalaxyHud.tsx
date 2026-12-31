@@ -49,6 +49,7 @@ import { appLog } from "../app/AppLog.js";
 import { PLANET_CARD_ART, warmPlanetPanel } from "./hud/PlanetPanelWarmup";
 import { PlanetSky } from "./hud/PlanetSky";
 import { formatCredits } from "@shared/gameplay/creditDisplay.js";
+import { packCount } from "@shared/galaxy/bonuses.js";
 import { CreditsWidget } from "./CreditsWidget.js";
 import { ConfirmDialog, PauseDialog } from "../ui/BfDialog";
 import { PauseClockSync } from "./hud/PauseClockSync.js";
@@ -114,10 +115,13 @@ function FactionHex({ state, side, size }: { state: GalaxyViewState; side: Side;
 function bonusValue(bonus: PlanetBonusView): ReactNode {
   if (bonus.type === "shop-discount") return `${bonus.percent}% off`;
   if (bonus.type === "unlock") return bonus.free ? "Free unlock" : "Unlock";
-  if (bonus.type === "grant") return bonus.qty === 1 ? "Grant on conquer" : `Grant ×${bonus.qty} on conquer`;
+  if (bonus.type === "grant") {
+    if (bonus.inPacks) return `Grant ${packCount(bonus.qty)} on conquer`;
+    return bonus.qty === 1 ? "Grant on conquer" : `Grant ×${bonus.qty} on conquer`;
+  }
   if (bonus.type === "battle-income") return `+${bonus.percent}%`;
   if (bonus.type === "shipyard") return bonus.percent > 0 ? `Ships ${bonus.percent}% off` : null;
-  if (bonus.type === "recruitment-center") return `+${bonus.amount} per pack`;
+  if (bonus.type === "recruitment-center") return `+${bonus.amount}${bonus.inPercent ? "%" : ""} per pack`;
   return <CreditText text={`${formatCredits(bonus.credits)} / turn`} />;
 }
 
