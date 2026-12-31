@@ -157,7 +157,7 @@ export const PLANET_TYPE_PRESETS: readonly PlanetPreset[] = [
   },
   {
     id: "waypoint",
-    name: "Waypoint",
+    name: "Junction",
     region: "Hyperlane junction",
     capturable: false,
     radius: 0.5,

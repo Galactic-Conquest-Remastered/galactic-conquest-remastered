@@ -1823,7 +1823,7 @@
     },
     {
       "id": "j01",
-      "name": "Ajan Kloss Junction",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": -6.6,
@@ -1836,7 +1836,7 @@
     },
     {
       "id": "j02",
-      "name": "Starkiller Base Junction",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": -14.5,
@@ -1849,7 +1849,7 @@
     },
     {
       "id": "j03",
-      "name": "Core Junction A",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 7,
@@ -1862,7 +1862,7 @@
     },
     {
       "id": "j04",
-      "name": "Felucia Junction A",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 23.6,
@@ -1875,7 +1875,7 @@
     },
     {
       "id": "j05",
-      "name": "Kamino Junction",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 31.5,
@@ -1888,7 +1888,7 @@
     },
     {
       "id": "j06",
-      "name": "Felucia Junction B",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 34.5,
@@ -1901,7 +1901,7 @@
     },
     {
       "id": "j07",
-      "name": "Naboo Junction",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 14.5,
@@ -1914,7 +1914,7 @@
     },
     {
       "id": "j08",
-      "name": "Geonosis Junction A",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 32.6,
@@ -1927,7 +1927,7 @@
     },
     {
       "id": "j09",
-      "name": "Geonosis Junction B",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 22.8,
@@ -1940,7 +1940,7 @@
     },
     {
       "id": "j10",
-      "name": "Tatooine Junction",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 31,
@@ -1953,7 +1953,7 @@
     },
     {
       "id": "j11",
-      "name": "Hoth Junction A",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 1.3,
@@ -1966,7 +1966,7 @@
     },
     {
       "id": "j12",
-      "name": "Bespin Junction",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": -3,
@@ -1979,7 +1979,7 @@
     },
     {
       "id": "j13",
-      "name": "Hoth Junction B",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 6,
@@ -1992,7 +1992,7 @@
     },
     {
       "id": "j14",
-      "name": "Endor Junction",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": -9.1,
@@ -2005,7 +2005,7 @@
     },
     {
       "id": "j15",
-      "name": "Jakku Junction A",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": -15.5,
@@ -2018,7 +2018,7 @@
     },
     {
       "id": "j16",
-      "name": "Jakku Junction B",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": -5.8,
