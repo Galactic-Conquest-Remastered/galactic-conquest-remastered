@@ -440,7 +440,7 @@ const AI_OPPONENT_HELP: Record<string, Help> = {
 
 // The bot aim help: what it sets, then where the slider's named values sit.
 function botAimHelp(subject: string): string {
-  return `${subject} The base game's bots are just above Okay, and Kyber's default is the middle.`;
+  return `${subject} The base game's bots are just above Bad, and Kyber's default is the middle.`;
 }
 
 // BF II Options screen for a new host or an in-lobby edit.
@@ -1736,7 +1736,7 @@ function Picker({ value, onClick }: { value: string; onClick: () => void }) {
 }
 
 /** The bot aim values named under its slider. */
-const BOT_AIM_LANDMARKS: Record<number, string> = { [BOT_AIM.max]: "Okay", [BOT_AIM.default]: "Default", [BOT_AIM.min]: "Perfect" };
+const BOT_AIM_LANDMARKS: Record<number, string> = { [BOT_AIM.max]: "Bad", [BOT_AIM.default]: "Default", [BOT_AIM.min]: "Perfect" };
 
 // An AI income percent as a multiple of a player's, such as 2.5x.
 function incomeLabel(percent: number): string {
