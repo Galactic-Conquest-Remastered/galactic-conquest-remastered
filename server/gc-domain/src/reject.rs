@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 
-use crate::office::CallBlock;
+use crate::office::{CallBlock, HandOverBlock};
 
 /// A refused command. The campaign is unchanged when a command is rejected.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, thiserror::Error)]
@@ -89,6 +89,12 @@ pub enum Reject {
     /// A petition cannot be called now.
     #[error("a petition cannot be called: {0}")]
     ElectionBlocked(CallBlock),
+    /// The commander cannot hand over the office now.
+    #[error("command cannot be handed over: {0}")]
+    HandOverBlocked(HandOverBlock),
+    /// The named successor is not a connected teammate.
+    #[error("that player cannot take command")]
+    BadSuccessor,
     /// No petition is open.
     #[error("no petition is open")]
     NoPetition,

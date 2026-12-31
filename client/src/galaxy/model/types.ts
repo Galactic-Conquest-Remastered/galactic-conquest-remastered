@@ -1,9 +1,9 @@
 // Plain data shapes for the galaxy HUD and 3D scene view models.
 import type { Look as PlanetLook } from "../../net/wire/galaxy.js";
 import type { PhaseName, Role as PlayerRole, Side } from "../../net/wire/primitives.js";
-import type { CallBlock as ElectionCallBlockReason } from "../../net/wire/reject.js";
+import type { CallBlock as ElectionCallBlockReason, HandOverBlock } from "../../net/wire/reject.js";
 import type { WinCondition } from "../../net/wire/settings.js";
-import type { HealthStatus as ConnectionHealthStatus } from "../../net/wire/view.js";
+import type { ElectionView, HealthStatus as ConnectionHealthStatus } from "../../net/wire/view.js";
 
 export type { ConnectionHealthStatus, PlanetLook, PlayerRole, Side };
 
@@ -194,7 +194,7 @@ export type CommanderSuccessionView = {
   successorId: string;
   successorName: string;
   isLocalSuccessor: boolean;
-  reason: "disconnected" | "left";
+  reason: "disconnected" | "left" | "handover";
   turn: number;
 };
 
@@ -450,6 +450,10 @@ export type ElectionViewState = {
     winnerPlayerId: string | null;
     quorumMet: boolean;
   } | null;
+  /** Why the commander cannot hand over now. */
+  handOverBlock: HandOverBlock | null;
+  /** Teammates the viewer may hand the office to; empty unless they command the side. */
+  successors: ElectionView["successors"];
 };
 
 export type CampaignStockRowView = {

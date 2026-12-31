@@ -1952,7 +1952,22 @@
       "showLiveTallies": false,
       "callCutoffSeconds": 40,
       "lastResult": null,
-      "lastWinner": null
+      "lastWinner": null,
+      "handOverBlock": null,
+      "successors": [
+        {
+          "id": "2",
+          "name": "Wedge_A",
+          "eliminations": 0,
+          "deaths": 0
+        },
+        {
+          "id": "3",
+          "name": "Porkins_R",
+          "eliminations": 0,
+          "deaths": 0
+        }
+      ]
     },
     "stock": {
       "a": {

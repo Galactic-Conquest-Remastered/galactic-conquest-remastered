@@ -189,7 +189,7 @@ export const ElectionLastResultSchema = z.object({
 export const ElectionTriggerSchema = z.enum(["manual"]);
 export type ElectionTrigger = z.infer<typeof ElectionTriggerSchema>;
 
-export const CommanderSuccessionReasonSchema = z.enum(["disconnected", "left"]);
+export const CommanderSuccessionReasonSchema = z.enum(["disconnected", "left", "handover"]);
 export type CommanderSuccessionReason = z.infer<
   typeof CommanderSuccessionReasonSchema
 >;

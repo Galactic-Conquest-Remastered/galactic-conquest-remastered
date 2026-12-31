@@ -2,8 +2,8 @@
 import { useEffect, useState } from "react";
 import { useIsSingleplayer, useJoinCode } from "../app/AppSession.js";
 import { CopyJoinCodeButton } from "../ui/CopyJoinCodeButton";
-import { playClickSound, playHoverSound } from "../ui/sounds.js";
 import { CampaignHistory } from "./campaign/CampaignHistory.js";
+import { HudSubtabs } from "./HudSubtabs";
 import type { CampaignViewState } from "./model/types.js";
 import { ScreenBackdrop } from "./ScreenBackdrop";
 import "./CampaignPanel.css";
@@ -39,25 +39,7 @@ export function CampaignPanel({ campaign, onBack }: CampaignPanelProps) {
     <section className="gx-camp" aria-label="Campaign">
       <ScreenBackdrop />
       <div className="gx-camp-col">
-        <div className="gx-camp-tabs gx-hit" role="tablist">
-          {SUBTABS.map((item, index) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={subtab === item.id}
-              className={`menu-enter-fade${subtab === item.id ? " is-on" : ""}`}
-              style={{ animationDelay: `${120 + index * 40}ms` }}
-              onMouseEnter={playHoverSound}
-              onClick={() => {
-                playClickSound("soft");
-                setSubtab(item.id);
-              }}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <HudSubtabs items={SUBTABS} selected={subtab} onSelect={setSubtab} />
         <div className="gx-camp-box gx-hit">
           {subtab === "history" ? (
             <CampaignHistory trends={campaign.trends} />

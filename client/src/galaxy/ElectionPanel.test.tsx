@@ -178,9 +178,11 @@ describe("Election commander gating", () => {
             election: aggregate.election,
             selectedId: null,
             onClearSelection: vi.fn(),
-            tab: "election",
+            tab: "command",
             onTab: vi.fn(),
             locked: false,
+            commandLocked: false,
+            battleLive: false,
           }),
         }),
       );

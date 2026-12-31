@@ -1,4 +1,4 @@
-//! Commander rules: seating, solo sides, succession after a departure, petitions, and ballots.
+//! Commander rules: seating, solo sides, succession and hand-over, petitions, and ballots.
 
 use gc_content::Side;
 
@@ -9,7 +9,6 @@ use crate::ids::{Millis, PlayerId};
 use crate::office::{CallBlock, Succession, SuccessionReason, call_cutoff_seconds};
 use crate::phase::Phase;
 use crate::reject::Reject;
-use crate::roster::Role;
 
 impl Campaign {
     /// Seats `player` (never before turn 1) and drops their advisory shop vote.
@@ -46,7 +45,7 @@ impl Campaign {
         let gone = !seat.is_some_and(|player| player.plays_on(side));
         let dropped = !gone && seat.is_some_and(|player| !player.connected && player.health.status == HealthStatus::Disconnected);
         if (gone || dropped) && !sole {
-            let name = seat.map_or_else(|| commander.to_string(), |player| player.name.clone());
+            let name = self.seat_name(commander);
             let reason = if gone { SuccessionReason::Left } else { SuccessionReason::Disconnected };
             if self.replace_commander(side, commander, &name, reason, now) {
                 return;
@@ -76,39 +75,60 @@ impl Campaign {
             self.ensure_solo(side);
             return false;
         };
+        self.transfer_office(side, departed, name, successor, reason, now);
+        true
+    }
+
+    /// Seats `successor` in place of `previous` without a vote, and records why.
+    fn transfer_office(&mut self, side: Side, previous: PlayerId, previous_name: &str, successor: PlayerId, reason: SuccessionReason, now: Millis) {
         self.offices[side].vacate();
         self.seat_commander(side, successor);
-        let successor_name = self.roster.get(successor).map_or_else(|| successor.to_string(), |player| player.name.clone());
+        let successor_name = self.seat_name(successor);
         self.offices[side].record_succession(Succession {
-            previous: departed,
-            previous_name: name.to_owned(),
+            previous,
+            previous_name: previous_name.to_owned(),
             successor,
             successor_name,
             reason,
             turn: self.turn.number,
             at: now,
         });
-        self.emit(Event::CommanderReplaced { side, previous: departed, successor, reason });
-        true
+        self.emit(Event::CommanderReplaced { side, previous, successor, reason });
+    }
+
+    /// The commander passes the office to a connected teammate at once. Orders, immunity and cooldown stay as they are.
+    pub(super) fn hand_over(&mut self, player: PlayerId, successor: PlayerId, now: Millis) -> Result<(), Reject> {
+        let side = self.active_side(player)?;
+        if !self.offices[side].is_commander(player) {
+            return Err(Reject::NotCommander);
+        }
+        if let Some(block) = self.offices[side].hand_over_block(&self.roster, side) {
+            return Err(Reject::HandOverBlocked(block));
+        }
+        if !self.successors(side, player).any(|candidate| candidate == successor) {
+            return Err(Reject::BadSuccessor);
+        }
+        // A commander who won their own ballot must not be seated again over their pick.
+        self.offices[side].drop_pending();
+        let name = self.seat_name(player);
+        self.transfer_office(side, player, &name, successor, SuccessionReason::Handover, now);
+        Ok(())
+    }
+
+    /// The connected teammates who could take the office from `holder`.
+    pub(crate) fn successors(&self, side: Side, holder: PlayerId) -> impl Iterator<Item = PlayerId> + '_ {
+        self.roster
+            .iter()
+            .filter(move |(id, player)| *id != holder && player.active_on(side) && player.health.status != HealthStatus::Disconnected)
+            .map(|(id, _)| id)
     }
 
     /// The best-ranked connected, not-disconnected player on `side` other than `excluded`.
     fn best_successor(&self, side: Side, excluded: PlayerId) -> Option<PlayerId> {
         let standings = self.stats.standings(&self.roster);
-        self.roster
-            .iter()
-            .filter(|(id, player)| {
-                *id != excluded
-                    && player.side == Some(side)
-                    && player.role != Role::Observer
-                    && player.connected
-                    && player.health.status != HealthStatus::Disconnected
-            })
-            .min_by(|(a_id, a), (b_id, b)| {
-                let rank = |id: &PlayerId| standings.get(id).map_or(u32::MAX, |standing| standing.rank);
-                rank(a_id).cmp(&rank(b_id)).then_with(|| a.name.cmp(&b.name)).then(a_id.cmp(b_id))
-            })
-            .map(|(id, _)| id)
+        let rank = |id: &PlayerId| standings.get(id).map_or(u32::MAX, |standing| standing.rank);
+        self.successors(side, excluded)
+            .min_by(|a, b| rank(a).cmp(&rank(b)).then_with(|| self.seat_name(*a).cmp(&self.seat_name(*b))).then(a.cmp(b)))
     }
 
     /// When the commander's disconnect grace ends, if a teammate could take over by then.
@@ -133,7 +153,7 @@ impl Campaign {
                 continue;
             }
             if let Some(commander) = self.offices[side].commander() {
-                let name = self.roster.get(commander).map_or_else(|| commander.to_string(), |player| player.name.clone());
+                let name = self.seat_name(commander);
                 self.replace_commander(side, commander, &name, SuccessionReason::Disconnected, now);
             }
         }

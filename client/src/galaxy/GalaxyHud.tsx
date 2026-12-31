@@ -18,10 +18,11 @@ import { GalaxyScoreboard } from "./GalaxyScoreboard";
 import { FactionEmblem } from "./FactionEmblem";
 import { MatchScoreboard, useHoldTab } from "./MatchScoreboard";
 import { ShopPanel, type ShopAction } from "./ShopPanel";
-import { ElectionPanel } from "./ElectionPanel";
+import { CommandPanel, type CommandSubtab } from "./CommandPanel";
 import { CampaignPanel } from "./CampaignPanel";
 import { ElectionCallNotice } from "./ElectionCallNotice";
 import { CommanderSuccessionNotice } from "./CommanderSuccessionNotice";
+import { useSeenFocused } from "./hud/useSeenFocused.js";
 import { ElectionResultNotice } from "./ElectionResultNotice";
 import { closedBallot, type BallotOutcome } from "./model/electionNotices.js";
 import { ServerClock } from "../net/ServerClock.js";
@@ -33,7 +34,7 @@ import { planetShipYard, ShipYardSection } from "./ships/ShipYardSection";
 import "./ships/ships.css";
 import {
   CreditIcon,
-  ElectionIcon,
+  CommandIcon,
   FlagIcon,
   LockIcon,
   RouteIcon,
@@ -74,13 +75,17 @@ export type GalaxyHudProps = {
   onClearSelection: () => void;
   tab: HudTab;
   onTab: (tab: HudTab) => void;
-  /** True during a battle or a turn's animations: only the map (Move fleet) tab can be used. */
+  /** True during a battle or a turn's animations: Shop and Campaign are unavailable. */
   locked: boolean;
+  /** True during a turn's animations: the Command tab is unavailable too. */
+  commandLocked: boolean;
+  /** True while a battle is starting, live or failed: Command offers only the hand-over. */
+  battleLive: boolean;
   /** Selects one of the viewer's ships and flies the camera onto it. */
   onGoToShip?: (fleetId: string) => void;
 };
 
-export type HudTab = "fleet" | "shop" | "election" | "campaign";
+export type HudTab = "fleet" | "shop" | "command" | "campaign";
 
 // Formats seconds as mm:ss for the turn timer.
 function formatTimer(sec: number): string {
@@ -143,6 +148,8 @@ export function GalaxyHud({
   tab,
   onTab: setTab,
   locked,
+  commandLocked,
+  battleLive,
   onGoToShip,
 }: GalaxyHudProps) {
   const commands = useCommands();
@@ -157,6 +164,11 @@ export function GalaxyHud({
   const [secondsLeft, setSecondsLeft] = useState(state.secondsLeft);
   const [callDismissed, setCallDismissed] = useState(false);
   const [successionDismissedKey, setSuccessionDismissedKey] = useState<string | null>(null);
+  const successionSeen = useSeenFocused(state.commanderSuccession?.key ?? null);
+  const [commandSubtab, setCommandSubtab] = useState<CommandSubtab>("elections");
+  useEffect(() => {
+    if (tab !== "command") setCommandSubtab("elections");
+  }, [tab]);
   const [ballotOutcome, setBallotOutcome] = useState<BallotOutcome | null>(null);
   const previousElection = useRef(election);
   const [surrenderOpen, setSurrenderOpen] = useState(false);
@@ -355,7 +367,7 @@ export function GalaxyHud({
 
   const showElectionNotice =
     !singleplayer &&
-    tab !== "election" &&
+    (tab !== "command" || commandSubtab === "handoff") &&
     !callDismissed &&
     election?.status === "petition";
 
@@ -687,17 +699,17 @@ export function GalaxyHud({
         {!singleplayer ? (
           <button
             type="button"
-            className={`gx-tab${tab === "election" ? " is-on" : ""}`}
-            onMouseEnter={election && !locked ? playHoverSound : undefined}
+            className={`gx-tab${tab === "command" ? " is-on" : ""}`}
+            onMouseEnter={election && !commandLocked ? playHoverSound : undefined}
             onClick={() => {
               playClickSound("soft");
-              setTab("election");
+              setTab("command");
             }}
-            disabled={!election || locked}
+            disabled={!election || commandLocked}
           >
             <span className="gx-tab-in">
-              <ElectionIcon />
-              Elections
+              <CommandIcon />
+              Command
             </span>
           </button>
         ) : null}
@@ -754,7 +766,8 @@ export function GalaxyHud({
               disabled={campaign.isCommander}
               onStand={() => {
                 void commands.stand();
-                if (!locked) setTab("election");
+                setCommandSubtab("elections");
+                if (!commandLocked) setTab("command");
               }}
               onDismiss={() => setCallDismissed(true)}
             />
@@ -764,6 +777,7 @@ export function GalaxyHud({
         <NoticeSlot>
           {!showElectionNotice &&
           state.commanderSuccession &&
+          successionSeen &&
           successionDismissedKey !== state.commanderSuccession.key ? (
             <CommanderSuccessionNotice
               succession={state.commanderSuccession}
@@ -791,8 +805,12 @@ export function GalaxyHud({
           />
         ) : null}
       </div>
-      {!singleplayer && tab === "election" && election ? (
-        <ElectionPanel
+      {!singleplayer && tab === "command" && election ? (
+        <CommandPanel
+          subtab={commandSubtab}
+          onSubtab={setCommandSubtab}
+          electionsLocked={battleLive}
+          campaignOver={state.winner != null}
           election={election}
           canCallElection={campaign.canCallElection}
           isCommander={campaign.isCommander}

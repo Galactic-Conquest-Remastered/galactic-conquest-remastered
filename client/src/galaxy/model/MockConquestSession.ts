@@ -24,8 +24,8 @@ export type MockSessionOptions = {
   cmdrHealth?: string;
   /** Own commander lost-connection grace preview. */
   cmdrLost?: boolean;
-  /** Commander auto-succession notice preview. */
-  cmdrSuccession?: boolean;
+  /** Commander change notice preview: `handover`, or any other value for an automatic succession. */
+  cmdrSuccession?: string;
   /** Live ready battle preview (banner, Surrender). */
   battle?: boolean;
   /** Battle whose server failed to start (banner error, host Retry). */
@@ -346,7 +346,7 @@ export class MockConquestSession extends ConquestSessionPort {
     if (outcome === "campaign") return options.defeat ? "view-gameover-loser" : "view-gameover-winner";
     if (options.defeat === "battle") return "view-battle-lost";
     if (options.battle || options.battleFailed) return "view-battle";
-    if (options.cmdrSuccession) return "view-succession";
+    if (options.cmdrSuccession) return options.cmdrSuccession === "handover" ? "view-handover" : "view-succession";
     if (options.cmdrLost) return "view-cmdr-lost";
     if (options.cmdrHealth && ["degraded", "losing", "disconnected"].includes(options.cmdrHealth)) {
       return `view-cmdr-${options.cmdrHealth}`;

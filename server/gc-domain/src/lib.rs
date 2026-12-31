@@ -46,7 +46,7 @@ pub use health::{
 pub use hunt::Hunt;
 pub use ids::{Credits, Millis, PlayerId, ShipId};
 pub use office::{
-    BallotResult, CallBlock, Contest, Decision, Office, Succession, SuccessionReason,
+    BallotResult, CallBlock, Contest, Decision, HandOverBlock, Office, Succession, SuccessionReason,
     electorate, petition_threshold, quorum,
 };
 pub use orders::{Orders, Vote};
@@ -63,6 +63,6 @@ pub use stats::{Score, Standing, Stats};
 pub use view::{
     BattleKind, BattleView, BonusView, CampaignView, CandidateView, ClockView, CommanderRow,
     ElectionView, FleetView, HoldVotes, MyVote, PlanetView, PlayerRow, RungView, ShipView,
-    ShipVoter, ShipVotes, ShopItemView, ShopView, StockView, SuccessionView, TrendView, Viewer, WaitingView,
+    ShipVoter, ShipVotes, ShopItemView, ShopView, StockView, SuccessionView, SuccessorView, TrendView, Viewer, WaitingView,
     YouView,
 };

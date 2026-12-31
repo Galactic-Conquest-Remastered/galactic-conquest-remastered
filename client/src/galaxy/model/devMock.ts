@@ -19,7 +19,7 @@ export async function createDevMockSessionIfRequested(): Promise<ConquestSession
     connHealth: params.get("connHealth") ?? undefined,
     cmdrHealth: params.get("cmdrHealth") ?? undefined,
     cmdrLost: params.get("cmdrLost") === "1",
-    cmdrSuccession: params.get("cmdrSuccession") === "1",
+    cmdrSuccession: params.get("cmdrSuccession") ?? undefined,
     battle: params.get("battle") === "1",
     battleFailed: params.get("battle") === "failed",
     cheats: params.get("cheats") === "1",

@@ -30,7 +30,7 @@
         "phase": "lobby",
         "play": "pvp",
         "players": 4,
-        "protocol": 5
+        "protocol": 6
       }
     ]
   },
@@ -327,7 +327,7 @@
     "phase": "lobby",
     "play": "pvp",
     "players": 4,
-    "protocol": 5
+    "protocol": 6
   },
   "joinRequest": {
     "name": "Dev_Rebel",

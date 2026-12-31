@@ -227,6 +227,7 @@ impl Campaign {
             Command::CallElection => self.call_election(seat(actor)?, cx.now),
             Command::Stand => self.stand(seat(actor)?, cx.now),
             Command::CastBallot { candidate } => self.cast_ballot(seat(actor)?, candidate, cx.now),
+            Command::HandOver { successor } => self.hand_over(seat(actor)?, successor, cx.now),
             Command::Surrender => self.surrender(seat(actor)?, cx),
             Command::WinBattle => self.win_battle(seat(actor)?, cx),
             Command::ReportBattle { winner, report } => self.report_battle(winner, &report, cx),

@@ -233,6 +233,8 @@ async function hud(play: Play, isHost: boolean): Promise<void> {
     tab: "fleet",
     onTab: vi.fn(),
     locked: false,
+    commandLocked: false,
+    battleLive: false,
   });
   await show(session, createElement(AppSessionProvider, { session, meta, onSessionEnded: () => {}, children: map }));
 }

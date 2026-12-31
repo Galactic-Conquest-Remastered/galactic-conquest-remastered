@@ -55,6 +55,7 @@ export const CommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("callElection") }),
   z.object({ type: z.literal("stand") }),
   z.object({ type: z.literal("castBallot"), candidate: PlayerIdSchema }),
+  z.object({ type: z.literal("handOver"), successor: PlayerIdSchema }),
   z.object({ type: z.literal("surrender") }),
   z.object({ type: z.literal("winBattle") }),
   ReportSchema.extend({ type: z.literal("reportBattle"), winner: SideSchema }),
