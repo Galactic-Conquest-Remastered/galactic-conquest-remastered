@@ -1399,69 +1399,29 @@
     },
     {
       "id": "star18",
-      "name": "Ajan kloss",
+      "name": "Ajan Kloss",
       "owner": "a",
       "battle": {
         "options": [
           {
-            "map": "Kamino",
-            "gamemode": "Galactic Assault",
-            "weight": 0.15,
-            "eraFallbacks": {
-              "ot": {
-                "map": "Kessel",
-                "gamemode": "Extraction"
-              },
-              "sequel": {
-                "map": "Jakku",
-                "gamemode": "Galactic Assault"
-              }
-            }
-          },
-          {
-            "map": "Kamino",
+            "map": "Ajan Kloss",
             "gamemode": "Supremacy",
-            "weight": 0.15,
+            "weight": 0.3,
             "eraFallbacks": {
               "ot": {
-                "map": "Kessel",
-                "gamemode": "Blast"
+                "map": "Endor",
+                "gamemode": "Galactic Assault"
               },
-              "sequel": {
-                "map": "Jakku",
+              "prequel": {
+                "map": "Kamino",
                 "gamemode": "Supremacy"
               }
             }
           },
           {
-            "map": "Kamino",
-            "gamemode": "Blast",
-            "weight": 0.35,
-            "eraFallbacks": {
-              "ot": {
-                "map": "Kessel",
-                "gamemode": "Blast"
-              },
-              "sequel": {
-                "map": "Jakku",
-                "gamemode": "Blast"
-              }
-            }
-          },
-          {
-            "map": "Kamino",
-            "gamemode": "Strike",
-            "weight": 0.35,
-            "eraFallbacks": {
-              "ot": {
-                "map": "Kessel",
-                "gamemode": "Extraction"
-              },
-              "sequel": {
-                "map": "Jakku",
-                "gamemode": "Strike"
-              }
-            }
+            "map": "Ajan Kloss",
+            "gamemode": "Heroes Versus Villains",
+            "weight": 0.7
           }
         ]
       },
