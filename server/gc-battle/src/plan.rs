@@ -427,8 +427,9 @@ fn budget(campaign: &Campaign, side: Side) -> BTreeMap<String, u32> {
     budget
 }
 
-/// Bot quota for one side: reinforcements and vehicles in count mode get the bot quota plus grants, in unlock mode the
-/// same 0 or unlimited as the humans; heroes are 0, so bots on a side with humans never spawn them.
+/// Bot quota for one side. A unit unlocked for good is unlimited for bots too (left out), heroes included; a locked
+/// unlock-mode unit is 0. Counted reinforcements and vehicles get the bot quota plus grants; counted heroes are 0, so
+/// bots on a side with humans never spawn them.
 fn bot_budget(campaign: &Campaign, side: Side) -> BTreeMap<String, u32> {
     let market = campaign.market(side);
     let economy = campaign.economy(side);
@@ -438,11 +439,9 @@ fn bot_budget(campaign: &Campaign, side: Side) -> BTreeMap<String, u32> {
             continue;
         };
         let id = unit.id.to_string();
-        if !ItemCategory::has_bot_quota(unit.category.id()) {
-            budget.insert(id, 0);
-        } else if market.unlimited(unit, economy) {
+        if market.unlimited(unit, economy) {
             // Unlimited for the humans, so unlimited for the bots too: left out.
-        } else if market.balance.is_unlock(unit.category.id()) {
+        } else if !ItemCategory::has_bot_quota(unit.category.id()) || market.balance.is_unlock(unit.category.id()) {
             budget.insert(id, 0);
         } else {
             let quota = economy.bot_pool().get(&unit.id).copied().unwrap_or(0);

@@ -2,6 +2,7 @@
 -- allowance, fallbacks, kit quotas, and bot alive limits.
 
 local Lobby = require("gc/lobby")
+local MatchConfig = require("gc/match_config")
 
 local AiPolicy = {}
 
@@ -11,9 +12,15 @@ AiPolicy.JOIN_GRACE_SECONDS = 20
 -- Bot spawn chance for reinforcements: one roll in two when the limits and battle points allow one.
 AiPolicy.SPECIAL_SPAWN_PROBABILITY = { singleplayer = 0.5, multiplayer = 0.5 }
 
--- Bot hero spawn chance in singleplayer: always tried, as the game reads 0 on its own (checked 2026-12-13); the hero
--- caps keep bots on the human's team off heroes. Multiplayer keeps the game's own chance.
-AiPolicy.SINGLEPLAYER_HERO_SPAWN_PROBABILITY = 1
+-- Bot hero spawn chance, always tried as the game reads 0 on its own (checked 2026-12-13): in singleplayer, and in
+-- multiplayer only when a side's bots own a hero for good. Stock and caps decide who may take one.
+AiPolicy.HERO_SPAWN_PROBABILITY = 1
+
+-- Bot heroes alive at once on a team that has players; a team with none keeps the game's own caps.
+AiPolicy.BOT_HEROES_BESIDE_PLAYERS = 1
+
+-- Stock sent to the DLL for a unit that has no stock row and no known alive cap: it keeps only kits with a count.
+AiPolicy.UNLIMITED_STOCK = 999
 
 -- Percent of a hero's battle-point price the AI side's bots pay in singleplayer (user 2026-12-13: half).
 AiPolicy.AI_HERO_PRICE_PERCENT = 50
@@ -55,12 +62,18 @@ function AiPolicy.pushKitQuotas(match, teamId, force)
     local quotas = {}
     for _, unit in ipairs(match.config:sideUnits(side)) do
         local left = ledger:left(side, unit.itemId)
+        local locked = MatchConfig.isLockedUnitId(unit.itemId)
         local clamped = type(left) == "number" and math.max(0, math.floor(left)) or nil
         if match.botLimits ~= nil then
             local slots = match.botLimits:spawnSlots(teamId, unit)
             if slots ~= nil then
                 clamped = clamped == nil and slots or math.min(clamped, slots)
             end
+        end
+        if locked then
+            clamped = 0
+        elseif clamped == nil and left == nil then
+            clamped = AiPolicy.UNLIMITED_STOCK
         end
         if clamped ~= nil then
             for _, asset in ipairs(unit.assetNames) do
@@ -85,14 +98,30 @@ end
 -- policy push decided.
 function AiPolicy.pushBotLimits(match, teamId, force)
     local allowed = match.botAllowed or {}
-    local heroes = match.botHeroesAllowed or {}
+    local heroCaps = match.botHeroCaps or {}
     local aiSide = match.aiOnlyTeams or {}
     local heroPrice = aiSide[teamId] == true and AiPolicy.AI_HERO_PRICE_PERCENT or nil
-    match.botLimits:push(match, teamId, allowed[teamId] ~= false, heroes[teamId] ~= false, force, heroPrice)
+    match.botLimits:push(match, teamId, allowed[teamId] ~= false, heroCaps[teamId], force, heroPrice)
+end
+
+-- True when some side's bots own a hero for good: an unlocked hero has no stock row.
+local function botHeroesUnlocked(match)
+    for teamId = 1, 2 do
+        local side = match.config:sideForTeam(teamId)
+        if side ~= nil then
+            local ledger = match:spendingLedger(side, true)
+            for _, unit in ipairs(match.config:sideUnits(side)) do
+                if unit.category == "heroes" and not MatchConfig.isLockedUnitId(unit.itemId) and ledger:left(side, unit.itemId) == nil then
+                    return true
+                end
+            end
+        end
+    end
+    return false
 end
 
 -- Sets the campaign's bot aim (AutoPlayers.AimNoiseScale: 0 never misses, 5 is the unmodded game), the
--- bot reinforcement spawn chance, and in singleplayer the hero spawn chance.
+-- bot reinforcement spawn chance, and the hero spawn chance when bots may play heroes.
 local function applyBotTuning(match, active)
     if not active or Console == nil or Console.Execute == nil then
         return
@@ -105,8 +134,8 @@ local function applyBotTuning(match, active)
     local chance = tostring(AiPolicy.SPECIAL_SPAWN_PROBABILITY[mode])
     pcall(Console.Execute, "AutoPlayers.SpecialSpawnProbability " .. chance)
     pcall(Console.Execute, "AutoPlayers.SpecialSpawnProbability_Gameplay " .. chance)
-    if mode == "singleplayer" then
-        local hero = tostring(AiPolicy.SINGLEPLAYER_HERO_SPAWN_PROBABILITY)
+    if mode == "singleplayer" or botHeroesUnlocked(match) then
+        local hero = tostring(AiPolicy.HERO_SPAWN_PROBABILITY)
         pcall(Console.Execute, "AutoPlayers.HeroSpawnProbability " .. hero)
         pcall(Console.Execute, "AutoPlayers.HeroSpawnProbability_Gameplay " .. hero)
     end
@@ -127,8 +156,8 @@ local function pushBotProgressionLimits(match, active)
     end)
 end
 
--- Pushes the AI rules; teams without humans always allow bot reinforcements, mixed teams follow the setting, and in
--- singleplayer bots on a team with humans never play heroes. reset also re-sends the fallback kits and both teams'
+-- Pushes the AI rules; teams without humans always allow bot reinforcements, mixed teams follow the setting, and a
+-- team with humans has at most one bot hero alive. reset also re-sends the fallback kits and both teams'
 -- kit quotas; every push refreshes the bot alive limits.
 function AiPolicy.push(match, active, reset)
     applyBotTuning(match, active)
@@ -146,16 +175,12 @@ function AiPolicy.push(match, active, reset)
     local settingAllow = config:get("allowAiReinforcements") == true
     local singleplayer = config:get("singleplayer") == true
     match.botAllowed = { (not team1HasHumans) or settingAllow, (not team2HasHumans) or settingAllow }
-    match.botHeroesAllowed = { not (singleplayer and team1HasHumans), not (singleplayer and team2HasHumans) }
+    local beside = AiPolicy.BOT_HEROES_BESIDE_PLAYERS
+    match.botHeroCaps = { team1HasHumans and beside or nil, team2HasHumans and beside or nil }
     match.aiOnlyTeams = { singleplayer and not team1HasHumans, singleplayer and not team2HasHumans }
     pcall(function()
         Console.SetBotReinforcements(match.botAllowed[1], match.botAllowed[2], reset == true)
     end)
-    if Console.SetBotHeroesAllowed ~= nil then
-        pcall(function()
-            Console.SetBotHeroesAllowed(match.botHeroesAllowed[1], match.botHeroesAllowed[2])
-        end)
-    end
     if reset == true then
         if Console.SetTeamFallbackKits ~= nil then
             local k1, k2 = config:fallbackKitsByTeam()

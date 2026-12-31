@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Live, headless battles with every shop category in Permanent unlock mode (`npm run test:unlock-bots`): bots spawn
-// the reinforcements their side unlocked and nothing it did not; heroes stay with players on a side that has any, and
-// an AI side's bots spawn the heroes the AI unlocked. It needs EA sign-in and two games on this PC.
+// the reinforcements and heroes their side unlocked and nothing it did not; a side with players has at most one bot
+// hero alive. It needs EA sign-in and two games on this PC.
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,15 +10,19 @@ import type { ConquestSession } from "./ConquestSession.js";
 import { BattleRig } from "./testing/BattleRig.js";
 import { unitSpawns } from "./testing/BotSpawns.js";
 import { GcMaster } from "./testing/GcMaster.js";
-import { IOI_MODS, MINUTE, guardGames, joinBattle, note, openCampaign, signIn, startBattle, waitFor } from "./testing/LiveCampaign.js";
+import { IOI_MODS, MINUTE, battleOver, guardGames, joinBattle, note, openCampaign, signIn, startBattle, waitFor } from "./testing/LiveCampaign.js";
 import { readMatchConfig, type MatchConfig } from "./testing/MatchConfig.js";
 import { fastForward, goLive, openSingleplayer, startLiveBattle, waitForLiveEnd } from "./testing/SingleplayerCampaign.js";
 
-const GALAXY = { id: "headless-unlock", name: "Headless Unlock", battle: { map: "Death Star II", gamemode: "Galactic Assault" } };
+/** The battle every world plays; GC_UNLOCK_BATTLE="<map>/<mode>" picks another, as modes differ in bot hero limits. */
+const [MAP, MODE] = (process.env.GC_UNLOCK_BATTLE ?? "Death Star II/Galactic Assault").split("/").map((part) => part.trim());
+const GALAXY = { id: "headless-unlock", name: "Headless Unlock", battle: { map: MAP, gamemode: MODE } };
 /** Every category in Permanent unlock mode, with the treasury to buy one of each. */
 const SETTINGS = { allowAiReinforcements: true, gameplay: { startingUnits: 200, modes: { reinforcement: "unlock", vehicle: "unlock", hero: "unlock" } } };
-/** Bots can afford anything at once, and the match runs fast enough for many respawns. */
-const HOST_ENV = { GC_DEV: "1", GC_BOT_BP: "100000", GC_TIMESCALE: "4" };
+/** Bots can afford anything at once, and the match runs fast enough for many respawns; frame stats go to the log. */
+const HOST_ENV = { GC_DEV: "1", GC_BOT_BP: "100000", GC_TIMESCALE: "4", GC_TICK_STATS: "1" };
+/** What each side beside players buys: several heroes, as only different ones could be alive at once. */
+const PURCHASES = { reinforcements: 1, heroes: 3 };
 /** The turn the AI side has had enough income to unlock a hero. */
 const AI_TURN = Number(process.env.GC_UNLOCK_AI_TURN ?? "10");
 
@@ -53,31 +57,39 @@ describe.skipIf(!enabled)("Permanent unlock battle bots (live)", () => {
     await Promise.all(rigs.map((rig) => rig.stop()));
   });
 
-  it("lets bots beside players take their side's unlocked reinforcements and no heroes", { timeout: 50 * MINUTE }, async () => {
+  it("lets bots beside players take their side's unlocked reinforcements and one hero at a time", { timeout: 50 * MINUTE }, async () => {
     const run = await openCampaign({ galaxy: GALAXY, mods: IOI_MODS, settings: SETTINGS, hostEnv: HOST_ENV }, { rigs, sessions, started: (master) => masters.push(master) });
     const battle = await startBattle(run, async () => {
-      // Side a is the host, side b the joiner; each buys its cheapest reinforcement and hero.
+      // Side a is the host, side b the joiner; each buys its cheapest units.
       for (const session of [run.host, run.joiner]) {
-        for (const category of ["reinforcements", "heroes"]) {
+        for (const [category, count] of Object.entries(PURCHASES)) {
           const rows = (session.getSnapshot().view?.shop?.items ?? []).flatMap((row) => (row.kind === "unit" && row.category === category && !row.unlimited ? [row] : []));
-          const cheapest = rows.sort((x, y) => x.cost - y.cost)[0];
-          if (!cheapest) throw new Error(`No ${category} to unlock`);
-          const bought = await session.commands.buyItem(cheapest.id);
-          if (bought.isErr) throw new Error(`Could not unlock ${cheapest.id}: ${JSON.stringify(bought.error)}`);
+          const cheapest = rows.sort((x, y) => x.cost - y.cost).slice(0, count);
+          if (cheapest.length < count) throw new Error(`Only ${cheapest.length} ${category} to unlock`);
+          for (const item of cheapest) {
+            const bought = await session.commands.buyItem(item.id);
+            if (bought.isErr) throw new Error(`Could not unlock ${item.id}: ${JSON.stringify(bought.error)}`);
+          }
         }
       }
     });
     await joinBattle(run, battle);
     const config = readMatchConfig(run.pluginDir);
     const since = () => run.hostRig.logText().slice(battle.hostMark);
-    const reinforced = (side: "a" | "b") => Object.keys(unitSpawns(since(), config, side, "reinforcements")).length > 0;
+    const joinedAt = run.hostRig.logText().length;
+    const total = (from: number, side: "a" | "b", category: string) =>
+      Object.values(unitSpawns(run.hostRig.logText().slice(from), config, side, category)).reduce((sum, count) => sum + count, 0);
     try {
-      await waitFor(() => reinforced("a") && reinforced("b"), "bot reinforcements on both sides", 8 * MINUTE, guardGames(run));
-    } finally {
+      await waitFor(() => battleOver(run, battle.historyBefore), "the battle to end", 15 * MINUTE, guardGames(run));
       for (const side of ["a", "b"] as const) {
-        expectOnlyUnlocked(since(), config, side);
-        expect(unitSpawns(since(), config, side, "heroes"), `bots on side ${side}, which has a player, took a hero`).toEqual({});
+        expect(total(battle.hostMark, side, "reinforcements"), `side ${side} bot reinforcements`).toBeGreaterThan(0);
+        expect(total(battle.hostMark, side, "heroes"), `side ${side} bot heroes`).toBeGreaterThan(0);
       }
+      // Either side: one long-lived hero can rightly hold its team's only place to the end.
+      expect(total(joinedAt, "a", "heroes") + total(joinedAt, "b", "heroes"), "new bot heroes with both players in").toBeGreaterThan(0);
+    } finally {
+      for (const side of ["a", "b"] as const) expectOnlyUnlocked(since(), config, side);
+      expect(since(), "a team with players had two bot heroes alive").not.toContain("bot hero over cap");
     }
   });
 

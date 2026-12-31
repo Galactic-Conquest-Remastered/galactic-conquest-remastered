@@ -205,7 +205,7 @@ const HELP: Record<string, Help> = {
   },
   allowAiReinforcements: {
     title: "Bots use reinforcements",
-    body: "Bots on human teams get their own reinforcements and vehicles stock. Heroes stay with players.",
+    body: "Bots on human teams get their own reinforcements and vehicles stock.",
     options: [
       ["On", "Bots spawn from their own reinforcements and vehicles pool."],
       ["Off", "Bots spawn as standard troopers only."],
@@ -225,7 +225,7 @@ const HELP: Record<string, Help> = {
   },
   botAim: {
     title: "Bot aim",
-    body: "How well bots shoot. The further right, the fewer shots they miss.",
+    body: "How well bots shoot. The base game's bots are just above Okay, and Kyber's default is the middle.",
   },
   aiIncome: {
     title: "AI income",
@@ -1666,11 +1666,8 @@ function Picker({ value, onClick }: { value: string; onClick: () => void }) {
   );
 }
 
-/** The bot aim of the unmodded game. */
-const VANILLA_BOT_AIM = 5;
-
 /** The bot aim values named under its slider. */
-const BOT_AIM_LANDMARKS: Record<number, string> = { [VANILLA_BOT_AIM]: "Vanilla", [BOT_AIM.default]: "Default", [BOT_AIM.min]: "Perfect" };
+const BOT_AIM_LANDMARKS: Record<number, string> = { [BOT_AIM.max]: "Okay", [BOT_AIM.default]: "Default", [BOT_AIM.min]: "Perfect" };
 
 // An AI income percent as a multiple of a player's, such as 2.5x.
 function incomeLabel(percent: number): string {

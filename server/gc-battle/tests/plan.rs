@@ -268,3 +268,11 @@ fn in_unlock_mode_a_comeback_unlocks_each_locked_hero_once_and_leaves_unlocked_o
     assert_eq!(budget.get("leia"), None, "unlocked for good: unlimited, no comeback copy");
     assert_eq!(budget.get("luke"), Some(&1), "locked: one comeback spawn");
 }
+
+#[test]
+fn bots_on_a_human_side_may_play_the_heroes_it_unlocked_for_good_and_no_locked_one() {
+    let driver = comeback_battle(true);
+    let shop = plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin.shop.unwrap();
+    assert_eq!(shop.bot_budget[Side::A].get("leia"), None, "unlocked for good: unlimited for bots too");
+    assert_eq!(shop.bot_budget[Side::A].get("luke"), Some(&0), "locked: the comeback spawn is the humans'");
+}

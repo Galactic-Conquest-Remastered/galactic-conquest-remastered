@@ -204,8 +204,8 @@ T.test("scenario: bots beside players spend their own copy of the reinforcements
         "print gc-conquest: bot spawn consumed trooper side=b left=2",
     })
     T.eq(linesWith(trace, "chat Ada GCR1|Kits/Death:1:"), {}, "the players' count did not move")
-    T.ok(#linesWith(trace, 'SetTeamKitQuotas 1 {Kits/ATST=0,Kits/Death=1,Kits/Death-AP=1,Kits/Vader=0}') > 0, "team 1 bots see their pool")
-    T.ok(#linesWith(trace, 'SetTeamKitQuotas 2 {Kits/Luke=1,Kits/Trooper=2}') > 0, "AI bots see the purchased stock")
+    T.ok(#linesWith(trace, 'SetTeamKitQuotas 1 {Kits/ATST=0,Kits/Arc=0,Kits/Death=1,Kits/Death-AP=1,Kits/Vader=0}') > 0, "team 1 bots see their pool")
+    T.ok(#linesWith(trace, 'SetTeamKitQuotas 2 {Kits/Arc=0,Kits/Luke=1,Kits/Trooper=2}') > 0, "AI bots see the purchased stock")
     local body = events(trace)[1]
     T.eq(body.reinforcementsRemaining, { a = { atst = 0, death = 2, vader = 1 }, b = { luke = 1, trooper = 2 } })
     T.eq(body.reinforcementsUsed, { a = { atst = 0, death = 0, vader = 0 }, b = { luke = 0, trooper = 1 } })

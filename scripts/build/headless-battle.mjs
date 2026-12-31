@@ -41,7 +41,7 @@ const SUITES = {
   coop: { file: "src/net/CoopBattle.live.test.ts" },
   // Shop off: bots on both teams must still take reinforcements.
   "shop-off": { file: "src/net/ShopOffBots.live.test.ts" },
-  // Permanent unlock: bots spawn only what their side unlocked; only an AI side's bots take heroes.
+  // Permanent unlock: bots spawn only what their side unlocked, one bot hero at a time beside players.
   "unlock-bots": { file: "src/net/UnlockBots.live.test.ts" },
 };
 const args = process.argv.slice(2);
