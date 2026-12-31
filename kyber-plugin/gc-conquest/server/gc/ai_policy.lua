@@ -1,6 +1,7 @@
 -- Pushes the per-team AI rules to Kyber.dll: bot aim and spawn chance, IOI progression limits, reinforcement and hero
 -- allowance, fallbacks, kit quotas, and bot alive limits.
 
+local BotAim = require("gc/bot_aim")
 local Lobby = require("gc/lobby")
 local MatchConfig = require("gc/match_config")
 
@@ -120,16 +121,20 @@ local function botHeroesUnlocked(match)
     return false
 end
 
--- Sets the campaign's bot aim (AutoPlayers.AimNoiseScale: 0 never misses, 5 is the unmodded game), the
--- bot reinforcement spawn chance, and the hero spawn chance when bots may play heroes.
+-- Sets the campaign's shared bot aim (0 never misses, 5 is the unmodded game); gc/bot_aim keeps the teams apart.
+local function applyAim(match)
+    local shared = BotAim.shared(match.config)
+    if shared ~= nil then
+        pcall(Console.Execute, "AutoPlayers.AimNoiseScale " .. tostring(shared))
+    end
+end
+
+-- Sets the campaign's bot aim, the bot reinforcement spawn chance, and the hero spawn chance when bots may play heroes.
 local function applyBotTuning(match, active)
     if not active or Console == nil or Console.Execute == nil then
         return
     end
-    local scale = match.config:get("botAimNoiseScale")
-    if type(scale) == "number" and scale >= 0 then
-        pcall(Console.Execute, "AutoPlayers.AimNoiseScale " .. tostring(math.floor(scale)))
-    end
+    applyAim(match)
     local mode = match.config:get("singleplayer") == true and "singleplayer" or "multiplayer"
     local chance = tostring(AiPolicy.SPECIAL_SPAWN_PROBABILITY[mode])
     pcall(Console.Execute, "AutoPlayers.SpecialSpawnProbability " .. chance)

@@ -85,6 +85,7 @@ fn assert_mode(old: &Old, view: &Value) {
 /// The settings every player of `old` must see.
 fn assert_kept(old: &Old, settings: &Value) {
     assert_eq!(settings["botAim"], old.bot_aim, "{}: bot aim changed", old.name);
+    assert_eq!(settings["enemyBotAim"], old.bot_aim, "{}: the enemy's bots aim differently", old.name);
     assert_eq!(settings["aiIncomePercent"], old.ai_income, "{}: AI income changed", old.name);
     assert_eq!(settings["gameplay"]["respawnTurns"], 1, "{}: an old save waits one turn to respawn", old.name);
     assert_eq!((settings.get("botDifficulty"), settings.get("cruelAi")), (None, None), "{}: retired keys remain", old.name);
@@ -241,6 +242,8 @@ fn old_saves_fight_with_their_bot_aim_and_the_master_reinforcement_limits() {
         let planned = plan(&campaign, &content, host, Keys { match_key: "k".to_owned(), secret: "s".to_owned() }).unwrap();
 
         assert_eq!(planned.plugin.bot_aim_noise_scale, old.bot_aim, "{}", old.name);
+        let team_aim = planned.plugin.team_aim.map(|aim| (aim.bot_aim_noise_scale_team1, aim.bot_aim_noise_scale_team2));
+        assert_eq!(team_aim, old.singleplayer.then_some((old.bot_aim, old.bot_aim)), "{}", old.name);
         let limits = planned.plugin.bot_caps.map(|caps| (caps.per_kit, caps.per_team));
         let master = if planned.plugin.max_players / 2 >= 20 { (5, 9) } else { (3, 4) };
         assert_eq!(limits, old.singleplayer.then_some(master), "{}", old.name);
@@ -283,8 +286,16 @@ async fn fresh_settings(campaign: Value) -> Value {
 async fn an_old_server_config_keeps_its_difficulty_as_bot_aim() {
     for (difficulty, aim) in [("padawan", 4), ("knight", 3), ("master", 2)] {
         let settings = fresh_settings(json!({ "botDifficulty": difficulty })).await;
-        assert_eq!(settings["botAim"], aim, "{difficulty}");
+        assert_eq!((&settings["botAim"], &settings["enemyBotAim"]), (&json!(aim), &json!(aim)), "{difficulty}");
     }
+}
+
+#[tokio::test]
+async fn a_server_config_with_one_bot_aim_gives_it_to_both_teams_and_one_with_two_keeps_both() {
+    let one = fresh_settings(json!({ "botAim": 1 })).await;
+    assert_eq!((&one["botAim"], &one["enemyBotAim"]), (&json!(1), &json!(1)));
+    let two = fresh_settings(json!({ "botAim": 1, "enemyBotAim": 5 })).await;
+    assert_eq!((&two["botAim"], &two["enemyBotAim"]), (&json!(1), &json!(5)));
 }
 
 /// The mode a fresh server with `hosting` in its config reports.
@@ -310,7 +321,8 @@ async fn an_old_server_config_keeps_its_mode() {
 async fn a_new_campaign_starts_with_the_new_defaults() {
     let settings = fresh_settings(json!({})).await;
 
-    assert_eq!((&settings["botAim"], &settings["aiIncomePercent"]), (&json!(3), &json!(250)));
+    assert_eq!((&settings["botAim"], &settings["enemyBotAim"]), (&json!(3), &json!(3)));
+    assert_eq!(settings["aiIncomePercent"], 250);
 }
 
 /// Lists, or changes, an old campaign's saves as its host; returns the list.

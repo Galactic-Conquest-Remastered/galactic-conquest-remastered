@@ -115,7 +115,7 @@ describe.skipIf(!enabled)("AI-side bots in a live singleplayer battle", () => {
       {
         galaxy: { id: "headless-ai-side", name: "Headless AI side", battle: { map: MAP, gamemode: MODE } },
         mods: IOI_MODS,
-        settings: { factions: { a: HUMAN_FACTION, b: AI_FACTION }, botAim: AIM, aiIncomePercent: INCOME },
+        settings: { factions: { a: HUMAN_FACTION, b: AI_FACTION }, botAim: AIM, enemyBotAim: AIM, aiIncomePercent: INCOME },
       },
       { sessions, started: (master) => masters.push(master) },
     );

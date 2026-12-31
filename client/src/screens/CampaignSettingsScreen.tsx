@@ -225,7 +225,11 @@ const HELP: Record<string, Help> = {
   },
   botAim: {
     title: "Bot aim",
-    body: "How well bots shoot. The base game's bots are just above Okay, and Kyber's default is the middle.",
+    body: botAimHelp("How well bots shoot."),
+  },
+  enemyBotAim: {
+    title: "Enemy bot aim",
+    body: botAimHelp("How well the enemy's bots shoot."),
   },
   aiIncome: {
     title: "AI income",
@@ -422,6 +426,16 @@ const COOP_HELP: Record<string, Help> = {
   botFill: { ...HELP.botFill!, options: HELP.botFill!.options!.filter(([name]) => name !== "Off") },
 };
 
+/** Help that differs when an AI side plays (singleplayer and co-op), where each team's bots aim apart. */
+const AI_OPPONENT_HELP: Record<string, Help> = {
+  botAim: { title: "Team bot aim", body: botAimHelp("How well the bots on your team shoot.") },
+};
+
+// The bot aim help: what it sets, then where the slider's named values sit.
+function botAimHelp(subject: string): string {
+  return `${subject} The base game's bots are just above Okay, and Kyber's default is the middle.`;
+}
+
 // BF II Options screen for a new host or an in-lobby edit.
 export function CampaignSettingsScreen({
   mode,
@@ -450,6 +464,7 @@ export function CampaignSettingsScreen({
   const play: Play = playProp ?? (devSp ? "singleplayer" : sessionPlay);
   const isSingleplayer = play === "singleplayer";
   const isCoop = play === "coop";
+  const hasAiOpponent = isSingleplayer || isCoop;
   // Co-op's AI side has no players, so its bot fill cannot be Off.
   const firstBotFill = isCoop ? 1 : 0;
   const draft = useLobbyDraft();
@@ -581,7 +596,8 @@ export function CampaignSettingsScreen({
   }, [selectedGalaxy, settings.galaxyId, mapper]);
 
   const catalogFocused = group === "mods" && focus.startsWith("cat:");
-  const baseHelp = (isCoop ? COOP_HELP[focus] : undefined) ?? HELP[focus] ?? HELP[focus.split(":")[0]] ?? HELP.maxPlayers;
+  const baseHelp =
+    (isCoop ? COOP_HELP[focus] : undefined) ?? (hasAiOpponent ? AI_OPPONENT_HELP[focus] : undefined) ?? HELP[focus] ?? HELP[focus.split(":")[0]] ?? HELP.maxPlayers;
   const help =
     focus === "connection" && direct ? { ...baseHelp, facts: [...(baseHelp.facts ?? []), ...(reachFacts(reach) ?? [])] } : baseHelp;
   const gp = settings.gameplay;
@@ -678,6 +694,21 @@ export function CampaignSettingsScreen({
         onChange={(aiIncomePercent) => applyPatch({ aiIncomePercent })}
       />
     </SettingRow>
+  );
+
+  // One bot aim in PvP; against the AI, one for the players' team and one for the enemy's.
+  const teamAimLabel = hasAiOpponent ? "Team bot aim" : "Bot aim";
+  const botAimRows = (
+    <>
+      <SettingRow id="botAim" label={teamAimLabel} focus={focus} onFocus={focusRow} error={fieldErrors.botAim} tall>
+        <BotAimSlider label={teamAimLabel} aim={settings.botAim} onChange={(botAim) => applyPatch({ botAim })} />
+      </SettingRow>
+      {hasAiOpponent ? (
+        <SettingRow id="enemyBotAim" label="Enemy bot aim" focus={focus} onFocus={focusRow} error={fieldErrors.enemyBotAim} tall>
+          <BotAimSlider label="Enemy bot aim" aim={settings.enemyBotAim} onChange={(enemyBotAim) => applyPatch({ enemyBotAim })} />
+        </SettingRow>
+      ) : null}
+    </>
   );
 
   // Multiplayer lobby size and, in PvP, where late joiners go (co-op has one team to join).
@@ -1018,9 +1049,7 @@ export function CampaignSettingsScreen({
           <div className="cs-sec">Bots</div>
           {isSingleplayer ? (
             <>
-              <SettingRow id="botAim" label="Bot aim" focus={focus} onFocus={focusRow} error={fieldErrors.botAim} tall>
-                <BotAimSlider aim={settings.botAim} onChange={(botAim) => applyPatch({ botAim })} />
-              </SettingRow>
+              {botAimRows}
               {aiIncomeRow}
               {battleSizeRows}
             </>
@@ -1046,9 +1075,7 @@ export function CampaignSettingsScreen({
                     onChange={(v) => applyPatch({ allowAiReinforcements: v === "on" })}
                   />
                 </SettingRow>
-                <SettingRow id="botAim" label="Bot aim" focus={focus} onFocus={focusRow} error={fieldErrors.botAim} tall>
-                  <BotAimSlider aim={settings.botAim} onChange={(botAim) => applyPatch({ botAim })} />
-                </SettingRow>
+                {botAimRows}
               </CollapsibleRows>
               {isCoop ? aiIncomeRow : null}
             </>
@@ -1675,7 +1702,7 @@ function incomeLabel(percent: number): string {
 }
 
 // Bot aim picker: a thumb that snaps along ticks, worst on the left and perfect on the right, the named ones labelled.
-function BotAimSlider({ aim, onChange }: { aim: number; onChange: (aim: number) => void }) {
+function BotAimSlider({ label, aim, onChange }: { label: string; aim: number; onChange: (aim: number) => void }) {
   const at = (value: number) => `${((BOT_AIM.max - value) / (BOT_AIM.max - BOT_AIM.min)) * 100}%`;
   return (
     <div className="cs-notches">
@@ -1692,7 +1719,7 @@ function BotAimSlider({ aim, onChange }: { aim: number; onChange: (aim: number) 
       </span>
       <input
         type="range"
-        aria-label="Bot aim"
+        aria-label={label}
         min={BOT_AIM.min}
         max={BOT_AIM.max}
         value={BOT_AIM.max - aim}

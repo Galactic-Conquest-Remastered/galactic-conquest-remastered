@@ -25,6 +25,7 @@ const sampleDraft: LobbyDraftSnapshot = {
   botFillTeams: false,
   botFillCapacity: false,
   botAim: 3,
+  enemyBotAim: 3,
   battleCheats: false,
   winCondition: "all-planets",
   mods: [],

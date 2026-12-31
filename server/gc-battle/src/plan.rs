@@ -119,6 +119,16 @@ pub struct GearLimits {
     pub progression_tiers: PerSide<Progression>,
 }
 
+/// What each Kyber team's bots aim with, 0 (never misses) upward.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TeamAim {
+    /// Kyber team 1's bots.
+    pub bot_aim_noise_scale_team1: u32,
+    /// Kyber team 2's bots.
+    pub bot_aim_noise_scale_team2: u32,
+}
+
 /// The per-match config written as `server/gc-config.lua`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[expect(clippy::struct_excessive_bools, reason = "independent plugin switches mirrored one to one into the Lua config")]
@@ -151,8 +161,11 @@ pub struct PluginConfig {
     pub bot_fill_capacity: bool,
     /// With capacity fill: `vanilla` also lets bots even up sides that already pass the mode's size.
     pub battle_size: BattleSize,
-    /// Kyber `AutoPlayers.AimNoiseScale`.
+    /// Kyber `AutoPlayers.AimNoiseScale`: every bot's aim in PvP, the player side's in singleplayer and co-op.
     pub bot_aim_noise_scale: u32,
+    /// Each team's own aim (`AimNoiseScaleTeam1` and `Team2`) when an AI opponent plays a side; omitted in PvP.
+    #[serde(flatten)]
+    pub team_aim: Option<TeamAim>,
     /// An AI opponent plays a side (singleplayer and co-op): bots on a team with humans never play heroes. The key
     /// keeps its older name, which the plugin reads.
     pub singleplayer: bool,
@@ -302,10 +315,19 @@ fn plugin_config(
         bot_fill_capacity: settings.bot_fill_capacity,
         battle_size: settings.battle_size,
         bot_aim_noise_scale: settings.bot_aim,
+        team_aim: ai_opponent.then(|| team_aim(campaign, team_one)),
         singleplayer: ai_opponent,
         bot_caps: ai_opponent.then(|| BotCaps::singleplayer(large_battle(settings, content, fight, host))),
         max_players: player_cap(fill_players(settings, content, fight), host),
     }
+}
+
+/// The enemy aim for a team the AI side plays, the bot aim for a team the players play.
+fn team_aim(campaign: &Campaign, team_one: Side) -> TeamAim {
+    let settings = &campaign.meta().settings;
+    let ai = campaign.ai_sides();
+    let aim = |side: Side| if ai.contains(&side) { settings.enemy_bot_aim } else { settings.bot_aim };
+    TeamAim { bot_aim_noise_scale_team1: aim(team_one), bot_aim_noise_scale_team2: aim(team_one.opponent()) }
 }
 
 /// What the shop holds back: each side's stock, its kits and the locked foreign kits, and the unlocks and star

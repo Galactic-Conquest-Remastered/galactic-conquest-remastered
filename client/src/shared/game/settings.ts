@@ -89,16 +89,17 @@ export const AI_INCOME = { min: 100, max: 500, step: 50, default: 250 } as const
 /** The bot aim each difficulty of 0.1.1 sent to Kyber. */
 const RETIRED_BOT_AIM: Record<string, number> = { padawan: 4, hard: 4, knight: 3, master: 2 };
 
-/** Rewrites retired settings: 0.1.1's `botDifficulty` and `cruelAi` as the bot aim and AI income they gave, and `debugSkipBattles` as `battleCheats`. */
+/** Rewrites retired settings: 0.1.1's `botDifficulty` and `cruelAi` as the bot aim and AI income they gave, and `debugSkipBattles` as `battleCheats`. Settings with one bot aim give it to the enemy's bots too. */
 export function upgradeRetiredSettings(saved: Record<string, unknown>): Record<string, unknown> {
   const { botDifficulty, cruelAi, debugSkipBattles, ...rest } = saved;
   const aim = typeof botDifficulty === "string" ? RETIRED_BOT_AIM[botDifficulty] : undefined;
-  return {
+  const upgraded: Record<string, unknown> = {
     ...(aim === undefined ? {} : { botAim: aim }),
     ...(typeof cruelAi === "boolean" ? { aiIncomePercent: cruelAi ? 350 : 200 } : {}),
     ...(typeof debugSkipBattles === "boolean" ? { battleCheats: debugSkipBattles } : {}),
     ...rest,
   };
+  return upgraded.botAim === undefined ? upgraded : { enemyBotAim: upgraded.botAim, ...upgraded };
 }
 
 /** Most battle losses in a row the comeback setting may ask for (mirrors gc-domain `MAX_COMEBACK_LOSSES`). */
@@ -126,7 +127,10 @@ export const CampaignSettingsSchema = z.object({
   allowAiReinforcements: z.boolean().default(true),
   botFillTeams: z.boolean().default(false),
   botFillCapacity: z.boolean().default(true),
+  /** Every bot in PvP; the bots on the players' side in singleplayer and co-op. */
   botAim: z.number().int().min(BOT_AIM.min).max(BOT_AIM.max).default(BOT_AIM.default),
+  /** The AI side's bots in singleplayer and co-op; PvP ignores it. */
+  enemyBotAim: z.number().int().min(BOT_AIM.min).max(BOT_AIM.max).default(BOT_AIM.default),
   /** Singleplayer: the percent of each battle credit the AI earns. */
   aiIncomePercent: z.number().int().min(AI_INCOME.min).max(AI_INCOME.max).default(AI_INCOME.default),
   /** Debug: dev builds show Win and Surrender on every live battle. */

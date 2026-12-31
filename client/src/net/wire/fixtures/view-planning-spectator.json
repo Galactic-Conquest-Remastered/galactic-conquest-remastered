@@ -33,6 +33,7 @@
       "botFillTeams": false,
       "botFillCapacity": true,
       "botAim": 3,
+      "enemyBotAim": 3,
       "aiIncomePercent": 250,
       "battleCheats": false,
       "shopEnabled": true,

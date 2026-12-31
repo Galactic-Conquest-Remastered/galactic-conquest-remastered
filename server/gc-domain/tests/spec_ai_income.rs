@@ -191,7 +191,8 @@ fn a_high_income_ai_sees_its_ship_cooldown_in_its_view_and_the_human_does_not() 
 
 #[test]
 fn the_host_cannot_set_bot_aim_or_ai_income_out_of_range() {
-    for patch in [json!({ "botAim": 7 }), json!({ "aiIncomePercent": 50 }), json!({ "aiIncomePercent": 550 })] {
+    let outside = [json!({ "botAim": 7 }), json!({ "enemyBotAim": 7 }), json!({ "aiIncomePercent": 50 }), json!({ "aiIncomePercent": 550 })];
+    for patch in outside {
         let mut lobby = Driver::lobby(&Options::default());
         let refused = lobby.player(0, Command::EditSettings { patch: patch.as_object().cloned().unwrap() });
         assert!(matches!(refused, Err(Reject::BadSettings(_))), "{patch}: {refused:?}");

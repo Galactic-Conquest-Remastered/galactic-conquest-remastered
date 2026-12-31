@@ -114,6 +114,7 @@ export const SettingsSchema = z.object({
   botFillTeams: z.boolean(),
   botFillCapacity: z.boolean(),
   botAim: CountSchema,
+  enemyBotAim: CountSchema,
   aiIncomePercent: CountSchema,
   battleCheats: z.boolean(),
   shopEnabled: z.boolean(),

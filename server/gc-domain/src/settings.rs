@@ -184,8 +184,12 @@ pub struct Settings {
     pub bot_fill_teams: bool,
     /// Fills matches with bots up to the battle size.
     pub bot_fill_capacity: bool,
-    /// How widely bots miss, 0 to [`MAX_BOT_AIM`]: lower aims better (see [`DEFAULT_BOT_AIM`]).
+    /// How widely bots miss, 0 to [`MAX_BOT_AIM`]: lower aims better (see [`DEFAULT_BOT_AIM`]). Every bot in PvP; the
+    /// bots on the players' side in singleplayer and co-op.
     pub bot_aim: u32,
+    /// The same for the bots on the AI side in singleplayer and co-op; PvP ignores it. A save or config without it
+    /// takes `bot_aim`.
+    pub enemy_bot_aim: u32,
     /// Singleplayer: the percent of each battle credit the AI side earns, within [`AI_INCOME_RANGE`].
     pub ai_income_percent: u32,
     /// Debug: anyone whose side is in a battle may win or surrender it at once, in every mode.
@@ -230,6 +234,7 @@ impl Settings {
             bot_fill_teams: false,
             bot_fill_capacity: true,
             bot_aim: DEFAULT_BOT_AIM,
+            enemy_bot_aim: DEFAULT_BOT_AIM,
             ai_income_percent: DEFAULT_AI_INCOME_PERCENT,
             battle_cheats: false,
             shop_enabled: true,
@@ -248,7 +253,10 @@ impl Settings {
         match input {
             Value::Null => Settings::defaults().validated(content),
             Value::Object(patch) => {
-                let mut settings = Settings::defaults().patched(patch, content)?;
+                let mut patch = patch.clone();
+                upgrade_retired(&mut patch);
+                give_enemy_the_bot_aim(&mut patch);
+                let mut settings = Settings::defaults().patched(&patch, content)?;
                 if let Some(mods) = patch.get("mods") {
                     settings.mods = serde_json::from_value(mods.clone()).map_err(|err| SettingsError(format!("mods: {err}")))?;
                     settings = settings.validated(content)?;
@@ -427,8 +435,10 @@ impl Settings {
         if !(min..=max).contains(&self.max_players) || !self.max_players.is_multiple_of(2) {
             return Err(SettingsError(format!("maxPlayers must be an even number from {min} to {max}")));
         }
-        if self.bot_aim > MAX_BOT_AIM {
-            return Err(SettingsError(format!("botAim must be from 0 to {MAX_BOT_AIM}")));
+        for (key, aim) in [("botAim", self.bot_aim), ("enemyBotAim", self.enemy_bot_aim)] {
+            if aim > MAX_BOT_AIM {
+                return Err(SettingsError(format!("{key} must be from 0 to {MAX_BOT_AIM}")));
+            }
         }
         let (least, most) = AI_INCOME_RANGE;
         if !(least..=most).contains(&self.ai_income_percent) {
@@ -447,6 +457,7 @@ impl Settings {
     pub(crate) fn from_save<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let mut saved = Map::<String, Value>::deserialize(deserializer)?;
         upgrade_retired(&mut saved);
+        give_enemy_the_bot_aim(&mut saved);
         serde_json::from_value(Value::Object(saved)).map_err(serde::de::Error::custom)
     }
 
@@ -476,6 +487,14 @@ fn upgrade_retired(settings: &mut Map<String, Value>) {
     }
     if let Some(skip) = settings.remove("debugSkipBattles") {
         settings.entry("battleCheats").or_insert(skip);
+    }
+}
+
+/// Gives the enemy's bots the bot aim where settings name only `botAim`, as every bot had it before the two split.
+/// Not for a host patch, which changes only what it names.
+fn give_enemy_the_bot_aim(settings: &mut Map<String, Value>) {
+    if let Some(aim) = settings.get("botAim").cloned() {
+        settings.entry("enemyBotAim").or_insert(aim);
     }
 }
 
@@ -515,6 +534,18 @@ mod tests {
         assert_eq!(upgraded(serde_json::json!({ "cruelAi": false })), serde_json::json!({ "aiIncomePercent": 200 }));
         assert_eq!(upgraded(serde_json::json!({ "debugSkipBattles": true })), serde_json::json!({ "battleCheats": true }));
         assert_eq!(upgraded(serde_json::json!({ "botAim": 0, "botDifficulty": "knight" })), serde_json::json!({ "botAim": 0 }));
+    }
+
+    /// A save from before the enemy setting gives both sides' bots its one aim; a save with both keeps both.
+    #[test]
+    fn settings_with_one_bot_aim_give_it_to_the_enemy_too() {
+        let filled = |mut saved: Value| {
+            give_enemy_the_bot_aim(saved.as_object_mut().unwrap());
+            saved
+        };
+        assert_eq!(filled(serde_json::json!({ "botAim": 1 })), serde_json::json!({ "botAim": 1, "enemyBotAim": 1 }));
+        assert_eq!(filled(serde_json::json!({ "botAim": 1, "enemyBotAim": 5 })), serde_json::json!({ "botAim": 1, "enemyBotAim": 5 }));
+        assert_eq!(filled(serde_json::json!({})), serde_json::json!({}));
     }
 
     /// The same spellings the client's `hasBattlefrontPlus` accepts and refuses.

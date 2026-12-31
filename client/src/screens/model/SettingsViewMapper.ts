@@ -213,6 +213,7 @@ export class SettingsViewMapper {
         key === "winCondition" ||
         key === "maxPlayers" ||
         key === "botAim" ||
+        key === "enemyBotAim" ||
         key === "aiIncomePercent" ||
         key === "mods"
       ) {

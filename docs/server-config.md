@@ -90,7 +90,8 @@ Unknown keys here are ignored without a warning, so check spelling.
 | `winCondition` | `all-planets` | `all-planets` (own every capturable world) or `capital` (own the enemy capital; the galaxy needs a capital for both sides). |
 | `maxPlayers` | `40` | Most players, an even number from 2 to 40. |
 | `battleSize` | `"vanilla"` | With `botFillCapacity`: `"vanilla"` fills each battle to its mode's player count (from `server/gc-content/data/map-catalog.json`), and past it bots only even the sides; `"custom"` fills every battle to `maxPlayers`. Saves without it read `"custom"`. |
-| `botAim` | `3` | How widely bots miss, 0 to 6: `0` never misses, `5` is the unmodded game. |
+| `botAim` | `3` | How widely bots miss, 0 to 6: `0` never misses, `5` is the unmodded game. Every bot in PvP; the bots on the players' team in singleplayer and co-op. |
+| `enemyBotAim` | `botAim` | The same for the AI team's bots in singleplayer and co-op; PvP ignores it. |
 | `allowAiReinforcements` | `false` | Bots on human teams get their own copy of the reinforcement stock. |
 | `botFillTeams` | `false` | Fill uneven teams with bots. |
 | `botFillCapacity` | `true` | Fill matches with bots up to the battle size (see `battleSize`). |

@@ -18,7 +18,15 @@ describe("settings saved by app 0.1.1", () => {
     { botDifficulty: "knight", botAim: 3 },
     { botDifficulty: "master", botAim: 2 },
   ] as const)("keeps $botDifficulty bots at aim $botAim", ({ botDifficulty, botAim }) => {
-    expect(resumed({ botDifficulty, cruelAi: false }).botAim).toBe(botAim);
+    expect(resumed({ botDifficulty, cruelAi: false })).toMatchObject({ botAim, enemyBotAim: botAim });
+  });
+
+  it("gives the enemy's bots the one bot aim a later save kept, and keeps both of a save with two", () => {
+    LocalLobbyDraft.instance.loadFromCampaignSettings({ name: "Old campaign", botAim: 1 });
+    expect(LocalLobbyDraft.instance.getSnapshot()).toMatchObject({ botAim: 1, enemyBotAim: 1 });
+
+    LocalLobbyDraft.instance.loadFromCampaignSettings({ name: "Campaign", botAim: 1, enemyBotAim: 5 });
+    expect(LocalLobbyDraft.instance.getSnapshot()).toMatchObject({ botAim: 1, enemyBotAim: 5 });
   });
 
   it("keeps the AI income Cruel AI gave, and the usual AI income without it", () => {

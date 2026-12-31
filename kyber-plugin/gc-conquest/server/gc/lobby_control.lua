@@ -13,6 +13,8 @@ LobbyControl.BOT_DEBUG_LINES = 8
 
 local BOT_DEBUG_KEYS = {
     "AimNoiseScale",
+    "AimNoiseScaleTeam1",
+    "AimNoiseScaleTeam2",
     "KitChangeProbability",
     "SpecialSpawnProbability",
     "SpecialSpawnProbability_Gameplay",

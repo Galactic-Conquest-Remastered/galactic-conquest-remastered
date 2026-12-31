@@ -188,7 +188,7 @@ T.test("bot limits: a policy push asks for half-price heroes on a singleplayer t
 end)
 
 -- The value AiPolicy sets for AutoPlayers.<key> under a config, read from the console commands it runs (nil if unset).
-local function setting(key, singleplayer, unlockedHero)
+local function setting(key, singleplayer, unlockedHero, aims)
     local AiPolicy = require("gc/ai_policy")
     local savedConsole = Console
     local chance = nil
@@ -203,6 +203,9 @@ local function setting(key, singleplayer, unlockedHero)
     local ok, err = pcall(function()
         local match = fakeMatch(function(raw)
             raw.singleplayer = singleplayer
+            for name, scale in pairs(aims or {}) do
+                raw[name] = scale
+            end
             if unlockedHero then
                 raw.botBudget.a.vader = nil
             end
@@ -235,6 +238,15 @@ end)
 T.test("bot limits: multiplayer bots try a hero once a side has one unlocked for good", function()
     T.eq(setting("HeroSpawnProbability_Gameplay", false, true), "1")
     T.eq(setting("HeroSpawnProbability", false, true), "1")
+end)
+
+T.test("bot limits: a policy push sets only the shared aim, raised to the enemy's when the player's is 0", function()
+    local apart = { botAimNoiseScale = 1, botAimNoiseScaleTeam1 = 5, botAimNoiseScaleTeam2 = 1 }
+    T.eq(setting("AimNoiseScale", true, false, apart), "1")
+    T.eq(setting("AimNoiseScaleTeam1", true, false, apart), nil)
+    local perfectPlayer = { botAimNoiseScale = 0, botAimNoiseScaleTeam1 = 0, botAimNoiseScaleTeam2 = 4 }
+    T.eq(setting("AimNoiseScale", true, false, perfectPlayer), "4")
+    T.eq(setting("AimNoiseScale", false, false, { botAimNoiseScale = 0 }), "0")
 end)
 
 T.test("bot limits: a policy push leaves Kyber's bot policy off when the shop is off", function()

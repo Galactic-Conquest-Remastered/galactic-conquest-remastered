@@ -207,6 +207,42 @@ fn the_plugin_gets_the_campaigns_bot_aim() {
     }
 }
 
+/// A battle of `play` where the one player, on side `a`, attacks the AI; the player's bots aim 1 and the enemy's 5.
+fn battle_against_the_ai(play: gc_domain::Play, factions: &Value) -> Driver {
+    let settings = json!({ "botAim": 1, "enemyBotAim": 5, "factions": factions });
+    let mut driver = Driver::started(&Options { settings, seats: vec![support::seat(0, Side::A)], play, ..Options::default() });
+    driver.order(Side::A, "bcap").unwrap();
+    driver.confirm(Side::A).unwrap();
+    driver.send(Actor::Ai(Side::B), Command::ConfirmTurn).unwrap();
+    driver
+}
+
+#[test]
+fn against_the_ai_the_players_team_and_the_enemy_team_aim_apart() {
+    let matchups =
+        [json!({ "a": "rebel-alliance", "b": "galactic-empire" }), json!({ "a": "galactic-empire", "b": "rebel-alliance" })];
+    for play in [gc_domain::Play::Singleplayer, gc_domain::Play::Coop] {
+        for factions in &matchups {
+            let driver = battle_against_the_ai(play, factions);
+            let plugin = plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin;
+            let aim = plugin.team_aim.unwrap();
+            let aim_of = |side: Side| if side == Side::A { 1 } else { 5 };
+            assert_eq!(aim.bot_aim_noise_scale_team1, aim_of(plugin.teams["1"]), "{play:?} {factions}");
+            assert_eq!(aim.bot_aim_noise_scale_team2, aim_of(plugin.teams["2"]), "{play:?} {factions}");
+            assert_eq!(plugin.bot_aim_noise_scale, 1, "{play:?}: the shared scale is the players'");
+        }
+    }
+}
+
+#[test]
+fn in_pvp_every_bot_aims_with_the_one_setting() {
+    let driver = in_battle_with(json!({ "botAim": 1, "enemyBotAim": 5 }));
+    let plugin = plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin;
+    assert_eq!((plugin.bot_aim_noise_scale, plugin.team_aim), (1, None));
+    let written = serde_json::to_value(&plugin).unwrap();
+    assert!(written.get("botAimNoiseScaleTeam1").is_none() && written.get("botAimNoiseScaleTeam2").is_none());
+}
+
 #[test]
 fn bots_on_a_human_side_get_the_bot_quota_of_reinforcements_and_vehicles_and_no_heroes() {
     let driver = in_battle();

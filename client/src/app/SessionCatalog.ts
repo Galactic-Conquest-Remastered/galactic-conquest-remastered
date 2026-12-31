@@ -165,6 +165,7 @@ export class SessionCatalog {
           botFillTeams: settings.botFillTeams,
           botFillCapacity: settings.botFillCapacity,
           botAim: settings.botAim,
+          enemyBotAim: settings.enemyBotAim,
           aiIncomePercent: settings.aiIncomePercent,
           allowAiReinforcements: settings.allowAiReinforcements,
           battleCheats: settings.battleCheats,
