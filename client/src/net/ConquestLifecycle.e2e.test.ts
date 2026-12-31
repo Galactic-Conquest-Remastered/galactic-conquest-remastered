@@ -100,10 +100,9 @@ describe.skipIf(!GcMaster.available())("Conquest socket lifecycle (gc-master)", 
     expect((await host.commands.start()).isOk).toBe(true);
     const proof = host.seat();
     host.dispose();
-    // Restarts the server on the same save and reopens the host seat; the save is written just after each reply.
+    // Restarts the server on the same save and reopens the host seat; a graceful stop writes the last save first.
     const reload = async () => {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      await campaign!.master.restart();
+      await campaign!.master.restartWith();
       const opened = await ConquestSession.open({ serverUrl: proof.origin, ...proof, displayName: "Host" });
       return opened.unwrapOrElse((error) => {
         throw new Error(error);
