@@ -26,7 +26,7 @@ function BotAim.shared(config)
     return shared
 end
 
--- A team's aim as a multiple of the shared value; 1 leaves the team's own value alone (always so in PvP).
+-- A team's aim as a multiple of the shared value; 1 leaves the team's own value alone.
 function BotAim.scale(config, teamId)
     local shared = BotAim.shared(config)
     local aim = number(config, "botAimNoiseScaleTeam" .. teamId)

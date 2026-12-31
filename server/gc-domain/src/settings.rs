@@ -184,10 +184,10 @@ pub struct Settings {
     pub bot_fill_teams: bool,
     /// Fills matches with bots up to the battle size.
     pub bot_fill_capacity: bool,
-    /// How widely bots miss, 0 to [`MAX_BOT_AIM`]: lower aims better (see [`DEFAULT_BOT_AIM`]). Every bot in PvP; the
-    /// bots on the players' side in singleplayer and co-op.
+    /// How widely bots miss, 0 to [`MAX_BOT_AIM`]: lower aims better (see [`DEFAULT_BOT_AIM`]). Side `a`'s bots in
+    /// PvP; the bots on the players' side in singleplayer and co-op.
     pub bot_aim: u32,
-    /// The same for the bots on the AI side in singleplayer and co-op; PvP ignores it. A save or config without it
+    /// The same for side `b`'s bots in PvP and the AI side's in singleplayer and co-op. A save or config without it
     /// takes `bot_aim`.
     pub enemy_bot_aim: u32,
     /// Singleplayer: the percent of each battle credit the AI side earns, within [`AI_INCOME_RANGE`].

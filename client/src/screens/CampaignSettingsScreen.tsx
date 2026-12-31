@@ -230,10 +230,6 @@ const HELP: Record<string, Help> = {
     ],
     facts: [["Default", "Fill to mode"]],
   },
-  botAim: {
-    title: "Bot aim",
-    body: botAimHelp("How well bots shoot."),
-  },
   enemyBotAim: {
     title: "Enemy bot aim",
     body: botAimHelp("How well the enemy's bots shoot."),
@@ -603,9 +599,16 @@ export function CampaignSettingsScreen({
     return settings.galaxyId;
   }, [selectedGalaxy, settings.galaxyId, mapper]);
 
+  // The two bot aim sliders are named for the players' and enemy's teams against the AI, else for each faction.
+  const firstAimLabel = hasAiOpponent ? "Team bot aim" : mapper.factionBotAimLabel(settings.factions.a);
+  const secondAimLabel = hasAiOpponent ? "Enemy bot aim" : mapper.factionBotAimLabel(settings.factions.b);
+  const pvpHelp: Record<string, Help> = {
+    botAim: { title: firstAimLabel, body: botAimHelp(`How well the ${sideAName} bots shoot.`) },
+    enemyBotAim: { title: secondAimLabel, body: botAimHelp(`How well the ${sideBName} bots shoot.`) },
+  };
   const catalogFocused = group === "mods" && focus.startsWith("cat:");
   const baseHelp =
-    (isCoop ? COOP_HELP[focus] : undefined) ?? (hasAiOpponent ? AI_OPPONENT_HELP[focus] : undefined) ?? HELP[focus] ?? HELP[focus.split(":")[0]] ?? HELP.maxPlayers;
+    (isCoop ? COOP_HELP[focus] : undefined) ?? (hasAiOpponent ? AI_OPPONENT_HELP[focus] : pvpHelp[focus]) ?? HELP[focus] ?? HELP[focus.split(":")[0]] ?? HELP.maxPlayers;
   const help =
     focus === "connection" && direct ? { ...baseHelp, facts: [...(baseHelp.facts ?? []), ...(reachFacts(reach) ?? [])] } : baseHelp;
   const gp = settings.gameplay;
@@ -704,18 +707,15 @@ export function CampaignSettingsScreen({
     </SettingRow>
   );
 
-  // One bot aim in PvP; against the AI, one for the players' team and one for the enemy's.
-  const teamAimLabel = hasAiOpponent ? "Team bot aim" : "Bot aim";
+  // A bot aim for each team.
   const botAimRows = (
     <>
-      <SettingRow id="botAim" label={teamAimLabel} focus={focus} onFocus={focusRow} error={fieldErrors.botAim} tall>
-        <BotAimSlider label={teamAimLabel} aim={settings.botAim} onChange={(botAim) => applyPatch({ botAim })} />
+      <SettingRow id="botAim" label={firstAimLabel} focus={focus} onFocus={focusRow} error={fieldErrors.botAim} tall>
+        <BotAimSlider label={firstAimLabel} aim={settings.botAim} onChange={(botAim) => applyPatch({ botAim })} />
       </SettingRow>
-      {hasAiOpponent ? (
-        <SettingRow id="enemyBotAim" label="Enemy bot aim" focus={focus} onFocus={focusRow} error={fieldErrors.enemyBotAim} tall>
-          <BotAimSlider label="Enemy bot aim" aim={settings.enemyBotAim} onChange={(enemyBotAim) => applyPatch({ enemyBotAim })} />
-        </SettingRow>
-      ) : null}
+      <SettingRow id="enemyBotAim" label={secondAimLabel} focus={focus} onFocus={focusRow} error={fieldErrors.enemyBotAim} tall>
+        <BotAimSlider label={secondAimLabel} aim={settings.enemyBotAim} onChange={(enemyBotAim) => applyPatch({ enemyBotAim })} />
+      </SettingRow>
     </>
   );
 

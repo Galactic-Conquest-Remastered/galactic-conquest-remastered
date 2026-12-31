@@ -161,11 +161,11 @@ pub struct PluginConfig {
     pub bot_fill_capacity: bool,
     /// With capacity fill: `vanilla` also lets bots even up sides that already pass the mode's size.
     pub battle_size: BattleSize,
-    /// Kyber `AutoPlayers.AimNoiseScale`: every bot's aim in PvP, the player side's in singleplayer and co-op.
+    /// Kyber `AutoPlayers.AimNoiseScale`: the shared base, side `a`'s aim in PvP and the player side's against the AI.
     pub bot_aim_noise_scale: u32,
-    /// Each team's own aim (`AimNoiseScaleTeam1` and `Team2`) when an AI opponent plays a side; omitted in PvP.
+    /// Each team's own aim (`AimNoiseScaleTeam1` and `Team2`).
     #[serde(flatten)]
-    pub team_aim: Option<TeamAim>,
+    pub team_aim: TeamAim,
     /// An AI opponent plays a side (singleplayer and co-op): bots on a team with humans never play heroes. The key
     /// keeps its older name, which the plugin reads.
     pub singleplayer: bool,
@@ -315,18 +315,20 @@ fn plugin_config(
         bot_fill_capacity: settings.bot_fill_capacity,
         battle_size: settings.battle_size,
         bot_aim_noise_scale: settings.bot_aim,
-        team_aim: ai_opponent.then(|| team_aim(campaign, team_one)),
+        team_aim: team_aim(campaign, team_one),
         singleplayer: ai_opponent,
         bot_caps: ai_opponent.then(|| BotCaps::singleplayer(large_battle(settings, content, fight, host))),
         max_players: player_cap(fill_players(settings, content, fight), host),
     }
 }
 
-/// The enemy aim for a team the AI side plays, the bot aim for a team the players play.
+/// In PvP, `botAim` for side `a`'s team and `enemyBotAim` for side `b`'s; against the AI, the enemy aim for a team the
+/// AI side plays and the bot aim for a team the players play.
 fn team_aim(campaign: &Campaign, team_one: Side) -> TeamAim {
     let settings = &campaign.meta().settings;
     let ai = campaign.ai_sides();
-    let aim = |side: Side| if ai.contains(&side) { settings.enemy_bot_aim } else { settings.bot_aim };
+    let second = |side: Side| if campaign.play() == Play::Pvp { side == Side::B } else { ai.contains(&side) };
+    let aim = |side: Side| if second(side) { settings.enemy_bot_aim } else { settings.bot_aim };
     TeamAim { bot_aim_noise_scale_team1: aim(team_one), bot_aim_noise_scale_team2: aim(team_one.opponent()) }
 }
 
