@@ -5,6 +5,10 @@ import { z } from "zod";
 export const CallBlockSchema = z.enum(["active", "team-too-small", "immunity", "cooldown", "too-late"]);
 export type CallBlock = z.infer<typeof CallBlockSchema>;
 
+/** Why the commander cannot hand over the office. */
+export const HandOverBlockSchema = z.enum(["election", "winner-waiting"]);
+export type HandOverBlock = z.infer<typeof HandOverBlockSchema>;
+
 /** Codes without a detail. */
 const PLAIN_CODES = [
   "not-allowed",
@@ -33,6 +37,7 @@ const PLAIN_CODES = [
   "item-locked",
   "item-finished",
   "bad-vote-target",
+  "bad-successor",
   "no-petition",
   "no-ballot",
   "not-a-candidate",
@@ -59,6 +64,7 @@ const PLAIN_CODES = [
 export const RejectSchema = z.discriminatedUnion("code", [
   z.object({ code: z.enum(PLAIN_CODES) }),
   z.object({ code: z.literal("election-blocked"), detail: CallBlockSchema }),
+  z.object({ code: z.literal("hand-over-blocked"), detail: HandOverBlockSchema }),
   z.object({ code: z.literal("bad-mods"), detail: z.string() }),
   z.object({ code: z.literal("bad-settings"), detail: z.string() }),
   z.object({ code: z.literal("unreadable"), detail: z.string() }),

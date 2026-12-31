@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use gc_content::{Content, ContentFiles, PerSide, PlanetId, Side, Slug, Source, TextFile};
 use gc_domain::{
-    Actor, CallBlock, Campaign, Command, Cx, Event, Health, HealthStatus, HostStatus, Hosting, Millis, ModEntry, ModSync,
+    Actor, CallBlock, Campaign, Command, Cx, Event, HandOverBlock, Health, HealthStatus, HostStatus, Hosting, Millis, ModEntry, ModSync,
     PhaseName, Play, PlayerId, PlayerStat, Reject, Report, Settings, ShipId, ShopItemView, SyncStatus, Viewer,
 };
 use gc_protocol::{
@@ -340,6 +340,13 @@ fn succession<'a>(planning: &Scenario<'a>) -> Scenario<'a> {
     scenario
 }
 
+/// Side A's commander hands the office to seat 2.
+fn handover<'a>(planning: &Scenario<'a>) -> Scenario<'a> {
+    let mut scenario = planning.clone();
+    scenario.seat(0, Command::HandOver { successor: PlayerId::new(2) });
+    scenario
+}
+
 /// A capital campaign side A wins by marching on Coruscant.
 fn gameover(content: &Content) -> Scenario<'_> {
     let mut scenario = started(content, &json!({ "winCondition": "capital" }));
@@ -399,6 +406,7 @@ fn views(content: &Content) -> BTreeMap<String, ServerMsg> {
     lost.health(0, HealthStatus::Disconnected, None, 9_000, Some(2_000));
     out.insert("view-cmdr-lost".to_owned(), lost.snapshot(0));
     out.insert("view-succession".to_owned(), succession(&planning).snapshot(2));
+    out.insert("view-handover".to_owned(), handover(&planning).snapshot(2));
     let over = gameover(content);
     out.insert("view-gameover-winner".to_owned(), over.snapshot(0));
     out.insert("view-gameover-loser".to_owned(), over.snapshot(1));
@@ -490,6 +498,7 @@ fn commands() -> Vec<ClientMsg> {
         Command::CallElection,
         Command::Stand,
         Command::CastBallot { candidate: player },
+        Command::HandOver { successor: player },
         Command::Surrender,
         Command::WinBattle,
         Command::ReportBattle { winner: Side::A, report: report() },
@@ -570,7 +579,10 @@ fn next_reject(reason: &Reject) -> Option<Reject> {
         Reject::UnknownItem => Reject::ItemLocked,
         Reject::ItemLocked => Reject::ItemFinished,
         Reject::ItemFinished => Reject::BadVoteTarget,
-        Reject::BadVoteTarget => Reject::ElectionBlocked(CallBlock::Active),
+        Reject::BadVoteTarget => Reject::HandOverBlocked(HandOverBlock::Election),
+        Reject::HandOverBlocked(HandOverBlock::Election) => Reject::HandOverBlocked(HandOverBlock::WinnerWaiting),
+        Reject::HandOverBlocked(HandOverBlock::WinnerWaiting) => Reject::BadSuccessor,
+        Reject::BadSuccessor => Reject::ElectionBlocked(CallBlock::Active),
         Reject::ElectionBlocked(CallBlock::Active) => Reject::ElectionBlocked(CallBlock::TeamTooSmall),
         Reject::ElectionBlocked(CallBlock::TeamTooSmall) => Reject::ElectionBlocked(CallBlock::Immunity),
         Reject::ElectionBlocked(CallBlock::Immunity) => Reject::ElectionBlocked(CallBlock::Cooldown),

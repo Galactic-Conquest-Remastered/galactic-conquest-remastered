@@ -46,6 +46,7 @@ function sendAll(commands: CampaignCommands): void {
   void commands.callElection();
   void commands.stand();
   void commands.castBallot("3");
+  void commands.handOver("3");
   void commands.surrender();
   void commands.winBattle();
   void commands.reportBattle("a", report);

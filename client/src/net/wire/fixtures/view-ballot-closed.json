@@ -2017,7 +2017,9 @@
         "Porkins_R",
         true
       ],
-      "lastWinner": "3"
+      "lastWinner": "3",
+      "handOverBlock": "winner-waiting",
+      "successors": []
     },
     "stock": {
       "a": {

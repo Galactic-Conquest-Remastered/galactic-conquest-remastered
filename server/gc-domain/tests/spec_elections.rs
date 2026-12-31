@@ -1,10 +1,10 @@
-//! Ported spec (server/src/game/spec/elections): petitions, ballots, quorum, ties, immunity, succession.
+//! Ported spec (server/src/game/spec/elections): petitions, ballots, quorum, ties, immunity, succession, hand-over.
 
 mod support;
 
 use gc_content::{PerSide, Side};
 use gc_domain::{
-    CallBlock, Command, Contest, Decision, Health, HealthStatus, Millis, PlayerId, Reject,
+    CallBlock, Command, Contest, Decision, Event, HandOverBlock, Health, HealthStatus, Millis, PlayerId, Reject, SuccessionReason, Viewer,
 };
 use serde_json::{Value, json};
 use support::{Driver, Options, seat};
@@ -563,4 +563,175 @@ fn an_open_petition_expires_at_the_end_of_a_turn_without_a_battle() {
     d.confirm_both();
     assert_eq!(d.campaign.turn().number, 2, "arrange: the turn ended without a battle");
     assert_eq!(status(&d), "idle", "an unresolved petition outlived its turn");
+}
+
+/// The command naming `successor`.
+fn hand_over(successor: u32) -> Command {
+    Command::HandOver { successor: PlayerId::new(successor) }
+}
+
+/// Opens a ballot on side a and closes it with `winner` voted for, so they wait to be seated.
+fn win_ballot(d: &mut Driver, winner: u32) {
+    petition(d, &[2, 4, 6]);
+    for voter in [2, 4, 6] {
+        vote(d, voter, winner);
+    }
+    close_ballot(d);
+}
+
+#[test]
+fn a_commander_hands_the_office_to_a_connected_teammate_at_once() {
+    let mut d = teams(4, &json!({}));
+    d.ok(0, hand_over(4));
+    assert_eq!(d.commander_seat(Side::A), 4);
+    assert_eq!(status(&d), "idle");
+}
+
+#[test]
+fn a_hand_over_records_who_gave_the_office_to_whom() {
+    let mut d = teams(4, &json!({}));
+    d.ok(0, hand_over(4));
+    let record = d.campaign.office(Side::A).succession().unwrap();
+    assert_eq!(
+        (record.previous, record.successor, record.reason),
+        (PlayerId::new(0), PlayerId::new(4), SuccessionReason::Handover)
+    );
+}
+
+#[test]
+fn a_hand_over_announces_the_change() {
+    let mut d = teams(4, &json!({}));
+    let events = d.player(0, hand_over(4)).unwrap();
+    assert!(events.contains(&Event::CommanderReplaced {
+        side: Side::A,
+        previous: PlayerId::new(0),
+        successor: PlayerId::new(4),
+        reason: SuccessionReason::Handover,
+    }));
+}
+
+#[test]
+fn the_former_commander_keeps_playing_and_may_call_an_election() {
+    let mut d = teams(4, &json!({}));
+    d.ok(0, hand_over(4));
+    d.ok(0, Command::CallElection);
+    assert_eq!(status(&d), "petition");
+}
+
+#[test]
+fn only_the_commander_may_hand_over() {
+    let mut d = teams(4, &json!({}));
+    assert_eq!(d.player(2, hand_over(4)), Err(Reject::NotCommander));
+    assert_eq!(d.commander_seat(Side::A), 0);
+}
+
+#[test]
+fn the_successor_must_be_another_player_on_the_same_side() {
+    let mut d = teams(4, &json!({}));
+    for successor in [0, 1, 3, 99] {
+        assert_eq!(d.player(0, hand_over(successor)), Err(Reject::BadSuccessor), "seat {successor}");
+    }
+}
+
+#[test]
+fn a_disconnected_teammate_cannot_be_named() {
+    let mut d = teams(4, &json!({}));
+    d.system(Command::Presence { player: PlayerId::new(4), connected: false }).unwrap();
+    assert_eq!(d.player(0, hand_over(4)), Err(Reject::BadSuccessor));
+}
+
+#[test]
+fn a_running_petition_blocks_the_hand_over() {
+    let mut d = teams(4, &json!({}));
+    d.ok(2, Command::CallElection);
+    assert_eq!(d.player(0, hand_over(4)), Err(Reject::HandOverBlocked(HandOverBlock::Election)));
+}
+
+#[test]
+fn a_running_ballot_blocks_the_hand_over() {
+    let mut d = teams(4, &json!({}));
+    petition(&mut d, &[2, 4, 6]);
+    assert_eq!(d.player(0, hand_over(4)), Err(Reject::HandOverBlocked(HandOverBlock::Election)));
+}
+
+#[test]
+fn another_players_ballot_win_blocks_the_hand_over_until_they_are_seated() {
+    let mut d = teams(4, &json!({}));
+    win_ballot(&mut d, 2);
+    assert_eq!(d.player(0, hand_over(4)), Err(Reject::HandOverBlocked(HandOverBlock::WinnerWaiting)));
+    d.confirm_both();
+    assert_eq!(d.commander_seat(Side::A), 2);
+}
+
+#[test]
+fn a_commander_who_won_their_ballot_may_hand_over_and_the_pick_stays() {
+    let mut d = teams(4, &json!({}));
+    win_ballot(&mut d, 0);
+    d.ok(0, hand_over(4));
+    d.confirm_both();
+    assert_eq!(d.commander_seat(Side::A), 4);
+}
+
+#[test]
+fn a_new_commander_by_hand_over_gets_no_immunity() {
+    let mut d = teams(4, &json!({}));
+    d.ok(0, hand_over(4));
+    d.ok(2, Command::CallElection);
+}
+
+#[test]
+fn leftover_immunity_carries_over_a_hand_over() {
+    let mut d = teams(4, &json!({}));
+    win_ballot(&mut d, 2);
+    d.confirm_both();
+    d.ok(2, hand_over(4));
+    assert_eq!(d.player(6, Command::CallElection), Err(Reject::ElectionBlocked(CallBlock::Immunity)));
+}
+
+#[test]
+fn a_hand_over_during_a_battle_takes_effect_at_once() {
+    let mut d = teams(4, &json!({}));
+    d.order(Side::A, "bcap").unwrap();
+    d.confirm_both();
+    d.ok(0, hand_over(4));
+    assert_eq!(d.commander_seat(Side::A), 4);
+}
+
+#[test]
+fn planned_orders_and_an_ended_turn_survive_a_hand_over() {
+    let mut d = teams(4, &json!({}));
+    d.order(Side::A, "bcap").unwrap();
+    d.ok(0, Command::ConfirmTurn);
+    let orders = d.campaign.orders(Side::A).clone();
+    d.ok(0, hand_over(4));
+    assert_eq!(d.campaign.orders(Side::A), &orders);
+    d.ok(4, Command::ReopenTurn);
+}
+
+#[test]
+fn a_commander_may_hand_over_while_the_other_side_has_nobody_connected() {
+    let mut d = teams(4, &json!({}));
+    for id in [1, 3, 5, 7] {
+        d.system(Command::Presence { player: PlayerId::new(id), connected: false }).unwrap();
+    }
+    d.ok(0, hand_over(4));
+    assert_eq!(d.commander_seat(Side::A), 4);
+}
+
+#[test]
+fn a_commander_who_leaves_without_picking_is_replaced_by_the_best_ranked_rule() {
+    let mut d = teams(4, &json!({}));
+    d.ok(0, Command::Leave);
+    let record = d.campaign.office(Side::A).succession().unwrap();
+    assert_eq!(record.reason, SuccessionReason::Left);
+}
+
+/// The view lists successors to the commander alone and says why a hand-over is blocked.
+#[test]
+fn the_view_offers_successors_only_to_the_commander() {
+    let mut d = teams(4, &json!({}));
+    let election = |d: &Driver, viewer: u32| d.campaign.view(Viewer::Seat(PlayerId::new(viewer)), d.now()).election.unwrap();
+    assert_eq!((election(&d, 0).successors.len(), election(&d, 2).successors.len()), (3, 0));
+    d.ok(2, Command::CallElection);
+    assert_eq!(election(&d, 0).hand_over_block, Some(HandOverBlock::Election));
 }

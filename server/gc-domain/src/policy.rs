@@ -79,18 +79,23 @@ fn phases(command: &Command) -> Option<&'static [PhaseName]> {
         | Command::HoldVote { .. }
         | Command::CallElection
         | Command::Stand => Some(&[Planning]),
-        Command::CastBallot { .. } => Some(&[Planning, Battle]),
+        Command::CastBallot { .. } | Command::HandOver { .. } => Some(&[Planning, Battle]),
         Command::Surrender | Command::WinBattle | Command::ReportBattle { .. } | Command::SetBattleHost(_) => Some(&[Battle]),
         _ => None,
     }
 }
 
 /// True for a side's planning moves (orders, shop, votes, elections), which wait while a side has no players.
+/// A commander may hand over even then, to leave.
 #[must_use]
 pub fn is_planning_move(command: &Command) -> bool {
     let seat_keeping = matches!(
         command,
-        Command::SwitchSide { .. } | Command::Leave | Command::SetKyberIdentity { .. } | Command::ReportModSync(_)
+        Command::SwitchSide { .. }
+            | Command::Leave
+            | Command::SetKyberIdentity { .. }
+            | Command::ReportModSync(_)
+            | Command::HandOver { .. }
     );
     !seat_keeping
         && matches!(issuer(command), Issuer::Commander | Issuer::Seat | Issuer::Ai)

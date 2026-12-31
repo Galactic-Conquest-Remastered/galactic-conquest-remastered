@@ -16,7 +16,7 @@ import {
   SlugSchema,
   perSide,
 } from "./primitives.js";
-import { CallBlockSchema } from "./reject.js";
+import { CallBlockSchema, HandOverBlockSchema } from "./reject.js";
 import { SettingsSchema } from "./settings.js";
 
 /** How healthy a seat's link is. */
@@ -332,6 +332,10 @@ export const ElectionViewSchema = z.object({
   lastResult: z.tuple([z.string().nullable(), z.boolean()]).nullable(),
   /** The last result's winner seat. */
   lastWinner: PlayerIdSchema.nullable(),
+  /** Why the commander cannot hand over now. */
+  handOverBlock: HandOverBlockSchema.nullable(),
+  /** Who the viewer may hand the office to; empty unless they command the side. */
+  successors: z.array(z.object({ id: PlayerIdSchema, name: z.string(), eliminations: CountSchema, deaths: CountSchema })),
 });
 export type ElectionView = z.infer<typeof ElectionViewSchema>;
 

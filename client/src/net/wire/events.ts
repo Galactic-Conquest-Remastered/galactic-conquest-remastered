@@ -70,7 +70,7 @@ export const BallotResultSchema = z.object({
 });
 
 /** Why the office changed hands without a ballot. */
-export const SuccessionReasonSchema = z.enum(["disconnected", "left"]);
+export const SuccessionReasonSchema = z.enum(["disconnected", "left", "handover"]);
 
 /** One change worth showing. */
 export const CampaignEventSchema = z.discriminatedUnion("type", [

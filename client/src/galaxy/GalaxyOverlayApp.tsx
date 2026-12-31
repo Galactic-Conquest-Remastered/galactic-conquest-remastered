@@ -138,20 +138,21 @@ function GalaxyOverlayBody({ onReady }: GalaxyOverlayAppProps) {
   const [destinationId, setDestinationId] = useState<string | null>(null);
   const [tab, setTab] = useState<HudTab>("fleet");
   const [toast, setToast] = useState<string | null>(null);
-  // Shop/Elections/Campaign close while ships move, explode, or regenerate so the camera shots are seen.
+  // Shop/Command/Campaign close while ships move, explode, or regenerate so the camera shots are seen.
   // The server's own motionUntil floor (serverHolding) backstops MotionGate.busy in case a snapshot
   // update was ever missed, so the tab still snaps back even when no local animation got queued.
   // A finished campaign never locks the HUD: its end banner plays over a free map and top buttons.
   const motionBusy = galaxy?.winner == null && (MotionGate.instance.busy || serverHolding(galaxy));
-  // A battle that is starting, live, or failed to launch also keeps the player on the map: no Shop, Elections or Campaign.
+  // A battle that is starting, live, or failed to launch also closes Shop and Campaign. Command stays for the hand-over.
   const battleKind = galaxy?.battle.kind;
   const battleLive = galaxy?.winner == null && (battleKind === "starting" || battleKind === "ready" || battleKind === "failed");
   const hudLocked = motionBusy || battleLive;
   // The host turning the shop off while it is open also sends the player back to the map.
   const shopGone = tab === "shop" && view?.shopEnabled === false;
   useEffect(() => {
-    if ((hudLocked || shopGone) && tab !== "fleet") setTab("fleet");
-  }, [hudLocked, shopGone, tab]);
+    const closed = tab === "command" ? motionBusy : hudLocked || shopGone;
+    if (closed && tab !== "fleet") setTab("fleet");
+  }, [hudLocked, motionBusy, shopGone, tab]);
   // Destination just ordered; drives the confirm burst in the scene.
   const [pickFlash, setPickFlash] = useState<{ planetId: string; seq: number } | null>(null);
   const [moveBlock, setMoveBlock] = useState<string | null>(null);
@@ -607,6 +608,8 @@ function GalaxyOverlayBody({ onReady }: GalaxyOverlayAppProps) {
             tab={tab}
             onTab={setTab}
             locked={hudLocked}
+            commandLocked={motionBusy}
+            battleLive={battleLive}
             onGoToShip={goToShip}
           />
           {moveBlock && tab === "fleet" ? (

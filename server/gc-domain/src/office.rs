@@ -42,6 +42,26 @@ impl fmt::Display for CallBlock {
     }
 }
 
+/// Why the commander cannot hand over the office right now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum HandOverBlock {
+    /// A petition or ballot is running.
+    Election,
+    /// Another player won the ballot and takes office next planning window.
+    WinnerWaiting,
+}
+
+impl fmt::Display for HandOverBlock {
+    /// Renders the kebab-case reason.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            HandOverBlock::Election => "election",
+            HandOverBlock::WinnerWaiting => "winner-waiting",
+        })
+    }
+}
+
 /// How a ballot was decided.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -112,9 +132,11 @@ pub enum SuccessionReason {
     Disconnected,
     /// The commander left the side or the campaign.
     Left,
+    /// The commander picked a successor.
+    Handover,
 }
 
-/// An automatic hand-over of the office.
+/// A change of commander without a ballot.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Succession {
@@ -179,7 +201,7 @@ impl Office {
         self.pending
     }
 
-    /// The last automatic hand-over.
+    /// The last change of commander without a ballot.
     #[must_use]
     pub fn succession(&self) -> Option<&Succession> {
         self.succession.as_ref()
@@ -219,7 +241,7 @@ impl Office {
         self.seated_turn = None;
     }
 
-    /// Records an automatic hand-over.
+    /// Records a change of commander without a ballot.
     pub fn record_succession(&mut self, succession: Succession) {
         self.succession = Some(succession);
     }
@@ -237,6 +259,21 @@ impl Office {
             return Some(CallBlock::Immunity);
         }
         (turn < self.cooldown_until_turn).then_some(CallBlock::Cooldown)
+    }
+
+    /// Why the commander cannot hand over now, or `None` when they can.
+    #[must_use]
+    pub fn hand_over_block(&self, roster: &Roster, side: Side) -> Option<HandOverBlock> {
+        if self.contest != Contest::Idle {
+            return Some(HandOverBlock::Election);
+        }
+        let winner = self.pending.filter(|winner| Some(*winner) != self.commander)?;
+        roster.get(winner).is_some_and(|player| player.plays_on(side)).then_some(HandOverBlock::WinnerWaiting)
+    }
+
+    /// Throws away the ballot winner waiting to be seated.
+    pub fn drop_pending(&mut self) {
+        self.pending = None;
     }
 
     /// Opens a petition.

@@ -152,6 +152,11 @@ export class CampaignCommands {
   }
 
 
+  /** Commander: passes the office to a connected teammate. */
+  handOver(successor: PlayerId): CommandTask {
+    return this.sink.send({ type: "handOver", successor });
+  }
+
   /** Casts a secret ballot. */
   castBallot(candidate: PlayerId): CommandTask {
     return this.sink.send({ type: "castBallot", candidate });

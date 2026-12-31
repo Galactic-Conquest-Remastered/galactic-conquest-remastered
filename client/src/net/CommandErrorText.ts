@@ -1,6 +1,6 @@
 // Readable text for a failed command: the server's reject reason, or why no answer came.
 import type { CommandError } from "./PendingCommands.js";
-import type { CallBlock, Reject, RejectCode } from "./wire/reject.js";
+import type { CallBlock, HandOverBlock, Reject, RejectCode } from "./wire/reject.js";
 
 /** One sentence per reject code (mirrors the gc-domain reject messages). */
 const REJECT_TEXT: Record<RejectCode, string> = {
@@ -31,6 +31,8 @@ const REJECT_TEXT: Record<RejectCode, string> = {
   "item-finished": "Nothing left to buy here.",
   "bad-vote-target": "That vote target is one lane away from the ship.",
   "election-blocked": "A petition cannot be called now.",
+  "hand-over-blocked": "Command cannot be handed over now.",
+  "bad-successor": "That player cannot take command.",
   "no-petition": "No petition is open.",
   "no-ballot": "No ballot is open.",
   "not-a-candidate": "That player is not on the ballot.",
@@ -65,6 +67,12 @@ const CALL_BLOCK_TEXT: Record<CallBlock, string> = {
   "too-late": "Too close to the end of the turn to call a petition.",
 };
 
+/** Why a hand-over is blocked. */
+const HAND_OVER_BLOCK_TEXT: Record<HandOverBlock, string> = {
+  election: "A petition or ballot is running.",
+  "winner-waiting": "Another player won the ballot and takes office next turn.",
+};
+
 /** Maps command failures to UI text. */
 export class CommandErrorText {
   private static _instance: CommandErrorText | undefined;
@@ -87,6 +95,7 @@ export class CommandErrorText {
   /** Text for one reject reason, with its detail when it has one. */
   reject(reason: Reject): string {
     if (reason.code === "election-blocked") return CALL_BLOCK_TEXT[reason.detail];
+    if (reason.code === "hand-over-blocked") return HAND_OVER_BLOCK_TEXT[reason.detail];
     if (reason.code === "bad-mods" || reason.code === "bad-settings") return `${REJECT_TEXT[reason.code]} ${reason.detail}`;
     return REJECT_TEXT[reason.code];
   }

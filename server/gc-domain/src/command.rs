@@ -152,6 +152,11 @@ pub enum Command {
         /// The candidate.
         candidate: PlayerId,
     },
+    /// Commander: passes the office to a connected teammate at once, without a vote.
+    HandOver {
+        /// The new commander.
+        successor: PlayerId,
+    },
     /// Gives the current battle to the other side (singleplayer, a co-op commander alone in the match, or anyone
     /// in the battle with battle cheats on).
     Surrender,

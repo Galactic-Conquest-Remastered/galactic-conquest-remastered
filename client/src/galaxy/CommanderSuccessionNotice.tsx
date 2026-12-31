@@ -1,4 +1,4 @@
-// Left-edge announcement when a commander is automatically replaced by top scoreboard rank.
+// Left-edge announcement when the office changes hands without a ballot: a hand-over, a departure, or a drop.
 import { useEffect, useState } from "react";
 import type { CommanderSuccessionView } from "./model/types.js";
 import "./ElectionCallNotice.css";
@@ -10,7 +10,7 @@ type CommanderSuccessionNoticeProps = {
   leaving?: boolean;
 };
 
-/** Announces the new commander promoted automatically after disconnect or departure. */
+/** Announces the new commander and how the previous one gave up the office. */
 export function CommanderSuccessionNotice({
   succession,
   onDismiss,
@@ -26,10 +26,11 @@ export function CommanderSuccessionNotice({
   const title = succession.isLocalSuccessor
     ? "You were selected as commander"
     : `${succession.successorName} selected as commander`;
-  const reasonText =
-    succession.reason === "disconnected"
-      ? "lost connection"
-      : "left the campaign";
+  const detail = {
+    handover: "handed over command.",
+    disconnected: "lost connection. Highest-ranked player promoted.",
+    left: "left the campaign. Highest-ranked player promoted.",
+  }[succession.reason];
 
   return (
     <aside
@@ -45,7 +46,7 @@ export function CommanderSuccessionNotice({
       </div>
       <div className="gx-ecn-title">{title}</div>
       <p className="gx-ecn-sub">
-        {succession.previousName} {reasonText}. Highest-ranked player promoted.
+        {succession.previousName} {detail}
       </p>
     </aside>
   );

@@ -2014,7 +2014,9 @@
       "showLiveTallies": true,
       "callCutoffSeconds": 40,
       "lastResult": null,
-      "lastWinner": null
+      "lastWinner": null,
+      "handOverBlock": "election",
+      "successors": []
     },
     "stock": {
       "a": {

@@ -22,7 +22,7 @@ use crate::snapshot::FactionCard;
 use crate::stats::{Score, Standing};
 
 pub use board::{FleetView, HoldVotes, MyVote, PlanetView, ShipView, ShipVoter, ShipVotes, WaitingView};
-pub use politics::{CandidateView, CommanderRow, ElectionView, SuccessionView};
+pub use politics::{CandidateView, CommanderRow, ElectionView, SuccessionView, SuccessorView};
 pub use rewards::BonusView;
 pub use shop::{RungView, ShopItemView, ShopView};
 pub use trend::TrendView;

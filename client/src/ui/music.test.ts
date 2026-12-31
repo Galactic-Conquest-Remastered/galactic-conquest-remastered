@@ -280,6 +280,8 @@ describe("music engine matchup playback", () => {
               tab: "fleet",
               onTab: vi.fn(),
               locked: false,
+              commandLocked: false,
+              battleLive: false,
             }),
           }),
         );

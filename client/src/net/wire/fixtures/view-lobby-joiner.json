@@ -1957,7 +1957,9 @@
       "showLiveTallies": false,
       "callCutoffSeconds": 40,
       "lastResult": null,
-      "lastWinner": null
+      "lastWinner": null,
+      "handOverBlock": null,
+      "successors": []
     },
     "stock": {
       "a": {

@@ -1,13 +1,11 @@
-// Election tab: standing call, then timed commander ballot.
+// Elections subtab: standing call, then timed commander ballot.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { CommandErrorText } from "../net/CommandErrorText.js";
+import { useCommandError } from "../net/hooks/useCommandError.js";
 import { useCommands } from "../net/hooks/useCommands.js";
-import type { CommandTask } from "../net/PendingCommands.js";
 import { ServerClock } from "../net/ServerClock.js";
 import { playClickSound, playHoverSound } from "../ui/sounds";
 import { callTooLate, callWait } from "./model/electionNotices.js";
 import type { ElectionViewState } from "./model/types.js";
-import { ScreenBackdrop } from "./ScreenBackdrop";
 import "../ui/menuMotion.css";
 import "./ElectionPanel.css";
 
@@ -20,8 +18,6 @@ type ElectionPanelProps = {
   turn: number;
   /** Seconds left on the turn clock, for the late-turn call cutoff. */
   turnSecondsLeft: number;
-  /** Optional: Escape leaves elections. No Back button is rendered. */
-  onBack?: () => void;
 };
 
 // Formats seconds as mm:ss for ballot countdown.
@@ -29,21 +25,20 @@ function formatRemain(sec: number): string {
   return `${String(Math.floor(sec / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
 }
 
-// Full-screen election call and ballot over the galaxy stage.
+// Election call, ballot, or resting card of the Command tab.
 export function ElectionPanel({
   election,
   canCallElection,
   isCommander = false,
   turn,
   turnSecondsLeft,
-  onBack,
 }: ElectionPanelProps) {
   const commands = useCommands();
   const [selectedId, setSelectedId] = useState(
     election.myBallotCandidateId ?? election.candidates[0]?.id ?? "",
   );
   const [ballotSeconds, setBallotSeconds] = useState(election.ballotSecondsLeft);
-  const [moveError, setMoveError] = useState<string | null>(null);
+  const [moveError, report] = useCommandError();
 
   const candidateIds = election.candidates.map((candidate) => candidate.id).join(",");
   useEffect(() => {
@@ -64,23 +59,6 @@ export function ElectionPanel({
     return () => window.clearInterval(id);
   }, [election.ballotEndsAtMs, election.status]);
 
-  // Escape returns to Move fleet; HUD tabs also leave.
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") onBack?.();
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onBack]);
-
-  /** Shows the server's reason when a command is refused. */
-  function report(task: CommandTask) {
-    setMoveError(null);
-    void task.then((result) => {
-      if (result.isErr) setMoveError(CommandErrorText.instance.of(result.error));
-    });
-  }
-
   /** Starts a commander election petition for the viewer's side. */
   function callElection() {
     report(commands.callElection());
@@ -98,37 +76,34 @@ export function ElectionPanel({
   }
 
   return (
-    <section className="gx-elec" aria-label="Election">
-      <ScreenBackdrop />
+    <>
       {moveError ? <div className="gx-elec-err gx-hit">{moveError}</div> : null}
-      <div className="gx-elec-stage">
-        {election.status === "petition" ? (
-          <CallCard election={election} isCommander={isCommander} onStand={stand} />
-        ) : null}
-        {election.status === "ballot" ? (
-          <BallotCard
-            election={election}
-            isCommander={isCommander}
-            seconds={ballotSeconds}
-            totalSeconds={election.ballotTotalSeconds}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            onVote={vote}
-            onJoin={stand}
-          />
-        ) : null}
-        {election.status === "idle" ? (
-          <IdleCard
-            election={election}
-            canCallElection={canCallElection}
-            isCommander={isCommander}
-            turn={turn}
-            tooLate={callTooLate(election, turnSecondsLeft)}
-            onCall={callElection}
-          />
-        ) : null}
-      </div>
-    </section>
+      {election.status === "petition" ? (
+        <CallCard election={election} isCommander={isCommander} onStand={stand} />
+      ) : null}
+      {election.status === "ballot" ? (
+        <BallotCard
+          election={election}
+          isCommander={isCommander}
+          seconds={ballotSeconds}
+          totalSeconds={election.ballotTotalSeconds}
+          selectedId={selectedId}
+          onSelect={setSelectedId}
+          onVote={vote}
+          onJoin={stand}
+        />
+      ) : null}
+      {election.status === "idle" ? (
+        <IdleCard
+          election={election}
+          canCallElection={canCallElection}
+          isCommander={isCommander}
+          turn={turn}
+          tooLate={callTooLate(election, turnSecondsLeft)}
+          onCall={callElection}
+        />
+      ) : null}
+    </>
   );
 }
 
