@@ -180,7 +180,11 @@ function AiPolicy.push(match, active, reset)
     local settingAllow = config:get("allowAiReinforcements") == true
     local singleplayer = config:get("singleplayer") == true
     match.botAllowed = { (not team1HasHumans) or settingAllow, (not team2HasHumans) or settingAllow }
+    -- In a hero-only battle every bot needs a hero, so none are capped.
     local beside = AiPolicy.BOT_HEROES_BESIDE_PLAYERS
+    if config:get("heroesOnly") == true then
+        beside = nil
+    end
     match.botHeroCaps = { team1HasHumans and beside or nil, team2HasHumans and beside or nil }
     match.aiOnlyTeams = { singleplayer and not team1HasHumans, singleplayer and not team2HasHumans }
     pcall(function()

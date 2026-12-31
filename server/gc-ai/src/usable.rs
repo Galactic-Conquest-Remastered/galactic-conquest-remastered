@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use gc_content::{BattleLink, Galaxy, Side};
+use gc_content::{BattleLink, Galaxy, HERO_ONLY_MODES, Side};
 
 use crate::map::Map;
 use crate::state::State;
@@ -28,8 +28,6 @@ const FULL_MODES: [&str; 4] = ["PlanetaryBattles", "Mode1", "Mode9", "ModeDefend
 const JETPACK_CARGO: &str = "ModeC";
 /// Kyber ids of space modes: Starfighter Assault and Hero Starfighters.
 const SPACE_MODES: [&str; 2] = ["SpaceBattle", "Mode7"];
-/// Kyber ids of hero-only modes: Heroes Versus Villains and Hero Showdown.
-const HERO_MODES: [&str; 2] = ["HeroesVersusVillains", "Mode6"];
 /// Kyber id of Supremacy, the mode every orbit fight uses.
 const SUPREMACY: &str = "Mode1";
 /// Weight of the coming battles in a usable share; the rest is the whole galaxy, since stock carries over.
@@ -46,11 +44,9 @@ pub fn usable(mode: &str, category: &str) -> bool {
     if FULL_MODES.contains(&mode) {
         return true;
     }
-    if SPACE_MODES.contains(&mode) {
+    // Hero-only modes open every hero, so no purchase counts there.
+    if SPACE_MODES.contains(&mode) || HERO_ONLY_MODES.contains(&mode) {
         return false;
-    }
-    if HERO_MODES.contains(&mode) {
-        return category == HEROES;
     }
     if mode == JETPACK_CARGO {
         return category == UPGRADES;
@@ -145,7 +141,7 @@ mod tests {
             assert!(usable(mode, "reinforcements") && usable(mode, "upgrades"), "troops in {mode}");
             assert!(!usable(mode, "vehicles") && !usable(mode, "heroes"), "no vehicles or heroes in {mode}");
         }
-        assert!(usable("HeroesVersusVillains", "heroes") && !usable("HeroesVersusVillains", "reinforcements"));
+        assert!(!usable("HeroesVersusVillains", "heroes") && !usable("HeroesVersusVillains", "reinforcements"));
         for mode in ["Mode9", "ModeDefend"] {
             assert!(["reinforcements", "vehicles", "heroes"].iter().all(|category| usable(mode, category)), "co-op {mode} fields everything");
         }

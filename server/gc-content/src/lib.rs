@@ -45,7 +45,7 @@ pub use ioi::Ioi;
 pub use issue::Issue;
 pub use kits::KitRules;
 pub use library::{Content, ContentError, ContentFiles, Entry, Skipped, Source, TextFile};
-pub use map_catalog::{MapCatalog, MapMode};
+pub use map_catalog::{HERO_ONLY_MODES, MapCatalog, MapMode};
 pub use native_worlds::{Era, NativeRemap, NativeWorlds, World};
 pub use playable::Playable;
 pub use shop_rules::{Category, Rung, ShopRules, Upgrade, parse_shop_rules};

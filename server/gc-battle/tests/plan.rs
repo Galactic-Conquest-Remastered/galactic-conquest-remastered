@@ -317,3 +317,35 @@ fn bots_on_a_human_side_may_play_the_heroes_it_unlocked_for_good_and_no_locked_o
     assert_eq!(shop.bot_budget[Side::A].get("leia"), None, "unlocked for good: unlimited for bots too");
     assert_eq!(shop.bot_budget[Side::A].get("luke"), Some(&0), "locked: the comeback spawn is the humans'");
 }
+
+#[test]
+fn a_hero_only_battle_limits_no_hero_for_players_or_bots() {
+    let mut driver = Driver::started(&Options { settings: json!({ "galaxyId": "spec-heroes-only" }), ..Options::default() });
+    // Marches to an enemy world with no ship over it, so the battle is its hero-only ground one.
+    for planet in ["a2", "n1", "b2"] {
+        driver.order(Side::A, planet).unwrap();
+        driver.confirm_both();
+    }
+    assert_eq!(fight_mode(&driver), "HeroesVersusVillains");
+    let config = plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin;
+    assert!(config.heroes_only);
+    let shop = config.shop.unwrap();
+    assert!(shop.units.iter().all(|unit| unit.category != "heroes" || unit.side.is_some()), "no locked foreign hero");
+    let heroes: Vec<&str> =
+        shop.units.iter().filter(|unit| unit.category == "heroes").map(|unit| unit.item_id.as_str()).collect();
+    assert!(!heroes.is_empty(), "the factions' heroes stay listed, so bots know their kits");
+    for side in Side::BOTH {
+        for hero in &heroes {
+            assert_eq!(shop.budget[side].get(*hero), None, "{hero} is open to players");
+            assert_eq!(shop.bot_budget[side].get(*hero), None, "{hero} is open to bots");
+        }
+    }
+}
+
+#[test]
+fn any_other_battle_keeps_its_hero_limits() {
+    let config = plan(&in_battle().campaign, &content(), open_host(), keys()).unwrap().plugin;
+    assert!(!config.heroes_only);
+    assert_eq!(config.shop.unwrap().budget[Side::A].get("luke"), Some(&0));
+}
+

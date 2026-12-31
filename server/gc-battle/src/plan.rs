@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use gc_content::{Content, Era, Faction, KitRules, PerSide, Side, Slug};
+use gc_content::{Content, Era, Faction, HERO_ONLY_MODES, KitRules, PerSide, Side, Slug};
 use gc_content::ItemCategory;
 use gc_domain::{BattleSize, BotCaps, Campaign, CatalogItem, Fight, LARGE_BATTLE_SIDE, Phase, Play, Settings, Stage};
 use serde::{Deserialize, Serialize};
@@ -173,6 +173,8 @@ pub struct PluginConfig {
     /// multiplayer, where bots may fill what the mode's own limits leave after the humans.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bot_caps: Option<BotCaps>,
+    /// A hero-only battle: every hero is open, and the plugin puts no cap on bot heroes.
+    pub heroes_only: bool,
     /// Players the bots fill toward: the mode's vanilla count or the campaign's max players.
     pub max_players: u32,
 }
@@ -300,6 +302,7 @@ fn plugin_config(
 ) -> PluginConfig {
     let settings = &campaign.meta().settings;
     let ai_opponent = campaign.play() != Play::Pvp;
+    let heroes_only = HERO_ONLY_MODES.contains(&fight.mode.as_str());
     PluginConfig {
         schema_version: 1,
         secret: keys.secret,
@@ -309,7 +312,13 @@ fn plugin_config(
         stage: stage_name(fight.stage),
         teams: BTreeMap::from([("1", team_one), ("2", team_one.opponent())]),
         players: roster_rows(campaign),
-        shop: settings.shop_is_on().then(|| shop_limits(campaign, content, factions)),
+        shop: settings.shop_is_on().then(|| {
+            let mut shop = shop_limits(campaign, content, factions);
+            if heroes_only {
+                open_heroes(&mut shop);
+            }
+            shop
+        }),
         allow_ai_reinforcements: settings.allow_ai_reinforcements || !settings.shop_is_on(),
         bot_fill_teams: settings.bot_fill_teams,
         bot_fill_capacity: settings.bot_fill_capacity,
@@ -318,8 +327,24 @@ fn plugin_config(
         team_aim: team_aim(campaign, team_one),
         singleplayer: ai_opponent,
         bot_caps: ai_opponent.then(|| BotCaps::singleplayer(large_battle(settings, content, fight, host))),
+        heroes_only,
         max_players: player_cap(fill_players(settings, content, fight), host),
     }
+}
+
+/// Shop category id of heroes.
+const HEROES: &str = "heroes";
+
+/// Lifts every hero limit: a hero with no budget row is unlimited for players and bots and is never used up, and the
+/// foreign factions' locked heroes are dropped.
+fn open_heroes(shop: &mut ShopLimits) {
+    let heroes: BTreeSet<&str> =
+        shop.units.iter().filter(|unit| unit.category == HEROES).map(|unit| unit.item_id.as_str()).collect();
+    for side in Side::BOTH {
+        shop.budget[side].retain(|id, _| !heroes.contains(id.as_str()));
+        shop.bot_budget[side].retain(|id, _| !heroes.contains(id.as_str()));
+    }
+    shop.units.retain(|unit| unit.category != HEROES || unit.side.is_some());
 }
 
 /// In PvP, `botAim` for side `a`'s team and `enemyBotAim` for side `b`'s; against the AI, the enemy aim for a team the

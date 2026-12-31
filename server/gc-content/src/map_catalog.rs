@@ -4,6 +4,10 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 
+/// Heroes Versus Villains and Hero Showdown, the modes that field only heroes. Battles in them carry no hero
+/// limits, as the game's hero pick screen does not honor them.
+pub const HERO_ONLY_MODES: [&str; 2] = ["HeroesVersusVillains", "Mode6"];
+
 /// The shipped catalog, ported from Kyber Launcher's `maps.dart` and `modes.dart`.
 const SHIPPED: &str = include_str!("../data/map-catalog.json");
 
