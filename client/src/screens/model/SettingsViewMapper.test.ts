@@ -14,6 +14,13 @@ describe("SettingsViewMapper", () => {
     expect(mapper.matchupPresetLabel({ a: "rebel-alliance", b: "galactic-republic" })).toBe("Rebel Alliance vs Galactic Republic");
   });
 
+  it("names each side's bot aim slider after its faction", () => {
+    const factions = ["rebel-alliance", "galactic-empire", "galactic-republic", "separatist-alliance", "resistance", "first-order"];
+    expect(factions.map((faction) => mapper.factionBotAimLabel(faction))).toEqual(
+      ["Rebel", "Imperial", "Republic", "Separatist", "Resistance", "First Order"].map((name) => `${name} bot aim`),
+    );
+  });
+
   it("offers only the six matchups with a shipped EraLock, three of them playable on native maps", () => {
     const presets = ShippedCatalog.instance.listMatchupPresets();
     expect(presets.map((preset) => preset.id)).toEqual(["galactic-civil-war", "clone-wars", "first-order-war", "empire-cis", "republic-empire", "republic-first-order"]);

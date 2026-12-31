@@ -242,8 +242,8 @@ fn old_saves_fight_with_their_bot_aim_and_the_master_reinforcement_limits() {
         let planned = plan(&campaign, &content, host, Keys { match_key: "k".to_owned(), secret: "s".to_owned() }).unwrap();
 
         assert_eq!(planned.plugin.bot_aim_noise_scale, old.bot_aim, "{}", old.name);
-        let team_aim = planned.plugin.team_aim.map(|aim| (aim.bot_aim_noise_scale_team1, aim.bot_aim_noise_scale_team2));
-        assert_eq!(team_aim, old.singleplayer.then_some((old.bot_aim, old.bot_aim)), "{}", old.name);
+        let aim = planned.plugin.team_aim;
+        assert_eq!((aim.bot_aim_noise_scale_team1, aim.bot_aim_noise_scale_team2), (old.bot_aim, old.bot_aim), "{}", old.name);
         let limits = planned.plugin.bot_caps.map(|caps| (caps.per_kit, caps.per_team));
         let master = if planned.plugin.max_players / 2 >= 20 { (5, 9) } else { (3, 4) };
         assert_eq!(limits, old.singleplayer.then_some(master), "{}", old.name);

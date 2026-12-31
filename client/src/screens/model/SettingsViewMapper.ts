@@ -32,6 +32,16 @@ export class SettingsViewMapper {
     capital: "Capture enemy capital",
   };
 
+  // Faction adjectives for labels such as "Rebel bot aim".
+  private readonly factionAdjectives: Record<string, string> = {
+    "rebel-alliance": "Rebel",
+    "galactic-empire": "Imperial",
+    "galactic-republic": "Republic",
+    "separatist-alliance": "Separatist",
+    resistance: "Resistance",
+    "first-order": "First Order",
+  };
+
   private constructor() {}
 
   /** Shared settings label mapper. */
@@ -43,6 +53,11 @@ export class SettingsViewMapper {
   /** Display name for a faction slug from the shipped catalog. */
   factionLabel(factionId: string): string {
     return ShippedCatalog.instance.factionName(factionId);
+  }
+
+  /** A faction's bot aim slider label; a faction without an adjective goes by its name. */
+  factionBotAimLabel(factionId: string): string {
+    return `${this.factionAdjectives[factionId] ?? this.factionLabel(factionId)} bot aim`;
   }
 
   /** Matchup preset display name, or the plain pair for an older saved matchup that is no preset. */

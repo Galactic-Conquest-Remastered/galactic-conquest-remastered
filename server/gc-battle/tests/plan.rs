@@ -225,7 +225,7 @@ fn against_the_ai_the_players_team_and_the_enemy_team_aim_apart() {
         for factions in &matchups {
             let driver = battle_against_the_ai(play, factions);
             let plugin = plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin;
-            let aim = plugin.team_aim.unwrap();
+            let aim = plugin.team_aim;
             let aim_of = |side: Side| if side == Side::A { 1 } else { 5 };
             assert_eq!(aim.bot_aim_noise_scale_team1, aim_of(plugin.teams["1"]), "{play:?} {factions}");
             assert_eq!(aim.bot_aim_noise_scale_team2, aim_of(plugin.teams["2"]), "{play:?} {factions}");
@@ -235,12 +235,17 @@ fn against_the_ai_the_players_team_and_the_enemy_team_aim_apart() {
 }
 
 #[test]
-fn in_pvp_every_bot_aims_with_the_one_setting() {
-    let driver = in_battle_with(json!({ "botAim": 1, "enemyBotAim": 5 }));
-    let plugin = plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin;
-    assert_eq!((plugin.bot_aim_noise_scale, plugin.team_aim), (1, None));
-    let written = serde_json::to_value(&plugin).unwrap();
-    assert!(written.get("botAimNoiseScaleTeam1").is_none() && written.get("botAimNoiseScaleTeam2").is_none());
+fn in_pvp_each_side_aims_with_its_own_setting_whichever_team_it_plays() {
+    let matchups =
+        [json!({ "a": "rebel-alliance", "b": "galactic-empire" }), json!({ "a": "galactic-empire", "b": "rebel-alliance" })];
+    for factions in &matchups {
+        let driver = in_battle_with(json!({ "botAim": 1, "enemyBotAim": 5, "factions": factions }));
+        let plugin = plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin;
+        let aim_of = |side: Side| if side == Side::A { 1 } else { 5 };
+        assert_eq!(plugin.team_aim.bot_aim_noise_scale_team1, aim_of(plugin.teams["1"]), "{factions}");
+        assert_eq!(plugin.team_aim.bot_aim_noise_scale_team2, aim_of(plugin.teams["2"]), "{factions}");
+        assert_eq!(plugin.bot_aim_noise_scale, 1, "the shared scale is side a's");
+    }
 }
 
 #[test]
