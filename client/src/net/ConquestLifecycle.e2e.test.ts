@@ -94,7 +94,34 @@ describe.skipIf(!GcMaster.available())("Conquest socket lifecycle (gc-master)", 
     session.dispose();
   });
 
-  it("parses every live frame of a played turn without dropping a field", { timeout: 60_000 }, async () => {
+  it("takes new bot aim and AI income on a started campaign loaded from its save, and keeps them", { timeout: 60_000 }, async () => {
+    campaign = await E2eCampaign.start();
+    const { host } = await campaign.hostAndJoiner();
+    expect((await host.commands.start()).isOk).toBe(true);
+    const proof = host.seat();
+    host.dispose();
+    // Restarts the server on the same save and reopens the host seat; the save is written just after each reply.
+    const reload = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await campaign!.master.restart();
+      const opened = await ConquestSession.open({ serverUrl: proof.origin, ...proof, displayName: "Host" });
+      return opened.unwrapOrElse((error) => {
+        throw new Error(error);
+      });
+    };
+
+    const loaded = await reload();
+    expect(loaded.getSnapshot().view?.phase).not.toBe("lobby");
+    const changed = { botAim: 1, enemyBotAim: 5, aiIncomePercent: 400 };
+    expect((await loaded.commands.editSettings(changed)).isOk).toBe(true);
+    loaded.dispose();
+    const again = await reload();
+
+    expect(again.getSnapshot().view?.settings).toMatchObject(changed);
+    again.dispose();
+  });
+
+  it("parses every live frame of a played turn without dropping a field",{ timeout: 60_000 }, async () => {
     campaign = await E2eCampaign.start({ battleCheats: true });
     const hostPort = new RecordingWebSocketPort();
     const joinerPort = new RecordingWebSocketPort();

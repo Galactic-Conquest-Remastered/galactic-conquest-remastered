@@ -268,13 +268,15 @@ fn late_join_burst(rng: &mut ChaCha8Rng) -> Vec<(Actor, Command)> {
 
 /// A host settings patch: settings that stay editable after the start, and locked ones.
 fn random_patch(rng: &mut ChaCha8Rng) -> Map<String, Value> {
-    let value = match rng.random_range(0..7) {
+    let value = match rng.random_range(0..9) {
         0 => json!({ "maxPlayers": *pick(rng, &[2, 4, 6, 40]) }),
         1 => json!({ "lateJoin": *pick(rng, &["auto-balance", "player-chooses"]) }),
         2 => json!({ "battleSize": *pick(rng, &["vanilla", "custom"]) }),
         3 => json!({ "gameplay": { "turnSeconds": *pick(rng, &[0, 30, 600]) } }),
         4 => json!({ "shopEnabled": rng.random_bool(0.5) }),
         5 => json!({ "gameplay": { "priceMultiplier": *pick(rng, &[0.5, 1.0, 2.5]) } }),
+        6 => json!({ "botAim": *pick(rng, &[0, 3, 6]), "enemyBotAim": *pick(rng, &[0, 3, 6]) }),
+        7 => json!({ "aiIncomePercent": *pick(rng, &[100, 250, 500]) }),
         _ => json!({ "expandedMaps": rng.random_bool(0.5) }),
     };
     value.as_object().cloned().unwrap_or_default()
@@ -321,6 +323,9 @@ fn locked_settings_issues(before: &Campaign, after: &Campaign, command: &Command
         max_players: was.max_players,
         battle_size: was.battle_size,
         late_join: was.late_join,
+        bot_aim: was.bot_aim,
+        enemy_bot_aim: was.enemy_bot_aim,
+        ai_income_percent: was.ai_income_percent,
         gameplay: after.meta().settings.gameplay.without_prices(),
         ..after.meta().settings.clone()
     };

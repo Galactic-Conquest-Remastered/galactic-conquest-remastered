@@ -198,3 +198,15 @@ fn the_host_cannot_set_bot_aim_or_ai_income_out_of_range() {
         assert!(matches!(refused, Err(Reject::BadSettings(_))), "{patch}: {refused:?}");
     }
 }
+
+#[test]
+fn a_running_campaign_takes_new_bot_aims_and_ai_income_and_pays_the_new_rate() {
+    let (_, doubled) = ai_ground_battle(&mut singleplayer(json!({ "aiIncomePercent": 200 })), Side::B);
+    let mut d = singleplayer(json!({ "aiIncomePercent": 200 }));
+    let patch = json!({ "botAim": 1, "enemyBotAim": 5, "aiIncomePercent": 400 });
+    d.ok(0, Command::EditSettings { patch: patch.as_object().cloned().unwrap() });
+    let settings = &d.campaign.meta().settings;
+    assert_eq!((settings.bot_aim, settings.enemy_bot_aim, settings.ai_income_percent), (1, 5, 400));
+    let (_, ai) = ai_ground_battle(&mut d, Side::B);
+    assert_eq!(ai, pay_at(doubled, 400));
+}

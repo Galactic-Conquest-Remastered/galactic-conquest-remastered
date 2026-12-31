@@ -488,7 +488,8 @@ export function CampaignSettingsScreen({
   const matchupPresets = LocalLobbyDraft.instance.matchupPresets();
   const isHostRole = useIsHost();
 
-  // After the start only the name, max players, battle size, late joiners and prices may change (server `only_live_fields_changed`).
+  // After the start only the name, max players, battle size, late joiners, bot aim, AI income and prices may change
+  // (server `only_live_fields_changed`).
   const running = mode === "edit" && view !== undefined && view.phase !== "lobby";
   const live = (view?.phase === "lobby" || running) && session && seatIsHost && isHostRole;
   const settings = live ? view!.settings : draft;
@@ -662,7 +663,7 @@ export function CampaignSettingsScreen({
     </>
   );
 
-  // Price multiplier and per-faction costs; also editable in a running campaign.
+  // Price multiplier and per-faction costs; also editable in a running campaign, as are bot aim and AI income below.
   const pricingRows = (
     <>
       <div className="cs-sec">Pricing</div>
@@ -962,12 +963,18 @@ export function CampaignSettingsScreen({
         );
       }
       if (running) {
+        // Bot fill itself is locked, so a campaign without bots has no aim to set.
+        const hasBots = isSingleplayer || botFillIndex !== 0;
         return (
           <>
             <div className="cs-sec">General</div>
             {nameRow}
-            <div className="cs-sec">{isSingleplayer ? "Bots" : "Lobby"}</div>
-            {isSingleplayer ? battleSizeRows : lobbyRows}
+            {hasBots || isCoop ? <div className="cs-sec">Bots</div> : null}
+            {hasBots ? botAimRows : null}
+            {hasAiOpponent ? aiIncomeRow : null}
+            {isSingleplayer ? battleSizeRows : null}
+            {isSingleplayer ? null : <div className="cs-sec">Lobby</div>}
+            {isSingleplayer ? null : lobbyRows}
             {pricingRows}
           </>
         );

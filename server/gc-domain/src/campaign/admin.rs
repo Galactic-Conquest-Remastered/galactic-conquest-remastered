@@ -267,13 +267,17 @@ impl Campaign {
 /// Why a battle waits after the campaign was loaded from its save.
 const RELOADED_BATTLE: &str = "The campaign was loaded from its save. Start the battle again.";
 
-/// True when `next` differs from `current` only in the settings a running campaign may change: the live fields and prices.
+/// True when `next` differs from `current` only in the settings a running campaign may change: the live fields, both bot
+/// aims, the AI's income, and prices.
 fn only_live_fields_changed(current: &crate::settings::Settings, next: &crate::settings::Settings) -> bool {
     let mut kept = next.clone();
     kept.name.clone_from(&current.name);
     kept.max_players = current.max_players;
     kept.battle_size = current.battle_size;
     kept.late_join = current.late_join;
+    kept.bot_aim = current.bot_aim;
+    kept.enemy_bot_aim = current.enemy_bot_aim;
+    kept.ai_income_percent = current.ai_income_percent;
     kept.gameplay = kept.gameplay.without_prices();
     let mut base = current.clone();
     base.gameplay = base.gameplay.without_prices();
