@@ -6,7 +6,7 @@ use serde_json::{Map, Value};
 use super::{Campaign, Ended, fresh_economies};
 use crate::battle::HostStatus;
 use crate::board::Board;
-use crate::clock::{Clock, PauseCause};
+use crate::clock::{Clock, PauseCause, Timer};
 use crate::cx::Cx;
 use crate::event::Event;
 use crate::ids::{Millis, PlayerId};
@@ -19,8 +19,8 @@ use crate::snapshot::Snapshot;
 
 impl Campaign {
     /// Applies a settings patch; in the lobby a new galaxy, era, or balance rebuilds the board and shops.
-    /// After the lobby only the name, max players, battle size, late-join rule, and prices stay editable; new prices
-    /// re-price the shops and ships.
+    /// After the lobby only what `only_live_fields_changed` allows stays editable; new prices re-price the shops and
+    /// ships, and a new turn timer restarts a turn the host has on hold, such as one loaded from a save.
     pub(super) fn edit_settings(&mut self, patch: &Map<String, Value>, cx: &Cx<'_>) -> Result<(), Reject> {
         let next = self.meta.settings.patched(patch, cx.content).map_err(|err| Reject::BadSettings(err.0))?;
         super::check_hosting(&next, self.meta.hosting, cx.content).map_err(|err| Reject::BadSettings(err.0))?;
@@ -33,13 +33,28 @@ impl Campaign {
             return Err(Reject::SetupLocked);
         }
         let rebuild = setup_changed || next.gameplay != self.meta.settings.gameplay;
+        let turn_seconds = self.turn_seconds();
         self.meta.settings = next;
+        if self.turn_seconds() != turn_seconds {
+            self.retime_held_turn(cx.now);
+        }
         if rebuild && in_lobby {
             self.refreeze(cx)?;
         } else if rebuild {
             self.snapshot.reprice(&self.meta.settings);
         }
         Ok(())
+    }
+
+    /// Gives a planning turn on a host pause the current turn timer in full, still on hold.
+    fn retime_held_turn(&mut self, now: Millis) {
+        let seconds = self.turn_seconds();
+        if let Phase::Planning { clock } = &mut self.turn.phase
+            && matches!(clock.timer(), Timer::Paused { cause: PauseCause::Host, .. })
+        {
+            *clock = Clock::start(now, seconds);
+            clock.pause(now, PauseCause::Host);
+        }
     }
 
     /// Re-freezes content from the current settings and resets the board and shops to their start.
@@ -191,8 +206,8 @@ impl Campaign {
     }
 
     /// Takes the campaign back to `saved`, an earlier state of itself, saved under `name`. The war goes back; the
-    /// people and the host's choices stay as they are now: seats and their sides, bans, the host, and the campaign's
-    /// name, player cap, battle size, late-join rule and mods. A battle in the save has to be started again.
+    /// people and the host's choices stay as they are now: seats and their sides, bans, the host, the mods, and every
+    /// setting a running campaign may change except prices. A battle in the save has to be started again.
     pub fn restore(&mut self, saved: Campaign, name: &str, now: Millis) -> Vec<Event> {
         let mut next = saved;
         let seats: Vec<(PlayerId, Option<Side>)> = next.roster.iter().map(|(player, seat)| (player, seat.side)).collect();
@@ -223,10 +238,7 @@ impl Campaign {
         next.meta.hosting = self.meta.hosting;
         let current = &self.meta.settings;
         let settings = &mut next.meta.settings;
-        settings.name.clone_from(&current.name);
-        settings.max_players = current.max_players;
-        settings.battle_size = current.battle_size;
-        settings.late_join = current.late_join;
+        copy_live_fields(current, settings);
         settings.mods.clone_from(&current.mods);
         settings.without_unsupported_shop();
         next.reload(now);
@@ -267,17 +279,33 @@ impl Campaign {
 /// Why a battle waits after the campaign was loaded from its save.
 const RELOADED_BATTLE: &str = "The campaign was loaded from its save. Start the battle again.";
 
-/// True when `next` differs from `current` only in the settings a running campaign may change: the live fields, both bot
-/// aims, the AI's income, and prices.
+/// Copies onto `to` what a running campaign may change, prices aside, as `from` has it: the name, max players, late-join
+/// rule, bot fill and battle size, the bots' reinforcements and aims, the AI's income, the comeback bonus, battle
+/// payouts, the turn timer, the respawn wait, and elections.
+fn copy_live_fields(from: &crate::settings::Settings, to: &mut crate::settings::Settings) {
+    to.name.clone_from(&from.name);
+    to.max_players = from.max_players;
+    to.battle_size = from.battle_size;
+    to.late_join = from.late_join;
+    to.bot_fill_teams = from.bot_fill_teams;
+    to.bot_fill_capacity = from.bot_fill_capacity;
+    to.allow_ai_reinforcements = from.allow_ai_reinforcements;
+    to.bot_aim = from.bot_aim;
+    to.enemy_bot_aim = from.enemy_bot_aim;
+    to.ai_income_percent = from.ai_income_percent;
+    to.comeback_after_losses = from.comeback_after_losses;
+    to.gameplay.loss_reward = from.gameplay.loss_reward;
+    to.gameplay.defend_reward = from.gameplay.defend_reward;
+    to.gameplay.conquer_percent = from.gameplay.conquer_percent;
+    to.gameplay.turn_seconds = from.gameplay.turn_seconds;
+    to.gameplay.respawn_turns = from.gameplay.respawn_turns;
+    to.gameplay.elections = from.gameplay.elections;
+}
+
+/// True when `next` differs from `current` only in the settings a running campaign may change, prices among them.
 fn only_live_fields_changed(current: &crate::settings::Settings, next: &crate::settings::Settings) -> bool {
     let mut kept = next.clone();
-    kept.name.clone_from(&current.name);
-    kept.max_players = current.max_players;
-    kept.battle_size = current.battle_size;
-    kept.late_join = current.late_join;
-    kept.bot_aim = current.bot_aim;
-    kept.enemy_bot_aim = current.enemy_bot_aim;
-    kept.ai_income_percent = current.ai_income_percent;
+    copy_live_fields(current, &mut kept);
     kept.gameplay = kept.gameplay.without_prices();
     let mut base = current.clone();
     base.gameplay = base.gameplay.without_prices();

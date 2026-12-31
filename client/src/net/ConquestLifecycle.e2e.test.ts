@@ -94,7 +94,7 @@ describe.skipIf(!GcMaster.available())("Conquest socket lifecycle (gc-master)", 
     session.dispose();
   });
 
-  it("takes new bot aim and AI income on a started campaign loaded from its save, and keeps them", { timeout: 60_000 }, async () => {
+  it("takes new bot, payout and timer settings on a started campaign loaded from its save, and keeps them", { timeout: 60_000 }, async () => {
     campaign = await E2eCampaign.start();
     const { host } = await campaign.hostAndJoiner();
     expect((await host.commands.start()).isOk).toBe(true);
@@ -112,12 +112,13 @@ describe.skipIf(!GcMaster.available())("Conquest socket lifecycle (gc-master)", 
 
     const loaded = await reload();
     expect(loaded.getSnapshot().view?.phase).not.toBe("lobby");
-    const changed = { botAim: 1, enemyBotAim: 5, aiIncomePercent: 400 };
-    expect((await loaded.commands.editSettings(changed)).isOk).toBe(true);
+    const changed = { botAim: 1, enemyBotAim: 5, aiIncomePercent: 400, botFillTeams: true, botFillCapacity: false, comebackAfterLosses: 1 };
+    const rules = { lossReward: 0.9, turnSeconds: 90, respawnTurns: 3 };
+    expect((await loaded.commands.editSettings({ ...changed, gameplay: rules })).isOk).toBe(true);
     loaded.dispose();
     const again = await reload();
 
-    expect(again.getSnapshot().view?.settings).toMatchObject(changed);
+    expect(again.getSnapshot().view?.settings).toMatchObject({ ...changed, gameplay: rules });
     again.dispose();
   });
 

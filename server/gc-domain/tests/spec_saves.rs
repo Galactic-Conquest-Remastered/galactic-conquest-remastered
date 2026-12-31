@@ -165,3 +165,54 @@ fn the_planning_clock_waits_for_the_host_after_a_load() {
     let turn = serde_json::to_value(d.campaign.turn()).unwrap();
     assert_eq!(turn["phase"]["clock"]["timer"]["cause"], "host", "{turn}");
 }
+
+#[test]
+fn a_started_campaign_takes_the_unlocked_settings_and_a_load_keeps_them() {
+    let mut d = table();
+    let saved = d.campaign.clone();
+    let changed = json!({
+        "botFillTeams": true, "botFillCapacity": false, "allowAiReinforcements": false, "comebackAfterLosses": 1,
+        "gameplay": { "lossReward": 0.9, "defendReward": 0.2, "conquerPercent": 10, "turnSeconds": 90, "respawnTurns": 3,
+                      "elections": { "immunityTurns": 4 } },
+    });
+    d.ok(0, patch(changed));
+    let after = d.campaign.meta().settings.clone();
+    assert_eq!((after.gameplay.turn_seconds, after.gameplay.respawn_turns, after.gameplay.elections.immunity_turns), (90, 3, 4));
+
+    load(&mut d, &saved);
+
+    assert_eq!(d.campaign.meta().settings, after);
+}
+
+#[test]
+fn a_started_campaign_keeps_its_setup_locked() {
+    let locked = [
+        json!({ "winCondition": "capitals" }),
+        json!({ "shopEnabled": false }),
+        json!({ "gameplay": { "maxShips": 5 } }),
+        json!({ "gameplay": { "startingUnits": 9 } }),
+        json!({ "gameplay": { "winReward": 3 } }),
+        json!({ "gameplay": { "modes": { "hero": "unlock" } } }),
+    ];
+    for change in locked {
+        let mut d = table();
+        let before = d.campaign.clone();
+        assert!(d.player(0, patch(change.clone())).is_err(), "{change}");
+        assert_eq!(d.campaign, before, "{change}");
+    }
+}
+
+#[test]
+fn a_new_turn_timer_applies_to_the_turn_held_after_a_reload() {
+    let mut d = table();
+    d.system(Command::Reload).unwrap();
+    d.ok(0, patch(json!({ "gameplay": { "turnSeconds": 60 } })));
+    d.ok(0, Command::ResumeClock);
+
+    d.advance(59_999);
+    d.system(Command::Tick).unwrap();
+    assert_eq!(d.campaign.turn().number, 1);
+    d.advance(1);
+    d.system(Command::Tick).unwrap();
+    assert_eq!(d.campaign.turn().number, 2, "the held turn kept its old time");
+}

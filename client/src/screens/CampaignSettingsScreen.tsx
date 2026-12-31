@@ -140,6 +140,13 @@ const GROUP_FOCUS: Record<GroupId, string> = {
   mods: "requireMods",
 };
 
+// First focused row where a running campaign hides the usual one.
+const RUNNING_FOCUS: Partial<Record<GroupId, string>> = {
+  economy: "lossReward",
+  forces: "comebackAfterLosses",
+  turns: "respawnTurns",
+};
+
 const HELP: Record<string, Help> = {
   name: {
     title: "Campaign name",
@@ -488,14 +495,11 @@ export function CampaignSettingsScreen({
   const matchupPresets = LocalLobbyDraft.instance.matchupPresets();
   const isHostRole = useIsHost();
 
-  // After the start only the name, max players, battle size, late joiners, bot aim, AI income and prices may change
-  // (server `only_live_fields_changed`).
+  // After the start the matchup, galaxy, starting setup, purchase rules, shop and fleet cap are locked, and their rows are
+  // hidden (server `only_live_fields_changed`).
   const running = mode === "edit" && view !== undefined && view.phase !== "lobby";
   const live = (view?.phase === "lobby" || running) && session && seatIsHost && isHostRole;
   const settings = live ? view!.settings : draft;
-  // Hosting options or a running campaign show one reduced section.
-  const reduced = hostingOnly || running;
-  const reducedFocus = hostingOnly ? "connection" : "name";
 
   const { backThen } = useCardTransit();
   const catalogs = useModCatalogs();
@@ -523,14 +527,17 @@ export function CampaignSettingsScreen({
     v === "forces" ||
     v === "turns" ||
     v === "mods";
-  const initialGroup: GroupId = reduced ? "campaign" : isPreviewGroup(PREVIEW_GROUP) ? PREVIEW_GROUP : "campaign";
+  // A running campaign has no Mods section, and each section starts on its first editable row.
+  const focusOf = running ? { ...GROUP_FOCUS, ...RUNNING_FOCUS } : GROUP_FOCUS;
+  const initialGroup: GroupId =
+    !hostingOnly && isPreviewGroup(PREVIEW_GROUP) && !(running && PREVIEW_GROUP === "mods") ? PREVIEW_GROUP : "campaign";
   const [group, setGroup] = useState<GroupId>(initialGroup);
   const [focus, setFocus] = useState(() =>
-    reduced
-      ? reducedFocus
+    hostingOnly
+      ? "connection"
       : initialGroup === "mods"
         ? catalogFocusForMods(mods, catalogs, pickedId, isCosmetic)
-        : GROUP_FOCUS[initialGroup],
+        : focusOf[initialGroup],
   );
   // Switches to the Mods section each time the parent bumps the request.
   useEffect(() => {
@@ -663,7 +670,7 @@ export function CampaignSettingsScreen({
     </>
   );
 
-  // Price multiplier and per-faction costs; also editable in a running campaign, as are bot aim and AI income below.
+  // Price multiplier and per-faction costs.
   const pricingRows = (
     <>
       <div className="cs-sec">Pricing</div>
@@ -709,6 +716,35 @@ export function CampaignSettingsScreen({
           <BotAimSlider label="Enemy bot aim" aim={settings.enemyBotAim} onChange={(enemyBotAim) => applyPatch({ enemyBotAim })} />
         </SettingRow>
       ) : null}
+    </>
+  );
+
+  // Multiplayer bot fill and how those bots play; co-op adds what its AI side earns.
+  const teamBotRows = (
+    <>
+      <SettingRow id="botFill" label="Bot fill" focus={focus} onFocus={focusRow}>
+        <Stepper
+          value={BOT_FILL_OPTIONS[botFillIndex]!.label}
+          prevDisabled={botFillIndex <= firstBotFill}
+          nextDisabled={botFillIndex >= BOT_FILL_OPTIONS.length - 1}
+          onPrev={() => stepBotFill(-1)}
+          onNext={() => stepBotFill(1)}
+        />
+      </SettingRow>
+      <CollapsibleRows open={botFillIndex !== 0}>
+        <SettingRow id="allowAiReinforcements" label="Bots use reinforcements" focus={focus} onFocus={focusRow}>
+          <Segment
+            value={settings.allowAiReinforcements ? "on" : "off"}
+            options={[
+              { id: "off", label: "Off" },
+              { id: "on", label: "On" },
+            ]}
+            onChange={(v) => applyPatch({ allowAiReinforcements: v === "on" })}
+          />
+        </SettingRow>
+        {botAimRows}
+      </CollapsibleRows>
+      {isCoop ? aiIncomeRow : null}
     </>
   );
 
@@ -963,19 +999,24 @@ export function CampaignSettingsScreen({
         );
       }
       if (running) {
-        // Bot fill itself is locked, so a campaign without bots has no aim to set.
-        const hasBots = isSingleplayer || botFillIndex !== 0;
         return (
           <>
             <div className="cs-sec">General</div>
             {nameRow}
-            {hasBots || isCoop ? <div className="cs-sec">Bots</div> : null}
-            {hasBots ? botAimRows : null}
-            {hasAiOpponent ? aiIncomeRow : null}
-            {isSingleplayer ? battleSizeRows : null}
-            {isSingleplayer ? null : <div className="cs-sec">Lobby</div>}
-            {isSingleplayer ? null : lobbyRows}
-            {pricingRows}
+            <div className="cs-sec">Bots</div>
+            {isSingleplayer ? (
+              <>
+                {botAimRows}
+                {aiIncomeRow}
+                {battleSizeRows}
+              </>
+            ) : (
+              <>
+                {teamBotRows}
+                <div className="cs-sec">Lobby</div>
+                {lobbyRows}
+              </>
+            )}
           </>
         );
       }
@@ -1061,31 +1102,7 @@ export function CampaignSettingsScreen({
               {battleSizeRows}
             </>
           ) : (
-            <>
-              <SettingRow id="botFill" label="Bot fill" focus={focus} onFocus={focusRow}>
-                <Stepper
-                  value={BOT_FILL_OPTIONS[botFillIndex]!.label}
-                  prevDisabled={botFillIndex <= firstBotFill}
-                  nextDisabled={botFillIndex >= BOT_FILL_OPTIONS.length - 1}
-                  onPrev={() => stepBotFill(-1)}
-                  onNext={() => stepBotFill(1)}
-                />
-              </SettingRow>
-              <CollapsibleRows open={botFillIndex !== 0}>
-                <SettingRow id="allowAiReinforcements" label="Bots use reinforcements" focus={focus} onFocus={focusRow}>
-                  <Segment
-                    value={settings.allowAiReinforcements ? "on" : "off"}
-                    options={[
-                      { id: "off", label: "Off" },
-                      { id: "on", label: "On" },
-                    ]}
-                    onChange={(v) => applyPatch({ allowAiReinforcements: v === "on" })}
-                  />
-                </SettingRow>
-                {botAimRows}
-              </CollapsibleRows>
-              {isCoop ? aiIncomeRow : null}
-            </>
+            teamBotRows
           )}
           {!isSingleplayer ? <div className="cs-sec">Lobby</div> : null}
           {!isSingleplayer ? lobbyRows : null}
@@ -1157,16 +1174,20 @@ export function CampaignSettingsScreen({
       return (
         <>
           <div className="cs-sec">Payouts</div>
-          <SettingRow id="startCredits" label="Starting credits" focus={focus} onFocus={focusRow} error={fieldErrors.startingCredits}>
-            <Slider
-              min={0}
-              max={gp.scale * 5}
-              step={Math.max(1, Math.round(gp.scale / 20))}
-              value={Economy.instance.startingCredits(gp)}
-              valueLabel={formatCredits(Economy.instance.startingCredits(gp))}
-              onChange={(v) => applyGameplay({ startingUnits: v / gp.scale })}
-            />
-          </SettingRow>
+          {running ? null : (
+            <>
+              <SettingRow id="startCredits" label="Starting credits" focus={focus} onFocus={focusRow} error={fieldErrors.startingCredits}>
+                <Slider
+                  min={0}
+                  max={gp.scale * 5}
+                  step={Math.max(1, Math.round(gp.scale / 20))}
+                  value={Economy.instance.startingCredits(gp)}
+                  valueLabel={formatCredits(Economy.instance.startingCredits(gp))}
+                  onChange={(v) => applyGameplay({ startingUnits: v / gp.scale })}
+                />
+              </SettingRow>
+            </>
+          )}
           <SettingRow id="lossReward" label="Loss reward" focus={focus} onFocus={focusRow}>
             <Slider
               min={0}
@@ -1195,44 +1216,52 @@ export function CampaignSettingsScreen({
             />
           </SettingRow>
           {pricingRows}
-          <div className="cs-sec">Shop</div>
-          <SettingRow id="shopEnabled" label="Enabled" focus={focus} onFocus={focusRow}>
-            <Segment
-              value={settings.shopEnabled ? "on" : "off"}
-              options={[
-                { id: "off", label: "Off" },
-                { id: "on", label: "On" },
-              ]}
-              onChange={(v) => applyPatch({ shopEnabled: v === "on" })}
-            />
-          </SettingRow>
+          {running ? null : (
+            <>
+              <div className="cs-sec">Shop</div>
+              <SettingRow id="shopEnabled" label="Enabled" focus={focus} onFocus={focusRow}>
+                <Segment
+                  value={settings.shopEnabled ? "on" : "off"}
+                  options={[
+                    { id: "off", label: "Off" },
+                    { id: "on", label: "On" },
+                  ]}
+                  onChange={(v) => applyPatch({ shopEnabled: v === "on" })}
+                />
+              </SettingRow>
+            </>
+          )}
         </>
       );
     }
     if (pane === "forces") {
       return (
         <>
-          <div className="cs-sec">Starting loadout</div>
-          <SettingRow id="startingKit" label="Starting kit" focus={focus} onFocus={focusRow}>
-            <Picker value="Configure" onClick={() => setStartingKitOpen(true)} />
-          </SettingRow>
-          <div className="cs-sec">Pack sizes</div>
-          <SettingRow id="packSizes" label="Pack sizes by lobby size" focus={focus} onFocus={focusRow}>
-            <Picker value="Configure" onClick={() => setPacksOpen(true)} />
-          </SettingRow>
-          <div className="cs-sec">Purchase modes</div>
-          {(["reinforcement", "vehicle", "hero"] as const).map((cat) => (
-            <SettingRow key={cat} id={`mode:${cat}`} label={CATEGORY_LABEL[cat]} focus={focus} onFocus={focusRow}>
-              <Segment
-                value={gp.modes[cat]}
-                options={[
-                  { id: "count", label: "Shared stock" },
-                  { id: "unlock", label: "Permanent unlock" },
-                ]}
-                onChange={(mode: SpawnMode) => applyGameplay({ modes: { [cat]: mode } })}
-              />
-            </SettingRow>
-          ))}
+          {running ? null : (
+            <>
+              <div className="cs-sec">Starting loadout</div>
+              <SettingRow id="startingKit" label="Starting kit" focus={focus} onFocus={focusRow}>
+                <Picker value="Configure" onClick={() => setStartingKitOpen(true)} />
+              </SettingRow>
+              <div className="cs-sec">Pack sizes</div>
+              <SettingRow id="packSizes" label="Pack sizes by lobby size" focus={focus} onFocus={focusRow}>
+                <Picker value="Configure" onClick={() => setPacksOpen(true)} />
+              </SettingRow>
+              <div className="cs-sec">Purchase modes</div>
+              {(["reinforcement", "vehicle", "hero"] as const).map((cat) => (
+                <SettingRow key={cat} id={`mode:${cat}`} label={CATEGORY_LABEL[cat]} focus={focus} onFocus={focusRow}>
+                  <Segment
+                    value={gp.modes[cat]}
+                    options={[
+                      { id: "count", label: "Shared stock" },
+                      { id: "unlock", label: "Permanent unlock" },
+                    ]}
+                    onChange={(mode: SpawnMode) => applyGameplay({ modes: { [cat]: mode } })}
+                  />
+                </SettingRow>
+              ))}
+            </>
+          )}
           <div className="cs-sec">Comeback</div>
           <SettingRow id="comebackAfterLosses" label="Comeback after" focus={focus} onFocus={focusRow}>
             <Stepper
@@ -1249,22 +1278,26 @@ export function CampaignSettingsScreen({
     if (pane === "turns") {
       return (
         <>
-          <div className="cs-sec">Turns &amp; fleets</div>
-          <SettingRow id="maxShips" label="Max fleets per side" focus={focus} onFocus={focusRow} error={fieldErrors.maxShips}>
-            <Stepper
-              value={String(gp.maxShips)}
-              prevDisabled={gp.maxShips <= mapper.maxShipsRange().min}
-              nextDisabled={gp.maxShips >= mapper.maxShipsRange().max}
-              onPrev={() => {
-                const next = mapper.stepMaxShips(gp.maxShips, -1);
-                if (next !== gp.maxShips) applyGameplay({ maxShips: next });
-              }}
-              onNext={() => {
-                const next = mapper.stepMaxShips(gp.maxShips, 1);
-                if (next !== gp.maxShips) applyGameplay({ maxShips: next });
-              }}
-            />
-          </SettingRow>
+          <div className="cs-sec">{running ? "Turns" : "Turns & fleets"}</div>
+          {running ? null : (
+            <>
+              <SettingRow id="maxShips" label="Max fleets per side" focus={focus} onFocus={focusRow} error={fieldErrors.maxShips}>
+                <Stepper
+                  value={String(gp.maxShips)}
+                  prevDisabled={gp.maxShips <= mapper.maxShipsRange().min}
+                  nextDisabled={gp.maxShips >= mapper.maxShipsRange().max}
+                  onPrev={() => {
+                    const next = mapper.stepMaxShips(gp.maxShips, -1);
+                    if (next !== gp.maxShips) applyGameplay({ maxShips: next });
+                  }}
+                  onNext={() => {
+                    const next = mapper.stepMaxShips(gp.maxShips, 1);
+                    if (next !== gp.maxShips) applyGameplay({ maxShips: next });
+                  }}
+                />
+              </SettingRow>
+            </>
+          )}
           <SettingRow id="respawnTurns" label="Respawn wait" focus={focus} onFocus={focusRow} error={fieldErrors.respawnTurns}>
             <Stepper
               value={mapper.respawnTurnsLabel(gp.respawnTurns)}
@@ -1379,7 +1412,7 @@ export function CampaignSettingsScreen({
         <div className="cs-side-sec">
           <div className="cs-side-hd">{hostingOnly ? "Hosting" : "Campaign"}</div>
           <div className="cs-groups" role="tablist" aria-label="Campaign setup">
-            {(reduced ? [{ id: "campaign" as GroupId, label: hostingOnly ? "Hosting" : "Match" }] : CAMPAIGN_GROUPS).map((g) => (
+            {(hostingOnly ? [{ id: "campaign" as GroupId, label: "Hosting" }] : CAMPAIGN_GROUPS.filter((g) => !running || g.id !== "mods")).map((g) => (
               <button
                 key={g.id}
                 type="button"
@@ -1391,24 +1424,25 @@ export function CampaignSettingsScreen({
                   playClickSound("soft");
                   setGroup(g.id);
                   setFocus(
-                    reduced
-                      ? reducedFocus
+                    hostingOnly
+                      ? "connection"
                       : g.id === "mods"
                         ? catalogFocusForMods(mods, catalogs, pickedId, isCosmetic)
-                        : GROUP_FOCUS[g.id],
+                        : focusOf[g.id],
                   );
                 }}
               >
                 {g.label}
-                {!reduced && g.id === "mods" && modCount > 0 ? <small>{modCount}</small> : null}
+                {g.id === "mods" && modCount > 0 ? <small>{modCount}</small> : null}
               </button>
             ))}
           </div>
         </div>
-        {!reduced ? (
+        {!hostingOnly ? (
         <div className="cs-side-sec">
           <div className="cs-side-hd-row">
             <span className="cs-side-hd">Gameplay</span>
+            {running ? null : (
             <div className="cs-side-hd-acts">
               <button
                 type="button"
@@ -1445,6 +1479,7 @@ export function CampaignSettingsScreen({
                 <ExportIcon size={13} />
               </button>
             </div>
+            )}
             <input
               ref={fileInput}
               type="file"
@@ -1468,7 +1503,7 @@ export function CampaignSettingsScreen({
                 onClick={() => {
                   playClickSound("soft");
                   setGroup(g.id);
-                  setFocus(GROUP_FOCUS[g.id]);
+                  setFocus(focusOf[g.id]);
                 }}
               >
                 {g.label}
