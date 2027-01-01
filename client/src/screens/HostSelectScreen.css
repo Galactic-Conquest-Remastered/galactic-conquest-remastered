@@ -246,11 +246,30 @@
 .hs-row.is-on,
 .hs-row:hover:not(:disabled),
 .hs-row:focus-visible:not(:disabled) {
-  outline: 2px solid var(--amber);
-  outline-offset: -2px;
+  outline: none;
   color: var(--amber);
-  filter: var(--amber-scan-filter);
   z-index: 1;
+}
+
+/* The glow goes on the hairline, arrow and name only: on the whole row it smears the grey mode label. */
+.hs-row.is-on::after,
+.hs-row:hover:not(:disabled)::after,
+.hs-row:focus-visible:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--amber);
+  filter: var(--amber-scan-filter);
+  pointer-events: none;
+}
+
+.hs-row.is-on .hs-row-name,
+.hs-row.is-on .hs-chev,
+.hs-row:hover:not(:disabled) .hs-row-name,
+.hs-row:hover:not(:disabled) .hs-chev,
+.hs-row:focus-visible:not(:disabled) .hs-row-name,
+.hs-row:focus-visible:not(:disabled) .hs-chev {
+  filter: var(--amber-scan-filter);
 }
 
 /* The selected row adds the amber scanline fill of a focused settings row. */
