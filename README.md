@@ -30,7 +30,7 @@ This project is free to fork and modify, and we encourage it. The [forking guide
 
 ## Antivirus warnings
 
-Windows Defender will flag the app because it's unsigned. You can upload the installer yourself into virus total yourself to check for safety if you'd like. These are the results I get when doing so: https://www.virustotal.com/gui/file/d7e31e65ae79939ed98ed853de8da0c5b8551863ae88338240c4a834e1c08e6b
+Windows Defender will flag the app because it's unsigned. You can upload the installer yourself into virus total yourself to check for safety if you'd like. These are the results I get when doing so: https://www.virustotal.com/gui/file/7d718042277cd283246918f161077090f7e23d4559b643dfdb613d06cddba313
 
 
 # Credits
