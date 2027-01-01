@@ -7,7 +7,7 @@ use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::IntoResponse;
-use gc_protocol::{BattleTicket, CampaignList, ClientVersion, Info, JoinRequest, JoinResponse, SaveList, SavesRequest, SeatProof};
+use gc_protocol::{BattleTicket, ClientVersion, Info, JoinRequest, JoinResponse, SaveList, SavesRequest, SeatProof};
 
 use super::{ApiError, App, parse};
 use crate::ids::secrets_match;
@@ -16,15 +16,6 @@ use crate::version::Mismatch;
 /// `GET /v1/health`: liveness plus when the running binary was built, for the desktop app's staleness check.
 pub async fn health(State(app): State<Arc<App>>) -> impl IntoResponse {
     Json(serde_json::json!({ "ok": true, "builtAt": app.built_at }))
-}
-
-/// `GET /v1/campaigns`: public facts for every campaign.
-pub async fn campaigns(State(app): State<Arc<App>>) -> Json<CampaignList> {
-    let mut campaigns = Vec::new();
-    for handle in app.campaigns.values() {
-        campaigns.extend(handle.info().await);
-    }
-    Json(CampaignList { campaigns })
 }
 
 /// `GET /v1/campaigns/{id}/info`.

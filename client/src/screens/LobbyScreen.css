@@ -611,6 +611,12 @@
   margin-bottom: 10px;
 }
 
+/* Joiner's star beside the campaign name. */
+.lb-star {
+  flex: none;
+  gap: 8px;
+}
+
 /* Session code panel: one full-width copy button; the code itself is too long to show. */
 .lb-copy-code {
   width: 100%;

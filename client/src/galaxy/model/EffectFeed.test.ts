@@ -26,8 +26,8 @@ describe("EffectFeed.ledgerChanges", () => {
     expect(EffectFeed.instance.ledgerChanges(log, "a", planetName)).toEqual([
       { seq: 1, kind: "spend", amount: -350, label: "Rocket Trooper ×5" },
       { seq: 2, kind: "spend", amount: -2700, label: "Ship at Mon Cala" },
-      { seq: 3, kind: "income", amount: 980, label: "Captured Corellia" },
-      { seq: 5, kind: "income", amount: 240, label: "Lost battle at Kuat" },
+      { seq: 3, kind: "income", amount: 980, label: "Captured Corellia", planetId: "corellia" },
+      { seq: 5, kind: "income", amount: 240, label: "Lost battle at Kuat", planetId: "kuat" },
       { seq: 6, kind: "income", amount: 150, label: "Trade hubs" },
     ]);
   });

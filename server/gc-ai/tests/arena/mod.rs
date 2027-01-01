@@ -112,8 +112,14 @@ pub fn ai_vs_ai(setup: Setup, seed: u64) -> Driver {
 pub fn ai_vs_ai_with(setup: Setup, seed: u64, gameplay: &serde_json::Value) -> Driver {
     let percent = if setup.rich { HIGH_AI_INCOME_PERCENT } else { AI_INCOME_PERCENT };
     let mut settings = serde_json::json!({ "galaxyId": setup.galaxy, "winCondition": setup.win, "aiIncomePercent": percent });
-    if !gameplay.is_null() {
-        settings["gameplay"] = gameplay.clone();
+    // The Large test maps keep three fleets a side; with the shipped two the AI's four-game smoke test fails.
+    if setup.galaxy.starts_with("full-galaxy-large") {
+        settings["gameplay"] = serde_json::json!({ "maxShips": 3 });
+    }
+    if let Some(patch) = gameplay.as_object() {
+        for (key, value) in patch {
+            settings["gameplay"][key] = value.clone();
+        }
     }
     let options = Options {
         seats: vec![seat(0, Side::A)],

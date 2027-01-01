@@ -31,6 +31,21 @@ class FakeListingPort extends ListingPort {
   available = vi.fn(() => Promise.resolve(true));
 }
 
+/** A Map-backed localStorage, as this test environment has none. */
+function memoryStorage(): Storage {
+  const items = new Map<string, string>();
+  return {
+    get length() {
+      return items.size;
+    },
+    clear: () => items.clear(),
+    getItem: (key) => items.get(key) ?? null,
+    key: (index) => [...items.keys()][index] ?? null,
+    removeItem: (key) => void items.delete(key),
+    setItem: (key, value) => void items.set(key, String(value)),
+  };
+}
+
 describe("LobbyBrowserScreen", () => {
   let root: Root;
   let host: HTMLDivElement;
@@ -45,6 +60,7 @@ describe("LobbyBrowserScreen", () => {
   afterEach(() => {
     CampaignListing.overrideForTests(undefined);
     act(() => root.unmount());
+    vi.unstubAllGlobals();
     host.remove();
   });
 
@@ -66,7 +82,7 @@ describe("LobbyBrowserScreen", () => {
     const row = host.querySelector<HTMLButtonElement>(".lbx-row");
     expect(row).not.toBeNull();
     await act(async () => row?.click());
-    expect(onJoin).toHaveBeenCalledWith(SAMPLE);
+    expect(onJoin).toHaveBeenCalledWith({ name: "Outer Rim", joinCode: CampaignListing.joinCode(SAMPLE) });
   });
 
   it("describes the focused row without joining it", async () => {
@@ -87,5 +103,84 @@ describe("LobbyBrowserScreen", () => {
     await act(async () => host.querySelectorAll<HTMLButtonElement>(".lbx-row")[1].focus());
     expect(host.querySelector(".lbx-title")?.textContent).toBe("Core Worlds");
     expect(onJoin).not.toHaveBeenCalled();
+  });
+
+  it("stars a public row without joining it, and lists it under Starred", async () => {
+    vi.stubGlobal("localStorage", memoryStorage());
+    const onJoin = vi.fn();
+    await act(async () => {
+      root.render(createElement(LobbyBrowserScreen, { onJoin, joining: false }));
+    });
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    await act(async () => host.querySelector<HTMLButtonElement>(".lbx-star")?.click());
+    expect(onJoin).not.toHaveBeenCalled();
+
+    const starredTab = [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "Starred");
+    await act(async () => starredTab?.click());
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    const row = host.querySelector<HTMLButtonElement>(".lbx-row");
+    expect(row?.textContent).toContain("Outer Rim");
+    // The listing shows its host is up, so the row joins.
+    await act(async () => row?.click());
+    expect(onJoin).toHaveBeenCalledWith({ name: "Outer Rim", joinCode: CampaignListing.joinCode(SAMPLE) });
+
+    // Unstarring keeps the row, so a slip can be undone.
+    await act(async () => host.querySelector<HTMLButtonElement>(".lbx-star")?.click());
+    expect(host.querySelectorAll(".lbx-row")).toHaveLength(1);
+    expect(host.querySelector(".lbx-star")?.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("does not count a listing with another certificate as the starred campaign", async () => {
+    vi.stubGlobal("localStorage", memoryStorage());
+    localStorage.setItem(
+      "battlefront.conquest.starred",
+      JSON.stringify([{ matchID: SAMPLE.matchID, fingerprint: "cd".repeat(32), name: "Mine", play: "pvp", factionA: "Rebel Alliance", factionB: "Galactic Empire" }]),
+    );
+    await act(async () => {
+      root.render(createElement(LobbyBrowserScreen, { onJoin: vi.fn(), joining: false }));
+    });
+    const starredTab = [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "Starred");
+    await act(async () => starredTab?.click());
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(host.querySelector(".lbx-row")?.textContent).toContain("Offline");
+  });
+
+  it("shows an unlisted starred campaign as offline without contacting anyone", async () => {
+    vi.stubGlobal("localStorage", memoryStorage());
+    localStorage.setItem(
+      "battlefront.conquest.starred",
+      JSON.stringify([{ matchID: "unlisted1", fingerprint: null, name: "Old run", play: "pvp", factionA: "Rebel Alliance", factionB: "Galactic Empire" }]),
+    );
+    const request = vi.fn();
+    const socket = vi.fn();
+    vi.stubGlobal("fetch", request);
+    vi.stubGlobal("WebSocket", socket);
+    const onJoin = vi.fn();
+    await act(async () => {
+      root.render(createElement(LobbyBrowserScreen, { onJoin, joining: false }));
+    });
+    const starredTab = [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) => tab.textContent === "Starred");
+    await act(async () => starredTab?.click());
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const row = host.querySelector<HTMLButtonElement>(".lbx-row");
+    expect(row?.textContent).toContain("Offline");
+    await act(async () => row?.click());
+    expect(onJoin).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
+    expect(socket).not.toHaveBeenCalled();
   });
 });

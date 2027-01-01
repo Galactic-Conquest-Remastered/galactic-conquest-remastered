@@ -5,10 +5,18 @@
   color: var(--title);
 }
 
+/* Public and Starred, centred over the list. */
+.lbx-subtabs {
+  position: absolute;
+  left: 98px;
+  top: 190px;
+  width: 572px;
+}
+
 .lbx-column {
   position: absolute;
   left: 98px;
-  top: 226px;
+  top: 244px;
   width: 572px;
 }
 
@@ -59,7 +67,7 @@
 /* The list is only as tall as its rows; past that it scrolls under the thin BF II scrollbar. */
 .lbx-list {
   margin-top: 14px;
-  max-height: 660px; /* seven and a half rows, so a longer list visibly continues */
+  max-height: 642px; /* a little over seven rows, so a longer list visibly continues */
   overflow-y: auto;
   border: 1px solid var(--line);
   background: #000;
@@ -101,17 +109,23 @@
   overflow-wrap: anywhere;
 }
 
-.lbx-row {
-  border: 0;
+/* A row and its star, which sits over the row's right end. */
+.lbx-item {
+  position: relative;
   border-top: 1px solid #3a4448;
+}
+
+.lbx-item:first-child {
+  border-top: 0;
+}
+
+.lbx-row {
+  padding-right: 84px;
+  border: 0;
   background: transparent;
   color: var(--title);
   text-align: left;
   cursor: pointer;
-}
-
-.lbx-row:first-child {
-  border-top: 0;
 }
 
 .lbx-row-text {
@@ -176,7 +190,7 @@
 }
 
 /* Hovered and focused rows glow like a save-list row. */
-.lbx-row:hover,
+.lbx-item:hover .lbx-row,
 .lbx-row:focus-visible {
   position: relative;
   outline: 2px solid var(--amber);
@@ -185,15 +199,51 @@
   filter: var(--amber-scan-filter);
 }
 
-.lbx-row:hover .lbx-row-name,
+.lbx-item:hover .lbx-row-name,
 .lbx-row:focus-visible .lbx-row-name {
   color: var(--amber);
+}
+
+/* A starred campaign whose host is not up. */
+.lbx-row.is-off {
+  cursor: default;
+}
+
+.lbx-row.is-off .lbx-row-name {
+  color: var(--muted);
+}
+
+.lbx-star {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  transform: translateY(-50%);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.lbx-star.is-on {
+  color: var(--title);
+}
+
+.lbx-star:hover,
+.lbx-star:focus-visible {
+  border-color: var(--amber);
+  color: var(--amber);
+  outline: none;
 }
 
 .lbx-detail {
   position: absolute;
   left: 730px;
-  top: 248px;
+  top: 266px;
   width: 520px;
 }
 
@@ -284,7 +334,7 @@
 .lbx-off {
   position: absolute;
   left: 98px;
-  top: 226px;
+  top: 262px;
   max-width: 1400px;
 }
 

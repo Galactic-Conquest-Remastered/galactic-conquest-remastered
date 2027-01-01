@@ -244,6 +244,20 @@ export class MotionGate {
     return false;
   }
 
+  /**
+   * True once nothing left to play concerns `planetId` (a move there, its explosions, capture or result card), or
+   * nothing is left at all when no planet is given. Never while the map is off screen.
+   */
+  settled(planetId?: string): boolean {
+    if (this.held) return false;
+    if (planetId === undefined) return !this.busy;
+    return !this.sequence().some((action) => {
+      if (action.kind === "move") return action.toPlanetId === planetId;
+      if (action.kind === "result") return action.result.planetId === planetId;
+      return action.planetId === planetId;
+    });
+  }
+
   /** True when this gate queued the playback that ends at `motionUntil`, so the client need not wait out the server's estimate. */
   covers(motionUntil: number): boolean {
     return motionUntil <= this.coveredUntil;
@@ -273,11 +287,19 @@ export class MotionGate {
     if (!this.active) this.startNext(now);
   }
 
-  /** Lets the queue proceed past the battle result the HUD just showed and dismissed. */
+  /** Lets the queue proceed past the battle result the HUD just showed and dismissed, on a fresh safety clock. */
   releaseResultGate(): void {
     if (this.active?.kind !== "result") return;
     this.active = null;
-    this.startNext(this.now());
+    const now = this.now();
+    this.busySince = now;
+    this.armSafety(now);
+    this.startNext(now);
+  }
+
+  /** True while the queue sits on a result card, which stays up until the player dismisses it. */
+  private get waitingOnPlayer(): boolean {
+    return this.active?.kind === "result";
   }
 
   /** Active action, then the ones still waiting. */
@@ -458,7 +480,7 @@ export class MotionGate {
   /** Advances finished moves and enforces the safety timeout. */
   tick(now = this.now()): void {
     if (!this.busy) return;
-    if (!this.held && this.busySince != null && now - this.busySince >= this.safetyMs) {
+    if (!this.held && !this.waitingOnPlayer && this.busySince != null && now - this.busySince >= this.safetyMs) {
       this.forceIdle();
       return;
     }
@@ -852,6 +874,8 @@ export class MotionGate {
     this.activeJumpStarted = false;
     this.arrivalHeldAt = null;
     if (this.active) {
+      // A result card waits for the player: the cap must not drop what is queued behind it.
+      if (this.waitingOnPlayer) this.clearSafety();
       this.emit();
       return;
     }
@@ -879,7 +903,7 @@ export class MotionGate {
 
   /** Starts the one safety timer for this sequence, counting from when it went busy. */
   private armSafety(now = this.now()): void {
-    if (this.safetyTimer != null || this.held) return;
+    if (this.safetyTimer != null || this.held || this.waitingOnPlayer) return;
     const spent = this.busySince != null ? Math.max(0, now - this.busySince) : 0;
     const timer = setTimeout(() => {
       this.safetyTimer = null;

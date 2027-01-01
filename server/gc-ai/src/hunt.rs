@@ -1,5 +1,8 @@
 //! Invasion targets: each ship draws a world, keeps it until it is resolved, and heads for it.
 //!
+//! A route may not cross one of the enemy's worlds before its target, which would be a battle of its own on the way;
+//! a world with no other route is not drawn. Neutral worlds and enemy ships do not close a route.
+//!
 //! A world's draw weight is `value^k × (1 + a × support²) × recency`: the planner's value for it, flattened; how much
 //! of its neighborhood the side already holds, so pockets inside its territory come first; and nothing while it was
 //! chosen or attacked within the last draws, so the side does not throw ships at one world over and over.
@@ -38,7 +41,10 @@ const ORDER_STREAM: u64 = 1 << 63;
 pub(crate) fn assign(map: &Map, state: &State, goals: Goals, memory: &mut Hunt) {
     let side = goals.side();
     let fleet = state.fleet(side);
-    memory.targets.retain(|ship, planet| fleet.iter().any(|hull| hull.id() == *ship) && map.find(planet).is_some_and(|at| state.owner(at) != Some(side)));
+    memory.targets.retain(|ship, planet| {
+        let Some(hull) = fleet.iter().find(|hull| hull.id() == *ship) else { return false };
+        map.find(planet).is_some_and(|at| state.owner(at) != Some(side) && reachable(map, state, side, hull.at(), at))
+    });
     let mut waiting: Vec<Hull> = fleet.iter().filter(|hull| !memory.targets.contains_key(&hull.id())).copied().collect();
     waiting.shuffle(&mut stream(memory, ORDER_STREAM));
     for hull in waiting {
@@ -75,7 +81,7 @@ pub(crate) fn note_attack(map: &Map, state: &State, side: Side, memory: &mut Hun
 }
 
 /// Urgent strikes on an enemy ship that can reach our worlds, never at a barred one; with none, the jumps that close
-/// on a ship's heading by a route around barred worlds. Each is scored.
+/// on a ship's heading by a route that crosses none of the enemy's worlds. Each is scored.
 fn heading_moves(map: &Map, state: &State, goals: Goals, memory: &Hunt, jumps: &[Jump]) -> Vec<Scored> {
     let side = goals.side();
     let barred = barred(map, state, side, memory);
@@ -93,7 +99,7 @@ fn heading_moves(map: &Map, state: &State, goals: Goals, memory: &Hunt, jumps: &
         .filter_map(|jump| {
             let hull = state.fleet(side).iter().find(|hull| hull.id() == jump.ship)?;
             let to = heading(map, state, goals, memory, &barred, *hull)?;
-            let progress = progress(map, &barred, *jump, to);
+            let progress = progress(&clear_hops(map, state, side, to), *jump);
             if progress <= 0.0 {
                 return None;
             }
@@ -107,40 +113,50 @@ fn heading_moves(map: &Map, state: &State, goals: Goals, memory: &Hunt, jumps: &
 fn heading(map: &Map, state: &State, goals: Goals, memory: &Hunt, barred: &[bool], hull: Hull) -> Option<usize> {
     match memory.targets.get(&hull.id()) {
         Some(planet) => map.find(planet),
-        None => backup(map, state, goals, memory, barred),
+        None => backup(map, state, goals, memory, barred, hull),
     }
 }
 
 /// For a spare ship: the enemy ship that most threatens our worlds, unless another ship has its world; else our own
 /// world nearest another ship's target, to follow up if that attack fails.
-fn backup(map: &Map, state: &State, goals: Goals, memory: &Hunt, barred: &[bool]) -> Option<usize> {
+fn backup(map: &Map, state: &State, goals: Goals, memory: &Hunt, barred: &[bool], hull: Hull) -> Option<usize> {
     let side = goals.side();
     let threat = state
         .fleet(side.opponent())
         .iter()
         .map(|enemy| (goals.exposed(map, state, enemy.at()), enemy.at()))
-        .filter(|(exposed, at)| *exposed > 0.0 && !claimed(map, memory, *at) && !barred[*at])
+        .filter(|(exposed, at)| *exposed > 0.0 && !claimed(map, memory, *at) && !barred[*at] && reachable(map, state, side, hull.at(), *at))
         .max_by(|a, b| a.0.total_cmp(&b.0));
     if let Some((_, at)) = threat {
         return Some(at);
     }
     let target = memory.targets.values().find_map(|planet| map.find(planet))?;
-    map.planets().filter(|planet| state.owner(*planet) == Some(side)).min_by_key(|planet| map.hops(*planet, target))
+    map.planets().filter(|planet| state.owner(*planet) == Some(side) && reachable(map, state, side, hull.at(), *planet)).min_by_key(|planet| map.hops(*planet, target))
 }
 
-/// Jumps closed toward `to`, going around barred worlds where some other route exists.
-fn progress(map: &Map, barred: &[bool], jump: Jump, to: usize) -> f64 {
-    let around = map.hops_avoiding(to, barred);
-    let (from, next) = if around[jump.from] < UNREACHABLE {
-        (around[jump.from], around[jump.to])
-    } else {
-        (map.hops(jump.from, to), map.hops(jump.to, to))
-    };
+/// Jumps closed toward `to` along a route counted in `hops`; 0 for a jump on no such route.
+fn progress(hops: &[u32], jump: Jump) -> f64 {
+    let (from, next) = (hops[jump.from], hops[jump.to]);
+    if from >= UNREACHABLE || next >= UNREACHABLE {
+        return 0.0;
+    }
     f64::from(from) - f64::from(next)
 }
 
-/// Worlds routes go around: ones it would take a battle to enter that were chosen or attacked too recently, and that
-/// no ship is being sent to now.
+/// Jumps from every planet to `to` without crossing an enemy world on the way; [`UNREACHABLE`] where there is no such
+/// route.
+fn clear_hops(map: &Map, state: &State, side: Side, to: usize) -> Vec<u32> {
+    let closed: Vec<bool> = map.planets().map(|planet| enemy_world(map, state, side, planet) && !state.ship_at(side, planet)).collect();
+    map.hops_avoiding(to, &closed)
+}
+
+/// True when a ship at `from` has a route to `to` that crosses no enemy world.
+fn reachable(map: &Map, state: &State, side: Side, from: usize, to: usize) -> bool {
+    clear_hops(map, state, side, to)[from] < UNREACHABLE
+}
+
+/// Worlds not to strike at yet: ones it would take a battle to enter that were chosen or attacked too recently, and
+/// that no ship is being sent to now.
 fn barred(map: &Map, state: &State, side: Side, memory: &Hunt) -> Vec<bool> {
     let block = block(state, side);
     map.planets()
@@ -152,15 +168,16 @@ fn barred(map: &Map, state: &State, side: Side, memory: &Hunt) -> Vec<bool> {
 /// every one out, the one chosen longest ago.
 fn draw(map: &Map, state: &State, goals: Goals, memory: &Hunt, hull: Hull) -> Option<usize> {
     let side = goals.side();
-    let open: Vec<usize> = map
+    let open: Vec<(usize, u32)> = map
         .planets()
         .filter(|planet| map.capturable(*planet) && state.owner(*planet) != Some(side) && !claimed(map, memory, *planet))
-        .filter(|planet| map.hops(hull.at(), *planet) < UNREACHABLE)
+        .map(|planet| (planet, clear_hops(map, state, side, planet)[hull.at()]))
+        .filter(|(_, hops)| *hops < UNREACHABLE)
         .collect();
-    let mut distances: Vec<u32> = open.iter().map(|planet| map.hops(hull.at(), *planet)).collect();
+    let mut distances: Vec<u32> = open.iter().map(|(_, hops)| *hops).collect();
     distances.sort_unstable();
     let reach = (*distances.get(MIN_CANDIDATES.min(distances.len()).checked_sub(1)?)?).max(RADIUS);
-    let candidates: Vec<usize> = open.into_iter().filter(|planet| map.hops(hull.at(), *planet) <= reach).collect();
+    let candidates: Vec<usize> = open.into_iter().filter(|(_, hops)| *hops <= reach).map(|(planet, _)| planet).collect();
     let block = block(state, side);
     let weights: Vec<f64> = candidates.iter().map(|planet| weight(map, state, goals, memory, *planet, block)).collect();
     let mut rng = stream(memory, 0);
@@ -209,8 +226,12 @@ fn claimed(map: &Map, memory: &Hunt, planet: usize) -> bool {
 
 /// True when entering the planet means a battle.
 fn hostile(map: &Map, state: &State, side: Side, planet: usize) -> bool {
-    let enemy = side.opponent();
-    state.ship_at(enemy, planet) || (map.capturable(planet) && state.owner(planet) == Some(enemy))
+    state.ship_at(side.opponent(), planet) || enemy_world(map, state, side, planet)
+}
+
+/// True when the enemy holds the planet.
+fn enemy_world(map: &Map, state: &State, side: Side, planet: usize) -> bool {
+    map.capturable(planet) && state.owner(planet) == Some(side.opponent())
 }
 
 /// The random stream of the next draw: the saved seed and draw count, so a reload draws the same.
@@ -271,6 +292,10 @@ mod tests {
     #[test]
     fn a_target_is_kept_until_its_ship_dies_and_the_next_one_differs() {
         let (map, mut state, _) = clone_wars(Side::B);
+        // All neutral, so every world has an open route and there are enough to tell redraws apart.
+        for planet in map.planets().filter(|planet| map.capturable(*planet)) {
+            state.set_owner(planet, None);
+        }
         for seed in 0..200 {
             let mut memory = seeded(seed);
             let goals = goals(&map, &state, Side::B);
@@ -344,6 +369,51 @@ mod tests {
         save.as_object_mut().expect("an object").remove("hunts").expect("saved");
         let older: Campaign = serde_json::from_value(save).expect("an older save loads");
         assert_eq!(older.hunt(Side::A), &Hunt::default());
+    }
+
+    /// Hands `side` every world but `theirs`.
+    fn hand_over(map: &Map, state: &mut State, side: Side, theirs: &[&str]) {
+        for planet in map.planets().filter(|planet| map.capturable(*planet)) {
+            let enemy = theirs.iter().any(|name| at(map, name) == planet);
+            state.set_owner(planet, Some(if enemy { side.opponent() } else { side }));
+        }
+    }
+
+    #[test]
+    fn a_ship_goes_round_enemy_worlds_and_through_neutral_ones_and_enemy_ships() {
+        let (map, mut state, _) = clone_wars(Side::B);
+        hand_over(&map, &mut state, Side::B, &["mustafar", "naboo", "utapau", "endor"]);
+        state.set_owner(at(&map, "dagobah"), None);
+        state.place_only_ship(Side::A, at(&map, "dagobah"));
+        state.place_only_ship(Side::B, at(&map, "geonosis"));
+        let mustafar = at(&map, "mustafar");
+        let mut memory = seeded(0);
+        memory.targets.insert(state.fleet(Side::B)[0].id(), map.id(mustafar).clone());
+        for step in ["star07", "star06", "dagobah", "star05", "mustafar"] {
+            let options = moves(&map, &state, goals(&map, &state, Side::B), &memory);
+            let destinations: Vec<usize> = options.iter().filter_map(|option| option.jump.map(|jump| jump.to)).collect();
+            assert_eq!(destinations, vec![at(&map, step)], "towards {step}");
+            state.place_only_ship(Side::B, at(&map, step));
+        }
+    }
+
+    #[test]
+    fn a_world_behind_an_enemy_world_is_never_drawn() {
+        let (map, mut state, _) = clone_wars(Side::B);
+        let behind = ["mustafar", "coruscant", "mygeeto", "yavin", "scarif", "hoth", "endor", "polis-massa"];
+        let all: Vec<&str> = behind.iter().chain(&["naboo", "kashyyyk", "tatooine", "dagobah", "utapau", "felucia"]).copied().collect();
+        hand_over(&map, &mut state, Side::B, &all);
+        state.place_only_ship(Side::B, at(&map, "geonosis"));
+        for seed in 0..200 {
+            let mut memory = seeded(seed);
+            assign(&map, &state, goals(&map, &state, Side::B), &mut memory);
+            let target = memory.targets.values().next().expect("a target").as_str();
+            assert!(!behind.contains(&target), "seed {seed}: {target} is behind an enemy world");
+        }
+        let mut memory = seeded(0);
+        memory.targets.insert(state.fleet(Side::B)[0].id(), map.id(at(&map, "mustafar")).clone());
+        assign(&map, &state, goals(&map, &state, Side::B), &mut memory);
+        assert_ne!(memory.targets.values().next().map(gc_content::PlanetId::as_str), Some("mustafar"), "cut off, so redrawn");
     }
 
     #[test]

@@ -314,13 +314,15 @@ export type ShopCategoryView = {
 };
 
 /**
- * One line under the credits widget: turn income or spawns lost in battle (both revealed after the turn's animation),
- * or a purchase (shown at once).
+ * One line under the credits widget: turn income or spawns lost in battle (both revealed once the map has played
+ * their move or battle), or a purchase (shown at once).
  */
 export type LedgerChangeView = {
   seq: number;
   /** Plain-case line text, e.g. "Captured Kuat", "Rocket Trooper ×4" or "Rocket Trooper (Bots)". */
   label: string;
+  /** World whose move or battle gave the line; absent for purchases and trade. */
+  planetId?: string;
 } & (
   | {
       kind: "income" | "spend";

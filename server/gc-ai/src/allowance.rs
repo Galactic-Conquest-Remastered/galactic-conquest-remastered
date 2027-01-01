@@ -14,7 +14,7 @@ use gc_domain::{ShopItemView, ShopView};
 const UPGRADE_SHARE: f64 = 0.25;
 /// Packs of reinforcements a side may stock past which it saves and buys no more troops (user, 2026-12-13): a side
 /// that loses few troops builds a reserve up to this, for the player to wear down.
-const RESERVE_PACKS: u32 = 3;
+pub(crate) const RESERVE_PACKS: u32 = 3;
 /// Upgrades category id.
 const UPGRADES: &str = "upgrades";
 /// Reinforcements category id.

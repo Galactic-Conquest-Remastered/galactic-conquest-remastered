@@ -111,7 +111,6 @@ describe("wire contract with the Rust server", () => {
     const schemas: Record<string, z.ZodType> = {
       health: Http.HealthBodySchema,
       info: Http.InfoSchema,
-      campaignList: Http.CampaignListSchema,
       joinRequest: Http.JoinRequestSchema,
       joinResponse: Http.JoinResponseSchema,
       seatProof: Http.SeatProofSchema,

@@ -28,7 +28,7 @@
     "enemyBotAim": 3,
     "gameplay": {
       "turnSeconds": 90,
-      "maxShips": 3,
+      "maxShips": 2,
       "startingUnits": 1,
       "winReward": 1,
       "lossReward": 0.2,

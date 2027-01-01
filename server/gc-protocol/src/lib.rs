@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 
 pub use chat::{ChatChannel, ChatLine, ChatRefusal, MAX_CHAT_CHARS};
 pub use http::{
-    BattleTicket, CampaignList, ClientVersion, ContentProblem, ErrorBody, ErrorDetail, FactionList, FactionSummary, GalaxyList, GalaxySummary, HostSession,
+    BattleTicket, ClientVersion, ContentProblem, ErrorBody, ErrorDetail, FactionList, FactionSummary, GalaxyList, GalaxySummary, HostSession,
     HostStatus, HostingMode, Info, InfoFaction, InfoGalaxy, JoinRequest, JoinResponse, LoginFinish, LoginFinished, LoginStart, LoginStarted, RegisterFinish,
     RegisterStart, RegisterStarted, SaveAction, SaveList, SaveSummary, SavesRequest, SeatProof,
 };

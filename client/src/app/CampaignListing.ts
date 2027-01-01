@@ -211,7 +211,7 @@ export class CampaignListing {
 }
 
 /** Listings whose name or factions contain every word of `query` (case-insensitive). */
-export function filterListings(campaigns: readonly ListedCampaign[], query: string): ListedCampaign[] {
+export function filterListings<T extends { name: string; factionA: string; factionB: string }>(campaigns: readonly T[], query: string): T[] {
   const words = query.toLowerCase().split(/\s+/).filter((word) => word.length > 0);
   if (words.length === 0) return [...campaigns];
   return campaigns.filter((campaign) => {

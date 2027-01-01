@@ -25,7 +25,6 @@ import { ConquestPhaseSync, SessionDisconnectMonitor } from "./app/ConquestAppBr
 import {
   getPlayerDisplayName,
   lastHostedCampaign,
-  listRunningMatches,
   listSavedCampaigns,
   setPlayerDisplayName,
 } from "./campaigns";
@@ -54,8 +53,7 @@ import {
 import { PLAY_LABELS, type Play, type TeamPlay } from "@shared/game/play.js";
 import { HostSelectScreen } from "./screens/HostSelectScreen";
 import { HubScreen, type RootTab } from "./screens/HubScreen";
-import { CampaignListing, type ListedCampaign } from "./app/CampaignListing";
-import { ResumeMatchesScreen } from "./screens/ResumeMatchesScreen";
+import type { JoinTarget } from "./screens/LobbyBrowserScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import {
   ConfirmDialog,
@@ -152,7 +150,6 @@ type AppPhase =
   | { kind: "lobbies" }
   | { kind: "mods" }
   | { kind: "map-editor" }
-  | { kind: "resume" }
   | { kind: "settings" }
   | { kind: "play-choice" }
   | { kind: "sp-choice" }
@@ -221,7 +218,6 @@ function previewPhase(): AppPhase | null {
   if (PREVIEW === "lobbies") return { kind: "lobbies" };
   if (PREVIEW === "mods") return { kind: "mods" };
   if (PREVIEW === "map-editor") return { kind: "map-editor" };
-  if (PREVIEW === "resume") return { kind: "resume" };
   if (PREVIEW === "settings") return { kind: "settings" };
   if (PREVIEW === "play-choice") return { kind: "play-choice" };
   if (PREVIEW === "sp-choice") return { kind: "sp-choice" };
@@ -314,8 +310,6 @@ function App() {
   const joinGen = useRef(0);
   /** The host start that is hosting now; an older abandoned start never stops its server. */
   const liveHostGen = useRef(0);
-  /** True while a Resume is opening its seat, so a second click does not open a second socket. */
-  const resuming = useRef(false);
   const bootGen = useRef(0);
   /** Bumped by every sign-in attempt (boot, Try again, Restart sign-in) so an abandoned one's result is dropped. */
   const signInAttempt = useRef(0);
@@ -906,7 +900,6 @@ function App() {
         phase.kind === "multiplayer-choice" ||
         phase.kind === "host-choice" ||
         phase.kind === "host-select" ||
-        phase.kind === "resume" ||
         phase.kind === "host-lobby" ||
         phase.kind === "join-lobby"
       ) {
@@ -937,9 +930,9 @@ function App() {
   }
 
   // Opens the join dialog for a campaign picked in the Lobbies tab.
-  function joinListed(campaign: ListedCampaign) {
+  function joinListed(campaign: JoinTarget) {
     setConnectionError(null);
-    setJoinListing({ name: campaign.name, joinCode: CampaignListing.joinCode(campaign) });
+    setJoinListing({ name: campaign.name, joinCode: campaign.joinCode });
     setJoinOpen(true);
   }
 
@@ -957,15 +950,11 @@ function App() {
     setPhase({ kind: "play-choice" });
   }
 
-  // Hub Resume: picks up the newest campaign this PC hosted; with none, falls back to the running-matches list.
+  // Hub Resume: picks up the newest campaign this PC hosted. Joined ones are returned to from Lobbies > Starred.
   function resumeLastHosted() {
     const last = lastHostedCampaign();
     if (!last) {
-      if (listRunningMatches().length === 0) {
-        setNoMatchesOpen(true);
-        return;
-      }
-      setPhase({ kind: "resume" });
+      setNoMatchesOpen(true);
       return;
     }
     if (last.play === "singleplayer") resumeSingleplayer(last, "hub");
@@ -1069,41 +1058,6 @@ function App() {
     });
   }
 
-  /** ResumeFlow for a catalog row from the resume screen; it always opens the lobby, where a running campaign has Join. */
-  async function handleResumeMatch(matchId: string) {
-    if (resuming.current) return;
-    resuming.current = true;
-    setConnectionError(null);
-    const result = await ResumeFlow.instance
-      .reconnectCatalogId(matchId, getPlayerDisplayName())
-      .finally(() => {
-        resuming.current = false;
-      });
-    if (result.isErr) {
-      setConnectionError(result.error);
-      return;
-    }
-    setConquestSession(result.value.session);
-    setSessionMeta({
-      role: result.value.role,
-      joinCode: result.value.joinCode,
-      campaignName: result.value.campaignName,
-    });
-    setPhase(
-      result.value.role === "host"
-        ? {
-            kind: "host-lobby",
-            campaignName: result.value.campaignName,
-            play: SessionCatalog.instance.find(matchId)?.play ?? "pvp",
-          }
-        : {
-            kind: "join-lobby",
-            gameId: result.value.joinCode,
-            campaignName: result.value.campaignName,
-          },
-    );
-  }
-
   const lobbyJoinCode = sessionMeta?.joinCode ?? "";
   const hostCampaignName =
     phase.kind === "host-lobby" ? phase.campaignName : sessionMeta?.campaignName ?? "";
@@ -1128,11 +1082,6 @@ function App() {
       />
     ) : phase.kind === "settings" ? (
       <SettingsScreen onBack={() => setPhase({ kind: "hub" })} />
-    ) : phase.kind === "resume" ? (
-      <ResumeMatchesScreen
-        onBack={() => setPhase({ kind: "hub" })}
-        onJoin={(match) => void handleResumeMatch(match.id)}
-      />
     ) : phase.kind === "play-choice" ? (
       <PlayChoiceScreen
         onBack={() => setPhase({ kind: "hub" })}

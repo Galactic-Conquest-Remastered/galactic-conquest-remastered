@@ -516,7 +516,7 @@ impl Default for Balance {
             pack_scaling: PackScaling::default(),
             loadout: PerSide::default(),
             turn_seconds: 180,
-            max_ships: 3,
+            max_ships: 2,
             respawn_turns: 1,
             elections: ElectionRules::default(),
         }

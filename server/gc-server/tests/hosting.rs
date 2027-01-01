@@ -25,3 +25,16 @@ async fn host_leave_on_a_dedicated_server_does_not_stop_the_process_even_for_a_l
     assert!(health.is_ok_and(|reply| reply.status().is_success()), "host/leave (answered {status}) stopped a dedicated server");
     dedicated.shutdown.send_replace(true);
 }
+
+#[tokio::test]
+async fn the_server_does_not_hand_its_campaign_id_to_someone_without_it() {
+    let data = tempfile::tempdir().unwrap();
+    let running = start(data.path(), json!({})).await;
+    let client = Client::new(&running);
+
+    let list = client.http.get(format!("{}/v1/campaigns", client.origin)).send().await.unwrap();
+
+    assert_eq!(list.status().as_u16(), 404);
+    assert!(!list.text().await.unwrap().contains(&client.campaign));
+    stop(running).await;
+}

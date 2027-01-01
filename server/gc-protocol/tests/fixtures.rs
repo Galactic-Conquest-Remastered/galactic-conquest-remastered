@@ -13,7 +13,7 @@ use gc_domain::{
     PhaseName, Play, PlayerId, PlayerStat, Reject, Report, Settings, ShipId, ShopItemView, SyncStatus, Viewer,
 };
 use gc_protocol::{
-    BattleTicket, CampaignList, ChatChannel, ChatLine, ChatRefusal, ClientMsg, CloseReason, ContentProblem, ErrorBody, FactionList, FactionSummary, GalaxyList,
+    BattleTicket, ChatChannel, ChatLine, ChatRefusal, ClientMsg, CloseReason, ContentProblem, ErrorBody, FactionList, FactionSummary, GalaxyList,
     GalaxySummary, HostSession, HostStatus as AuthStatus, HostingMode, Info, InfoFaction, InfoGalaxy, JoinRequest, JoinResponse,
     LoginFinish, LoginFinished, LoginStart, LoginStarted, RegisterFinish, RegisterStart, RegisterStarted, SaveAction, SaveList, SaveSummary, SavesRequest, SeatProof, ServerMsg,
     PROTOCOL_VERSION, playback_ms,
@@ -723,7 +723,6 @@ fn http(content: &Content) -> BTreeMap<&'static str, Value> {
     BTreeMap::from([
         ("health", json!({ "ok": true, "builtAt": 1_700_000_000_000_i64 })),
         ("info", value(&info)),
-        ("campaignList", value(&CampaignList { campaigns: vec![info.clone()] })),
         ("joinRequest", value(&JoinRequest { name: "Dev_Rebel".to_owned(), password: Some("pw".to_owned()) })),
         ("joinResponse", value(&JoinResponse { match_id: "mock-campaign".to_owned(), player_id: player, credentials: "secret".to_owned() })),
         ("seatProof", value(&SeatProof { player_id: player, credentials: "secret".to_owned() })),

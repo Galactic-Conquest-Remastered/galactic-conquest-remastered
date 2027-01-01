@@ -3,7 +3,6 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { Result } from "true-myth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listRunningMatches } from "../campaigns.js";
 import { fixtureView } from "../galaxy/model/testing/fixtureViews.js";
 import { ConquestSession } from "../net/ConquestSession.js";
 import { ConquestProvider } from "../net/hooks/ConquestProvider.js";
@@ -57,20 +56,6 @@ describe("review: disconnect monitor", () => {
     expect(disconnected.mock.calls.length + hostEnded.mock.calls.length, "a kick after an earlier host-ended campaign was ignored").toBe(2);
     a.session.dispose();
     b.session.dispose();
-  });
-});
-
-describe("review: resume list", () => {
-  it("lists a joined campaign reached through the loopback join proxy", async () => {
-    const peer = "a".repeat(32);
-    await SessionCatalog.instance.recordConnected({
-      persist: { serverOrigin: "http://127.0.0.1:51234", matchID: "proxied", playerID: "3", credentials: "c", displayName: "D", savedAt: 1, joinCode: `eos:${peer}/proxied#${"ab".repeat(32)}` },
-      role: "joiner",
-      info: { name: "Proxied", players: 2, max: 8, phase: "planning" } as never,
-    });
-    const listed = listRunningMatches().map((match) => match.id);
-    SessionCatalog.instance.remove("proxied");
-    expect(listed, "a campaign joined through the pinned proxy never shows on Resume").toContain("proxied");
   });
 });
 

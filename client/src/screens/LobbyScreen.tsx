@@ -6,6 +6,7 @@ import { useIsHost, useJoinCode, usePlay } from "../app/AppSession.js";
 import { PLAY_LABELS, type Play } from "@shared/game/play.js";
 import { LocalLobbyDraft, useLobbyDraft } from "../app/LocalLobbyDraft.js";
 import { ShippedCatalog } from "../app/ShippedCatalog.js";
+import { JoinCodes } from "../net/JoinCodes.js";
 import { getPlayerDisplayName } from "../campaigns.js";
 import { CampaignChat } from "../chat/CampaignChat.js";
 import { emblemUrl } from "../galaxy/FactionEmblem.js";
@@ -16,6 +17,7 @@ import { Result } from "true-myth/result";
 import { ConfirmDialog, NoticeDialog, StartWithoutDialog } from "../ui/BfDialog";
 import { CopyJoinCodeButton } from "../ui/CopyJoinCodeButton";
 import { MatchStartBar } from "../ui/MatchStartBar";
+import { StarButton } from "../ui/StarButton";
 import { playClickSound, playHoverSound } from "../ui/sounds";
 import type { Side } from "../net/wire/primitives.js";
 import { CommandErrorText } from "../net/CommandErrorText.js";
@@ -187,6 +189,7 @@ export function LobbyScreen({
   }, [view, galaxies, playerID, draft, campaignName, isHostRole, mapper]);
 
   const joinCode = joinCodeFromApp.trim() || gameId.trim() || "—";
+  const campaign = JoinCodes.instance.identity(joinCode);
   const mySide = localPlayer?.side ?? null;
   // Co-op: the side the AI plays, which nobody can join. The host moves the humans' team before the start.
   const aiSide: Side | null = isCoop ? ((view?.coopSide ?? "a") === "a" ? "b" : "a") : null;
@@ -501,6 +504,19 @@ export function LobbyScreen({
                 Settings
               </button>
             )}
+            {!isHostRole && !isSingleplayer && campaign ? (
+              <StarButton
+                className="lb-act-btn lb-star"
+                labelled
+                star={{
+                  ...campaign,
+                  name: facts.campaignName,
+                  play: isCoop ? "coop" : "pvp",
+                  factionA: factionNames.a,
+                  factionB: factionNames.b,
+                }}
+              />
+            ) : null}
           </div>
           <div className="lb-pn-kv">
             <span>Matchup</span>

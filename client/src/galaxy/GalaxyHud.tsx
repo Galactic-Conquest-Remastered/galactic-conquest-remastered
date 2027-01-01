@@ -433,6 +433,15 @@ export function GalaxyHud({
   useEffect(() => {
     if (state.winner) MotionGate.instance.releaseResultGate();
   }, [state.winner]);
+  // The queue waits on a result card for as long as it takes, so a gate whose card is already dismissed releases here.
+  useEffect(() => {
+    const releaseDismissed = () => {
+      const gate = MotionGate.instance.pendingResultGate();
+      if (gate && gate.historyCount <= ackedResultCount) MotionGate.instance.releaseResultGate();
+    };
+    releaseDismissed();
+    return MotionGate.instance.subscribe(releaseDismissed);
+  }, [ackedResultCount]);
 
   return (
     <div className="gx-hud" style={hudStyle} aria-hidden={false}>
@@ -737,7 +746,6 @@ export function GalaxyHud({
       <CreditsWidget
         credits={state.treasury.credits}
         changes={state.ledgerChanges}
-        turnDone={state.phase === "planning"}
         label={singleplayer ? "Credits" : "Team credits"}
       />
 

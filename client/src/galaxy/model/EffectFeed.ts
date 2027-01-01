@@ -86,7 +86,7 @@ export class EffectFeed {
       const event = entry.event;
       if (event.type === "creditsEarned" && event.side === side) {
         const label = INCOME_LABEL[event.source](event.planet ? planetName(event.planet) : "");
-        return [{ seq: entry.seq, kind: "income", amount: event.amount, label }];
+        return [{ seq: entry.seq, kind: "income", amount: event.amount, label, ...(event.planet ? { planetId: event.planet } : {}) }];
       }
       if (event.type === "itemBought" && event.side === side) {
         return [{ seq: entry.seq, kind: "spend", amount: -event.purchase.price, label: this.purchaseLabel(event.purchase) }];
@@ -96,7 +96,8 @@ export class EffectFeed {
       }
       if (event.type === "stockLost" && event.side === side) {
         const label = event.owner === "bots" ? `${event.name} (Bots)` : event.name;
-        return [{ seq: entry.seq, kind: "lost", count: event.count, label }];
+        const battle = entry.batch.find((other) => other.type === "battleEnded");
+        return [{ seq: entry.seq, kind: "lost", count: event.count, label, ...(battle?.type === "battleEnded" ? { planetId: battle.fight.planet } : {}) }];
       }
       return [];
     });

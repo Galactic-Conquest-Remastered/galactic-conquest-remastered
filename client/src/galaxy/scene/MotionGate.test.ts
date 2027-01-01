@@ -27,6 +27,17 @@ describe("MotionGate", () => {
     vi.useRealTimers();
   });
 
+  it("settles a planet once nothing left to play concerns it, and never while held", () => {
+    const gate = gateAt(() => 0);
+    gate.ingest([A1], "a", 0);
+    gate.ingest([{ ...A1, planetId: "kuat" }], "a", 0);
+    expect([gate.settled("kuat"), gate.settled("hoth"), gate.settled()]).toEqual([false, true, false]);
+    gate.reset();
+    expect(gate.settled("kuat")).toBe(true);
+    gate.hold(true);
+    expect(gate.settled("kuat")).toBe(false);
+  });
+
   it("baselines the first snapshot without animating", () => {
     const gate = gateAt(() => 0);
     expect(gate.ingest([A1, A2], "a")).toBe(false);
@@ -176,6 +187,44 @@ describe("MotionGate", () => {
     gate.releaseResultGate();
     expect(gate.sequence().map((a) => a.kind)).toEqual(["move"]);
     expect(gate.hasPendingTurnAnimation()).toBe(true);
+    gate.reset();
+  });
+
+  it("keeps a comeback queued behind a result card however long the card is read", () => {
+    vi.useFakeTimers();
+    let now = 0;
+    const gate = gateAt(() => now);
+    const defeat = {
+      outcome: "defeat" as const,
+      winner: "b" as const,
+      winnerName: "CIS",
+      planetId: "kuat",
+      label: "Orbit battle · Kuat",
+      durationSeconds: null,
+      kills: null,
+      eliminations: null,
+      deaths: null,
+    };
+    gate.ingest([A1, B1], "a", 0, { turn: 3, phase: "resolving", destructions: [] });
+    gate.ingest([B1, { ...A2, regeneratedTurn: 4 }], "a", 0, {
+      turn: 4,
+      phase: "planning",
+      destructions: [{ seq: 1, side: "a", fleetId: "1", planetId: "kuat", fromPlanetId: "sullust" }],
+      historyCount: 5,
+      lastResult: defeat,
+      comebacks: { a: { battle: 5, shipId: "2", onRespawn: true }, b: null },
+    });
+    for (let step = 0; step < 300; step++) {
+      now += 1000;
+      vi.advanceTimersByTime(1000);
+      gate.tick(now);
+    }
+    expect(gate.sequence().map((a) => a.kind)).toEqual(["result", "purchase"]);
+    gate.releaseResultGate();
+    expect(gate.activeAction()).toMatchObject({ kind: "purchase", id: "2", comeback: true });
+    // The cap is back once the card is gone.
+    vi.advanceTimersByTime(60_000);
+    expect(gate.busy).toBe(false);
     gate.reset();
   });
 

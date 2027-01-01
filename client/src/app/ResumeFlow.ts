@@ -42,18 +42,6 @@ export class ResumeFlow {
     return this.reconnectPersisted(last, displayName);
   }
 
-  /** Reconnects using a catalog entry id (match id). */
-  async reconnectCatalogId(
-    catalogId: string,
-    displayName: string,
-  ): Promise<Result<ResumeResult, string>> {
-    const row = SessionCatalog.instance.find(catalogId);
-    if (!row) {
-      return Result.err("Saved session not found.");
-    }
-    return this.reconnectPersisted(row, displayName, row.role);
-  }
-
   /** Desktop pin proxy, or a port that refuses pinned codes. */
   private transport(): CampaignTransport {
     const proxy = TauriTlsProxyPort.available()

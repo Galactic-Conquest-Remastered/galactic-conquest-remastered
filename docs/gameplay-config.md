@@ -55,7 +55,7 @@ Defaults are from the shipped file.
 | `loadout` | empty per side | Starting stock and upgrade rungs, per side `a` and `b`. |
 | `respawnTurns` | `1` | Turns a side's lost last ship waits before it is back, 0 to 3. `0` respawns it at once. |
 | `turnSeconds` | `180` | Planning clock, 0 to 3600. `0` means no clock. Singleplayer never has a clock, whatever this says. |
-| `maxShips` | `3` | Ships per side, 1 to 16. |
+| `maxShips` | `2` | Ships per side, 1 to 16. |
 | `elections` | see below | Commander elections. |
 | `factionDefaults` | `{}` | Per-faction overrides keyed by faction id. |
 | `matchupOverrides` | `{}` | Per-matchup overrides keyed `own@enemy`. |

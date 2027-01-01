@@ -257,7 +257,7 @@ const GameplayConfigObjectSchema = z.object({
     b: emptySideLoadout(),
   })),
   turnSeconds: z.number().int().min(0).max(3600).default(180),
-  maxShips: z.number().int().min(1).max(16).default(3),
+  maxShips: z.number().int().min(1).max(16).default(2),
   respawnTurns: z.number().int().min(0).max(RESPAWN_TURNS_MAX).default(1),
   elections: ElectionSettingsSchema.default({
     petitionMinimum: 2,

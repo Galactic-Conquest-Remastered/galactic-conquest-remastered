@@ -277,6 +277,11 @@
   color: var(--amber);
 }
 
+/* The standing comeback row on a ship's tag reads white: it is news, not a choice waiting on the viewer. */
+.gx-plan--comeback {
+  color: #dde7ec;
+}
+
 /* The "+ Comeback bonus" cell joins a respawn tag a beat after the tag shows. */
 .gx-comeback-cell {
   animation: gx-comeback-in 220ms ease-out 360ms both;

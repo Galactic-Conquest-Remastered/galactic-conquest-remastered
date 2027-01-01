@@ -126,7 +126,7 @@ fn quiet_turn(driver: &mut Driver) {
 
 #[test]
 fn a_high_income_ai_waits_two_full_turns_after_buying_a_ship() {
-    let mut d = singleplayer(json!({ "aiIncomePercent": HIGH_AI_INCOME_PERCENT, "gameplay": { "startingUnits": 20 } }));
+    let mut d = singleplayer(json!({ "aiIncomePercent": HIGH_AI_INCOME_PERCENT, "gameplay": { "startingUnits": 20, "maxShips": 3 } }));
     ai_buys_ship(&mut d).unwrap();
     assert_eq!(
         d.campaign.next_ship_turn(Side::B),

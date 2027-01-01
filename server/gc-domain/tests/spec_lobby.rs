@@ -635,7 +635,7 @@ fn the_hosts_patch_merges_into_settings() {
             settings.gameplay.turn_seconds,
             settings.gameplay.max_ships
         ),
-        ("Outer Rim", 120, 3)
+        ("Outer Rim", 120, 2)
     );
 }
 

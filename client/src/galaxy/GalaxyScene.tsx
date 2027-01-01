@@ -80,7 +80,7 @@ export type GalaxySceneProps = {
 };
 
 /** A hull with no plan tag that still gets a faction-colored diamond. */
-type ShipMarker = { key: string; side: Side; fleetId: string; hex: string };
+type ShipMarker = { key: string; side: Side; fleetId: string; hex: string; comeback: boolean };
 
 const MAX_FRAME_DT = 1 / 30;
 /** Longest SceneReady waits for planet bakes before reporting ready anyway. */
@@ -471,6 +471,7 @@ export function GalaxyScene(props: GalaxySceneProps) {
         key: `${row.side}:${row.id}`,
         side: row.side,
         fleetId: row.id,
+        comeback: props.state.comebacks[row.side] != null,
         hex: factionPalette(
           row.side,
           props.state.factions[row.side]?.id,
@@ -546,11 +547,12 @@ export function GalaxyScene(props: GalaxySceneProps) {
         yours={badge.yours}
         holdsMove={badge.holdsMove}
         yourTarget={badge.compact ? null : badge.yourTarget}
+        comeback={viewerSide != null && props.state.comebacks[viewerSide] != null}
         hex={viewerHex}
       />
     ))}
     {markers.map((marker) => (
-      <ShipDiamondView key={marker.key} elRef={overlayRef(markerRefs.current, marker.key)} hex={marker.hex} />
+      <ShipDiamondView key={marker.key} elRef={overlayRef(markerRefs.current, marker.key)} hex={marker.hex} comeback={marker.comeback} />
     ))}
     {blockedDestinations.map((block) => (
       <DestinationBlockView

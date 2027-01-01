@@ -5,25 +5,26 @@ import { formatCredits } from "@shared/gameplay/creditDisplay.js";
 import { CreditIcon } from "../ui/icons.js";
 import { CreditLedger, type LedgerRow } from "./hud/CreditLedger.js";
 import { usePresence } from "./hud/usePresence.js";
+import { MotionGate } from "./scene/MotionGate.js";
 import type { LedgerChangeView } from "./model/types.js";
 
 /** Counter tween per change. */
 const TICK_MS = 420;
 /** Lines stay mounted this long after the ledger clears, for their fade-out. */
 const LINE_EXIT_MS = 300;
+/** How often a waiting line checks whether the map has played its action. */
+const SETTLE_POLL_MS = 250;
 
 type Props = {
   /** Live treasury, including changes the ledger has not shown yet. */
   credits: number;
   changes: readonly LedgerChangeView[];
-  /** True once the finished turn has played out on the map, so its income may show. */
-  turnDone: boolean;
   label: string;
 };
 
 /** The credits cell and the ledger lines under it. */
-export function CreditsWidget({ credits, changes, turnDone, label }: Props) {
-  const { rows, target } = useLedger(credits, changes, turnDone);
+export function CreditsWidget({ credits, changes, label }: Props) {
+  const { rows, target } = useLedger(credits, changes);
   const shown = useTicker(target);
   const lines = usePresence(rows, (row) => String(row.seq), LINE_EXIT_MS);
   return (
@@ -58,19 +59,25 @@ function amountText(change: LedgerChangeView): string {
 }
 
 /** Feeds changes to one ledger and wakes it on its own schedule; returns the lines and the value the counter heads for. */
-function useLedger(credits: number, changes: readonly LedgerChangeView[], turnDone: boolean) {
+function useLedger(credits: number, changes: readonly LedgerChangeView[]) {
   const ledgerRef = useRef<CreditLedger | null>(null);
   ledgerRef.current ??= new CreditLedger(changes);
   const ledger = ledgerRef.current;
   const [, bump] = useState(0);
   // Idempotent for one moment in time, so a repeated render shows the same lines.
-  ledger.ingest(changes, turnDone);
+  ledger.ingest(changes);
   ledger.advance(Date.now());
 
   useEffect(() => {
     const wake = ledger.nextWakeAt();
-    if (wake === null) return;
-    const id = window.setTimeout(() => bump((n) => n + 1), Math.max(16, wake - Date.now()));
+    const waiting = ledger.waiting();
+    if (wake === null && !waiting) return;
+    const delay = Math.min(wake === null ? SETTLE_POLL_MS : Math.max(16, wake - Date.now()), waiting ? SETTLE_POLL_MS : Infinity);
+    // Released from the timer, not during render: the gate has queued this snapshot's animation by then.
+    const id = window.setTimeout(() => {
+      ledger.release((planetId) => MotionGate.instance.settled(planetId));
+      bump((n) => n + 1);
+    }, delay);
     return () => window.clearTimeout(id);
   });
 

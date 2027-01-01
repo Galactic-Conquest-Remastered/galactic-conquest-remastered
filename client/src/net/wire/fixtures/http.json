@@ -4,36 +4,6 @@
     "password": "pw",
     "serverId": "kyber-1"
   },
-  "campaignList": {
-    "campaigns": [
-      {
-        "factions": {
-          "a": {
-            "id": "rebel-alliance",
-            "name": "Rebel Alliance"
-          },
-          "b": {
-            "id": "galactic-empire",
-            "name": "Galactic Empire"
-          }
-        },
-        "galaxy": {
-          "name": "Classic",
-          "planetCount": 24
-        },
-        "hostingMode": "local",
-        "joinPasswordRequired": false,
-        "matchID": "mock-campaign",
-        "max": 64,
-        "modsEditable": true,
-        "name": "Dev galaxy",
-        "phase": "lobby",
-        "play": "pvp",
-        "players": 4,
-        "protocol": 6
-      }
-    ]
-  },
   "error": {
     "error": {
       "code": "join_denied",
@@ -242,7 +212,7 @@
         "builtin": true,
         "id": "classic-expanded",
         "name": "Classic Expanded",
-        "planetCount": 35,
+        "planetCount": 34,
         "supportsCapitals": true
       },
       {

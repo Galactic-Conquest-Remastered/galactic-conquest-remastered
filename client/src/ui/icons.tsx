@@ -147,12 +147,13 @@ export function Credits({ amount, size = 14 }: { amount: number; size?: number }
   );
 }
 
-// Star mark for hero-planet slots.
-export function StarIcon({ size = 22 }: { size?: number }) {
+// Star mark for hero-planet slots and starred campaigns (filled).
+export function StarIcon({ size = 22, filled = false }: { size?: number; filled?: boolean }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
         d="M12 2l2.4 7.4H22l-6 4.6 2.3 7-6.3-4.6L5.7 21l2.3-7-6-4.6h7.6L12 2z"
+        fill={filled ? "currentColor" : "none"}
         stroke="currentColor"
         strokeWidth="1.8"
         strokeLinejoin="round"

@@ -50,7 +50,7 @@ function formatLegacyEra(era: string | undefined): string {
   return "Rebel Alliance vs Galactic Empire";
 }
 
-/** Persists and lists prior session metadata for host/resume screens. */
+/** Persists and lists prior session metadata for the host screens and rejoining. */
 export class SessionCatalog {
   private static _instance: SessionCatalog | undefined;
   private entries: CatalogEntry[] = [];
@@ -67,11 +67,6 @@ export class SessionCatalog {
 
   /** All entries newest-first. */
   list(): readonly CatalogEntry[] {
-    return this.entries;
-  }
-
-  /** Entries suitable for Resume (any role with credentials). */
-  listResumeMatches(): readonly CatalogEntry[] {
     return this.entries;
   }
 

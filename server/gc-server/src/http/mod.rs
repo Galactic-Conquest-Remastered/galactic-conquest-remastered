@@ -181,7 +181,6 @@ pub fn router(app: Arc<App>) -> Router {
     let gate = |gate: Gate| middleware::from_fn_with_state((Arc::clone(&app), gate), guard);
     Router::new()
         .route("/v1/health", get(routes::health))
-        .route("/v1/campaigns", get(routes::campaigns))
         .route("/v1/campaigns/:id/info", get(routes::info))
         .route("/v1/campaigns/:id/join", post(routes::join).route_layer(gate(Gate::Join)))
         .route("/v1/campaigns/:id/battle/ticket", post(routes::ticket).route_layer(gate(Gate::Seat)))

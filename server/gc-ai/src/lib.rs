@@ -4,8 +4,8 @@
 //! recruitment centers, which the user lets it see), and plans in layers, as shipped strategy AIs do:
 //! - goals: a stance for the campaign and a target for every ship ([`goal`]);
 //! - maps: jump distances, planet worth per side (bonus rows by kind, [`bonus`]), and enemy reach ([`map`], [`state`]);
-//! - invasion targets: each ship draws a world, keeps it, and heads for it; the draw is weighted and remembers what
-//!   was tried lately ([`hunt`]);
+//! - invasion targets: each ship draws a world, keeps it, and heads for it without crossing another enemy world; the
+//!   draw is weighted and remembers what was tried lately ([`hunt`]);
 //! - tactics: every jump scored by what it gains now and how far it brings a ship toward its target ([`tactics`]);
 //! - spending: shop rows drawn at random by value per credit and need (response curves, [`curve`]), weighted toward
 //!   reinforcements, then a ship from what is left and none in the opening turns ([`spend`], [`plan`]); losing

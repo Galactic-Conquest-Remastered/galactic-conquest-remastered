@@ -64,14 +64,15 @@ describe.skipIf(!GcMaster.available())("Conquest socket lifecycle (gc-master)", 
   it("reconnects by itself after the server restarts and accepts commands again", { timeout: 60_000 }, async () => {
     campaign = await E2eCampaign.start();
     const { joiner } = await campaign.hostAndJoiner();
-    const before = joiner.getSnapshot().version;
+    // The kill may come before the last save, so the reloaded version says nothing; the drop and the return do.
+    let dropped = false;
+    const stop = joiner.subscribe(() => {
+      dropped ||= joiner.getSnapshot().status !== "connected";
+    });
 
     await campaign.master.restart();
-    await E2eCampaign.waitFor(
-      () => joiner.getSnapshot().status === "connected" && joiner.getSnapshot().version !== before,
-      "joiner back on the restarted server",
-      20_000,
-    );
+    await E2eCampaign.waitFor(() => dropped && joiner.getSnapshot().status === "connected", "joiner back on the restarted server", 20_000);
+    stop();
 
     expect(joiner.getSnapshot().closedReason).toBeNull();
     expect((await joiner.commands.switchSide("a")).isOk).toBe(true);
@@ -83,7 +84,7 @@ describe.skipIf(!GcMaster.available())("Conquest socket lifecycle (gc-master)", 
     const proof = host.seat();
     host.dispose();
 
-    await campaign.master.restart();
+    await campaign.master.restartWith();
     const resumed = await ConquestSession.open({ serverUrl: proof.origin, ...proof, displayName: "Host" });
     const session = resumed.unwrapOrElse((error) => {
       throw new Error(error);

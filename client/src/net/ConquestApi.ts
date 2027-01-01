@@ -4,7 +4,6 @@ import { z } from "zod";
 import { GalaxySchema, type Galaxy } from "./wire/galaxy.js";
 import {
   BattleTicketSchema,
-  CampaignListSchema,
   ErrorBodySchema,
   FactionDetailSchema,
   FactionListSchema,
@@ -69,11 +68,6 @@ export class ConquestApi {
   async health(): Promise<boolean> {
     const result = await this.request("/health", HealthBodySchema);
     return result.isOk;
-  }
-
-  /** `GET /v1/campaigns`: every campaign this server runs. */
-  campaigns(): Promise<GcResult<{ campaigns: Info[] }>> {
-    return this.request("/campaigns", CampaignListSchema);
   }
 
   /** `GET /v1/campaigns/:id/info`: public facts about one campaign. */

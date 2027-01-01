@@ -307,13 +307,6 @@ pub struct FactionList {
     pub errors: Vec<ContentProblem>,
 }
 
-/// `GET /v1/campaigns`: every campaign this server runs.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct CampaignList {
-    /// Each campaign's public facts.
-    pub campaigns: Vec<Info>,
-}
-
 /// `GET /v1/auth/host/status`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HostStatus {

@@ -25,9 +25,6 @@ export const InfoSchema = z.object({
 });
 export type Info = z.infer<typeof InfoSchema>;
 
-/** `GET /v1/campaigns`. */
-export const CampaignListSchema = z.object({ campaigns: z.array(InfoSchema) });
-
 /** `POST /v1/campaigns/:id/join` body. */
 export const JoinRequestSchema = z.object({ name: z.string(), password: z.string().nullable().optional() });
 export type JoinRequest = z.infer<typeof JoinRequestSchema>;
