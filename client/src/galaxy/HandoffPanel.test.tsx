@@ -141,4 +141,25 @@ describe("Commander hand-over", () => {
     expect(host.textContent).toContain("You were selected as commander");
     expect(host.textContent).toContain(`${succession.previousName} handed over command.`);
   });
+
+  it("expires the notice after five seconds of focus, counting none of the time away", async () => {
+    vi.useFakeTimers();
+    const view = await fixtureView("view-handover");
+    const succession = aggregateOf(view).galaxy.commanderSuccession!;
+    const dismissed = vi.fn();
+    const render = () => act(async () => root.render(createElement(CommanderSuccessionNotice, { succession, onDismiss: dismissed })));
+    const wait = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
+
+    appFocus.focused = false;
+    await render();
+    await wait(60_000);
+    expect(dismissed).not.toHaveBeenCalled();
+    appFocus.focused = true;
+    await render();
+    await wait(4_999);
+    expect(dismissed).not.toHaveBeenCalled();
+    await wait(1);
+    expect(dismissed).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
 });

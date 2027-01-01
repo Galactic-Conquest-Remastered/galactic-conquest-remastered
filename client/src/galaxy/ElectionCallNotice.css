@@ -204,24 +204,11 @@
   outline: none;
 }
 
-.gx-ecn--succession {
-  border-color: rgba(255, 145, 0, 0.45);
-  box-shadow: inset 4px 0 0 var(--accent);
-}
-
-.gx-ecn--succession .gx-ecn-kicker {
-  color: var(--accent);
-}
-
 .gx-ecn-sub {
-  margin: 0;
+  margin: 8px 0 0;
   font-size: 13px;
   line-height: 1.35;
   color: rgba(255, 255, 255, 0.72);
-}
-
-.gx-ecn--result .gx-ecn-sub {
-  margin-top: 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -40,7 +40,7 @@ export function ElectionResultNotice({ outcome, onDismiss, leaving }: ElectionRe
 
   const { title, sub } = resultText(outcome);
   return (
-    <aside className={`gx-ecn gx-ecn--result gx-hit${shown ? " is-in" : ""}${leaving ? " is-leaving" : ""}`} aria-label="Election result">
+    <aside className={`gx-ecn gx-hit${shown ? " is-in" : ""}${leaving ? " is-leaving" : ""}`} aria-label="Election result">
       <button
         type="button"
         className="gx-ecn-x"
