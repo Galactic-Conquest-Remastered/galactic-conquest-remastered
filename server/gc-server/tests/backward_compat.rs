@@ -1,5 +1,6 @@
 //! Campaigns saved by release 0.1.1 still load, keep their bot aim and AI income, and play on. The fixtures are real
-//! saves written by the 0.1.1 server, with the seat credentials that rejoin them.
+//! saves written by the 0.1.1 server, with the seat credentials that rejoin them. The `midgame-` ones were played
+//! several turns by a script through the 0.1.1 rules, then written by its save code.
 
 mod server_support;
 #[path = "../../gc-domain/tests/support/mod.rs"]
@@ -11,7 +12,7 @@ use std::time::Duration;
 
 use gc_battle::{Host, Keys, Link, plan};
 use gc_content::{Content, PlanetId, Side};
-use gc_domain::{Actor, Campaign, Command, Cx, Millis, Phase, Viewer};
+use gc_domain::{Actor, Campaign, Command, Cx, Millis, Phase, Report, Viewer};
 use gc_protocol::PROTOCOL_VERSION;
 use gc_server::store::CampaignDir;
 use rand::SeedableRng as _;
@@ -37,6 +38,15 @@ const OLD: [Old; 5] = [
     Old { name: "multiplayer-knight", bot_aim: 3, ai_income: 200, singleplayer: false, started: true },
     Old { name: "multiplayer-master", bot_aim: 2, ai_income: 200, singleplayer: false, started: true },
     Old { name: "multiplayer-padawan-lobby", bot_aim: 4, ai_income: 200, singleplayer: false, started: false },
+];
+
+/// Campaigns 0.1.1 left part-way: after battles, with one pending, on a losing streak, finished, and mid-election.
+const MIDGAME: [Old; 5] = [
+    Old { name: "midgame-singleplayer-war", bot_aim: 3, ai_income: 200, singleplayer: true, started: true },
+    Old { name: "midgame-singleplayer-battle", bot_aim: 2, ai_income: 350, singleplayer: true, started: true },
+    Old { name: "midgame-singleplayer-losing", bot_aim: 4, ai_income: 200, singleplayer: true, started: true },
+    Old { name: "midgame-singleplayer-over", bot_aim: 3, ai_income: 200, singleplayer: true, started: true },
+    Old { name: "midgame-pvp-election", bot_aim: 3, ai_income: 200, singleplayer: false, started: true },
 ];
 
 /// A file of one fixture.
@@ -187,11 +197,11 @@ fn apply(campaign: &mut Campaign, content: &Content, actor: Actor, command: Comm
     campaign.handle(actor, command, &mut cx).is_ok()
 }
 
-/// The next jump on the shortest way from `side`'s ship to a world the other side owns.
-fn march(campaign: &Campaign, content: &Content, side: Side) -> PlanetId {
+/// The next jump on the shortest way from `side`'s ship to a world the other side owns; `None` without a ship or a way.
+fn march(campaign: &Campaign, content: &Content, side: Side) -> Option<PlanetId> {
     let galaxy = content.galaxy(campaign.meta().settings.galaxy_id.as_str()).unwrap();
     let view = campaign.view(Viewer::Commander(side), Millis::new(0));
-    let from = view.fleets[side].ships.iter().find_map(|ship| ship.planet.clone()).expect("a ship");
+    let from = view.fleets[side].ships.iter().find_map(|ship| ship.planet.clone())?;
     let mut seen = BTreeSet::from([from.clone()]);
     let mut queue: VecDeque<(PlanetId, Option<PlanetId>)> = VecDeque::from([(from, None)]);
     while let Some((at, first)) = queue.pop_front() {
@@ -201,17 +211,21 @@ fn march(campaign: &Campaign, content: &Content, side: Side) -> PlanetId {
             }
             let first = first.clone().unwrap_or_else(|| next.clone());
             if view.planets.iter().any(|planet| &planet.id == next && planet.owner == Some(side.opponent())) {
-                return first;
+                return Some(first);
             }
             queue.push_back((next.clone(), Some(first)));
         }
     }
-    panic!("no enemy world is reachable");
+    None
+}
+
+/// Who gives `side`'s orders: its commander, or the AI when no seat holds the office.
+fn commander(campaign: &Campaign, side: Side) -> Actor {
+    campaign.office(side).commander().map_or(Actor::Ai(side), Actor::Player)
 }
 
 /// Side `a` marches on the enemy until a battle starts, with every seat connected so the turn clock runs.
 fn fight(campaign: &mut Campaign, content: &Content) {
-    let commander = |campaign: &Campaign, side: Side| campaign.office(side).commander().map_or(Actor::Ai(side), Actor::Player);
     let seats: Vec<_> = campaign.roster().iter().map(|(player, _)| player).collect();
     for player in seats {
         assert!(apply(campaign, content, Actor::System, Command::Presence { player, connected: true }));
@@ -220,7 +234,7 @@ fn fight(campaign: &mut Campaign, content: &Content) {
         if matches!(campaign.turn().phase, Phase::Battle { .. }) {
             return;
         }
-        let to = march(campaign, content, Side::A);
+        let to = march(campaign, content, Side::A).expect("no enemy world is reachable");
         let ship = campaign.board().fleet(Side::A).ships()[0].id;
         assert!(apply(campaign, content, commander(campaign, Side::A), Command::SetOrder { ship, to }));
         for side in Side::BOTH {
@@ -398,4 +412,120 @@ async fn an_old_campaign_still_in_its_lobby_has_nothing_to_save() {
     let (status, body) = Client::new(&running).saves(&seat(&seats, "host"), json!({ "type": "create", "name": "Too early" })).await;
     assert_eq!((status, body["error"]["code"].as_str()), (409, Some("not_started")));
     stop(running).await;
+}
+
+/// 0.1.1 keys this build replaced or dropped. `assert_kept`, `assert_mode`, and the load test check the replacements;
+/// the petition share was merged into `quorumPercent`.
+const RETIRED: [&str; 5] = [
+    ".meta.settings.botDifficulty",
+    ".meta.settings.cruelAi",
+    ".meta.settings.debugSkipBattles",
+    ".meta.settings.gameplay.elections.petitionPercent",
+    ".meta.hosting.singleplayer",
+];
+
+/// Every value of `old` is still in `new` and unchanged; `new` may have more.
+fn assert_nothing_lost(old: &Value, new: &Value, at: &str) {
+    match (old, new) {
+        (Value::Object(old), Value::Object(new)) => {
+            for (key, value) in old {
+                let at = format!("{at}.{key}");
+                if RETIRED.iter().any(|retired| at.ends_with(retired)) {
+                    continue;
+                }
+                assert_nothing_lost(value, new.get(key).unwrap_or_else(|| panic!("{at} is gone")), &at);
+            }
+        }
+        (Value::Array(old), Value::Array(new)) => {
+            assert_eq!(old.len(), new.len(), "{at} changed length");
+            for (index, (old, new)) in old.iter().zip(new).enumerate() {
+                assert_nothing_lost(old, new, &format!("{at}[{index}]"));
+            }
+        }
+        _ => assert_eq!(old, new, "{at} changed"),
+    }
+}
+
+#[test]
+fn midgame_saves_load_with_nothing_lost() {
+    for old in &MIDGAME {
+        let saved = fixture(old, "state.json");
+        let now = serde_json::to_value(loaded(old)).unwrap();
+        assert_nothing_lost(&saved["campaign"], &now, old.name);
+        let skip = &saved["campaign"]["meta"]["settings"]["debugSkipBattles"];
+        assert_eq!(&now["meta"]["settings"]["battleCheats"], skip, "{}: skip battles did not become battle cheats", old.name);
+    }
+}
+
+#[tokio::test]
+async fn midgame_saves_let_their_seats_back_into_the_same_turn() {
+    for old in &MIDGAME {
+        let (data, id, seats) = install(old);
+        let saved = fixture(old, "state.json")["campaign"].clone();
+        let running = resume(old, data.path(), &id).await;
+        let client = Client::new(&running);
+        let mut who = vec!["host"];
+        if !old.singleplayer {
+            who.push("joiner");
+        }
+        for who in who {
+            let (socket, view) = rejoin(&client, &seat(&seats, who)).await;
+            assert_kept(old, &view["settings"]);
+            assert_mode(old, &view);
+            assert_eq!(view["turn"], saved["turn"]["number"], "{}: {who}", old.name);
+            assert_eq!(view["phase"], saved["turn"]["phase"]["phase"], "{}: {who}", old.name);
+            socket.close().await;
+        }
+        stop(running).await;
+    }
+}
+
+/// Every commander and seat can still be shown the campaign.
+fn look(campaign: &Campaign) {
+    let seats = campaign.roster().iter().map(|(player, _)| Viewer::Seat(player));
+    for viewer in Side::BOTH.map(Viewer::Commander).into_iter().chain(seats) {
+        serde_json::to_value(campaign.view(viewer, Millis::new(2_000_000_000_000))).unwrap();
+    }
+}
+
+#[test]
+fn midgame_saves_play_on_for_several_turns_and_save_again() {
+    let content = support::content();
+    for old in &MIDGAME {
+        let mut campaign = loaded(old);
+        let started = campaign.turn().number;
+        for player in campaign.roster().iter().map(|(player, _)| player).collect::<Vec<_>>() {
+            apply(&mut campaign, &content, Actor::System, Command::Presence { player, connected: true });
+        }
+        let over = |campaign: &Campaign| matches!(campaign.turn().phase, Phase::GameOver { .. });
+        let mut winner = Side::B;
+        for _ in 0..40 {
+            look(&campaign);
+            if over(&campaign) || campaign.turn().number >= started + 3 {
+                break;
+            }
+            if matches!(campaign.turn().phase, Phase::Battle { .. }) {
+                winner = winner.opponent();
+                let report = Command::ReportBattle { winner, report: Report::default() };
+                // A side outside the fight cannot win it, so the other one did.
+                if !apply(&mut campaign, &content, Actor::System, report) {
+                    winner = winner.opponent();
+                    let report = Command::ReportBattle { winner, report: Report::default() };
+                    assert!(apply(&mut campaign, &content, Actor::System, report), "{}: the battle cannot be reported", old.name);
+                }
+                continue;
+            }
+            for side in Side::BOTH {
+                let actor = commander(&campaign, side);
+                if let Some(to) = march(&campaign, &content, side) {
+                    let ship = campaign.board().fleet(side).ships()[0].id;
+                    apply(&mut campaign, &content, actor, Command::SetOrder { ship, to });
+                }
+                apply(&mut campaign, &content, actor, Command::ConfirmTurn);
+            }
+        }
+        assert!(over(&campaign) || campaign.turn().number >= started + 3, "{}: stuck on turn {}", old.name, campaign.turn().number);
+        let again: Campaign = serde_json::from_value(serde_json::to_value(&campaign).unwrap()).unwrap();
+        assert_eq!(serde_json::to_value(&again).unwrap(), serde_json::to_value(&campaign).unwrap(), "{}", old.name);
+    }
 }
