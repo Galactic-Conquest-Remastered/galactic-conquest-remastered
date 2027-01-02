@@ -58,6 +58,15 @@ export function clampCameraGoal(state: Pick<CameraFocusState, "gx" | "gz">, boun
   state.gz = MathUtils.clamp(state.gz, bounds.minZ, bounds.maxZ);
 }
 
+// The camera counts as still travelling while this share of its height is left to zoom or pan.
+const SETTLED_SHARE = 0.1;
+
+/** True while the camera is visibly zooming or panning toward its goal. */
+export function cameraStillMoving(state: { x: number; z: number; gx: number; gz: number; dist: number; goalDist: number }): boolean {
+  const left = Math.max(Math.abs(state.goalDist - state.dist), Math.hypot(state.gx - state.x, state.gz - state.z));
+  return left > state.dist * SETTLED_SHARE;
+}
+
 /** Updates focus goal for turn animations and returns home only when no live battle holds the camera. */
 export function stepTurnFocus(
   state: CameraFocusState,

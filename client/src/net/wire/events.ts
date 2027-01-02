@@ -58,6 +58,9 @@ export type Purchase = z.infer<typeof PurchaseSchema>;
 export const IncomeSourceSchema = z.enum(["conquered", "captured", "attackLost", "defended", "trade"]);
 export type IncomeSource = z.infer<typeof IncomeSourceSchema>;
 
+/** Which stock of a side a battle loss came out of: its players' team stock or the bot quota. */
+export const StockOwnerSchema = z.enum(["players", "bots"]);
+
 /** A closed ballot. */
 export const BallotResultSchema = z.object({
   winner: PlayerIdSchema.nullable(),
@@ -67,7 +70,7 @@ export const BallotResultSchema = z.object({
 });
 
 /** Why the office changed hands without a ballot. */
-export const SuccessionReasonSchema = z.enum(["disconnected", "left"]);
+export const SuccessionReasonSchema = z.enum(["disconnected", "left", "handover"]);
 
 /** One change worth showing. */
 export const CampaignEventSchema = z.discriminatedUnion("type", [
@@ -98,6 +101,14 @@ export const CampaignEventSchema = z.discriminatedUnion("type", [
     /** True when the side's new comeback bonus is announced on this ship. */
     comeback: z.boolean(),
   }),
+  z.object({
+    type: z.literal("shipRespawning"),
+    side: SideSchema,
+    ship: ShipIdSchema,
+    planet: PlanetIdSchema.nullable(),
+    /** Turns until the ship is back. */
+    turns: CountSchema,
+  }),
   z.object({ type: z.literal("comebackGained"), side: SideSchema, ship: ShipIdSchema.nullable() }),
   z.object({
     type: z.literal("planetCaptured"),
@@ -113,6 +124,15 @@ export const CampaignEventSchema = z.discriminatedUnion("type", [
     source: IncomeSourceSchema,
     planet: PlanetIdSchema.nullable(),
   }),
+  z.object({
+    type: z.literal("stockLost"),
+    side: SideSchema,
+    owner: StockOwnerSchema,
+    item: SlugSchema,
+    name: z.string(),
+    /** Spawns the battle took. */
+    count: CountSchema,
+  }),
   z.object({ type: z.literal("battleDeclared"), fight: FightSchema }),
   z.object({ type: z.literal("battleEnded"), fight: FightSchema, winner: SideSchema }),
   z.object({ type: z.literal("ballotClosed"), side: SideSchema, result: BallotResultSchema }),
@@ -126,6 +146,8 @@ export const CampaignEventSchema = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("campaignWon"), winner: SideSchema }),
   z.object({ type: z.literal("campaignEnded") }),
+  /** The host loaded a save: the campaign went back to it, so nothing that happened since still holds. */
+  z.object({ type: z.literal("saveLoaded"), name: z.string() }),
 ]);
 export type CampaignEvent = z.infer<typeof CampaignEventSchema>;
 export type CampaignEventType = CampaignEvent["type"];

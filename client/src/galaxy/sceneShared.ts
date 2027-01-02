@@ -50,8 +50,8 @@ export const RING_LIFT = 0.02;
 /** Lanes run to the planet center; the globe occludes the inner stretch. */
 export const LANE_GAP_SCALE = 0;
 
-/** Current camera zoom distance, written by the camera rig each frame. */
-export const cameraZoom = { dist: 25 };
+/** Current camera zoom distance and whether the camera is still travelling, written by the camera rig each frame. */
+export const cameraZoom = { dist: 25, moving: false };
 
 /** Max planet titles the lane shader can fade behind. */
 export const TITLE_MASK_MAX = 64;

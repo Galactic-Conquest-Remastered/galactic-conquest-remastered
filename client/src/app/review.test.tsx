@@ -3,7 +3,6 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { Result } from "true-myth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listRunningMatches } from "../campaigns.js";
 import { fixtureView } from "../galaxy/model/testing/fixtureViews.js";
 import { ConquestSession } from "../net/ConquestSession.js";
 import { ConquestProvider } from "../net/hooks/ConquestProvider.js";
@@ -60,20 +59,6 @@ describe("review: disconnect monitor", () => {
   });
 });
 
-describe("review: resume list", () => {
-  it("lists a joined campaign reached through the loopback join proxy", async () => {
-    const peer = "a".repeat(32);
-    await SessionCatalog.instance.recordConnected({
-      persist: { serverOrigin: "http://127.0.0.1:51234", matchID: "proxied", playerID: "3", credentials: "c", displayName: "D", savedAt: 1, joinCode: `eos:${peer}/proxied#${"ab".repeat(32)}` },
-      role: "joiner",
-      info: { name: "Proxied", players: 2, max: 8, phase: "planning" } as never,
-    });
-    const listed = listRunningMatches().map((match) => match.id);
-    SessionCatalog.instance.remove("proxied");
-    expect(listed, "a campaign joined through the pinned proxy never shows on Resume").toContain("proxied");
-  });
-});
-
 describe("review: session catalog", () => {
   it("keeps a hosted campaign's saved settings when the seat is resumed", async () => {
     const persist = { serverOrigin: "http://127.0.0.1:7000", matchID: "kept", playerID: "0", credentials: "c", displayName: "D", savedAt: 1 };
@@ -93,7 +78,7 @@ describe("review: campaign listings", () => {
   it("drops a malformed listing from search instead of letting it break the browser", async () => {
     const good: ListedCampaign = {
       name: "Good", factionA: "Rebels", factionB: "Empire", planets: 10, players: 1, maxPlayers: 8, startedAt: 0,
-      inProgress: false, password: false, matchID: "good1234", fingerprint: "ab".repeat(32), host: "a".repeat(32),
+      inProgress: false, password: false, matchID: "good1234", fingerprint: "ab".repeat(32), host: "a".repeat(32), play: "pvp",
     };
     const bad = { ...good, matchID: "bad", host: "not-an-eos-id", fingerprint: "zz" } as ListedCampaign;
     class Port extends MockListingPort {

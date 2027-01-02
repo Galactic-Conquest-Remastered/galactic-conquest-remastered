@@ -22,7 +22,6 @@ export type LateJoin = z.infer<typeof LateJoinSchema>;
 export const BattleSizeSchema = z.enum(["vanilla", "custom"]);
 export type BattleSize = z.infer<typeof BattleSizeSchema>;
 
-export const BotDifficultySchema = z.enum(["padawan", "knight", "master"]);
 
 const CategoryCostsSchema = z.object({ reinforcement: UnitsSchema, vehicle: UnitsSchema, hero: UnitsSchema });
 
@@ -59,7 +58,6 @@ const LoadoutSchema = z.object({
 
 const ElectionRulesSchema = z.object({
   petitionMinimum: CountSchema,
-  petitionPercent: CountSchema,
   ballotSeconds: CountSchema,
   quorumPercent: CountSchema,
   immunityTurns: CountSchema,
@@ -97,6 +95,7 @@ export const BalanceSchema = z.object({
   loadout: perSide(LoadoutSchema),
   turnSeconds: CountSchema,
   maxShips: CountSchema,
+  respawnTurns: CountSchema,
   elections: ElectionRulesSchema,
 });
 export type Balance = z.infer<typeof BalanceSchema>;
@@ -114,9 +113,10 @@ export const SettingsSchema = z.object({
   allowAiReinforcements: z.boolean(),
   botFillTeams: z.boolean(),
   botFillCapacity: z.boolean(),
-  botDifficulty: BotDifficultySchema,
-  cruelAi: z.boolean(),
-  debugSkipBattles: z.boolean(),
+  botAim: CountSchema,
+  enemyBotAim: CountSchema,
+  aiIncomePercent: CountSchema,
+  battleCheats: z.boolean(),
   shopEnabled: z.boolean(),
   /** Battle losses in a row that give a side the comeback bonus until it next wins; 0 is off. */
   comebackAfterLosses: CountSchema,

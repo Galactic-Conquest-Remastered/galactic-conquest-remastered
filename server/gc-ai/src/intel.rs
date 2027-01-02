@@ -10,6 +10,8 @@ use crate::curve::Curve;
 const STRENGTH: Curve = Curve::Saturate { half: 20.0 };
 /// Packs a recruitment center's bonus is counted for: about what a side buys of one unit before the next battles.
 const RECRUIT_PACKS: f64 = 2.0;
+/// Spawns a percent recruitment center is read against: the opponent's pack size is hidden, and bot packs hold 10.
+const TYPICAL_PACK: f64 = 10.0;
 
 /// How strong `side` reads from its own view `view`, from 0 (nothing in stock) toward 1: its count-mode stock
 /// plus the extra spawns its recruitment centers will add.
@@ -24,18 +26,19 @@ pub(crate) fn strength(view: &CampaignView, side: Side) -> f64 {
         })
         .sum();
     let faction = &view.factions[side].id;
-    let recruited: u32 = view
+    let recruited: f64 = view
         .planets
         .iter()
         .filter(|planet| planet.owner == Some(side))
         .flat_map(|planet| &planet.bonuses)
         .filter(|bonus| bonus.factions().is_none_or(|scope| scope.contains(faction)))
         .map(|bonus| match bonus {
-            BonusView::RecruitmentCenter { amount, .. } => *amount,
-            _ => 0,
+            BonusView::RecruitmentCenter { amount, in_percent: true, .. } => f64::from(*amount) * TYPICAL_PACK / 100.0,
+            BonusView::RecruitmentCenter { amount, .. } => f64::from(*amount),
+            _ => 0.0,
         })
         .sum();
-    STRENGTH.at(f64::from(stock) + RECRUIT_PACKS * f64::from(recruited))
+    STRENGTH.at(f64::from(stock) + RECRUIT_PACKS * recruited)
 }
 
 #[cfg(test)]

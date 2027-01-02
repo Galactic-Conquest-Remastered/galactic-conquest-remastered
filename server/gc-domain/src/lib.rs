@@ -15,10 +15,12 @@ mod cx;
 mod economy;
 mod event;
 mod health;
+mod hunt;
 mod ids;
 mod office;
 mod orders;
 mod phase;
+mod play;
 mod policy;
 mod reject;
 mod roster;
@@ -29,36 +31,38 @@ mod stats;
 mod view;
 
 pub use battle::{Fight, HostStatus, PlayerStat, Record, Report, Stage, placements};
-pub use board::{Board, Fleet, Ship};
-pub use campaign::{AI_CREDIT_PERCENT, CRUEL_AI_CREDIT_PERCENT, Campaign, Ended, Hosting, Meta};
+pub use board::{Board, Fleet, Ship, Waiting};
+pub use campaign::{Campaign, Ended, Hosting, Meta};
 pub use clock::{Clock, PauseCause, Timer};
 pub use comeback::{COMEBACK_CATEGORY, COMEBACK_UPGRADE, Comeback, Streak};
 pub use command::{Actor, Command};
 pub use cx::Cx;
 pub use economy::{Economy, Market, Progress, Purchase, TrendPoint, TurnClose, TurnRecord};
-pub use event::{Event, IncomeSource};
+pub use event::{Event, IncomeSource, StockOwner};
 pub use health::{
     HEARTBEAT_DEGRADED_MS, HEARTBEAT_DISCONNECTED_MS, HEARTBEAT_LOSING_MS, Health, HealthStatus,
     PING_BAD_MS, PING_DEGRADED_MS, Signal, classify, commander_link_is_bad,
 };
+pub use hunt::Hunt;
 pub use ids::{Credits, Millis, PlayerId, ShipId};
 pub use office::{
-    BallotResult, CallBlock, Contest, Decision, Office, Succession, SuccessionReason,
-    petition_threshold, quorum,
+    BallotResult, CallBlock, Contest, Decision, HandOverBlock, Office, Succession, SuccessionReason,
+    electorate, petition_threshold, quorum,
 };
 pub use orders::{Orders, Vote};
 pub use phase::{Cursor, Phase, PhaseName, Turn};
+pub use play::Play;
 pub use reject::Reject;
 pub use roster::{KyberIdentity, ModSync, Player, Role, Roster, SyncStatus, clean_name};
 pub use settings::{
-    BattleSize, BotCaps, BotDifficulty, LARGE_BATTLE_SIDE, LateJoin, MAX_COMEBACK_LOSSES, ModEntry, PLAYER_RANGE, Settings,
-    SettingsError, WinCondition,
+    AI_INCOME_RANGE, BattleSize, BotCaps, DEFAULT_AI_INCOME_PERCENT, DEFAULT_BOT_AIM, HIGH_AI_INCOME_PERCENT, LARGE_BATTLE_SIDE,
+    LateJoin, MAX_BOT_AIM, MAX_COMEBACK_LOSSES, ModEntry, PLAYER_RANGE, Settings, SettingsError, WinCondition,
 };
 pub use snapshot::{Catalog, CatalogItem, FactionCard, PricedRung, Snapshot, Unit, Upgrade};
 pub use stats::{Score, Standing, Stats};
 pub use view::{
     BattleKind, BattleView, BonusView, CampaignView, CandidateView, ClockView, CommanderRow,
     ElectionView, FleetView, HoldVotes, MyVote, PlanetView, PlayerRow, RungView, ShipView,
-    ShipVoter, ShipVotes, ShopItemView, ShopView, StockView, SuccessionView, TrendView, Viewer,
+    ShipVoter, ShipVotes, ShopItemView, ShopView, StockView, SuccessionView, SuccessorView, TrendView, Viewer, WaitingView,
     YouView,
 };

@@ -1,5 +1,6 @@
 // Zod schemas for public GC HTTP JSON bodies (browser-safe).
 import { z } from "zod";
+import { PlaySchema } from "../game/play.js";
 import {
   FactionDefinitionStructuralSchema,
   ShopCatalogDataSchema,
@@ -30,8 +31,8 @@ export const GcInfoSchema = z.object({
   phase: z.union([TurnPhaseSchema, z.literal("lobby")]),
   joinPasswordRequired: z.boolean(),
   hostingMode: z.enum(["local", "dedicated"]).default("local"),
-  /** True when hosted as a singleplayer campaign against the AI opponent. */
-  singleplayer: z.boolean().default(false),
+  /** Singleplayer, co-op or PvP. */
+  play: PlaySchema.default("pvp"),
   /** False unless the server lets the host edit mods; absent on older servers. */
   modsEditable: z.boolean().default(false),
   /** Galaxy name and planet count for the resume list; absent when the galaxy did not load. */

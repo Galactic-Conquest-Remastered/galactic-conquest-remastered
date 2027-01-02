@@ -111,6 +111,7 @@
 .hs-row {
   position: relative;
   width: 100%;
+  flex: none;
   height: 96px;
   display: flex;
   align-items: center;
@@ -126,8 +127,113 @@
   text-align: left;
 }
 
-.hs-row:first-child {
+.hs-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The save's mode, quiet beside its name. */
+.hs-row-mode {
+  flex: none;
+  margin-left: 16px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.hs-camp:first-child > .hs-row {
   border-top: 0;
+}
+
+/* The arrow that turns down while the campaign's saves are open. */
+.hs-chev {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  margin: 0 14px 0 -8px;
+  color: var(--muted);
+  transition: transform 220ms ease-out;
+}
+
+.hs-row.is-open .hs-chev {
+  transform: rotate(90deg);
+}
+
+.hs-row:hover .hs-chev,
+.hs-row.is-on .hs-chev {
+  color: var(--amber);
+}
+
+/* A campaign's saves slide open under it; the grid row grows from nothing to their height. */
+.hs-saves {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    grid-template-rows 220ms ease-out,
+    opacity 160ms ease-out,
+    visibility 0s 220ms;
+}
+
+.hs-saves.is-open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+  transition:
+    grid-template-rows 220ms ease-out,
+    opacity 220ms ease-out,
+    visibility 0s;
+}
+
+.hs-saves-in {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #07090a;
+}
+
+/* Save rows sit in under their campaign's name. */
+.hs-saves .sv-pick {
+  padding-left: 56px;
+}
+
+.hs-note {
+  flex: none;
+  padding: 20px 56px;
+  border-top: 1px solid #3a4448;
+  font: 500 15px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.hs-note.is-bad {
+  color: var(--bad);
+}
+
+/* Why the last rename or delete did nothing. */
+.hs-error {
+  position: absolute;
+  left: 98px;
+  top: 944px;
+  font: 500 15px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bad);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hs-chev,
+  .hs-saves,
+  .hs-saves.is-open {
+    transition: none;
+  }
 }
 
 .hs-row:disabled {
@@ -140,11 +246,30 @@
 .hs-row.is-on,
 .hs-row:hover:not(:disabled),
 .hs-row:focus-visible:not(:disabled) {
-  outline: 2px solid var(--amber);
-  outline-offset: -2px;
+  outline: none;
   color: var(--amber);
-  filter: var(--amber-scan-filter);
   z-index: 1;
+}
+
+/* The glow goes on the hairline, arrow and name only: on the whole row it smears the grey mode label. */
+.hs-row.is-on::after,
+.hs-row:hover:not(:disabled)::after,
+.hs-row:focus-visible:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--amber);
+  filter: var(--amber-scan-filter);
+  pointer-events: none;
+}
+
+.hs-row.is-on .hs-row-name,
+.hs-row.is-on .hs-chev,
+.hs-row:hover:not(:disabled) .hs-row-name,
+.hs-row:hover:not(:disabled) .hs-chev,
+.hs-row:focus-visible:not(:disabled) .hs-row-name,
+.hs-row:focus-visible:not(:disabled) .hs-chev {
+  filter: var(--amber-scan-filter);
 }
 
 /* The selected row adds the amber scanline fill of a focused settings row. */
@@ -292,7 +417,7 @@
   );
 }
 
-/* Delete confirm: keep the menu mounted behind it, blurred and washed. */
+/* A prompt over the list: keep the menu mounted behind it, blurred and washed. */
 .hs-frame--modal .menu-chrome {
   filter: blur(24px);
   transition: filter 160ms ease-out;

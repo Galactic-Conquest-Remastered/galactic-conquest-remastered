@@ -129,7 +129,13 @@ function Match:countSpawn(player)
     end
     local side = self.config:sideForTeam(row.team)
     local itemId = self.config:matchUnit(row.kit, side)
-    local limitsTeam = self.botLimits:onSpawn(player, row.team, itemId, self.config:unitCategory(itemId, side), row.isBot)
+    local category = self.config:unitCategory(itemId, side)
+    local limitsTeam = self.botLimits:onSpawn(player, row.team, itemId, category, row.isBot)
+    local heroCap = (self.botHeroCaps or {})[row.team]
+    if row.isBot and category == "heroes" and heroCap ~= nil and self.botLimits:alive(row.team, nil, true, "heroes") > heroCap then
+        -- The bot hero caps let a second one through (the battle tests fail on this line).
+        print("gc-conquest: bot hero over cap team=" .. tostring(row.team) .. " item=" .. tostring(itemId))
+    end
     local left = nil
     local ledger = nil
     if side ~= nil and itemId ~= nil then

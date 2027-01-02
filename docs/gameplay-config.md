@@ -38,9 +38,9 @@ Defaults are from the shipped file.
 | `scale` | `1000` | Positive. Credits per unit. Internal balance setting: not shown in campaign settings. |
 | `rounding.step` | `"magnitude"` | `"magnitude"` (one order of magnitude below the amount: hundreds to tens, thousands to hundreds; under 100 to whole credits) or a whole number of credits, at least 1. |
 | `rounding.mode` | `"up"` | `"up"`, `"nearest"` or `"down"`. |
-| `winReward` | `1` | Units. The capture reward. Capture credits = round(`winReward` x planet `winMultiplier` x `scale`), then the attacker's battle income. Paid to the attacker that takes an owned world in a ground or space battle. The side that loses its world is paid nothing. Not negative. |
-| `lossReward` | `0.2` | Units. Paid to an attacker whose ground attack fails: round(`lossReward` x planet `lossMultiplier` x `scale`). Not negative. |
-| `defendReward` | `0.4` | Share of the capture payout. A side that holds its own world against a ground or space attack earns round(capture credits x `defendReward`), counting the planet multiplier and its battle income. `0` pays nothing. Not negative. |
+| `winReward` | `1` | Units. The capture reward. Capture credits = round(`winReward` x planet `winMultiplier` x `scale`), then the attacker's battle income. Paid to the attacker that takes an owned world in a ground or space battle. The side that loses its world is paid `lossReward`. Not negative. |
+| `lossReward` | `0.4` | Units. Paid to the side that loses a ground or space battle, attacking or defending: round(`lossReward` x planet `lossMultiplier` x `scale`), then that side's battle income. Not negative. |
+| `defendReward` | `0.7` | Share of the capture payout. A side that holds its own world against a ground or space attack earns round(capture credits x `defendReward`), counting the planet multiplier and its battle income. `0` pays nothing. Not negative. |
 | `conquerPercent` | `50` | 0 to 100. Percent of the capture reward paid for taking a neutral world. No multiplier or bonus applies to it. |
 | `startingUnits` | `0` (schema default `1`) | Starting treasury in units. Not negative. |
 | `categoryDefaults` | reinforcement `0.1`, vehicle `0.4`, hero `1.5` (schema default hero `1`) | Fallback unit cost per shop category. Not negative. |
@@ -53,8 +53,9 @@ Defaults are from the shipped file.
 | `modes` | all `"count"` | Per category (`reinforcement`, `vehicle`, `hero`): `"count"` or `"unlock"`. A new singleplayer campaign in the app starts with `reinforcement` and `vehicle` on `"unlock"` and `hero` on `"count"`; multiplayer keeps all `"count"`. |
 | `packScaling` | see below | How many spawns one purchase adds, by lobby size. |
 | `loadout` | empty per side | Starting stock and upgrade rungs, per side `a` and `b`. |
+| `respawnTurns` | `1` | Turns a side's lost last ship waits before it is back, 0 to 3. `0` respawns it at once. |
 | `turnSeconds` | `180` | Planning clock, 0 to 3600. `0` means no clock. Singleplayer never has a clock, whatever this says. |
-| `maxShips` | `3` | Ships per side, 1 to 16. |
+| `maxShips` | `2` | Ships per side, 1 to 16. |
 | `elections` | see below | Commander elections. |
 | `factionDefaults` | `{}` | Per-faction overrides keyed by faction id. |
 | `matchupOverrides` | `{}` | Per-matchup overrides keyed `own@enemy`. |
@@ -95,9 +96,11 @@ The ladders' labels and the rank each star-unlock rung grants live in `shop-rule
 
 ### `elections`
 
-Defaults: `petitionMinimum` 3, `petitionPercent` 25, `ballotSeconds` 30, `quorumPercent` 40, `immunityTurns` 2, `callCooldownTurns` 1, `commanderDisconnectGraceSeconds` 5.
+Defaults: `petitionMinimum` 2, `ballotSeconds` 30, `quorumPercent` 40, `immunityTurns` 2, `callCooldownTurns` 1, `commanderDisconnectGraceSeconds` 5.
 
-Ranges: `petitionMinimum` at least 1, `petitionPercent` 0 to 100, `ballotSeconds` at least 1, `quorumPercent` 0 to 100, `commanderDisconnectGraceSeconds` 0 to 60.
+Ranges: `petitionMinimum` at least 1, `ballotSeconds` at least 1, `quorumPercent` 0 to 100, `commanderDisconnectGraceSeconds` 0 to 60.
+
+`quorumPercent` of a side's connected players must stand to open a ballot (never fewer than `petitionMinimum`) and must then vote for the result to count. The commander does neither, so both numbers are capped at the rest of the side.
 
 ## Price lookup order
 

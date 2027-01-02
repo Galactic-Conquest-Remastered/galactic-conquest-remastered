@@ -24,8 +24,9 @@ const sampleDraft: LobbyDraftSnapshot = {
   allowAiReinforcements: false,
   botFillTeams: false,
   botFillCapacity: false,
-  botDifficulty: "knight",
-  debugSkipBattles: false,
+  botAim: 3,
+  enemyBotAim: 3,
+  battleCheats: false,
   winCondition: "all-planets",
   mods: [],
   gameplay: DEFAULT_GAMEPLAY,
@@ -93,7 +94,7 @@ describe.skipIf(!GcMaster.available())("HostFlow (gc-master)", () => {
     MasterServerHost.overrideForTests(port);
 
     // Singleplayer keeps the master on plain loopback; the EOS and Direct paths need the desktop shell's pin proxy.
-    const result = await HostFlow.start({ ...sampleDraft }, "Tester", { singleplayer: true });
+    const result = await HostFlow.start({ ...sampleDraft }, "Tester", { play: "singleplayer" });
     expect(result.isOk, result.isErr ? result.error : "").toBe(true);
     if (result.isErr) return;
     const snapshot = result.value.session.getSnapshot();
@@ -107,7 +108,7 @@ describe.skipIf(!GcMaster.available())("HostFlow (gc-master)", () => {
     port = new GcMasterPort();
     MasterServerHost.overrideForTests(port);
 
-    const result = await HostFlow.start({ ...sampleDraft, joinPassword: "0808" }, "Tester", { singleplayer: true });
+    const result = await HostFlow.start({ ...sampleDraft, joinPassword: "0808" }, "Tester", { play: "singleplayer" });
     expect(result.isOk, result.isErr ? result.error : "").toBe(true);
     if (result.isErr) return;
     expect(result.value.session.getSnapshot().localPlayer).toMatchObject({ name: "Tester", isHost: true });
@@ -120,7 +121,7 @@ describe.skipIf(!GcMaster.available())("HostFlow (gc-master)", () => {
     MasterServerHost.overrideForTests(port);
     const ioi = { name: "IOI - Instant Online Improvements V7.02", version: "7.02" };
 
-    const result = await HostFlow.start({ ...sampleDraft, mods: [ioi] }, "Tester", { singleplayer: true });
+    const result = await HostFlow.start({ ...sampleDraft, mods: [ioi] }, "Tester", { play: "singleplayer" });
     expect(result.isOk, result.isErr ? result.error : "").toBe(true);
     if (result.isErr) return;
     const session = result.value.session;

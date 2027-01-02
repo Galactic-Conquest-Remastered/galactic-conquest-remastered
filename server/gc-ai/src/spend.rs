@@ -131,7 +131,8 @@ pub(crate) struct Taste {
 /// Where a turn's shopping may spend from.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum Purse<'a> {
-    /// The whole budget, with no category held back (a level that never saves).
+    /// The whole budget, with no category held back: how a test sees the draw alone.
+    #[cfg(test)]
     Free,
     /// Each category's own budget (see `budget`), from the credits spent on each row so far and the side's turn ledger.
     Budgeted {
@@ -210,6 +211,7 @@ pub(crate) fn shopping(
     let rows: Vec<Row> = shop.items.iter().filter_map(row).collect();
     let cheapest = rows.iter().filter(|row| row.category == REINFORCEMENTS).map(|row| row.offer.price).min().unwrap_or(1);
     let mut cart = Cart { rows, usability, allowance, budgets: None, taste, cheapest, category_buys: BTreeMap::new(), left: budget, basket: Basket::default() };
+    #[cfg_attr(not(test), expect(irrefutable_let_patterns, reason = "tests also shop with no budgets"))]
     if let Purse::Budgeted { spent, ledger } = purse {
         let live = cart.wanting();
         let mut dearest: BTreeMap<&str, u64> = BTreeMap::new();
@@ -454,7 +456,6 @@ mod tests {
     use crate::fixture::{at, board};
     use crate::goal::Goals;
     use crate::jitter::Jitter;
-    use crate::level::Awareness;
     use crate::allowance::Allowance;
     use super::Purse;
     use crate::usable::Usability;
@@ -463,7 +464,7 @@ mod tests {
     fn a_new_ship_goes_to_an_owned_shipyard_never_to_the_capital() {
         // spec-yard: side A owns its capital and the a2 shipyard; n1 is a neutral shipyard.
         let (map, state, _) = board("spec-yard", "all-planets", Side::A);
-        let goals = Goals::new(&map, &state, Side::A, Awareness::Threats);
+        let goals = Goals::new(&map, &state, Side::A);
         assert_eq!(build_site(&map, &state, goals, None), Some(at(&map, "a2")));
         assert_eq!(build_site(&map, &state, goals, Some(at(&map, "a2"))), None, "the capital is no fallback");
     }
@@ -471,12 +472,12 @@ mod tests {
     #[test]
     fn a_side_with_only_a_capital_has_nowhere_to_build() {
         let (map, state, _) = board("classic", "all-planets", Side::A);
-        let goals = Goals::new(&map, &state, Side::A, Awareness::Threats);
+        let goals = Goals::new(&map, &state, Side::A);
         assert_eq!(build_site(&map, &state, goals, None), None);
     }
 
-    /// Knight's focus with no rubber-band pressure, an empty-handed opponent, and the usual buy cap.
-    const KNIGHT: Taste = Taste { focus: 2.5, pressure: 0.0, enemy: 0.0, max_buys: MAX_PURCHASES };
+    /// A moderate focus with no rubber-band pressure, an empty-handed opponent, and the usual buy cap.
+    const MODERATE: Taste = Taste { focus: 2.5, pressure: 0.0, enemy: 0.0, max_buys: MAX_PURCHASES };
     /// Draws per statistical check.
     const DRAWS: u64 = 300;
 
@@ -532,12 +533,12 @@ mod tests {
         let shop = spec_shop();
         for seed in 0..50 {
             let mut rng = ChaCha8Rng::seed_from_u64(seed);
-            let picks = shopping(&shop, &Usability::full(), Allowance::unlimited(), 20_000, KNIGHT, Purse::Free, &mut Jitter::new(0.0, &mut rng)).picks;
+            let picks = shopping(&shop, &Usability::full(), Allowance::unlimited(), 20_000, MODERATE, Purse::Free, &mut Jitter::new(0.0, &mut rng)).picks;
             let spent: u64 = picks.iter().map(Offer::price).sum();
             assert!(spent <= 20_000 && !picks.is_empty() && picks.len() <= MAX_PURCHASES, "spent {spent} on {picks:?}");
         }
         let mut rng = ChaCha8Rng::seed_from_u64(1);
-        assert!(shopping(&shop, &Usability::full(), Allowance::unlimited(), 0, KNIGHT, Purse::Free, &mut Jitter::new(0.0, &mut rng)).picks.is_empty(), "nothing is affordable with 0");
+        assert!(shopping(&shop, &Usability::full(), Allowance::unlimited(), 0, MODERATE, Purse::Free, &mut Jitter::new(0.0, &mut rng)).picks.is_empty(), "nothing is affordable with 0");
     }
 
     #[test]
@@ -545,7 +546,7 @@ mod tests {
         let shop = spec_shop();
         for seed in 0..50 {
             let mut rng = ChaCha8Rng::seed_from_u64(seed);
-            let picks = shopping(&shop, &Usability::full(), Allowance::empty_stock(), 3_000, KNIGHT, Purse::Free, &mut Jitter::new(0.0, &mut rng)).picks;
+            let picks = shopping(&shop, &Usability::full(), Allowance::empty_stock(), 3_000, MODERATE, Purse::Free, &mut Jitter::new(0.0, &mut rng)).picks;
             let category = categories(&shop);
             assert_eq!(category[picks[0].item().as_str()], "reinforcements", "troops come first: {picks:?}");
         }
@@ -577,7 +578,7 @@ mod tests {
     #[test]
     fn a_full_troop_reserve_is_all_but_never_added_to_and_heroes_least() {
         let shop = spec_shop();
-        for (taste, most) in [(KNIGHT, 0.0), (Taste { pressure: 1.0, enemy: 1.0, ..KNIGHT }, 0.1)] {
+        for (taste, most) in [(MODERATE, 0.0), (Taste { pressure: 1.0, enemy: 1.0, ..MODERATE }, 0.1)] {
             let counts = buys_by_category(&shop, Allowance::unlimited(), 3_000, taste);
             let of = |category: &str| counts.get(category).copied().unwrap_or(0);
             let share = f64::from(of("reinforcements")) / f64::from(counts.values().sum::<u32>().max(1));
@@ -603,7 +604,7 @@ mod tests {
                 .map(|seed| {
                     let mut rng = ChaCha8Rng::seed_from_u64(seed);
                     let purse = Purse::Budgeted { spent: &BTreeMap::new(), ledger };
-                    let picks = shopping(&shop, &Usability::full(), Allowance::new(&shop, &BTreeMap::new()), budget, KNIGHT, purse, &mut Jitter::new(0.0, &mut rng)).picks;
+                    let picks = shopping(&shop, &Usability::full(), Allowance::new(&shop, &BTreeMap::new()), budget, MODERATE, purse, &mut Jitter::new(0.0, &mut rng)).picks;
                     let category = categories(&shop);
                     picks.iter().filter(|pick| category[pick.item().as_str()] == "reinforcements").count()
                 })
@@ -620,7 +621,7 @@ mod tests {
         let shop = spec_shop();
         let pack = crate::allowance::TEST_PACK;
         let share = |stock: u32| {
-            let counts = buys_by_category(&shop, Allowance::stocked(stock), 3_000, KNIGHT);
+            let counts = buys_by_category(&shop, Allowance::stocked(stock), 3_000, MODERATE);
             f64::from(counts.get("reinforcements").copied().unwrap_or(0)) / f64::from(counts.values().sum::<u32>().max(1))
         };
         let (one, two, full) = (share(pack), share(2 * pack), share(3 * pack));
@@ -648,7 +649,7 @@ mod tests {
         let mut stocked_buys = 0;
         for seed in 0..DRAWS {
             let mut rng = ChaCha8Rng::seed_from_u64(seed);
-            for pick in shopping(&shop, &Usability::full(), Allowance::empty_stock(), 3_000, KNIGHT, Purse::Free, &mut Jitter::new(0.0, &mut rng)).picks {
+            for pick in shopping(&shop, &Usability::full(), Allowance::empty_stock(), 3_000, MODERATE, Purse::Free, &mut Jitter::new(0.0, &mut rng)).picks {
                 if pick.item().as_str() == fresh {
                     fresh_buys += 1;
                 } else if reinforcements.iter().any(|id| id == pick.item().as_str()) {
@@ -673,7 +674,7 @@ mod tests {
         let mut counts: BTreeMap<Slug, u32> = BTreeMap::new();
         for seed in 0..DRAWS {
             let mut rng = ChaCha8Rng::seed_from_u64(seed);
-            for pick in shopping(&shop, &Usability::full(), Allowance::empty_stock(), 3_000, KNIGHT, Purse::Free, &mut Jitter::new(0.0, &mut rng)).picks {
+            for pick in shopping(&shop, &Usability::full(), Allowance::empty_stock(), 3_000, MODERATE, Purse::Free, &mut Jitter::new(0.0, &mut rng)).picks {
                 *counts.entry(pick.item().clone()).or_default() += 1;
             }
         }
@@ -717,8 +718,8 @@ mod tests {
             }
             u32::try_from(spent / u64::from(count.max(1))).unwrap_or(u32::MAX)
         };
-        let calm_price = mean_price(KNIGHT);
-        let wary_price = mean_price(Taste { enemy: 1.0, ..KNIGHT });
+        let calm_price = mean_price(MODERATE);
+        let wary_price = mean_price(Taste { enemy: 1.0, ..MODERATE });
         assert!(wary_price > calm_price, "mean reinforcement price {calm_price} rises to {wary_price} against a stocked opponent");
     }
 
@@ -727,9 +728,9 @@ mod tests {
         // Past one battle's worth a big budget buys only what is still needed, so a low cap is what binds here.
         let shop = spec_shop();
         let mut rng = ChaCha8Rng::seed_from_u64(3);
-        let usual = shopping(&shop, &Usability::full(), Allowance::empty_stock(), 1_000_000, KNIGHT, Purse::Free, &mut Jitter::new(0.0, &mut rng)).picks;
+        let usual = shopping(&shop, &Usability::full(), Allowance::empty_stock(), 1_000_000, MODERATE, Purse::Free, &mut Jitter::new(0.0, &mut rng)).picks;
         let mut rng = ChaCha8Rng::seed_from_u64(3);
-        let capped = shopping(&shop, &Usability::full(), Allowance::empty_stock(), 1_000_000, Taste { max_buys: 2, ..KNIGHT }, Purse::Free, &mut Jitter::new(0.0, &mut rng)).picks;
+        let capped = shopping(&shop, &Usability::full(), Allowance::empty_stock(), 1_000_000, Taste { max_buys: 2, ..MODERATE }, Purse::Free, &mut Jitter::new(0.0, &mut rng)).picks;
         assert!(usual.len() > 2 && usual.len() <= MAX_PURCHASES, "the usual cap bought {}", usual.len());
         assert_eq!(capped.len(), 2);
     }
@@ -738,8 +739,8 @@ mod tests {
     fn a_sharper_focus_buys_fewer_heroes() {
         let shop = spec_shop();
         // 4000 affords a hero alongside other rows; with more, every row worth buying fits and focus stops mattering.
-        let heroes = |focus: f64| buys_by_category(&shop, Allowance::unlimited(), 4_000, Taste { focus, ..KNIGHT }).get("heroes").copied().unwrap_or(0);
-        assert!(heroes(4.0) < heroes(1.0), "master's focus buys fewer heroes than padawan's");
+        let heroes = |focus: f64| buys_by_category(&shop, Allowance::unlimited(), 4_000, Taste { focus, ..MODERATE }).get("heroes").copied().unwrap_or(0);
+        assert!(heroes(4.0) < heroes(1.0), "a sharper focus buys fewer heroes");
     }
 
     #[test]

@@ -27,6 +27,7 @@ function sendAll(commands: CampaignCommands): void {
   void commands.kick("2");
   void commands.ban("2");
   void commands.assignSide("2", null);
+  void commands.setCoopSide("b");
   void commands.setMods([]);
   void commands.start();
   void commands.pauseClock();
@@ -45,7 +46,9 @@ function sendAll(commands: CampaignCommands): void {
   void commands.callElection();
   void commands.stand();
   void commands.castBallot("3");
+  void commands.handOver("3");
   void commands.surrender();
+  void commands.winBattle();
   void commands.reportBattle("a", report);
   void commands.retryBattleServer();
 }

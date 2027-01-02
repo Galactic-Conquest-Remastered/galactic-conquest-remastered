@@ -64,9 +64,10 @@ export class GcMaster {
 
   /**
    * Stops the process gracefully (so its last save is written) and starts it again on the same port and data dir with
-   * `config` and `env` instead: the saved campaign is loaded and the new config only changes how it is hosted.
+   * `config` and `env` (by default the current ones): the saved campaign is loaded and a new config only changes how it
+   * is hosted.
    */
-  async restartWith(config: Record<string, unknown>, env: Record<string, string> = {}): Promise<void> {
+  async restartWith(config: Record<string, unknown> = this.config, env: Record<string, string> = this.env): Promise<void> {
     await this.close();
     const server = { ...(config.server as Record<string, unknown>), port: this.ready.port };
     const withDir = { ...config, server, dataDir: this.dataDir };

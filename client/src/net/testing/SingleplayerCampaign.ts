@@ -25,7 +25,7 @@ export type SingleplayerOptions = {
   galaxy: { id: string; name: string; battle: TestBattle };
   /** The campaign's mods, as a host's collection syncs them. */
   mods: Array<{ name: string; version: string; fileSize: number }>;
-  /** Settings over the shipped defaults (factions, AI level, cruel AI). */
+  /** Settings over the shipped defaults (factions, bot aim, AI income). */
   settings?: Record<string, unknown>;
 };
 
@@ -87,7 +87,7 @@ export async function openSingleplayer(
     ...options.settings,
   });
   // As the app hosts singleplayer: no network argument, so gc-master binds plain loopback and the draft's network is unused.
-  const config = HostLaunchConfigBuilder.instance.build({ draft: { ...draft, network: { mode: "eos" } }, bootstrapToken: BOOTSTRAP, singleplayer: true });
+  const config = HostLaunchConfigBuilder.instance.build({ draft: { ...draft, network: { mode: "eos" } }, bootstrapToken: BOOTSTRAP, play: "singleplayer" });
   const liveConfig = { ...config, galaxies: { userDir: join(work, "galaxies") }, factions: { userDir: join(work, "factions") } };
   // Kyber off: battles wait for the host to report a winner, which the fast-forward does.
   const master = await GcMaster.start({ ...liveConfig, kyber: { ...liveConfig.kyber, enabled: false } });
@@ -111,7 +111,7 @@ export async function openSingleplayer(
   const total = draft.mods.length;
   await human.commands.reportModSync({ synced: total, total, status: "synced" });
   await waitFor(() => human.getSnapshot().view?.waitingFor.length === 0, "the human's mods synced", MINUTE);
-  note(`singleplayer campaign started: ${draft.factions.a} (human) vs ${draft.factions.b} (AI ${draft.botDifficulty}${draft.cruelAi ? ", cruel" : ""})`);
+  note(`singleplayer campaign started: ${draft.factions.a} (human) vs ${draft.factions.b} (AI income ${draft.aiIncomePercent}%, bot aim ${draft.botAim})`);
   return { rig, master, human, liveConfig };
 }
 
@@ -184,8 +184,8 @@ export async function goLive(campaign: SingleplayerCampaign, track: { sessions: 
   checkGames([campaign.rig]);
 }
 
-/** The human's ship move one lane toward the nearest AI world no AI ship guards, or null when none can reach one. */
-function humanMove(view: CampaignView): { ship: string; from: string; to: string; hops: number } | null {
+/** The human's (side A) ship move one lane toward the nearest AI world no AI ship guards, or null when none can reach one. */
+export function humanMove(view: CampaignView): { ship: string; from: string; to: string; hops: number } | null {
   const moves = view.fleets[HUMAN].ships
     .filter((ship) => !ship.destroyed && ship.planet)
     .map((ship) => ({ ship: ship.id, from: ship.planet!, step: stepTowardEnemy(view, ship.planet!, AI) }))

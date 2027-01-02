@@ -1,7 +1,7 @@
 //! Host campaign settings: era factions, maps, galaxy, win rule, lobby size, bots, shop, mods, and balance.
 
 use gc_content::{Balance, Content, Era, PerSide, Playable, Side, Slug};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 
 /// Longest accepted mod list.
@@ -10,6 +10,18 @@ pub const MAX_MODS: usize = 512;
 pub const PLAYER_RANGE: (u32, u32) = (2, 64);
 /// Most battle losses in a row the comeback setting may ask for; 0 turns the comeback off.
 pub const MAX_COMEBACK_LOSSES: u32 = 10;
+/// Bot aim on a new campaign. It is Kyber's `AutoPlayers.AimNoiseScale`: 0 never misses, 5 is the unmodded game.
+pub const DEFAULT_BOT_AIM: u32 = 3;
+/// Widest bot aim the setting allows.
+pub const MAX_BOT_AIM: u32 = 6;
+/// The AI's battle income on a new campaign, as a percent of a player's.
+pub const DEFAULT_AI_INCOME_PERCENT: u32 = 250;
+/// Least and most the AI income setting allows, in percent.
+pub const AI_INCOME_RANGE: (u32, u32) = (100, 500);
+/// AI income from which the AI also waits between ship buys and may buy more rows a turn, as 0.1.1's Cruel AI did.
+pub const HIGH_AI_INCOME_PERCENT: u32 = 350;
+/// The AI income 0.1.1 gave without Cruel AI.
+const RETIRED_AI_INCOME_PERCENT: u32 = 200;
 
 /// Battle size when bots fill to capacity.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -45,47 +57,6 @@ pub enum LateJoin {
     PlayerChooses,
 }
 
-/// The shared difficulty: it sets the campaign AI's strategy and Kyber's bot aim together.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum BotDifficulty {
-    /// Forgiving strategy; the most aim noise.
-    Padawan,
-    /// Sound strategy; little aim noise.
-    #[default]
-    Knight,
-    /// Strategy that looks ahead; the least aim noise.
-    Master,
-}
-
-impl BotDifficulty {
-    /// Kyber's `AutoPlayers.AimNoiseScale` for this level: 4 padawan, 3 knight, 2 master.
-    #[must_use]
-    pub const fn aim_noise_scale(self) -> u32 {
-        match self {
-            BotDifficulty::Padawan => 4,
-            BotDifficulty::Knight => 3,
-            BotDifficulty::Master => 2,
-        }
-    }
-
-    /// Singleplayer caps on bot reinforcements alive at once on one team, as (per kit, per team). `large` is a
-    /// battle of 20 or more per side; anything smaller uses the 8v8 caps. Humans alive as reinforcements count
-    /// toward both caps.
-    #[must_use]
-    pub const fn bot_reinforcement_caps(self, large: bool) -> BotCaps {
-        let (per_kit, per_team) = match (self, large) {
-            (BotDifficulty::Padawan, false) => (3, 2),
-            (BotDifficulty::Knight, false) => (3, 3),
-            (BotDifficulty::Master, false) => (3, 4),
-            (BotDifficulty::Padawan, true) => (5, 5),
-            (BotDifficulty::Knight, true) => (5, 7),
-            (BotDifficulty::Master, true) => (5, 9),
-        };
-        BotCaps { per_kit, per_team }
-    }
-}
-
 /// Bot reinforcements one team may have alive at once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -94,6 +65,15 @@ pub struct BotCaps {
     pub per_kit: u32,
     /// Alive at once of every reinforcement together.
     pub per_team: u32,
+}
+
+impl BotCaps {
+    /// Singleplayer caps on bot reinforcements alive at once on one team. `large` is a battle of 20 or more per side;
+    /// anything smaller uses the 8v8 caps. Humans alive as reinforcements count toward both caps.
+    #[must_use]
+    pub const fn singleplayer(large: bool) -> BotCaps {
+        if large { BotCaps { per_kit: 5, per_team: 9 } } else { BotCaps { per_kit: 3, per_team: 4 } }
+    }
 }
 
 /// Players per side from which a battle counts as large (the 20v20 caps).
@@ -204,12 +184,17 @@ pub struct Settings {
     pub bot_fill_teams: bool,
     /// Fills matches with bots up to the battle size.
     pub bot_fill_capacity: bool,
-    /// The shared difficulty: AI strategy and bot aim.
-    pub bot_difficulty: BotDifficulty,
-    /// Singleplayer: the AI side starts with and earns more credits, by difficulty.
-    pub cruel_ai: bool,
-    /// Debug: skip Kyber and auto-win battles for the host side.
-    pub debug_skip_battles: bool,
+    /// How widely bots miss, 0 to [`MAX_BOT_AIM`]: lower aims better (see [`DEFAULT_BOT_AIM`]). Side `a`'s bots in
+    /// PvP; the bots on the players' side in singleplayer and co-op.
+    pub bot_aim: u32,
+    /// The same for side `b`'s bots in PvP and the AI side's in singleplayer and co-op. A save or config without it
+    /// takes `bot_aim`.
+    pub enemy_bot_aim: u32,
+    /// Singleplayer: the percent of each battle credit the AI side earns, within [`AI_INCOME_RANGE`].
+    pub ai_income_percent: u32,
+    /// Debug: anyone whose side is in a battle may win or surrender it at once, in every mode.
+    #[serde(default)]
+    pub battle_cheats: bool,
     /// Sides can buy from the shop; off removes the shop for every player and the AI. Older saves lack it.
     #[serde(default = "on_by_default")]
     pub shop_enabled: bool,
@@ -248,9 +233,10 @@ impl Settings {
             allow_ai_reinforcements: true,
             bot_fill_teams: false,
             bot_fill_capacity: true,
-            bot_difficulty: BotDifficulty::Knight,
-            cruel_ai: false,
-            debug_skip_battles: false,
+            bot_aim: DEFAULT_BOT_AIM,
+            enemy_bot_aim: DEFAULT_BOT_AIM,
+            ai_income_percent: DEFAULT_AI_INCOME_PERCENT,
+            battle_cheats: false,
             shop_enabled: true,
             comeback_after_losses: default_comeback_losses(),
             mods: Vec::new(),
@@ -267,7 +253,10 @@ impl Settings {
         match input {
             Value::Null => Settings::defaults().validated(content),
             Value::Object(patch) => {
-                let mut settings = Settings::defaults().patched(patch, content)?;
+                let mut patch = patch.clone();
+                upgrade_retired(&mut patch);
+                give_enemy_the_bot_aim(&mut patch);
+                let mut settings = Settings::defaults().patched(&patch, content)?;
                 if let Some(mods) = patch.get("mods") {
                     settings.mods = serde_json::from_value(mods.clone()).map_err(|err| SettingsError(format!("mods: {err}")))?;
                     settings = settings.validated(content)?;
@@ -287,7 +276,9 @@ impl Settings {
         let Ok(Value::Object(mut next)) = serde_json::to_value(&base) else {
             return Err(SettingsError("Settings could not be encoded".to_owned()));
         };
-        for (key, value) in patch {
+        let mut patch = patch.clone();
+        upgrade_retired(&mut patch);
+        for (key, value) in &patch {
             match (key.as_str(), value) {
                 ("mods" | "gameplay", _) => {}
                 ("factions", Value::Object(sides)) => {
@@ -351,7 +342,7 @@ impl Settings {
         }
         if !self.expanded_maps && self.native_era().is_none() {
             return Err(SettingsError(format!(
-                "Expanded maps off needs a same-era matchup; {} vs {} is cross-era",
+                "Cross-era battles off needs a same-era matchup; {} vs {} is cross-era",
                 self.factions[Side::A],
                 self.factions[Side::B]
             )));
@@ -377,7 +368,7 @@ impl Settings {
     /// Returns [`SettingsError`] naming every such battle.
     pub fn check_coverage(&self, content: &Content, singleplayer: bool) -> Result<(), SettingsError> {
         let Some(galaxy) = content.galaxy(self.galaxy_id.as_str()) else { return Ok(()) };
-        // Native maps (expanded maps off) move every battle onto the era's worlds at the start, so only the CO-OP
+        // Native maps (cross-era battles off) move every battle onto the era's worlds at the start, so only the CO-OP
         // rule applies to them here.
         let rules = if self.expanded_maps {
             crate::selection::playable(content, self, singleplayer)
@@ -421,19 +412,19 @@ impl Settings {
         self.shop_enabled && !self.runs_battlefront_plus()
     }
 
-    /// True when the mod list carries IOI 7.02, which expanded maps need.
+    /// True when the mod list carries IOI 7.02, which cross-era battles need.
     #[must_use]
     pub fn runs_ioi_702(&self) -> bool {
         self.mods.iter().any(|entry| entry.is_ioi() && entry.version.trim().starts_with("7.02"))
     }
 
-    /// Refuses expanded maps without IOI 7.02 in the mod list.
+    /// Refuses cross-era battles without IOI 7.02 in the mod list.
     ///
     /// # Errors
     /// Returns a [`SettingsError`] naming the missing mod.
     pub fn check_expanded_maps(&self) -> Result<(), SettingsError> {
         if self.expanded_maps && !self.runs_ioi_702() {
-            return Err(SettingsError("Expanded maps need IOI 7.02 in the mod list".to_owned()));
+            return Err(SettingsError("Cross-era battles need IOI 7.02 in the mod list".to_owned()));
         }
         Ok(())
     }
@@ -444,6 +435,15 @@ impl Settings {
         if !(min..=max).contains(&self.max_players) || !self.max_players.is_multiple_of(2) {
             return Err(SettingsError(format!("maxPlayers must be an even number from {min} to {max}")));
         }
+        for (key, aim) in [("botAim", self.bot_aim), ("enemyBotAim", self.enemy_bot_aim)] {
+            if aim > MAX_BOT_AIM {
+                return Err(SettingsError(format!("{key} must be from 0 to {MAX_BOT_AIM}")));
+            }
+        }
+        let (least, most) = AI_INCOME_RANGE;
+        if !(least..=most).contains(&self.ai_income_percent) {
+            return Err(SettingsError(format!("aiIncomePercent must be from {least} to {most}")));
+        }
         if self.comeback_after_losses > MAX_COMEBACK_LOSSES {
             return Err(SettingsError(format!("comebackAfterLosses must be from 0 to {MAX_COMEBACK_LOSSES}")));
         }
@@ -453,11 +453,48 @@ impl Settings {
         self.mods.iter().try_for_each(ModEntry::check).map_err(SettingsError)
     }
 
+    /// Reads the settings inside a saved campaign, including one written by 0.1.1.
+    pub(crate) fn from_save<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let mut saved = Map::<String, Value>::deserialize(deserializer)?;
+        upgrade_retired(&mut saved);
+        give_enemy_the_bot_aim(&mut saved);
+        serde_json::from_value(Value::Object(saved)).map_err(serde::de::Error::custom)
+    }
+
     /// Turns the shop off when the mod list carries Battlefront+, so the saved flag matches what the shop does.
     pub fn without_unsupported_shop(&mut self) {
         if self.runs_battlefront_plus() {
             self.shop_enabled = false;
         }
+    }
+}
+
+/// Rewrites retired settings: 0.1.1's `botDifficulty` and `cruelAi` as the bot aim and AI income they gave, and
+/// `debugSkipBattles` as the battle cheats that replaced it.
+fn upgrade_retired(settings: &mut Map<String, Value>) {
+    let aim = settings.remove("botDifficulty").and_then(|difficulty| match difficulty.as_str() {
+        Some("padawan" | "hard") => Some(4),
+        Some("knight") => Some(3),
+        Some("master") => Some(2),
+        _ => None,
+    });
+    if let Some(aim) = aim {
+        settings.entry("botAim").or_insert(Value::from(aim));
+    }
+    if let Some(cruel) = settings.remove("cruelAi").and_then(|cruel| cruel.as_bool()) {
+        let percent = if cruel { HIGH_AI_INCOME_PERCENT } else { RETIRED_AI_INCOME_PERCENT };
+        settings.entry("aiIncomePercent").or_insert(Value::from(percent));
+    }
+    if let Some(skip) = settings.remove("debugSkipBattles") {
+        settings.entry("battleCheats").or_insert(skip);
+    }
+}
+
+/// Gives the enemy's bots the bot aim where settings name only `botAim`, as every bot had it before the two split.
+/// Not for a host patch, which changes only what it names.
+fn give_enemy_the_bot_aim(settings: &mut Map<String, Value>) {
+    if let Some(aim) = settings.get("botAim").cloned() {
+        settings.entry("enemyBotAim").or_insert(aim);
     }
 }
 
@@ -480,14 +517,35 @@ mod tests {
     fn defaults_are_valid_ids() {
         let settings = Settings::defaults();
         assert_eq!(settings.galaxy_id, gc_content::default_galaxy_id());
-        assert_eq!(settings.bot_difficulty.aim_noise_scale(), 3);
+        assert_eq!((settings.bot_aim, settings.ai_income_percent), (3, 250));
     }
 
-    /// Each difficulty sends its own bot aim noise to Kyber.
+    /// A 0.1.1 config keeps the bot aim and AI income its difficulty and Cruel AI gave.
     #[test]
-    fn aim_noise_falls_from_padawan_to_master() {
-        let scales = [BotDifficulty::Padawan, BotDifficulty::Knight, BotDifficulty::Master].map(BotDifficulty::aim_noise_scale);
-        assert_eq!(scales, [4, 3, 2]);
+    fn retired_keys_become_the_settings_they_gave() {
+        let upgraded = |mut retired: Value| {
+            upgrade_retired(retired.as_object_mut().unwrap());
+            retired
+        };
+        for (difficulty, aim) in [("padawan", 4), ("hard", 4), ("knight", 3), ("master", 2)] {
+            assert_eq!(upgraded(serde_json::json!({ "botDifficulty": difficulty })), serde_json::json!({ "botAim": aim }));
+        }
+        assert_eq!(upgraded(serde_json::json!({ "cruelAi": true })), serde_json::json!({ "aiIncomePercent": 350 }));
+        assert_eq!(upgraded(serde_json::json!({ "cruelAi": false })), serde_json::json!({ "aiIncomePercent": 200 }));
+        assert_eq!(upgraded(serde_json::json!({ "debugSkipBattles": true })), serde_json::json!({ "battleCheats": true }));
+        assert_eq!(upgraded(serde_json::json!({ "botAim": 0, "botDifficulty": "knight" })), serde_json::json!({ "botAim": 0 }));
+    }
+
+    /// A save from before the enemy setting gives both sides' bots its one aim; a save with both keeps both.
+    #[test]
+    fn settings_with_one_bot_aim_give_it_to_the_enemy_too() {
+        let filled = |mut saved: Value| {
+            give_enemy_the_bot_aim(saved.as_object_mut().unwrap());
+            saved
+        };
+        assert_eq!(filled(serde_json::json!({ "botAim": 1 })), serde_json::json!({ "botAim": 1, "enemyBotAim": 1 }));
+        assert_eq!(filled(serde_json::json!({ "botAim": 1, "enemyBotAim": 5 })), serde_json::json!({ "botAim": 1, "enemyBotAim": 5 }));
+        assert_eq!(filled(serde_json::json!({})), serde_json::json!({}));
     }
 
     /// The same spellings the client's `hasBattlefrontPlus` accepts and refuses.

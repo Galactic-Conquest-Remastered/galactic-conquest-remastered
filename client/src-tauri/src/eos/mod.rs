@@ -275,6 +275,7 @@ mod tests {
         assert!(is_product_user_id(&id), "got {id}");
         let listing = Listing {
             name: "EOS self-test".into(),
+            play: listing::ListedPlay::Pvp,
             faction_a: "Rebel Alliance".into(),
             faction_b: "Galactic Empire".into(),
             planets: 20,

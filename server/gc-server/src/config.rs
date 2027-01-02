@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{Context, bail};
+use gc_domain::Play;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -68,9 +69,20 @@ pub struct HostingConfig {
     /// Bearer token the desktop shell requires on every call; it makes a new one per session.
     #[serde(default)]
     pub shell_token: Option<Secret>,
-    /// Singleplayer against the AI.
+    /// Singleplayer, co-op or PvP.
+    #[serde(default)]
+    pub play: Option<Play>,
+    /// The older way to say singleplayer; `play` wins over it.
     #[serde(default)]
     pub singleplayer: bool,
+}
+
+impl HostingConfig {
+    /// The campaign's mode: `play`, else what the older `singleplayer` flag says.
+    #[must_use]
+    pub fn play(&self) -> Play {
+        self.play.unwrap_or(if self.singleplayer { Play::Singleplayer } else { Play::Pvp })
+    }
 }
 
 /// Kyber battle server settings.
@@ -143,6 +155,9 @@ pub struct ServerConfig {
     /// Campaign data folder.
     #[serde(default = "default_data_dir")]
     pub data_dir: PathBuf,
+    /// A save of the campaign in `data_dir` to go back to before serving it.
+    #[serde(default)]
+    pub load_save: Option<String>,
     /// Host login.
     #[serde(default)]
     pub auth: AuthConfig,

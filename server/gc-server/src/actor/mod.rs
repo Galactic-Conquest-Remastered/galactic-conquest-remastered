@@ -16,10 +16,10 @@ use std::time::Duration;
 use gc_battle::link::{self, Message, RosterUpdate, Show};
 use gc_battle::{Armed, Outcome, PluginEvent, RosterRow};
 use gc_content::{Content, PerSide, Side};
-use gc_domain::{Actor, Campaign, Command, Cx, Event, HostStatus, Millis, Phase, PlayerId, Reject, Role};
+use gc_domain::{Actor, Campaign, Command, Cx, Event, HostStatus, Millis, Phase, Play, PlayerId, Reject, Role};
 use gc_protocol::{
     BattleTicket, ChatChannel, ChatLine, ChatRefusal, ClientVersion, CloseReason, HostingMode, Info, InfoFaction, InfoGalaxy, JoinResponse,
-    PROTOCOL_VERSION, ServerMsg,
+    PROTOCOL_VERSION, SaveAction, SaveList, ServerMsg,
 };
 use rand::SeedableRng as _;
 use rand_chacha::ChaCha20Rng;
@@ -34,6 +34,7 @@ use crate::config::Tuning;
 use crate::inbox::{ConnId, Connection, Denied, Request};
 use crate::ingest::Ingest;
 use crate::link::LinkHandle;
+use crate::saves::SaveSlots;
 use crate::seats::Seats;
 use crate::store::{SCHEMA_VERSION, Save, Saver};
 use crate::version::Mismatch;
@@ -204,6 +205,14 @@ impl Handle {
         self.ask(|reply| Request::Ticket { player, token, reply }).await.unwrap_or(Err(Denied::Unavailable))
     }
 
+    /// Reads or changes the campaign's saves for its host; returns them as they are afterwards.
+    ///
+    /// # Errors
+    /// Returns [`Denied`] for wrong credentials, a seat that is not the host, or a save that cannot be used.
+    pub async fn saves(&self, player: PlayerId, token: String, action: SaveAction) -> Result<SaveList, Denied> {
+        self.ask(|reply| Request::Saves { player, token, action, reply }).await.unwrap_or(Err(Denied::Unavailable))
+    }
+
     /// Ends a locally hosted campaign because its host left.
     ///
     /// # Errors
@@ -235,12 +244,14 @@ pub struct Stored {
     pub saver: Saver,
     /// The chat log.
     pub chat: Chat,
+    /// The campaign's saves.
+    pub slots: SaveSlots,
 }
 
 /// Starts the actor for a loaded or new campaign.
 #[must_use]
 pub fn spawn(id: String, stored: Stored, shared: Arc<Shared>) -> (Handle, tokio::task::JoinHandle<()>) {
-    let Stored { save, saver, chat } = stored;
+    let Stored { save, saver, chat, slots } = stored;
     let (inbox_tx, inbox) = mpsc::channel(INBOX);
     let (launched_tx, launched) = mpsc::unbounded_channel();
     let setup = &shared.battles;
@@ -255,6 +266,7 @@ pub fn spawn(id: String, stored: Stored, shared: Arc<Shared>) -> (Handle, tokio:
         seats: save.seats,
         version: save.version,
         saver: Some(saver),
+        slots,
         rng: ChaCha20Rng::from_os_rng(),
         fanout: Fanout::new(tuning.outbox_frames),
         links: Links::default(),
@@ -287,6 +299,7 @@ struct CampaignActor {
     seats: Seats,
     version: u64,
     saver: Option<Saver>,
+    slots: SaveSlots,
     rng: ChaCha20Rng,
     fanout: Fanout,
     links: Links,
@@ -462,6 +475,7 @@ impl CampaignActor {
             Request::Ticket { player, token, reply } => answer(reply, self.ticket(player, &token)),
             Request::HostLeave { player, token, reply } => answer(reply, self.host_leave(player, &token)),
             Request::Info { reply } => answer(reply, self.info()),
+            Request::Saves { player, token, action, reply } => answer(reply, self.saves(player, &token, action)),
             Request::PluginEvent { event } => self.plugin_event(&event),
             Request::LinkOpened { match_key, link } => self.link_opened(match_key, link),
             Request::BattleChat { match_key, said } => self.battle_chat(&match_key, said),
@@ -576,9 +590,10 @@ impl CampaignActor {
         }
     }
 
-    /// Queues the AI's turn for every AI side that has not planned this turn; true when it queued any.
+    /// Queues the AI's turn for every AI side that has not planned this turn; true when it queued any. It waits while
+    /// the campaign does, since the rules would refuse the moves and the turn's one try would be spent.
     fn play_ai(&mut self) -> bool {
-        if !matches!(self.campaign.turn().phase, Phase::Planning { .. }) {
+        if !matches!(self.campaign.turn().phase, Phase::Planning { .. }) || !self.campaign.waiting_for().is_empty() {
             return false;
         }
         let turn = self.campaign.turn().number;
@@ -600,7 +615,7 @@ impl CampaignActor {
 
     /// Issues a seat and joins it; the seat is withdrawn when the rules refuse.
     fn join(&mut self, name: String) -> Result<JoinResponse, Denied> {
-        if self.campaign.meta().hosting.singleplayer && self.campaign.roster().playing_count() >= 1 {
+        if self.campaign.play().is_solo() && self.campaign.roster().playing_count() >= 1 {
             return Err(Denied::Singleplayer);
         }
         if self.seats.len() >= MAX_SEATS {
@@ -857,6 +872,45 @@ impl CampaignActor {
         self.battles.ticket().cloned().ok_or(Denied::NoBattle)
     }
 
+    /// Does what the host asks with the campaign's saves, then lists them.
+    fn saves(&mut self, player: PlayerId, token: &str, action: SaveAction) -> Result<SaveList, Denied> {
+        self.authorized(player, token)?;
+        if self.campaign.meta().host != Some(player) {
+            return Err(Denied::NotHost);
+        }
+        match action {
+            SaveAction::List => {}
+            SaveAction::Create { name } => self.slots.create(&name, self.started()?, self.now())?,
+            SaveAction::Overwrite { save_id, name } => self.slots.overwrite(&save_id, &name, self.started()?, self.now())?,
+            SaveAction::Rename { save_id, name } => self.slots.rename(&save_id, &name)?,
+            SaveAction::Delete { save_id } => self.slots.delete(&save_id)?,
+            SaveAction::Load { save_id } => self.load_save(&save_id)?,
+        }
+        Ok(SaveList { saves: self.slots.list() })
+    }
+
+    /// The campaign, once it is past its lobby and so holds a game worth saving.
+    fn started(&self) -> Result<&Campaign, Denied> {
+        if self.campaign.turn().phase == Phase::Lobby { Err(Denied::NotStarted) } else { Ok(&self.campaign) }
+    }
+
+    /// Takes the running campaign back to a save: the battle it had is stopped, the AI forgets the turns it played,
+    /// and every socket is told and sent the loaded view.
+    fn load_save(&mut self, save_id: &str) -> Result<(), Denied> {
+        if !self.campaign.meta().hosting.play.is_solo() {
+            return Err(Denied::LoadNeedsSingleplayer);
+        }
+        let saved = self.slots.read(save_id)?;
+        let now = self.now();
+        self.battles.teardown();
+        self.battle_link = None;
+        self.followups.clear();
+        self.ai_turn = PerSide::default();
+        let events = self.campaign.restore(saved.campaign, &saved.name, now);
+        self.commit(&Change { version: self.version + 1, events: &events, revealed: PerSide::default(), now });
+        Ok(())
+    }
+
     /// Ends a locally hosted campaign when its host leaves, then stops the process. Whether the
     /// campaign is local comes from its save, not from how this process was started.
     fn host_leave(&mut self, player: PlayerId, token: &str) -> Result<(), Denied> {
@@ -897,17 +951,19 @@ impl CampaignActor {
         let settings = &self.campaign.meta().settings;
         let faction =
             |side: Side| InfoFaction { id: snapshot.factions[side].id.clone(), name: snapshot.factions[side].name.clone() };
+        // A co-op team fills one side, so only its seats are on offer.
+        let seats = if self.campaign.play() == Play::Coop { settings.max_players / 2 } else { settings.max_players };
         Info {
             protocol: PROTOCOL_VERSION,
             name: settings.name.clone(),
             factions: PerSide::from_fn(faction),
             match_id: self.id.clone(),
             players: u32::try_from(self.campaign.roster().connected_playing_count()).unwrap_or(u32::MAX),
-            max: settings.max_players,
+            max: seats,
             phase: self.campaign.turn().phase.name(),
             join_password_required: self.shared.process.join_password_required,
             hosting_mode: self.shared.process.hosting_mode,
-            singleplayer: self.campaign.meta().hosting.singleplayer,
+            play: self.campaign.play(),
             mods_editable: self.campaign.meta().hosting.mods_editable,
             galaxy: InfoGalaxy {
                 name: snapshot.galaxy.name().to_owned(),

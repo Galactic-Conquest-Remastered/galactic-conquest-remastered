@@ -8,7 +8,7 @@ use std::sync::Arc;
 use gc_battle::PluginEvent;
 use gc_battle::link::Said;
 use gc_domain::{Command, PlayerId, Reject};
-use gc_protocol::{BattleTicket, ChatChannel, ClientVersion, Info, JoinResponse};
+use gc_protocol::{BattleTicket, ChatChannel, ClientVersion, Info, JoinResponse, SaveAction, SaveList};
 use tokio::sync::{mpsc, oneshot};
 
 use crate::link::LinkHandle;
@@ -41,6 +41,24 @@ pub enum Denied {
     /// Only a locally hosted campaign may do this.
     #[error("Only a locally hosted campaign can be ended this way")]
     NotLocal,
+    /// A campaign with other players can only load a save before it is hosted.
+    #[error("Only a singleplayer campaign can load a save while it is running")]
+    LoadNeedsSingleplayer,
+    /// A campaign in its lobby has nothing to save yet.
+    #[error("The campaign has not started yet")]
+    NotStarted,
+    /// The save is not there, or cannot be read.
+    #[error("That save could not be read")]
+    SaveMissing,
+    /// The name is empty or too long.
+    #[error("A save name has 1 to 64 characters")]
+    BadSaveName,
+    /// The disk refused.
+    #[error("The save could not be written")]
+    SaveFailed,
+    /// The campaign already holds as many saves as it may.
+    #[error("This campaign has too many saves. Delete some first.")]
+    TooManySaves,
     /// The campaign is shutting down.
     #[error("The campaign is not running")]
     Unavailable,
@@ -108,6 +126,8 @@ pub enum Request {
     Ticket { player: PlayerId, token: String, reply: oneshot::Sender<Result<BattleTicket, Denied>> },
     /// The local host leaves, ending the campaign.
     HostLeave { player: PlayerId, token: String, reply: oneshot::Sender<Result<(), Denied>> },
+    /// The host reads or changes the campaign's saves.
+    Saves { player: PlayerId, token: String, action: SaveAction, reply: oneshot::Sender<Result<SaveList, Denied>> },
     /// Public campaign facts.
     Info { reply: oneshot::Sender<Info> },
     /// A verified event from the battle plugin.

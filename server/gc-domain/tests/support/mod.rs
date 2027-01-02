@@ -44,8 +44,8 @@ pub struct Options {
     pub seats: Vec<Seat>,
     /// Host seat; defaults to the first seat.
     pub host: Option<u32>,
-    /// Singleplayer hosting.
-    pub singleplayer: bool,
+    /// Singleplayer, co-op or PvP.
+    pub play: gc_domain::Play,
     /// Local hosting (host may edit mods).
     pub mods_editable: bool,
     /// Random seed.
@@ -59,7 +59,7 @@ impl Default for Options {
             settings: json!({}),
             seats: vec![seat(0, Side::A), seat(1, Side::B)],
             host: None,
-            singleplayer: false,
+            play: gc_domain::Play::Pvp,
             mods_editable: true,
             seed: 1,
         }
@@ -73,7 +73,7 @@ pub struct Driver {
     content: Content,
     now: Millis,
     rng: ChaCha8Rng,
-    /// When true, a host's Start first adds IOI 7.02 if expanded maps need it.
+    /// When true, a host's Start first adds IOI 7.02 if cross-era battles need it.
     pub auto_ioi: bool,
 }
 
@@ -140,7 +140,7 @@ impl Driver {
     pub fn lobby(options: &Options) -> Driver {
         let content = content();
         let settings = Settings::from_json(&merged(json!({ "galaxyId": "spec-line" }), &options.settings), &content).unwrap();
-        let hosting = Hosting { mods_editable: options.mods_editable, singleplayer: options.singleplayer };
+        let hosting = Hosting { mods_editable: options.mods_editable, play: options.play };
         let mut rng = ChaCha8Rng::seed_from_u64(options.seed);
         let campaign = {
             let cx = Cx { now: Millis::new(START), rng: &mut rng, content: &content };
@@ -181,7 +181,7 @@ impl Driver {
         self.campaign.handle(actor, command, &mut cx)
     }
 
-    /// Adds IOI 7.02 to the mod list before a start with expanded maps on, as a real host's collection would.
+    /// Adds IOI 7.02 to the mod list before a start with cross-era battles on, as a real host's collection would.
     fn add_ioi_for_expanded_maps(&mut self) {
         let settings = &self.campaign.meta().settings;
         if !settings.expanded_maps || settings.runs_ioi_702() {
@@ -365,7 +365,7 @@ impl Driver {
     }
 }
 
-/// The IOI 7.02 mod row expanded maps need to start.
+/// The IOI 7.02 mod row cross-era battles need to start.
 #[must_use]
 pub fn ioi_702() -> gc_domain::ModEntry {
     gc_domain::ModEntry {

@@ -1,9 +1,9 @@
-// Maps the viewer side's election view (thresholds and tallies come from the server) for the Elections tab.
+// Maps the viewer side's election view (thresholds, tallies and successors come from the server) for the Command tab.
 import type { Side } from "../../net/wire/primitives.js";
 import type { ElectionView } from "../../net/wire/view.js";
 import type { ElectionViewState } from "./types.js";
 
-/** Builds Elections tab data. */
+/** Builds Command tab data. */
 export class ElectionViewMapper {
   private static _instance: ElectionViewMapper | undefined;
 
@@ -43,6 +43,8 @@ export class ElectionViewMapper {
       lastResult: election.lastResult
       ? { winnerName: election.lastResult[0], winnerPlayerId: election.lastWinner ?? null, quorumMet: election.lastResult[1] }
       : null,
+      handOverBlock: election.handOverBlock,
+      successors: election.successors,
     };
   }
 }

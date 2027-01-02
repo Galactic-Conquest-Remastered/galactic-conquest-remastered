@@ -5,9 +5,10 @@ use gc_content::{Payout, PayoutInput, PlanetId, Side, battle_income_percent};
 use super::Campaign;
 use crate::battle::{Fight, HostStatus, Record, Report, Stage};
 use crate::cx::Cx;
-use crate::event::{Event, IncomeSource};
+use crate::event::{Event, IncomeSource, StockOwner};
 use crate::ids::{Credits, PlayerId, ShipId};
 use crate::phase::{Cursor, Phase};
+use crate::play::Play;
 use crate::reject::Reject;
 use crate::roster::Role;
 
@@ -36,31 +37,51 @@ impl Campaign {
         Ok(())
     }
 
-    /// Gives the current battle to the AI opponent (singleplayer only).
+    /// Gives the current battle to the other side: the singleplayer's player, a co-op commander while nobody else is
+    /// in the match, or with battle cheats on anyone whose side is fighting it.
     pub(super) fn surrender(&mut self, player: PlayerId, cx: &mut Cx<'_>) -> Result<(), Reject> {
-        if !self.meta.hosting.singleplayer {
-            return Err(Reject::NotSingleplayer);
+        if !self.meta.settings.battle_cheats {
+            match self.play() {
+                Play::Pvp => return Err(Reject::NotSingleplayer),
+                Play::Coop => self.check_lone_commander(player)?,
+                Play::Singleplayer => {}
+            }
         }
+        let side = self.fighting_side(player)?;
+        self.settle(side.opponent(), &Report::default(), false, cx);
+        Ok(())
+    }
+
+    /// Debug: gives the current battle to `player`'s side, with battle cheats on.
+    pub(super) fn win_battle(&mut self, player: PlayerId, cx: &mut Cx<'_>) -> Result<(), Reject> {
+        if !self.meta.settings.battle_cheats {
+            return Err(Reject::CheatsOff);
+        }
+        let side = self.fighting_side(player)?;
+        self.settle(side, &Report::default(), false, cx);
+        Ok(())
+    }
+
+    /// The side `player` plays for in the current battle.
+    fn fighting_side(&self, player: PlayerId) -> Result<Side, Reject> {
         let Phase::Battle { fight, .. } = &self.turn.phase else { return Err(Reject::NoBattle) };
         let seat = self.roster.get(player).ok_or(Reject::UnknownPlayer)?;
         let side = seat.side.filter(|_| seat.role == Role::Player).ok_or(Reject::NotOnSide)?;
         if !fight.involves(side) {
             return Err(Reject::NotAParticipant);
         }
-        self.settle(side.opponent(), &Report::default(), false, cx);
-        Ok(())
+        Ok(side)
     }
 
-    /// The winner the debug auto-resolver gives a fight: the host's side, else a human side against the
-    /// AI, else the attacker.
-    #[must_use]
-    pub fn debug_winner(&self, fight: &Fight) -> Side {
-        let host_side = self.meta.host.and_then(|host| self.roster.get(host)).and_then(|player| player.side);
-        if let Some(side) = host_side.filter(|side| fight.involves(*side)) {
-            return side;
+    /// Refuses unless `player` commands their side and no other seat is connected.
+    fn check_lone_commander(&self, player: PlayerId) -> Result<(), Reject> {
+        if !Side::BOTH.iter().any(|side| self.offices[*side].is_commander(player)) {
+            return Err(Reject::NotCommander);
         }
-        let ai = self.ai_sides();
-        [fight.attacker, fight.defender].into_iter().find(|side| !ai.is_empty() && !ai.contains(side)).unwrap_or(fight.attacker)
+        if self.roster.iter().any(|(id, seat)| id != player && seat.connected) {
+            return Err(Reject::NotAlone);
+        }
+        Ok(())
     }
 
     /// Drops stat rows for seats that are not in the campaign.
@@ -70,13 +91,14 @@ impl Campaign {
         report
     }
 
-    /// Applies the outcome, records it, counts the sides' loss streaks, and resumes resolution (or ends the campaign).
+    /// Applies the outcome, pays the loser, records the battle, counts loss streaks, and resumes resolution (or ends the campaign).
     pub(super) fn settle(&mut self, winner: Side, report: &Report, count_stock: bool, cx: &mut Cx<'_>) {
         let Phase::Battle { fight, mut cursor, .. } = std::mem::replace(&mut self.turn.phase, Phase::Lobby) else { return };
         match fight.stage {
             Stage::Orbit => self.settle_orbit(&fight, winner, &mut cursor),
             Stage::Ground => self.settle_ground(&fight, winner, &mut cursor),
         }
+        self.pay_loss(&fight, winner);
         if count_stock {
             self.consume_stock(report);
         }
@@ -94,7 +116,7 @@ impl Campaign {
     /// One Supremacy fight decides the world: the attacker wins it (destroying defending ships and taking
     /// a capturable world, paid the capture reward when it was enemy-owned or the conquer credit when neutral),
     /// or loses its ship (the defender holding its own world earns the defence share of a capture).
-    /// Non-capturable waypoints and fights that do not change ownership pay both sides win/loss rewards.
+    /// Non-capturable waypoints and fights that do not change ownership pay the winner the win reward.
     fn settle_orbit(&mut self, fight: &Fight, winner: Side, cursor: &mut Cursor) {
         let capturable = self.snapshot.galaxy.planet(fight.planet.as_str()).is_some_and(gc_content::Planet::capturable);
         let previous = self.board.owner(fight.planet.as_str());
@@ -102,7 +124,7 @@ impl Campaign {
             if capturable && previous == Some(fight.defender) {
                 self.pay_hold(fight);
             } else {
-                self.pay_orbit_win_loss(fight, fight.defender);
+                self.pay_win(fight, fight.defender);
             }
             return self.destroy(fight.attacker, fight.attacker_ship, fight, cursor);
         }
@@ -118,26 +140,25 @@ impl Campaign {
             self.destroy(fight.defender, ship, fight, cursor);
         }
         if !capturable || previous == Some(fight.attacker) {
-            self.pay_orbit_win_loss(fight, fight.attacker);
+            self.pay_win(fight, fight.attacker);
         } else {
             self.capture(&fight.planet, fight.attacker);
             if previous.is_some() {
-                self.pay_attack_win(fight);
+                self.pay_win(fight, fight.attacker);
             } else {
                 self.pay_conquest(fight.attacker, &fight.planet);
             }
         }
     }
 
-    /// A ground win takes the world and pays the attacker the capture reward; the defender gets nothing for losing it.
-    /// A held world destroys the attacking ship, pays the attacker the loss reward and the defender the defence share.
+    /// A ground win takes the world and pays the attacker the capture reward.
+    /// A held world destroys the attacking ship and pays the defender the defence share.
     fn settle_ground(&mut self, fight: &Fight, winner: Side, cursor: &mut Cursor) {
         if winner == fight.attacker {
             self.capture(&fight.planet, fight.attacker);
-            self.pay_attack_win(fight);
+            self.pay_win(fight, fight.attacker);
         } else {
             self.destroy(fight.attacker, fight.attacker_ship, fight, cursor);
-            self.pay_attack_loss(fight);
             self.pay_hold(fight);
         }
     }
@@ -177,23 +198,16 @@ impl Campaign {
         Payout::compute(&balance.prices_for(own, Some(enemy)), &balance.prices_for(enemy, Some(own)), input)
     }
 
-    /// Pays the winner and loser of a ship-v-ship battle using the fight's payout (planet multipliers, or 1.0 on waypoints).
-    fn pay_orbit_win_loss(&mut self, fight: &Fight, winner: Side) {
-        let payout = self.payout(fight, winner);
-        self.earn(winner, payout.winner, IncomeSource::Captured, &fight.planet);
-        self.earn(winner.opponent(), payout.loser, IncomeSource::AttackLost, &fight.planet);
+    /// Pays the winner the capture reward (planet multiplier, or 1.0 on waypoints).
+    fn pay_win(&mut self, fight: &Fight, winner: Side) {
+        let credits = self.payout(fight, winner).winner;
+        self.earn(winner, credits, IncomeSource::Captured, &fight.planet);
     }
 
-    /// Pays the attacker the capture reward for taking an enemy world.
-    fn pay_attack_win(&mut self, fight: &Fight) {
-        let credits = self.payout(fight, fight.attacker).winner;
-        self.earn(fight.attacker, credits, IncomeSource::Captured, &fight.planet);
-    }
-
-    /// Pays the attacker the loss reward for a failed ground attack.
-    fn pay_attack_loss(&mut self, fight: &Fight) {
-        let credits = self.payout(fight, fight.defender).loser;
-        self.earn(fight.attacker, credits, IncomeSource::AttackLost, &fight.planet);
+    /// Pays the side that lost a battle, attacking or defending, its loss reward.
+    fn pay_loss(&mut self, fight: &Fight, winner: Side) {
+        let credits = self.payout(fight, winner).loser;
+        self.earn(winner.opponent(), credits, IncomeSource::AttackLost, &fight.planet);
     }
 
     /// Pays the defender its defence share of the capture payout for holding its world; a share of 0 pays nothing.
@@ -253,21 +267,31 @@ impl Campaign {
         f64::from(battle_income_percent(&self.owned_bonuses(side, None), self.snapshot.factions[side].id.as_str()))
     }
 
-    /// Spends stock and bot quota that died in the battle; unlimited unlock-mode items are not counted down.
+    /// Spends stock and bot quota that died in the battle and reports each loss; unlimited unlock-mode items are not
+    /// counted down.
     fn consume_stock(&mut self, report: &Report) {
         for side in Side::BOTH {
-            for (item, count) in &report.bot_used[side] {
-                self.economy[side].consume_bots(item, *count);
-            }
             for (item, count) in &report.used[side] {
                 let unlimited = match self.snapshot.catalogs[side].find(item) {
                     Some(crate::snapshot::CatalogItem::Unit(unit)) => self.market(side).unlimited(unit, &self.economy[side]),
                     _ => false,
                 };
                 if !unlimited {
-                    self.economy[side].consume(item, *count);
+                    let lost = self.economy[side].consume(item, *count);
+                    self.report_loss(side, StockOwner::Players, item, lost);
                 }
             }
+            for (item, count) in &report.bot_used[side] {
+                let lost = self.economy[side].consume_bots(item, *count);
+                self.report_loss(side, StockOwner::Bots, item, lost);
+            }
         }
+    }
+
+    /// Reports the spawns of one unit a battle took from a side's stock; nothing happens for zero.
+    fn report_loss(&mut self, side: Side, owner: StockOwner, item: &str, count: u32) {
+        let Some(unit) = self.snapshot.catalogs[side].find(item).filter(|_| count > 0) else { return };
+        let event = Event::StockLost { side, owner, item: unit.id().clone(), name: unit.name().to_owned(), count };
+        self.emit(event);
     }
 }

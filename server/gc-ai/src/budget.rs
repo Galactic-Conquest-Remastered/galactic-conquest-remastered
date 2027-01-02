@@ -1,5 +1,5 @@
 //! Per-category budgets. The troops save from income: each turn they add [`TROOP_SHARE`] of what the side earned to
-//! their savings, up to their dearest pack, while their stock is under its cap, and a heavy loss (a battle that leaves
+//! their savings, up to [`RESERVE_PACKS`] of their dearest pack, while their stock is under its cap, and a heavy loss (a battle that leaves
 //! the stock under half a pack) sets the savings back to zero, so a drained side rebuilds over a turn or two of income
 //! rather than at once, sooner the richer it is, while a small dip rebuilds from the savings and the reserve can grow
 //! (user, 2026-12-13). The savings are worked out from the side's turn ledger. Every
@@ -16,6 +16,8 @@ use std::collections::BTreeMap;
 
 use gc_content::Slug;
 use gc_domain::{ShopItemView, ShopView, TurnClose, TurnRecord};
+
+use crate::allowance::RESERVE_PACKS;
 
 /// Reinforcements category id.
 const REINFORCEMENTS: &str = "reinforcements";
@@ -207,14 +209,16 @@ impl Budgets {
 }
 
 /// The troops' savings and shortage now, from the side's `ledger`, its `troops` and its `wealth` (treasury plus
-/// lifetime shop spending), the savings at most `most` (the dearest pack). They start full at the oldest entry;
+/// lifetime shop spending). The savings start at `pack` (the dearest pack) at the oldest entry and hold at most
+/// [`RESERVE_PACKS`] of it, so what one turn earns past a pack stays with the troops;
 /// between two closed planning phases they drop to zero when the first closed covering a battle and the second opened
 /// under half of one (a heavy loss), then gain [`TROOP_SHARE`] of what was earned in between ([`BOOSTED_TROOP_SHARE`] once
 /// boosted) if the stock was under its cap, and lose what the second spent on troops. This turn gains its share of
 /// what was earned since the last closed phase. A shortage runs from the first phase that opened short until one
 /// closes covering a battle.
-fn fund(ledger: &[TurnRecord], troops: TroopStock, wealth: u64, most: u64) -> TroopFund {
-    let mut walk = Walk { bank: credits(most), most: credits(most), last: None, since: None, troops };
+fn fund(ledger: &[TurnRecord], troops: TroopStock, wealth: u64, pack: u64) -> TroopFund {
+    let most = credits(pack) * f64::from(RESERVE_PACKS);
+    let mut walk = Walk { bank: credits(pack), most, last: None, since: None, troops };
     for record in ledger {
         let Some(close) = record.closed else { continue };
         walk.open(record.turn, record.troops_before, close.wealth.get());
@@ -309,13 +313,13 @@ mod tests {
     }
 
     #[test]
-    fn the_troops_save_their_share_of_each_turns_earnings_up_to_their_dearest_pack() {
+    fn the_troops_save_their_share_of_each_turns_earnings_up_to_a_full_reserve() {
         let ledger = [phase(1, 10, 10, 1_000, 0), phase(2, 10, 10, 1_500, 0)];
         let start = fund(&[], TroopStock { now: 10, ..STOCK }, 1_000, 1_000);
         assert_eq!(start.savings, 1_000, "a side with no ledger starts with full savings");
         let rebuilding = [phase(1, 10, 10, 1_000, 0), phase(2, 3, 3, 1_200, 0)];
         assert_eq!(fund(&rebuilding, TroopStock { now: 3, ..STOCK }, 1_500, 1_000).savings, 377, "cleared, then 0.65 of 200, then 0.825 of 300 once boosted");
-        assert_eq!(fund(&ledger, TroopStock { now: 10, ..STOCK }, 9_000, 1_000).savings, 1_000, "never past the dearest pack");
+        assert_eq!(fund(&ledger, TroopStock { now: 10, ..STOCK }, 9_000, 1_000).savings, 3_000, "never past a full reserve of the dearest pack");
     }
 
     #[test]
@@ -323,10 +327,10 @@ mod tests {
         let ledger = [phase(1, 10, 10, 1_000, 0), phase(2, 10, 10, 1_400, 0)];
         assert_eq!(fund(&ledger, TroopStock { now: 3, ..STOCK }, 1_600, 1_000).savings, 130, "cleared, then 0.65 of the 200 earned since");
         let still_short = [phase(1, 10, 3, 1_000, 0), phase(2, 3, 3, 1_400, 0)];
-        assert_eq!(fund(&still_short, TroopStock { now: 1, ..STOCK }, 1_600, 1_000).savings, 1_000, "a side already short is not cleared again");
+        assert_eq!(fund(&still_short, TroopStock { now: 1, ..STOCK }, 1_600, 1_000).savings, 1_425, "a side already short is not cleared again");
         let dipped = [phase(1, 10, 10, 1_000, 0), phase(2, 7, 7, 1_200, 0)];
         let small = fund(&dipped, TroopStock { now: 7, ..STOCK }, 1_400, 1_000);
-        assert_eq!(small.savings, 1_000, "a dip to 7 of 10 keeps the savings");
+        assert_eq!(small.savings, 1_295, "a dip to 7 of 10 keeps the savings");
         assert!(small.shortage.is_some(), "but the troops are still short of a battle");
     }
 

@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use gc_content::{Content, ContentFiles, PerSide, Slug, TextFile};
+use gc_content::{Content, ContentFiles, Era, PerSide, Slug, TextFile};
 
 /// The repository's built-in content directory for `kind` (`galaxies` or `factions`).
 fn builtin_dir(kind: &str) -> PathBuf {
@@ -99,6 +99,36 @@ fn shipped_reinforcement_and_vehicle_ids_are_unique_across_factions() {
             }
         }
     }
+}
+
+// Shipped grants of units sold in packs count packs, not spawns, and shipped recruitment centers are percents.
+#[test]
+fn shipped_unit_grants_count_packs_and_recruitment_centers_are_percents() {
+    use gc_content::{Bonus, ItemCategory};
+    let content = shipped();
+    let in_packs: std::collections::BTreeSet<&str> = content
+        .factions()
+        .flat_map(|entry| entry.value.items.iter())
+        .filter(|item| matches!(item.category, ItemCategory::Reinforcements | ItemCategory::Vehicles))
+        .map(|item| item.id.as_str())
+        .collect();
+    let mut checked = 0;
+    for entry in content.galaxies() {
+        for planet in entry.value.planets() {
+            for bonus in planet.bonuses() {
+                if let Bonus::RecruitmentCenter { item, percent, .. } = bonus {
+                    assert!(percent.is_some(), "{} {}: {item} recruits by count", entry.value.id(), planet.name());
+                }
+                if let Bonus::Grant { item, packs, qty, .. } = bonus
+                    && in_packs.contains(item.as_str())
+                {
+                    assert!(packs.is_some() && qty.is_none(), "{} {}: {item} is granted by count", entry.value.id(), planet.name());
+                    checked += 1;
+                }
+            }
+        }
+    }
+    assert!(checked > 0, "arrange: some unit grants");
 }
 
 #[test]
@@ -217,4 +247,29 @@ fn the_resistance_roster_has_an_at_st_on_the_first_order_kits() {
         faction.items.iter().find(|i| i.id.as_str() == item).unwrap().kits().to_vec()
     };
     assert_eq!(faction_kits("resistance", "resistance-at-st"), faction_kits("first-order", "first-order-at-st"));
+}
+
+#[test]
+fn every_shipped_match_has_an_era_fallback_wherever_native_maps_would_replace_it() {
+    let content = shipped();
+    let worlds = content.native_worlds();
+    for entry in content.galaxies() {
+        for era in Era::ALL {
+            for planet in entry.value.planets() {
+                let Some(link) = planet.battle() else { continue };
+                for battle in link.candidates() {
+                    // Space matches are left to the draw, which keeps them in space.
+                    if worlds.is_native(battle, era) || ["SpaceBattle", "Mode7"].contains(&battle.mode.as_str()) {
+                        continue;
+                    }
+                    let named = planet
+                        .era_fallbacks()
+                        .iter()
+                        .find(|row| row.era == era && row.backs.map == battle.map && row.backs.mode == battle.mode);
+                    let at = format!("{} {} {} {} {era:?}", entry.value.id(), planet.id(), battle.map_name, battle.mode_name);
+                    assert!(named.is_some_and(|row| worlds.is_playable(&row.battle, era, true)), "{at}");
+                }
+            }
+        }
+    }
 }

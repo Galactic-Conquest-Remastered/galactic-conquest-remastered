@@ -1,13 +1,11 @@
 // Converts CampaignSettings values to BF II menu labels and validates patches.
 import {
-  BOT_DIFFICULTIES,
   CampaignSettingsSchema,
   COMEBACK_LOSSES_MAX,
-  type BotDifficulty,
   type CampaignSettings,
   type WinCondition,
 } from "@shared/game/settings.js";
-import { mergeGameplay } from "@shared/gameplay/schema.js";
+import { mergeGameplay, RESPAWN_TURNS_MAX } from "@shared/gameplay/schema.js";
 import type { z } from "zod";
 import { ShippedCatalog } from "../../app/ShippedCatalog.js";
 
@@ -17,6 +15,7 @@ export type SettingsFieldErrors = Partial<
     | "matchup"
     | "elections"
     | "maxShips"
+    | "respawnTurns"
     | "turnSeconds"
     | "startingCredits"
     | "rewardScalePercent",
@@ -33,10 +32,14 @@ export class SettingsViewMapper {
     capital: "Capture enemy capital",
   };
 
-  private readonly botDifficultyLabels: Record<BotDifficulty, string> = {
-    padawan: "Padawan",
-    knight: "Knight",
-    master: "Master",
+  // Faction adjectives for labels such as "Rebel bot aim".
+  private readonly factionAdjectives: Record<string, string> = {
+    "rebel-alliance": "Rebel",
+    "galactic-empire": "Imperial",
+    "galactic-republic": "Republic",
+    "separatist-alliance": "Separatist",
+    resistance: "Resistance",
+    "first-order": "First Order",
   };
 
   private constructor() {}
@@ -50,6 +53,11 @@ export class SettingsViewMapper {
   /** Display name for a faction slug from the shipped catalog. */
   factionLabel(factionId: string): string {
     return ShippedCatalog.instance.factionName(factionId);
+  }
+
+  /** A faction's bot aim slider label; a faction without an adjective goes by its name. */
+  factionBotAimLabel(factionId: string): string {
+    return `${this.factionAdjectives[factionId] ?? this.factionLabel(factionId)} bot aim`;
   }
 
   /** Matchup preset display name, or the plain pair for an older saved matchup that is no preset. */
@@ -80,24 +88,6 @@ export class SettingsViewMapper {
     return ["all-planets", "capital"];
   }
 
-  /** Bot difficulty label for the stepper. */
-  botDifficultyLabel(difficulty: BotDifficulty): string {
-    return this.botDifficultyLabels[difficulty];
-  }
-
-  /** Ordered shared difficulty levels from Padawan to Master. */
-  botDifficultyOptions(): readonly BotDifficulty[] {
-    return BOT_DIFFICULTIES;
-  }
-
-  /** Next or previous bot difficulty preset without wrapping past ends. */
-  stepBotDifficulty(current: BotDifficulty, dir: -1 | 1): BotDifficulty {
-    const idx = BOT_DIFFICULTIES.indexOf(current);
-    const start = idx < 0 ? BOT_DIFFICULTIES.indexOf("knight") : idx;
-    const nextIdx = Math.max(0, Math.min(BOT_DIFFICULTIES.length - 1, start + dir));
-    return BOT_DIFFICULTIES[nextIdx] ?? "knight";
-  }
-
   /** Inclusive max-ships bounds from GameplayConfigSchema. */
   maxShipsRange(): { min: number; max: number } {
     return { min: 1, max: 16 };
@@ -107,6 +97,23 @@ export class SettingsViewMapper {
   stepMaxShips(current: number, dir: -1 | 1): number {
     const { min, max } = this.maxShipsRange();
     return Math.min(max, Math.max(min, current + dir));
+  }
+
+  /** Inclusive respawn-wait bounds from GameplayConfigSchema. */
+  respawnTurnsRange(): { min: number; max: number } {
+    return { min: 0, max: RESPAWN_TURNS_MAX };
+  }
+
+  /** Next respawn wait, clamped to the schema range. */
+  stepRespawnTurns(current: number, dir: -1 | 1): number {
+    const { min, max } = this.respawnTurnsRange();
+    return Math.min(max, Math.max(min, current + dir));
+  }
+
+  /** The respawn wait as the settings row shows it: At once, or a count of turns. */
+  respawnTurnsLabel(turns: number): string {
+    if (turns <= 0) return "At once";
+    return `${turns} ${turns === 1 ? "turn" : "turns"}`;
   }
 
   /** Next comeback threshold, from Off (0) to the schema's most losses. */
@@ -207,6 +214,7 @@ export class SettingsViewMapper {
         const nested = issue.path[1];
         if (nested === "elections") out.elections ??= issue.message;
         else if (nested === "maxShips") out.maxShips ??= issue.message;
+        else if (nested === "respawnTurns") out.respawnTurns ??= issue.message;
         else if (nested === "turnSeconds") out.turnSeconds ??= issue.message;
         else if (nested === "startingUnits") out.startingCredits ??= issue.message;
         else if (nested === "scale") out.rewardScalePercent ??= issue.message;
@@ -219,7 +227,9 @@ export class SettingsViewMapper {
         key === "galaxyId" ||
         key === "winCondition" ||
         key === "maxPlayers" ||
-        key === "botDifficulty" ||
+        key === "botAim" ||
+        key === "enemyBotAim" ||
+        key === "aiIncomePercent" ||
         key === "mods"
       ) {
         out[key] ??= issue.message;

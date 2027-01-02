@@ -316,6 +316,8 @@ pub struct CategoryModes {
 
 /// Largest pack one purchase can add.
 pub const MAX_PACK: u32 = 64;
+/// Most turns a lost last ship may wait before it respawns; 0 respawns it at once.
+pub const MAX_RESPAWN_TURNS: u32 = 3;
 
 /// Pack size as a line: `base + per_player * players_per_side`, rounded and kept within 1 to [`MAX_PACK`].
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -409,13 +411,11 @@ pub struct Loadout {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct ElectionRules {
-    /// Minimum petition signatures (at least 1).
+    /// Fewest players who must stand to open a ballot (at least 1).
     pub petition_minimum: u32,
-    /// Petition signatures as a percent of the side (0 to 100).
-    pub petition_percent: u32,
     /// Ballot length in seconds (at least 1).
     pub ballot_seconds: u32,
-    /// Percent of the side that must vote (0 to 100).
+    /// Percent of the side that must stand to open a ballot, and then vote in it (0 to 100).
     pub quorum_percent: u32,
     /// Turns a new commander is immune from petitions.
     pub immunity_turns: u32,
@@ -429,8 +429,7 @@ impl Default for ElectionRules {
     /// Schema defaults.
     fn default() -> Self {
         Self {
-            petition_minimum: 3,
-            petition_percent: 25,
+            petition_minimum: 2,
             ballot_seconds: 30,
             quorum_percent: 40,
             immunity_turns: 2,
@@ -450,7 +449,7 @@ pub struct Balance {
     pub rounding: Rounding,
     /// Capture reward in units, paid to the attacker that takes an enemy world; holding one pays a share of it.
     pub win_reward: f64,
-    /// Ground loss reward in units, paid to an attacker whose ground attack fails.
+    /// Loss reward in units, paid to the side that loses a battle, attacking or defending.
     pub loss_reward: f64,
     /// Share of the capture payout (planet multiplier and battle income included) a side earns for holding its own
     /// world against an attack; 0 pays nothing.
@@ -487,6 +486,8 @@ pub struct Balance {
     pub turn_seconds: u32,
     /// Ships per side (1 to 16).
     pub max_ships: u32,
+    /// Turns a side's lost last ship waits before it is back (0 to [`MAX_RESPAWN_TURNS`]; 0 respawns it at once).
+    pub respawn_turns: u32,
     /// Commander elections.
     pub elections: ElectionRules,
 }
@@ -515,7 +516,8 @@ impl Default for Balance {
             pack_scaling: PackScaling::default(),
             loadout: PerSide::default(),
             turn_seconds: 180,
-            max_ships: 3,
+            max_ships: 2,
+            respawn_turns: 1,
             elections: ElectionRules::default(),
         }
     }
@@ -584,6 +586,7 @@ impl Balance {
         need(self.tiers.ladders().iter().all(|(_, ladder)| ladder.iter().all(|v| *v >= 0.0)), "tiers", "Must not be negative");
         need(self.turn_seconds <= 3600, "turnSeconds", "Must be between 0 and 3600");
         need((1..=16).contains(&self.max_ships), "maxShips", "Must be between 1 and 16");
+        need(self.respawn_turns <= MAX_RESPAWN_TURNS, "respawnTurns", "Must be between 0 and 3");
         for (path, formula) in [("packScaling.reinforcements", self.pack_scaling.reinforcements), ("packScaling.vehicles", self.pack_scaling.vehicles)] {
             need((0.0..=f64::from(MAX_PACK)).contains(&formula.base), path, "Base must be between 0 and 64");
             need((0.0..=16.0).contains(&formula.per_player), path, "Per player must be between 0 and 16");
@@ -593,7 +596,6 @@ impl Balance {
         }
         let rules = &self.elections;
         need(rules.petition_minimum >= 1, "elections.petitionMinimum", "Must be at least 1");
-        need(rules.petition_percent <= 100, "elections.petitionPercent", "Must be between 0 and 100");
         need(rules.ballot_seconds >= 1, "elections.ballotSeconds", "Must be at least 1");
         need(rules.quorum_percent <= 100, "elections.quorumPercent", "Must be between 0 and 100");
         need(rules.commander_disconnect_grace_seconds <= 60, "elections.commanderDisconnectGraceSeconds", "Must be between 0 and 60");

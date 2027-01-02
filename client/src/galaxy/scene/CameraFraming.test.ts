@@ -5,6 +5,7 @@ import {
   applyBattleShot,
   battleHoldsCamera,
   battleShot,
+  cameraStillMoving,
   startShot,
   stepTurnFocus,
   type CameraBounds,
@@ -79,5 +80,15 @@ describe("battle focus", () => {
     expect(state.gz).toBe(-10);
     expect(state.wasTurnFocus).toBe(false);
     expect(state.savedGoalDist).toBeNull();
+  });
+});
+
+describe("cameraStillMoving", () => {
+  const still = { x: 0, z: 0, gx: 0, gz: 0, dist: 10, goalDist: 10 };
+
+  it("is true during a zoom or a pan and false once nearly there", () => {
+    expect(cameraStillMoving({ ...still, goalDist: 3.5 })).toBe(true);
+    expect(cameraStillMoving({ ...still, gx: 8 })).toBe(true);
+    expect(cameraStillMoving({ ...still, goalDist: 9.5, gz: 0.5 })).toBe(false);
   });
 });

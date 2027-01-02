@@ -3,7 +3,7 @@
 mod support;
 
 use gc_content::{PerSide, PlanetId, Side};
-use gc_domain::{Command, PhaseName, PlayerId, Reject, Viewer, Vote};
+use gc_domain::{Command, Event, PhaseName, PlayerId, Reject, Stage, Viewer, Vote};
 use serde_json::{Value, json};
 use support::{Driver, Options, seat};
 
@@ -224,6 +224,23 @@ fn a_ship_cannot_be_ordered_onto_a_planet_a_friendly_ship_holds() {
     );
 }
 
+/// The counterpart of the friendly-ship refusal, on a neutral waypoint so only the ship is there to fight.
+#[test]
+fn a_ship_may_be_ordered_onto_a_planet_an_enemy_ship_holds_and_it_starts_an_orbit_battle() {
+    let mut d = started(json!({}));
+    d.order(Side::A, "a2").unwrap();
+    d.order(Side::B, "b2").unwrap();
+    d.confirm_both();
+    d.order(Side::B, "w1").unwrap();
+    d.confirm_both();
+    assert!(d.order(Side::A, "w1").is_ok());
+    let events = d.confirm_both();
+    assert!(events.iter().any(|event| matches!(
+        event,
+        Event::BattleDeclared { fight } if fight.planet == planet("w1") && fight.attacker == Side::A && fight.stage == Stage::Orbit
+    )));
+}
+
 #[test]
 fn clearing_an_order_leaves_the_ship_holding() {
     let mut d = started(json!({}));
@@ -392,7 +409,7 @@ fn with_turn_seconds_zero_there_is_no_deadline() {
 fn singleplayer_has_no_deadline_even_with_turn_seconds_set_or_after_a_reload() {
     let mut d = Driver::started(&Options {
         seats: vec![seat(0, Side::A)],
-        singleplayer: true,
+        play: gc_domain::Play::Singleplayer,
         settings: json!({ "gameplay": { "turnSeconds": 120 } }),
         ..Options::default()
     });
@@ -787,7 +804,7 @@ fn votes_are_advisory_and_reset_when_the_next_planning_window_opens() {
 /// A side with no world and an unplaced ship can still end an untimed turn.
 #[test]
 fn a_side_left_with_only_an_unplaced_ship_can_end_its_turn_and_the_turn_resolves() {
-    let mut d = started(json!({ "gameplay": { "turnSeconds": 0 } }));
+    let mut d = started(json!({ "gameplay": { "turnSeconds": 0, "respawnTurns": 0 } }));
     d.order(Side::B, "acap").unwrap();
     d.confirm_both();
     d.report(Side::B).unwrap();

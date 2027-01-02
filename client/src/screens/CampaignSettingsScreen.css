@@ -406,6 +406,96 @@
   outline: none;
 }
 
+/* A slider that is only its ticks: a thumb snaps along them, with named ticks labelled under it. */
+.cs-notches {
+  position: relative;
+  width: 380px;
+  height: 48px;
+}
+
+/* The rail is inset so the end labels stay centred under their ticks. */
+.cs-notch-rail {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  top: 0;
+  height: 30px;
+}
+
+.cs-notch-rail::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 15px;
+  height: 1px;
+  background: #4c5357;
+}
+
+.cs-notch-rail i {
+  position: absolute;
+  top: 9px;
+  width: 1px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font: 500 12px/14px "Roboto Condensed", sans-serif;
+  font-style: normal;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.cs-notch-rail i::before {
+  content: "";
+  width: 1px;
+  height: 13px;
+  margin-bottom: 8px;
+  background: #8b979d;
+}
+
+.cs-notch-rail b {
+  position: absolute;
+  top: 3px;
+  width: 8px;
+  height: 25px;
+  margin-left: -4px;
+  background: #dde7ec;
+}
+
+.cs-st.is-foc .cs-notch-rail b {
+  background: var(--amber-fill);
+  filter: var(--amber-bar-filter);
+}
+
+.cs-st.is-foc .cs-notch-rail i {
+  color: var(--amber);
+}
+
+.cs-st.is-foc .cs-notch-rail i::before {
+  background: var(--amber);
+}
+
+.cs-notches input[type="range"] {
+  position: absolute;
+  left: 28px;
+  top: 0;
+  width: calc(100% - 56px);
+  height: 30px;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.cs-notches input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 1px;
+  height: 30px;
+}
+
 .cs-sl {
   background: #4c5357;
   overflow: visible;
@@ -817,5 +907,4 @@
   text-transform: uppercase;
   color: var(--bad);
 }
-
 

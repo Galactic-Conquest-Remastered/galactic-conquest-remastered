@@ -2,9 +2,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import rebelLogo from "../assets/faction-rebel.svg";
 import empireLogo from "../assets/faction-empire.svg";
-import { useIsHost, useIsSingleplayer, useJoinCode } from "../app/AppSession.js";
+import { useIsHost, useJoinCode, usePlay } from "../app/AppSession.js";
+import { PLAY_LABELS, type Play } from "@shared/game/play.js";
 import { LocalLobbyDraft, useLobbyDraft } from "../app/LocalLobbyDraft.js";
 import { ShippedCatalog } from "../app/ShippedCatalog.js";
+import { JoinCodes } from "../net/JoinCodes.js";
 import { getPlayerDisplayName } from "../campaigns.js";
 import { CampaignChat } from "../chat/CampaignChat.js";
 import { emblemUrl } from "../galaxy/FactionEmblem.js";
@@ -15,6 +17,7 @@ import { Result } from "true-myth/result";
 import { ConfirmDialog, NoticeDialog, StartWithoutDialog } from "../ui/BfDialog";
 import { CopyJoinCodeButton } from "../ui/CopyJoinCodeButton";
 import { MatchStartBar } from "../ui/MatchStartBar";
+import { StarButton } from "../ui/StarButton";
 import { playClickSound, playHoverSound } from "../ui/sounds";
 import type { Side } from "../net/wire/primitives.js";
 import { CommandErrorText } from "../net/CommandErrorText.js";
@@ -51,7 +54,7 @@ type LobbyScreenProps = {
   role: LobbyRole;
   campaignName: string;
   gameId: string;
-  singleplayer?: boolean;
+  play?: Play;
   crumbs?: readonly string[];
   onLeave: () => void;
   onEditSettings?: () => void;
@@ -79,7 +82,7 @@ export function LobbyScreen({
   role,
   campaignName,
   gameId,
-  singleplayer: singleplayerProp,
+  play: playProp,
   crumbs: crumbsProp,
   onLeave,
   onEditSettings,
@@ -98,11 +101,13 @@ export function LobbyScreen({
   const { playerID, isHost: seatIsHost, localPlayer } = useConquestStatus();
   const session = useConquestSession();
   const isHostRole = useIsHost() || role === "host";
-  const sessionSingleplayer = useIsSingleplayer();
+  const sessionPlay = usePlay();
   const devSpLobby =
     import.meta.env.DEV &&
     new URLSearchParams(window.location.search).get("screen") === "sp-lobby";
-  const isSingleplayer = singleplayerProp ?? (sessionSingleplayer || devSpLobby);
+  const play: Play = playProp ?? (devSpLobby ? "singleplayer" : sessionPlay);
+  const isSingleplayer = play === "singleplayer";
+  const isCoop = play === "coop";
   const draft = useLobbyDraft();
   const joinCodeFromApp = useJoinCode();
 
@@ -133,7 +138,7 @@ export function LobbyScreen({
   const promptOpen = leaveOpen || launchError !== null || startWithoutOpen || covered;
 
   const inLobbyPhase = !view || view.phase === "lobby";
-  const debugSkipBattles = view ? view.settings.debugSkipBattles : draft.debugSkipBattles;
+  const battleCheats = view ? view.settings.battleCheats : draft.battleCheats;
   const mapper = LobbyViewMapper.instance;
 
   const modSyncView = useMemo(() => {
@@ -184,7 +189,13 @@ export function LobbyScreen({
   }, [view, galaxies, playerID, draft, campaignName, isHostRole, mapper]);
 
   const joinCode = joinCodeFromApp.trim() || gameId.trim() || "—";
+  const campaign = JoinCodes.instance.identity(joinCode);
   const mySide = localPlayer?.side ?? null;
+  // Co-op: the side the AI plays, which nobody can join. The host moves the humans' team before the start.
+  const aiSide: Side | null = isCoop ? ((view?.coopSide ?? "a") === "a" ? "b" : "a") : null;
+  const canMoveTeam = isCoop && isHostRole && (view === undefined || (seatIsHost && inLobbyPhase));
+  // Co-op counts seats on the one human team, half of max players.
+  const shownMax = isCoop ? Math.floor(facts.maxPlayers / 2) : facts.maxPlayers;
   // Before the start any player switches; after it only a late joiner who still has no side picks. An observer the
   // host moved off the sides never picks.
   const observing = localPlayer?.role === "observer";
@@ -194,7 +205,7 @@ export function LobbyScreen({
     isSingleplayer
       ? ["Play", "Singleplayer", "New"]
       : isHostRole
-        ? ["Play", "Multiplayer", "New"]
+        ? ["Play", "Multiplayer", PLAY_LABELS[play], "New"]
         : ["Join"]
   );
   const factionIds = view ? { a: view.factions.a.id, b: view.factions.b.id } : draft.factions;
@@ -307,6 +318,7 @@ export function LobbyScreen({
 
   // Corner tag of a side card; null when the player cannot pick sides.
   function sideTag(side: Side): string | null {
+    if (side === aiSide) return canMoveTeam ? "Switch team" : null;
     if (mySide === side) return "Your team";
     if (!canPickSide) return null;
     if (sideFull(side)) return "Full";
@@ -315,6 +327,10 @@ export function LobbyScreen({
 
   // Switches sides before the start; after it, a late joiner without a side picks one once.
   function pickSide(side: Side) {
+    if (side === aiSide) {
+      if (session && canMoveTeam) void session.commands.setCoopSide(side);
+      return;
+    }
     if (!session || !canPickSide || mySide === side || sideFull(side)) return;
     void session.commands.switchSide(side);
   }
@@ -334,13 +350,13 @@ export function LobbyScreen({
     return refusalOf(session?.commands.assignSide(playerId, side));
   }
 
-  // Host toggles debug battle skip (no Battlefront/Kyber boot, host side auto-wins).
-  function toggleDebugSkipBattles() {
+  // Host toggles the dev battle cheats (Win and Surrender on every live battle).
+  function toggleBattleCheats() {
     if (!isHostRole) return;
-    const next = !debugSkipBattles;
-    LocalLobbyDraft.instance.patch({ debugSkipBattles: next });
+    const next = !battleCheats;
+    LocalLobbyDraft.instance.patch({ battleCheats: next });
     if (session && inLobbyPhase && seatIsHost) {
-      void session.commands.editSettings({ debugSkipBattles: next });
+      void session.commands.editSettings({ battleCheats: next });
     }
   }
 
@@ -404,7 +420,7 @@ export function LobbyScreen({
             <span>
               <UsersIcon />
               Players <b>{view ? players.length : facts.playerCount}</b>{" "}
-              <em>/ {facts.maxPlayers}</em>
+              <em>/ {shownMax}</em>
             </span>
             {showModSync && modSyncView ? (
               <span>
@@ -422,8 +438,9 @@ export function LobbyScreen({
             factionName={factionNames[side]}
             selected={mySide === side}
             tag={sideTag(side)}
-            locked={mySide !== side && (!canPickSide || sideFull(side))}
+            locked={side === aiSide ? !canMoveTeam : mySide !== side && (!canPickSide || sideFull(side))}
             count={view ? mapper.sideCount(view, side) : null}
+            ai={side === aiSide}
             showPlayerCount={!isSingleplayer}
             fadeDelayMs={index * 100}
             onPick={() => pickSide(side)}
@@ -487,6 +504,19 @@ export function LobbyScreen({
                 Settings
               </button>
             )}
+            {!isHostRole && !isSingleplayer && campaign ? (
+              <StarButton
+                className="lb-act-btn lb-star"
+                labelled
+                star={{
+                  ...campaign,
+                  name: facts.campaignName,
+                  play: isCoop ? "coop" : "pvp",
+                  factionA: factionNames.a,
+                  factionB: factionNames.b,
+                }}
+              />
+            ) : null}
           </div>
           <div className="lb-pn-kv">
             <span>Matchup</span>
@@ -497,13 +527,19 @@ export function LobbyScreen({
             <b>{facts.galaxyLabel}</b>
           </div>
           <div className="lb-pn-kv">
-            <span>{isSingleplayer ? "Mode" : "Host"}</span>
-            <b>{isSingleplayer ? "Singleplayer" : facts.hostName}</b>
+            <span>Mode</span>
+            <b>{PLAY_LABELS[play]}</b>
           </div>
+          {isSingleplayer ? null : (
+            <div className="lb-pn-kv">
+              <span>Host</span>
+              <b>{facts.hostName}</b>
+            </div>
+          )}
         </div>
 
         {/* Dev builds only: the panel is compiled out of production builds. */}
-        {import.meta.env.DEV && (isHostRole || debugSkipBattles) ? (
+        {import.meta.env.DEV && (isHostRole || battleCheats) ? (
           <div
             className={`lb-pn lb-pn--debug${isSingleplayer ? " is-sp" : ""}${showModsPanel ? " has-mods" : ""} menu-enter-fade`}
             style={{ animationDelay: isSingleplayer ? "280ms" : "340ms" }}
@@ -511,20 +547,20 @@ export function LobbyScreen({
           >
             <div className="lb-pn-lbl">Debug</div>
             <div className="lb-pn-row lb-pn-row--dbg">
-              <span className="lb-pn-dbg-name">Skip battles (auto-win)</span>
+              <span className="lb-pn-dbg-name">Battle cheats</span>
               {isHostRole ? (
                 <button
                   type="button"
-                  className={`lb-act-btn${debugSkipBattles ? " is-on" : ""}`}
-                  aria-pressed={debugSkipBattles}
+                  className={`lb-act-btn${battleCheats ? " is-on" : ""}`}
+                  aria-pressed={battleCheats}
                   disabled={!inLobbyPhase}
                   onMouseEnter={playHoverSound}
                   onClick={() => {
                     playClickSound("soft");
-                    toggleDebugSkipBattles();
+                    toggleBattleCheats();
                   }}
                 >
-                  {debugSkipBattles ? "On" : "Off"}
+                  {battleCheats ? "On" : "Off"}
                 </button>
               ) : (
                 <b className="lb-pn-dbg-stat">Active</b>
@@ -638,6 +674,7 @@ export function LobbyScreen({
           onBan={ban}
           onSetSide={isHostRole && seatIsHost ? setSide : undefined}
           fullSides={{ a: sideFull("a"), b: sideFull("b") }}
+          aiSide={aiSide}
           onClose={() => {
             if (!holdRoster && !startWithRoster) setRoster(false);
           }}
@@ -675,6 +712,8 @@ type TeamCardProps = {
   locked: boolean;
   count: number | null;
   showPlayerCount?: boolean;
+  /** The co-op side the AI plays. */
+  ai?: boolean;
   fadeDelayMs: number;
   onPick: () => void;
 };
@@ -689,6 +728,7 @@ function TeamCard({
   locked,
   count,
   showPlayerCount = true,
+  ai = false,
   fadeDelayMs,
   onPick,
 }: TeamCardProps) {
@@ -715,7 +755,12 @@ function TeamCard({
       <div className="lb-cd-ct">
         <div className="lb-aur">{factionName}</div>
         <h3>{factionName}</h3>
-        {showPlayerCount ? <PlayerCountRow count={count} /> : null}
+        {ai ? (
+          <div className="lb-rule pc-row">
+            <span>Opponent</span>
+            <span className="pc-value">AI</span>
+          </div>
+        ) : showPlayerCount ? <PlayerCountRow count={count} /> : null}
       </div>
     </button>
   );

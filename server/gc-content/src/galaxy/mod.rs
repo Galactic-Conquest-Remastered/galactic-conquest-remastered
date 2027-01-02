@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::battle_link::BattleLink;
 use crate::bonus::{Bonus, has_shipyard};
 use crate::map_catalog::MapMode;
+use crate::native_worlds::Era;
 use crate::slug::Slug;
 use crate::{PerSide, Side};
 
@@ -124,6 +125,19 @@ pub struct Layout {
     pub tilt: Option<f64>,
 }
 
+/// The match a planet plays in `era` instead of one of its own matches, when cross-era battles are off and that
+/// match is not playable there.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct EraFallback {
+    /// The era it covers.
+    pub era: Era,
+    /// The planet match it stands in for.
+    #[serde(rename = "match")]
+    pub backs: MapMode,
+    /// The match played instead.
+    pub battle: MapMode,
+}
+
 /// One planet, station, or waypoint in a galaxy.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -144,6 +158,8 @@ pub struct Planet {
     battle: Option<BattleLink>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     fallback_battle: Option<MapMode>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    era_fallbacks: Vec<EraFallback>,
 }
 
 impl Planet {
@@ -224,6 +240,12 @@ impl Planet {
     #[must_use]
     pub fn fallback_battle(&self) -> Option<&MapMode> {
         self.fallback_battle.as_ref()
+    }
+
+    /// The matches that stand in for this planet's own on native maps.
+    #[must_use]
+    pub fn era_fallbacks(&self) -> &[EraFallback] {
+        &self.era_fallbacks
     }
 }
 

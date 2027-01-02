@@ -1,6 +1,7 @@
 // Top-left commander tracker: both sides' commander, turn-ready, and bad connection state.
 import { useEffect, useState, type CSSProperties } from "react";
-import { useIsSingleplayer } from "../app/AppSession.js";
+import { usePlay } from "../app/AppSession.js";
+import { useCampaignView } from "../net/hooks/useCampaignView.js";
 import { FactionEmblem } from "./FactionEmblem";
 import type { CommanderRowView, GalaxyViewState, Side } from "./model/types.js";
 import { factionPalette } from "./model/presentation.js";
@@ -25,17 +26,17 @@ type ConnectionBadge = {
 export function commanderLabel(
   commander: CommanderRowView,
   factions: Factions,
-  singleplayer = false,
+  ai = false,
 ): string {
   const faction = factions[commander.side];
   if (commander.playerId === null) {
-    return `${faction.name} · ${singleplayer ? "AI" : "Vacant"}`;
+    return `${faction.name} · ${ai ? "AI" : "Vacant"}`;
   }
   return commander.name ? `${faction.name} · ${commander.name}` : faction.name;
 }
 
-function rowStatus(c: CommanderRowView, singleplayer = false): CommanderTurnStatus {
-  if (c.playerId === null && !singleplayer) return "Vacant";
+function rowStatus(c: CommanderRowView, ai = false): CommanderTurnStatus {
+  if (c.playerId === null && !ai) return "Vacant";
   return c.done ? "Done" : "Deciding";
 }
 
@@ -84,13 +85,14 @@ type RowProps = {
   commander: CommanderRowView;
   factions: Factions;
   own: boolean;
-  singleplayer: boolean;
+  /** The AI commands this side. */
+  ai: boolean;
 };
 
-function CommanderRow({ commander, factions, own, singleplayer }: RowProps) {
+function CommanderRow({ commander, factions, own, ai }: RowProps) {
   const skin = SidePresentation.instance.visualSkin(commander.side);
   const faction = factions[commander.side];
-  const status = rowStatus(commander, singleplayer);
+  const status = rowStatus(commander, ai);
   const [elapsedSec, setElapsedSec] = useState(0);
 
   useEffect(() => {
@@ -117,7 +119,7 @@ function CommanderRow({ commander, factions, own, singleplayer }: RowProps) {
 
   return (
     <div
-      className={`gx-cmdr-row gx-cmdr--${skin}${own ? " is-own" : ""}${commander.playerId === null && !singleplayer ? " is-vacant" : ""}${rowConnClass}`}
+      className={`gx-cmdr-row gx-cmdr--${skin}${own ? " is-own" : ""}${commander.playerId === null && !ai ? " is-vacant" : ""}${rowConnClass}`}
       style={{
         "--side": factionPalette(
           commander.side,
@@ -129,7 +131,7 @@ function CommanderRow({ commander, factions, own, singleplayer }: RowProps) {
       <i className="gx-cmdr-hex" aria-hidden="true">
         <FactionEmblem factionId={faction.id} size={18} />
       </i>
-      <span className="gx-cmdr-name">{commanderLabel(commander, factions, singleplayer)}</span>
+      <span className="gx-cmdr-name">{commanderLabel(commander, factions, ai)}</span>
       {badge ? (
         <span className={`gx-cmdr-st gx-cmdr-st--${badge.tone}`}>
           <SignalMark tone={badge.tone} />
@@ -147,7 +149,10 @@ function CommanderRow({ commander, factions, own, singleplayer }: RowProps) {
 
 /** Compact scoreboard-style commander status panel in the top-left corner. */
 export function GalaxyScoreboard({ commanders, factions, viewerSide }: Props) {
-  const singleplayer = useIsSingleplayer();
+  const play = usePlay();
+  const coopSide = useCampaignView((view) => view?.coopSide);
+  // Singleplayer's empty seats are all the AI's; co-op's AI plays the side the team does not.
+  const aiHolds = (side: CommanderRowView["side"]) => play === "singleplayer" || (play === "coop" && side !== (coopSide ?? "a"));
   return (
     <aside className="gx-cmdr gx-hit" aria-label="Commanders">
       {commanders.map((c) => (
@@ -156,7 +161,7 @@ export function GalaxyScoreboard({ commanders, factions, viewerSide }: Props) {
           commander={c}
           factions={factions}
           own={viewerSide === c.side}
-          singleplayer={singleplayer}
+          ai={aiHolds(c.side)}
         />
       ))}
     </aside>

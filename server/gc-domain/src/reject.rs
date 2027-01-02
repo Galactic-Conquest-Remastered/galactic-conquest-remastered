@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 
-use crate::office::CallBlock;
+use crate::office::{CallBlock, HandOverBlock};
 
 /// A refused command. The campaign is unchanged when a command is rejected.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, thiserror::Error)]
@@ -62,7 +62,7 @@ pub enum Reject {
     /// The side has its maximum number of ships.
     #[error("ship limit reached")]
     ShipLimit,
-    /// The cruel AI bought a ship too recently to buy another.
+    /// A high-income AI bought a ship too recently to buy another.
     #[error("ship purchase on cooldown")]
     ShipCooldown,
     /// Ships may only be built on an owned, empty, capturable planet.
@@ -89,6 +89,12 @@ pub enum Reject {
     /// A petition cannot be called now.
     #[error("a petition cannot be called: {0}")]
     ElectionBlocked(CallBlock),
+    /// The commander cannot hand over the office now.
+    #[error("command cannot be handed over: {0}")]
+    HandOverBlocked(HandOverBlock),
+    /// The named successor is not a connected teammate.
+    #[error("that player cannot take command")]
+    BadSuccessor,
     /// No petition is open.
     #[error("no petition is open")]
     NoPetition,
@@ -140,6 +146,15 @@ pub enum Reject {
     /// Surrender is only possible against the AI opponent.
     #[error("surrender is only possible against the AI")]
     NotSingleplayer,
+    /// A co-op commander may give a battle up only while nobody else is in the match.
+    #[error("surrender is only possible while you are alone in the match")]
+    NotAlone,
+    /// Winning a battle outright needs the battle cheats setting.
+    #[error("battle cheats are off")]
+    CheatsOff,
+    /// Co-op seats go on the team's side only.
+    #[error("the AI plays that side")]
+    AiSide,
     /// The frame named a command id, but its command did not parse.
     #[error("the command could not be read: {0}")]
     Unreadable(String),

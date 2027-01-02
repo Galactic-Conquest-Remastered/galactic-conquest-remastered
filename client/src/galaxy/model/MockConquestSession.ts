@@ -1,4 +1,5 @@
 // DEV-only session for `?mock=1`: serves Rust-generated fixture views, acks every command without rules, and echoes chat.
+import { Result } from "true-myth/result";
 import { Task } from "true-myth/task";
 import { CampaignCommands, CommandSink } from "../../net/CampaignCommands.js";
 import { ConquestSessionPort, type SeatAuth } from "../../net/ConquestSessionPort.js";
@@ -9,9 +10,12 @@ import { ChatHistory } from "../../net/ChatHistory.js";
 import { ServerClock } from "../../net/ServerClock.js";
 import type { ChatChannel, ChatLine } from "../../net/wire/chat.js";
 import type { Command } from "../../net/wire/commands.js";
+import type { SaveAction, SaveList, SaveSummary } from "../../net/wire/http.js";
 import type { CampaignEvent } from "../../net/wire/events.js";
 import type { CampaignView } from "../../net/wire/view.js";
 import { WireFixtures } from "../../net/wire/WireFixtures.js";
+import { MoveTestSink, moveTestBoard } from "./MockMoveTest.js";
+import type { Play } from "@shared/game/play.js";
 
 export type MockSessionOptions = {
   /** Local link warning preview: degraded | losing | disconnected. */
@@ -20,12 +24,14 @@ export type MockSessionOptions = {
   cmdrHealth?: string;
   /** Own commander lost-connection grace preview. */
   cmdrLost?: boolean;
-  /** Commander auto-succession notice preview. */
-  cmdrSuccession?: boolean;
+  /** Commander change notice preview: `handover`, or any other value for an automatic succession. */
+  cmdrSuccession?: string;
   /** Live ready battle preview (banner, Surrender). */
   battle?: boolean;
   /** Battle whose server failed to start (banner error, host Retry). */
   battleFailed?: boolean;
+  /** Battle cheats preview: the campaign setting on (Surrender and Win on a live battle). */
+  cheats?: boolean;
   /** Victory preview: `battle` or `campaign`. */
   victory?: string;
   /** Defeat preview: `battle` or `campaign`. */
@@ -48,10 +54,16 @@ export type MockSessionOptions = {
   moveDemo?: boolean;
   /** Gives the viewer's side the comeback bonus after a short delay: on its first ship (`ship`) or on a respawn (`respawn`). */
   comebackDemo?: string;
-  /** Singleplayer preview: hosting marked singleplayer and a planning clock with no time limit, as the server sends it. */
-  singleplayer?: boolean;
+  /** Loses the viewer side's fleet and holds it for this many respawn turns, counting one down every few seconds. */
+  respawnDemo?: number;
+  /** Adds a turn to the respawn demo where no world is free. */
+  respawnBlocked?: boolean;
+  /** Mode preview: `singleplayer` also drops the planning clock's time limit, as the server does. */
+  play?: Play;
   /** History preview: 30 turns of made-up credits, troops and total upgrades per side in place of the fixture's one. */
   longTrends?: boolean;
+  /** Move test: enemy ships beside the viewer's first ship, orders that stick, and a Reset button. */
+  moveTest?: boolean;
 };
 
 /** Delay before the order preview lands, so the first snapshot seeds the notice diff. */
@@ -63,6 +75,8 @@ const CREDITS_LOOP_MS = 13000;
 /** Move preview: first move after load, then one move each way per loop (room for orbit, turn, wind-up, jump and arrival). */
 const MOVE_DEMO_FIRST_MS = 2000;
 const MOVE_DEMO_LOOP_MS = 16000;
+/** Respawn preview: how long each turn of the wait lasts. */
+const RESPAWN_DEMO_TURN_MS = 6000;
 /** Ballot length of the closing-election preview. */
 const BALLOT_DEMO_MS = 5000;
 
@@ -91,7 +105,10 @@ class AckingSink extends CommandSink {
 
 /** Fake session used with `?mock` in DEV builds. */
 export class MockConquestSession extends ConquestSessionPort {
-  private readonly commandSenders = new CampaignCommands(new AckingSink());
+  private commandSenders = new CampaignCommands(new AckingSink());
+  private saveSlots: SaveSummary[] = sampleSaves();
+  /** Move test only: puts the starting board back; null otherwise. */
+  resetMoveTest: (() => void) | null = null;
 
   private constructor(private readonly store: ConquestSessionStore) {
     super();
@@ -104,8 +121,10 @@ export class MockConquestSession extends ConquestSessionPort {
     const shown = options.battleFailed ? MockConquestSession.withFailedServer(fixture) : fixture;
     const paused = options.waiting ? { ...shown, waitingFor: ["b" as const] } : shown;
     const filled = options.fullFleets ? MockConquestSession.withFullFleets(paused) : paused;
-    const solo = options.singleplayer ? MockConquestSession.asSingleplayer(filled) : filled;
-    const view = options.longTrends ? MockConquestSession.withLongTrends(solo) : solo;
+    const solo = options.play ? MockConquestSession.asPlay(filled, options.play) : filled;
+    const trended = options.longTrends ? MockConquestSession.withLongTrends(solo) : solo;
+    const boarded = options.moveTest ? moveTestBoard(trended) : trended;
+    const view = options.cheats ? { ...boarded, settings: { ...boarded.settings, battleCheats: true } } : boarded;
     ServerClock.instance.noteServerNow(view.serverTime);
     const store = new ConquestSessionStore(view.you?.id ?? playerID);
     const link = options.connHealth ? LINK_PREVIEWS[options.connHealth] : undefined;
@@ -117,15 +136,24 @@ export class MockConquestSession extends ConquestSessionPort {
       ...(link ? { localConnection: link } : {}),
     });
     const session = new MockConquestSession(store);
+    if (options.moveTest) session.startMoveTest(view);
     if (options.orderDemo) window.setTimeout(() => session.orderFirstShip(), ORDER_DEMO_MS);
     const comeback = options.comebackDemo;
     if (comeback) window.setTimeout(() => session.gainComeback(comeback === "respawn"), ORDER_DEMO_MS);
+    const wait = options.respawnDemo;
+    if (wait) window.setTimeout(() => session.waitForRespawn(wait, options.respawnBlocked ?? false), ORDER_DEMO_MS);
     if (options.inactionDemo) window.setTimeout(() => session.timeOutIdleTurn(), ORDER_DEMO_MS);
     if (options.chatDemo) window.setTimeout(() => session.postOthersLine(), ORDER_DEMO_MS);
     if (options.creditsDemo) session.loopCreditsDemo(0);
     if (options.moveDemo) window.setTimeout(() => session.loopMoveDemo(), MOVE_DEMO_FIRST_MS);
     if (options.election === "closing") window.setTimeout(() => void session.closeBallot(), BALLOT_DEMO_MS);
     return session;
+  }
+
+  /** Makes ship orders stick and lets Reset publish `start` again. */
+  private startMoveTest(start: CampaignView): void {
+    this.commandSenders = new CampaignCommands(new MoveTestSink(this.store));
+    this.resetMoveTest = () => this.store.update({ view: start, version: this.store.getSnapshot().version + 1 });
   }
 
   /** The view with its ballot closing a few seconds from now (`closing`), open to the viewer (`join`), or calls on a two-turn cooldown (`cooldown`). */
@@ -210,6 +238,8 @@ export class MockConquestSession extends ConquestSessionPort {
       { type: "creditsEarned", side, amount: 980, source: capture ? "captured" : "conquered", planet: capture ? "corellia" : "ryloth" },
       { type: "creditsEarned", side, amount: 300, source: "defended", planet: "hoth" },
       { type: "creditsEarned", side, amount: 240, source: "attackLost", planet: "kuat" },
+      { type: "stockLost", side, owner: "players", item: "rebel-rocket-trooper", name: "Rocket Trooper", count: 5 },
+      { type: "stockLost", side, owner: "bots", item: "rebel-rocket-trooper", name: "Rocket Trooper", count: 6 },
       { type: "creditsEarned", side, amount: 150, source: "trade", planet: null },
     ];
     const playback = capture ? 1300 + 300 : 0;
@@ -291,13 +321,32 @@ export class MockConquestSession extends ConquestSessionPort {
     });
   }
 
+  /** Opens a turn with the viewer side's ships gone and one waiting `turns`, counts down until it is back, then loses it again. */
+  private waitForRespawn(wait: number, blocked: boolean, turns = wait): void {
+    const view = this.store.getSnapshot().view;
+    const side = view?.you?.side;
+    if (!view || !side) return;
+    const fleet = view.fleets[side];
+    const planet = fleet.respawning?.planet ?? fleet.ships[0]?.planet;
+    if (!planet) return;
+    const turn = view.turn + 1;
+    const back = { id: "99", planet, order: null, destroyed: false, purchasedTurn: null, regeneratedTurn: turn, votes: { count: 0, myVote: null, voters: [] } };
+    const waiting = turns >= (blocked ? 0 : 1);
+    const next = waiting ? { ...fleet, ships: [], respawning: { id: back.id, planet, turns } } : { ...fleet, ships: [back], respawning: null };
+    this.store.update({
+      view: { ...view, turn, serverTime: ServerClock.instance.nowMs(), fleets: { ...view.fleets, [side]: next } },
+      version: this.store.getSnapshot().version + 1,
+    });
+    window.setTimeout(() => this.waitForRespawn(wait, blocked, waiting ? turns - 1 : wait), RESPAWN_DEMO_TURN_MS);
+  }
+
   /** The fixture name for a seat and preview options. */
   static fixtureFor(playerID: string, options: MockSessionOptions): string {
     const outcome = options.defeat ?? options.victory;
     if (outcome === "campaign") return options.defeat ? "view-gameover-loser" : "view-gameover-winner";
     if (options.defeat === "battle") return "view-battle-lost";
     if (options.battle || options.battleFailed) return "view-battle";
-    if (options.cmdrSuccession) return "view-succession";
+    if (options.cmdrSuccession) return options.cmdrSuccession === "handover" ? "view-handover" : "view-succession";
     if (options.cmdrLost) return "view-cmdr-lost";
     if (options.cmdrHealth && ["degraded", "losing", "disconnected"].includes(options.cmdrHealth)) {
       return `view-cmdr-${options.cmdrHealth}`;
@@ -320,10 +369,14 @@ export class MockConquestSession extends ConquestSessionPort {
     return { ...view, trends: { a: side(0), b: side(1) } };
   }
 
-  /** The view as a singleplayer campaign: no turn timer, so a planning clock carries neither a deadline nor a paused remainder. */
-  private static asSingleplayer(view: CampaignView): CampaignView {
-    const clock = view.clock ? { ...view.clock, deadline: null, pausedRemainingMs: null, secondsLeft: 0 } : null;
-    return { ...view, hosting: { ...view.hosting, singleplayer: true }, clock };
+  /**
+   * The view as a campaign of mode `play`: co-op puts the team on the viewer's side; singleplayer has no turn timer, so
+   * a planning clock carries neither a deadline nor a paused remainder.
+   */
+  private static asPlay(view: CampaignView, play: Play): CampaignView {
+    const hosted = { ...view, hosting: { ...view.hosting, play }, coopSide: play === "coop" ? (view.you?.side ?? "a") : null };
+    if (play !== "singleplayer" || !view.clock) return hosted;
+    return { ...hosted, clock: { ...view.clock, deadline: null, pausedRemainingMs: null, secondsLeft: 0 } };
   }
 
   /** The battle view with its server marked failed, as the server shows a launch that did not start. */
@@ -374,8 +427,29 @@ export class MockConquestSession extends ConquestSessionPort {
     return null;
   }
 
+  /** Sample saves kept in memory, so the Save and Load dialogs can be previewed. */
+  async saves(action: SaveAction): Promise<Result<SaveList, string>> {
+    const turn = this.store.getSnapshot().view?.turn ?? 1;
+    const made = (id: string, name: string): SaveSummary => ({ id, name, turn, savedAt: Date.now() });
+    if (action.type === "create") this.saveSlots = [made(`mock${this.saveSlots.length}`, action.name), ...this.saveSlots];
+    if (action.type === "overwrite") this.saveSlots = [made(action.saveId, action.name), ...this.saveSlots.filter((row) => row.id !== action.saveId)];
+    if (action.type === "rename") this.saveSlots = this.saveSlots.map((row) => (row.id === action.saveId ? { ...row, name: action.name } : row));
+    if (action.type === "delete") this.saveSlots = this.saveSlots.filter((row) => row.id !== action.saveId);
+    return Result.ok({ saves: this.saveSlots });
+  }
+
   /** Marks the mock session disconnected. */
   dispose(): void {
     this.store.update({ status: "disconnected", closedReason: "stopped" });
   }
+}
+
+/** Saves the preview opens with, newest first. */
+function sampleSaves(): SaveSummary[] {
+  const at = (month: number, day: number, hour: number, minute: number) => new Date(2026, month - 1, day, hour, minute).getTime();
+  return [
+    { id: "mock-c", name: "Before the Hoth assault", turn: 7, savedAt: at(12, 28, 21, 42) },
+    { id: "mock-b", name: "New campaign - Turn 5", turn: 5, savedAt: at(12, 27, 14, 5) },
+    { id: "mock-a", name: "New campaign - Turn 2", turn: 2, savedAt: at(12, 24, 9, 16) },
+  ];
 }

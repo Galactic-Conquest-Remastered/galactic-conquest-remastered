@@ -78,3 +78,6 @@ client/src-tauri/resources/kyber-plugin/*
 # Game art, sound and music, kept on disk only (scripts/build/assets.json lists them; the installer ships the folder). The EraLock mods stay in git.
 /client/game-assets/
 *.tsbuildinfo
+
+# The user's own reading list, kept on disk only.
+/TODOS.md

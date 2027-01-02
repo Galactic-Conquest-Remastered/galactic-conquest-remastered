@@ -1,6 +1,6 @@
 // Galaxy map HUD: turn bar, tabs, planet card, and Tab scoreboard.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useIsHost, useIsSingleplayer, useLeaveCampaign } from "../app/AppSession.js";
+import { useIsHost, useLeaveCampaign, usePlay } from "../app/AppSession.js";
 import { MasterServerHost } from "../app/MasterServerHost.js";
 import { useCampaignView } from "../net/hooks/useCampaignView.js";
 import { CampaignSummaryDialog, quitCampaignCopy } from "./battle/CampaignEnd";
@@ -10,6 +10,7 @@ import { useCommands } from "../net/hooks/useCommands.js";
 import { useConquestStatus } from "../net/hooks/useConquestStatus.js";
 import { planetById, type GalaxyViewState, type Planet, type Side } from "./galaxyData";
 import type { PlanetBonusView } from "./model/types.js";
+import { bonusMarkSide, planetBonusLabel } from "./model/PlanetBonuses.js";
 import { factionPalette } from "./model/presentation.js";
 import { SidePresentation } from "./model/SidePresentation.js";
 import type { CampaignViewState, ElectionViewState, ShopViewState } from "./model/types.js";
@@ -17,10 +18,11 @@ import { GalaxyScoreboard } from "./GalaxyScoreboard";
 import { FactionEmblem } from "./FactionEmblem";
 import { MatchScoreboard, useHoldTab } from "./MatchScoreboard";
 import { ShopPanel, type ShopAction } from "./ShopPanel";
-import { ElectionPanel } from "./ElectionPanel";
+import { CommandPanel, type CommandSubtab } from "./CommandPanel";
 import { CampaignPanel } from "./CampaignPanel";
 import { ElectionCallNotice } from "./ElectionCallNotice";
 import { CommanderSuccessionNotice } from "./CommanderSuccessionNotice";
+import { useSeenFocused } from "./hud/useSeenFocused.js";
 import { ElectionResultNotice } from "./ElectionResultNotice";
 import { closedBallot, type BallotOutcome } from "./model/electionNotices.js";
 import { ServerClock } from "../net/ServerClock.js";
@@ -32,7 +34,7 @@ import { planetShipYard, ShipYardSection } from "./ships/ShipYardSection";
 import "./ships/ships.css";
 import {
   CreditIcon,
-  ElectionIcon,
+  CommandIcon,
   FlagIcon,
   LockIcon,
   RouteIcon,
@@ -45,13 +47,17 @@ import { setGalaxyMusicBed } from "../ui/music";
 import { useMapOnScreen } from "../ui/mapScreen";
 import { appLog } from "../app/AppLog.js";
 import { PLANET_CARD_ART, warmPlanetPanel } from "./hud/PlanetPanelWarmup";
+import { PlanetSky } from "./hud/PlanetSky";
 import { formatCredits } from "@shared/gameplay/creditDisplay.js";
+import { packCount } from "@shared/galaxy/bonuses.js";
 import { CreditsWidget } from "./CreditsWidget.js";
 import { ConfirmDialog, PauseDialog } from "../ui/BfDialog";
 import { PauseClockSync } from "./hud/PauseClockSync.js";
 import { useHasChildren } from "./hud/useHasChildren.js";
 import { turnBarFill, turnMsLeft } from "./hud/turnClock.js";
 import { SettingsScreen } from "../screens/SettingsScreen";
+import { SaveFilesDialog, type SaveFilesMode } from "./SaveFilesDialog";
+import { maySurrender, mayWin } from "./battle/surrender.js";
 import { BattleLiveBanner } from "./battle/BattleLiveBanner";
 import { BattleResultCard } from "./battle/BattleResultCard";
 import { OutcomeBanner } from "./battle/VictoryBanner";
@@ -70,13 +76,17 @@ export type GalaxyHudProps = {
   onClearSelection: () => void;
   tab: HudTab;
   onTab: (tab: HudTab) => void;
-  /** True during a battle or a turn's animations: only the map (Move fleet) tab can be used. */
+  /** True during a battle or a turn's animations: Shop and Campaign are unavailable. */
   locked: boolean;
+  /** True during a turn's animations: the Command tab is unavailable too. */
+  commandLocked: boolean;
+  /** True while a battle is starting, live or failed: Command offers only the hand-over. */
+  battleLive: boolean;
   /** Selects one of the viewer's ships and flies the camera onto it. */
   onGoToShip?: (fleetId: string) => void;
 };
 
-export type HudTab = "fleet" | "shop" | "election" | "campaign";
+export type HudTab = "fleet" | "shop" | "command" | "campaign";
 
 // Formats seconds as mm:ss for the turn timer.
 function formatTimer(sec: number): string {
@@ -85,32 +95,33 @@ function formatTimer(sec: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
-// Planet-card titles of bonus rows that are not named after a shop item.
-const BONUS_TITLES: Partial<Record<PlanetBonusView["type"], string>> = {
-  "battle-income": "Battle income",
-  shipyard: "Shipyard",
-  "trade-hub": "Trade hub",
-};
-
-// Planet-card label for a bonus row, noting faction scope when only one playing side qualifies.
-function bonusLabel(bonus: PlanetBonusView, state: GalaxyViewState): string {
-  const base = BONUS_TITLES[bonus.type] ?? ("itemName" in bonus ? bonus.itemName : bonus.type);
-  if (!bonus.factions || bonus.factions.length === 0) return base;
-  const hasA = bonus.factions.includes(state.factions.a.id);
-  const hasB = bonus.factions.includes(state.factions.b.id);
-  if (hasA && !hasB) return `${base} (${state.factions.a.name})`;
-  if (hasB && !hasA) return `${base} (${state.factions.b.name})`;
-  return base;
+// Faction emblem on its colored hex.
+function FactionHex({ state, side, size }: { state: GalaxyViewState; side: Side; size: number }) {
+  const { id, name } = state.factions[side];
+  return (
+    <span
+      className={`gx-own-hex gx-own-hex--${SidePresentation.instance.visualSkin(side)}`}
+      style={{ background: factionPalette(side, id, state.factions[side === "a" ? "b" : "a"].id).hex }}
+      role="img"
+      aria-label={name}
+      title={name}
+    >
+      <FactionEmblem factionId={id} size={size} />
+    </span>
+  );
 }
 
 // Planet-card value for a bonus row.
 function bonusValue(bonus: PlanetBonusView): ReactNode {
   if (bonus.type === "shop-discount") return `${bonus.percent}% off`;
   if (bonus.type === "unlock") return bonus.free ? "Free unlock" : "Unlock";
-  if (bonus.type === "grant") return bonus.qty === 1 ? "Grant on conquer" : `Grant ×${bonus.qty} on conquer`;
+  if (bonus.type === "grant") {
+    if (bonus.inPacks) return `Grant ${packCount(bonus.qty)} on conquer`;
+    return bonus.qty === 1 ? "Grant on conquer" : `Grant ×${bonus.qty} on conquer`;
+  }
   if (bonus.type === "battle-income") return `+${bonus.percent}%`;
-  if (bonus.type === "shipyard") return `Ships ${bonus.percent}% off`;
-  if (bonus.type === "recruitment-center") return `+${bonus.amount} per pack`;
+  if (bonus.type === "shipyard") return bonus.percent > 0 ? `Ships ${bonus.percent}% off` : null;
+  if (bonus.type === "recruitment-center") return `+${bonus.amount}${bonus.inPercent ? "%" : ""} per pack`;
   return <CreditText text={`${formatCredits(bonus.credits)} / turn`} />;
 }
 
@@ -141,10 +152,13 @@ export function GalaxyHud({
   tab,
   onTab: setTab,
   locked,
+  commandLocked,
+  battleLive,
   onGoToShip,
 }: GalaxyHudProps) {
   const commands = useCommands();
-  const singleplayer = useIsSingleplayer();
+  const play = usePlay();
+  const singleplayer = play === "singleplayer";
   const leftStackRef = useRef<HTMLDivElement>(null);
   const noticesUp = useHasChildren(leftStackRef);
   const viewerShips = state.viewerSide ? state.fleets.find((fleet) => fleet.side === state.viewerSide)?.ships : undefined;
@@ -154,6 +168,11 @@ export function GalaxyHud({
   const [secondsLeft, setSecondsLeft] = useState(state.secondsLeft);
   const [callDismissed, setCallDismissed] = useState(false);
   const [successionDismissedKey, setSuccessionDismissedKey] = useState<string | null>(null);
+  const successionSeen = useSeenFocused(state.commanderSuccession?.key ?? null);
+  const [commandSubtab, setCommandSubtab] = useState<CommandSubtab>("elections");
+  useEffect(() => {
+    if (tab !== "command") setCommandSubtab("elections");
+  }, [tab]);
   const [ballotOutcome, setBallotOutcome] = useState<BallotOutcome | null>(null);
   const previousElection = useRef(election);
   const [surrenderOpen, setSurrenderOpen] = useState(false);
@@ -161,18 +180,21 @@ export function GalaxyHud({
   const [campaignBannerDismissed, setCampaignBannerDismissed] = useState(false);
   // Inaction banner plays once per timed-out turn; one already recorded when the map mounts counts as seen.
   const [ackedInaction, setAckedInaction] = useState(state.lastInaction);
-  const [quitOpen, setQuitOpen] = useState(false);
+  // Where the quit confirm was opened from, so that cancelling it goes back there; null while it is closed.
+  const [quitFrom, setQuitFrom] = useState<"menu" | "map" | null>(null);
+  const quitOpen = quitFrom !== null;
   // Kept above ShopPanel so an in-flight buy/vote/revoke stays pending across Shop tab remounts.
   const [pendingShopAction, setPendingShopAction] = useState<ShopAction | null>(null);
-  // Escape on the map opens the pause menu (Settings / Quit); Settings covers the map, blurred.
+  // Escape on the map opens the pause menu (Settings / Save / Load / Quit); Settings covers the map, blurred.
   const [pauseOpen, setPauseOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [savesOpen, setSavesOpen] = useState<SaveFilesMode | null>(null);
   // Singleplayer pause: the planning clock stops while the pause menu, its Settings, or the quit confirm is up.
   const pauseSync = useMemo(
     () => new PauseClockSync({ pause: () => void commands.pauseClock(), resume: () => void commands.resumeClock() }),
     [commands],
   );
-  const menuPaused = singleplayer && (pauseOpen || settingsOpen || quitOpen);
+  const menuPaused = singleplayer && (pauseOpen || settingsOpen || quitOpen || savesOpen !== null);
   useEffect(() => {
     pauseSync.update(menuPaused, `${state.turn}:${state.phase}`);
   }, [pauseSync, menuPaused, state.turn, state.phase]);
@@ -186,6 +208,17 @@ export function GalaxyHud({
     const me = state.viewerPlayerId;
     return (players ?? []).filter((player) => player.id !== me && player.connected).length;
   }, [players, state.viewerPlayerId]);
+  // Dev builds only: a production build never offers the cheat buttons.
+  const battleCheats = useCampaignView((view) => view?.settings.battleCheats) ?? false;
+  const cheats = import.meta.env.DEV && battleCheats;
+  const surrenderable = maySurrender({
+    play,
+    isCommander: state.commanders.some((commander) => commander.side === state.viewerSide && commander.playerId === state.viewerPlayerId),
+    others: displaced,
+    participates: state.battle.viewerParticipates,
+    cheats,
+  });
+  const winnable = mayWin({ participates: state.battle.viewerParticipates, cheats });
   const turnBarRef = useRef<HTMLDivElement>(null);
   // Result card shows per finished battle (incl. auto-victory skips) off `lastResult`, which the server
   // always provides regardless of whether it has already chained into a new battle's live `kind`; stays
@@ -291,13 +324,13 @@ export function GalaxyHud({
         return;
       }
       // Open dialogs swallow Escape themselves; other tabs close with their own handlers.
-      if (tab === "fleet" && !quitOpen && !pauseOpen && !settingsOpen && !surrenderOpen && !endTurnConfirmOpen) {
+      if (tab === "fleet" && !quitOpen && !pauseOpen && !settingsOpen && !savesOpen && !surrenderOpen && !endTurnConfirmOpen) {
         setPauseOpen(true);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClearSelection, selectedId, tab, quitOpen, pauseOpen, settingsOpen, surrenderOpen, endTurnConfirmOpen]);
+  }, [onClearSelection, selectedId, tab, quitOpen, pauseOpen, settingsOpen, savesOpen, surrenderOpen, endTurnConfirmOpen]);
 
   useEffect(() => {
     if (election?.status !== "petition") setCallDismissed(false);
@@ -338,7 +371,7 @@ export function GalaxyHud({
 
   const showElectionNotice =
     !singleplayer &&
-    tab !== "election" &&
+    (tab !== "command" || commandSubtab === "handoff") &&
     !callDismissed &&
     election?.status === "petition";
 
@@ -400,6 +433,15 @@ export function GalaxyHud({
   useEffect(() => {
     if (state.winner) MotionGate.instance.releaseResultGate();
   }, [state.winner]);
+  // The queue waits on a result card for as long as it takes, so a gate whose card is already dismissed releases here.
+  useEffect(() => {
+    const releaseDismissed = () => {
+      const gate = MotionGate.instance.pendingResultGate();
+      if (gate && gate.historyCount <= ackedResultCount) MotionGate.instance.releaseResultGate();
+    };
+    releaseDismissed();
+    return MotionGate.instance.subscribe(releaseDismissed);
+  }, [ackedResultCount]);
 
   return (
     <div className="gx-hud" style={hudStyle} aria-hidden={false}>
@@ -423,7 +465,7 @@ export function GalaxyHud({
         <CampaignSummaryDialog
           state={state}
           onViewGalaxy={() => setSummaryOpen(false)}
-          onExit={() => setQuitOpen(true)}
+          onExit={() => setQuitFrom("map")}
         />
       ) : null}
       {state.winner && (campaignBannerDismissed || !viewerSide) && !summaryOpen ? (
@@ -432,7 +474,7 @@ export function GalaxyHud({
           <button type="button" className="gx-over-btn" onClick={() => setSummaryOpen(true)}>
             Summary
           </button>
-          <button type="button" className="gx-over-btn" onClick={() => setQuitOpen(true)}>
+          <button type="button" className="gx-over-btn" onClick={() => setQuitFrom("map")}>
             Exit
           </button>
         </div>
@@ -443,15 +485,50 @@ export function GalaxyHud({
             setPauseOpen(false);
             setSettingsOpen(true);
           }}
+          {...(isHost
+            ? {
+                onSave: () => {
+                  setPauseOpen(false);
+                  setSavesOpen("save");
+                },
+              }
+            : {})}
+          {...(isHost && singleplayer
+            ? {
+                onLoad: () => {
+                  setPauseOpen(false);
+                  setSavesOpen("load");
+                },
+              }
+            : {})}
           onQuit={() => {
             setPauseOpen(false);
-            setQuitOpen(true);
+            setQuitFrom("menu");
           }}
           onCancel={() => setPauseOpen(false)}
         />
       ) : null}
       {settingsOpen ? (
-        <SettingsScreen overlay crumbs={["Campaign"]} onBack={() => setSettingsOpen(false)} />
+        <SettingsScreen
+          overlay
+          crumbs={["Campaign"]}
+          onBack={() => {
+            setSettingsOpen(false);
+            setPauseOpen(true);
+          }}
+        />
+      ) : null}
+      {savesOpen ? (
+        <SaveFilesDialog
+          mode={savesOpen}
+          campaignName={campaign.settings.campaignName}
+          turn={state.turn}
+          onClose={() => {
+            setSavesOpen(null);
+            setPauseOpen(true);
+          }}
+          onLoaded={() => setSavesOpen(null)}
+        />
       ) : null}
       {quitOpen ? (
         <ConfirmDialog
@@ -463,9 +540,12 @@ export function GalaxyHud({
             displaced,
           })}
           kind="bad"
-          onCancel={() => setQuitOpen(false)}
+          onCancel={() => {
+            setPauseOpen(quitFrom === "menu");
+            setQuitFrom(null);
+          }}
           onConfirm={() => {
-            setQuitOpen(false);
+            setQuitFrom(null);
             void leaveCampaign();
           }}
         />
@@ -515,14 +595,11 @@ export function GalaxyHud({
           status={state.battle}
           join={{ state: battleJoin.state, onJoin: () => void battleJoin.join() }}
           retry={serverSaysHost ? { onRetry: () => void commands.retryBattleServer() } : undefined}
-          surrender={
-            singleplayer && state.battle.viewerParticipates
-              ? { onSurrender: () => setSurrenderOpen(true) }
-              : undefined
-          }
+          surrender={surrenderable ? { onSurrender: () => setSurrenderOpen(true) } : undefined}
+          win={winnable ? { onWin: () => void commands.winBattle() } : undefined}
         />
       ) : null}
-      {surrenderOpen && singleplayer && inLiveBattle && state.battle.viewerParticipates ? (
+      {surrenderOpen && inLiveBattle && surrenderable ? (
         <ConfirmDialog
           aur="Surrender"
           title="Surrender this battle?"
@@ -635,17 +712,17 @@ export function GalaxyHud({
         {!singleplayer ? (
           <button
             type="button"
-            className={`gx-tab${tab === "election" ? " is-on" : ""}`}
-            onMouseEnter={election && !locked ? playHoverSound : undefined}
+            className={`gx-tab${tab === "command" ? " is-on" : ""}`}
+            onMouseEnter={election && !commandLocked ? playHoverSound : undefined}
             onClick={() => {
               playClickSound("soft");
-              setTab("election");
+              setTab("command");
             }}
-            disabled={!election || locked}
+            disabled={!election || commandLocked}
           >
             <span className="gx-tab-in">
-              <ElectionIcon />
-              Elections
+              <CommandIcon />
+              Command
             </span>
           </button>
         ) : null}
@@ -668,8 +745,7 @@ export function GalaxyHud({
 
       <CreditsWidget
         credits={state.treasury.credits}
-        changes={state.creditChanges}
-        turnDone={state.phase === "planning"}
+        changes={state.ledgerChanges}
         label={singleplayer ? "Credits" : "Team credits"}
       />
 
@@ -702,7 +778,8 @@ export function GalaxyHud({
               disabled={campaign.isCommander}
               onStand={() => {
                 void commands.stand();
-                if (!locked) setTab("election");
+                setCommandSubtab("elections");
+                if (!commandLocked) setTab("command");
               }}
               onDismiss={() => setCallDismissed(true)}
             />
@@ -712,6 +789,7 @@ export function GalaxyHud({
         <NoticeSlot>
           {!showElectionNotice &&
           state.commanderSuccession &&
+          successionSeen &&
           successionDismissedKey !== state.commanderSuccession.key ? (
             <CommanderSuccessionNotice
               succession={state.commanderSuccession}
@@ -739,8 +817,12 @@ export function GalaxyHud({
           />
         ) : null}
       </div>
-      {!singleplayer && tab === "election" && election ? (
-        <ElectionPanel
+      {!singleplayer && tab === "command" && election ? (
+        <CommandPanel
+          subtab={commandSubtab}
+          onSubtab={setCommandSubtab}
+          electionsLocked={battleLive}
+          campaignOver={state.winner != null}
           election={election}
           canCallElection={campaign.canCallElection}
           isCommander={campaign.isCommander}
@@ -829,8 +911,9 @@ export function GalaxyHud({
       ) : null}
       {endTurnConfirmOpen && canCommandFleet ? (
         <ConfirmDialog
-          aur="Don't move"
-          title="End the turn without moving any fleet?"
+          // With no fleet to move (its ship is waiting to respawn) the question cannot be about moving one.
+          aur={viewerFleet?.ships.length === 0 ? "End turn" : "Don't move"}
+          title={viewerFleet?.ships.length === 0 ? "Are you sure?" : "End the turn without moving any fleet?"}
           confirm="End turn"
           onCancel={() => setEndTurnConfirmOpen(false)}
           onConfirm={() => {
@@ -852,35 +935,25 @@ type PlanetPanelProps = {
 // Centered-right detail card for the selected planet.
 function PlanetPanel({ planet, state }: PlanetPanelProps) {
   const owner = planet.owner;
-  const ownerSkin = owner ? SidePresentation.instance.visualSkin(owner) : null;
   const hasHero = Boolean(planet.hero);
   const showStatus = owner === null;
   const yard = planetShipYard(state, planet);
 
   return (
     <aside className={`gx-rp gx-hit${yard ? " gx-rp--yard" : ""}`} aria-label={`${planet.name} details`}>
-      <div className="gx-rp-hero" aria-hidden="true">
+      {/* Keyed so the art eases in again for each world picked. */}
+      <div className="gx-rp-hero" aria-hidden="true" key={planet.id}>
         {planet.look ? <img className="gx-rp-art" src={PLANET_CARD_ART[planet.look]} alt="" /> : null}
         <i className="gx-rp-sc" />
+        <PlanetSky planetId={planet.id} hasGlobe={Boolean(planet.look)} />
       </div>
       <div className="gx-rp-bd">
         <div className="gx-aur">{planet.name}</div>
         <h2>{planet.name}</h2>
         <div className="gx-own">
-          {owner && ownerSkin ? (
+          {owner ? (
             <>
-              <span
-                className={`gx-own-hex gx-own-hex--${ownerSkin}`}
-                style={{
-                  background: factionPalette(
-                    owner,
-                    state.factions[owner].id,
-                    state.factions[owner === "a" ? "b" : "a"].id,
-                  ).hex,
-                }}
-              >
-                <FactionEmblem factionId={state.factions[owner].id} size={12} />
-              </span>
+              <FactionHex state={state} side={owner} size={12} />
               {factionLabel(state, owner)}
             </>
           ) : (
@@ -914,12 +987,18 @@ function PlanetPanel({ planet, state }: PlanetPanelProps) {
           <>
             <div className="gx-lbl">Bonuses</div>
             <div className="gx-kvs">
-              {planet.bonuses.map((bonus, index) => (
-                <div className="gx-kv gx-kv--last" key={`${bonus.type}-${index}`}>
-                  <span>{bonusLabel(bonus, state)}</span>
-                  {bonusValue(bonus)}
-                </div>
-              ))}
+              {planet.bonuses.map((bonus, index) => {
+                const markSide = bonusMarkSide(bonus, state.factions);
+                return (
+                  <div className="gx-kv gx-kv--last" key={`${bonus.type}-${index}`}>
+                    <span>
+                      {planetBonusLabel(bonus, state.factions)}
+                      {markSide ? <FactionHex state={state} side={markSide} size={10} /> : null}
+                    </span>
+                    {bonusValue(bonus)}
+                  </div>
+                );
+              })}
             </div>
           </>
         ) : null}

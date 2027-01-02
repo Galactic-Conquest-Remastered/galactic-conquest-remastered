@@ -851,6 +851,74 @@
   padding-top: 6px;
 }
 
+/* Fallbacks: a quiet section under the matches, its rows smaller than a match. */
+.me-fallbacks {
+  display: flex;
+  flex-direction: column;
+  margin-top: 14px;
+  border-top: 1px solid #3a4448;
+}
+
+.me-fallbacks .me-row {
+  min-height: 40px;
+  border-bottom: 0;
+}
+
+.me-fallbacks .me-row > span {
+  font-size: 12px;
+}
+
+.me-fallbacks .me-seg {
+  height: 26px;
+}
+
+/* The small "i" that opens an explanation. */
+.me-about {
+  width: 18px;
+  height: 18px;
+  margin-left: 8px;
+  padding: 0;
+  border: 1px solid #495459;
+  background: transparent;
+  color: var(--muted);
+  font: 500 12px/1 "Roboto Condensed", sans-serif;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.me-about:hover,
+.me-about:focus-visible {
+  outline: none;
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+/* One match the shown preset cannot play: its name over its fallback picker. */
+.me-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0;
+}
+
+.me-fallback > span {
+  font: 400 12px "Roboto Condensed", sans-serif;
+  color: var(--muted);
+}
+
+.me-fallback .me-match-pick,
+.me-fallback .me-match-del {
+  height: 28px;
+}
+
+.me-fallback .me-match-pick b {
+  font-size: 13px;
+}
+
+.me-fallback .me-match-pick span {
+  font-size: 12px;
+}
+
 .me-matches-head {
   display: flex;
   align-items: center;

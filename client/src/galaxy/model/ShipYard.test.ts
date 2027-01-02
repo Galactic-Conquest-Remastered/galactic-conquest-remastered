@@ -88,5 +88,10 @@ describe("ShipYard", () => {
     const fleets = view.fleets.map((fleet) => (fleet.side === "a" ? { ...fleet, maxShips: 1 } : fleet));
     const capped = ShipYard.instance.canBuyShipAt({ ...view, fleets }, "moncala");
     expect(capped.isErr ? capped.error : null).toBe("at-max");
+    const waits = view.fleets.map((fleet) =>
+      fleet.side === "a" ? { ...fleet, maxShips: fleet.ships.length + 1, respawning: { shipId: "9", planetId: "yavin", turns: 1 } } : fleet,
+    );
+    const held = ShipYard.instance.canBuyShipAt({ ...view, fleets: waits }, "moncala");
+    expect(held.isErr ? held.error : null).toBe("at-max");
   });
 });

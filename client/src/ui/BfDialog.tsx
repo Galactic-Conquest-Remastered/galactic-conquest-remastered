@@ -1,5 +1,5 @@
 // Battlefront II confirm dialog: dimmed menu, hairline panel, clipped actions.
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { DotRing } from "./DotRing";
 import { playClickSound, playHoverSound } from "./sounds";
@@ -36,7 +36,8 @@ type BfDialogProps = {
   title: ReactNode;
   children: ReactNode;
   onCancel: () => void;
-  size?: "default" | "narrow" | "wide";
+  // `menu` is a column of rows on the left of the screen, with no card around it.
+  size?: "default" | "narrow" | "wide" | "menu";
   // When false, a click on the dim stays put; Escape still cancels.
   closeOnBackdrop?: boolean;
   // Controlled exit state when parent action buttons trigger close.
@@ -71,12 +72,12 @@ export function BfDialog({
 
   const node = (
     <div
-      className={`bf-dim${isClosing ? " is-closing" : ""}`}
+      className={`bf-dim${size === "menu" ? " bf-dim--menu" : ""}${isClosing ? " is-closing" : ""}`}
       role="presentation"
       onClick={closeOnBackdrop ? triggerCancel : undefined}
     >
       <div
-        className={`bf-dlg${size === "narrow" ? " bf-dlg--narrow" : ""}${size === "wide" ? " bf-dlg--wide" : ""}`}
+        className={`bf-dlg${size === "default" ? "" : ` bf-dlg--${size}`}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="bf-dlg-title"
@@ -91,6 +92,11 @@ export function BfDialog({
   // Topmost stage wins so dialogs open above full-screen overlays such as the map editor.
   const stages = document.querySelectorAll(".stage-scaler");
   const stage = stages[stages.length - 1];
+  // That stage can leave in the same commit as this dialog opens (the Settings overlay closing); then pick again.
+  const [, pickAgain] = useState(0);
+  useLayoutEffect(() => {
+    if (stage && !stage.isConnected) pickAgain((n) => n + 1);
+  });
   return stage ? createPortal(node, stage) : node;
 }
 
@@ -385,21 +391,29 @@ export function ConfirmDialog({
 }
 
 type PauseDialogProps = {
+  /** What the menu is headed; the map editor has nothing to pause and names itself. */
+  title?: string;
   onSettings: () => void;
+  /** Given only to the host. */
+  onSave?: () => void;
+  /** Given only to a singleplayer host: a campaign with others loads before it is hosted. */
+  onLoad?: () => void;
   onQuit: () => void;
   onCancel: () => void;
 };
 
-// Galaxy map Escape menu: Settings and Quit, with Cancel on its own row.
-export function PauseDialog({ onSettings, onQuit, onCancel }: PauseDialogProps) {
+// The Escape menu of the galaxy map and map editor: BF II's left stack of rows, Resume first and Quit set apart.
+export function PauseDialog({ title = "Paused", onSettings, onSave, onLoad, onQuit, onCancel }: PauseDialogProps) {
   return (
-    <BfDialog aur="Paused" title="Paused" size="narrow" onCancel={onCancel}>
-      <div className="bf-dlg-acts">
+    <BfDialog aur={title} title={title} size="menu" onCancel={onCancel}>
+      <div className="bf-menu">
+        <BfButton onClick={onCancel}>Resume</BfButton>
+        {onSave ? <BfButton onClick={onSave}>Save</BfButton> : null}
+        {onLoad ? <BfButton onClick={onLoad}>Load</BfButton> : null}
         <BfButton onClick={onSettings}>Settings</BfButton>
-        <BfButton onClick={onQuit}>Quit</BfButton>
       </div>
-      <div className="bf-dlg-acts bf-dlg-acts--sub">
-        <BfButton onClick={onCancel}>Cancel</BfButton>
+      <div className="bf-menu">
+        <BfButton onClick={onQuit}>Quit</BfButton>
       </div>
     </BfDialog>
   );
@@ -525,7 +539,7 @@ export function RecommendedModDialog({ absence, onMods, onContinue, onDismiss }:
 }
 
 type ExpandedMapsIoiDialogProps = {
-  /** Version of the IOI release expanded maps need. */
+  /** Version of the IOI release cross-era battles need. */
   supportedVersion: string;
   onMods: () => void;
   onNativeMaps: () => void;
@@ -533,20 +547,20 @@ type ExpandedMapsIoiDialogProps = {
   onDismiss: () => void;
 };
 
-// Blocks a campaign start with expanded maps on when the selected collection lacks the supported IOI; there is no way to proceed.
+// Blocks a campaign start with cross-era battles on when the selected collection lacks the supported IOI; there is no way to proceed.
 export function ExpandedMapsIoiDialog({ supportedVersion, onMods, onNativeMaps, onDismiss }: ExpandedMapsIoiDialogProps) {
   return (
-    <BfDialog aur="Required mods" title="Expanded maps need Instant Online Improvements" size="wide" closeOnBackdrop={false} onCancel={onDismiss}>
+    <BfDialog aur="Required mods" title="Cross-era battles need Instant Online Improvements" size="wide" closeOnBackdrop={false} onCancel={onDismiss}>
       <p>
-        Expanded maps are only compatible with Instant Online Improvements {supportedVersion}. Add it to the selected mod
-        collection, or turn expanded maps off.
+        Cross-era battles are only compatible with Instant Online Improvements {supportedVersion}. Add it to the selected mod
+        collection, or turn cross-era battles off.
       </p>
       <p className="bf-dlg-note">Battlefront+ is not compatible with Instant Online Improvements.</p>
       <div className="bf-dlg-acts">
         <BfButton kind="hot" onClick={onMods}>
           Go to Mods
         </BfButton>
-        <BfButton onClick={onNativeMaps}>Turn off expanded maps</BfButton>
+        <BfButton onClick={onNativeMaps}>Turn off cross-era battles</BfButton>
       </div>
     </BfDialog>
   );

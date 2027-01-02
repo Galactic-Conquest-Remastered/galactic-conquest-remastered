@@ -97,12 +97,14 @@ export function GemIcon({ size = 20 }: { size?: number }) {
   );
 }
 
-// Ballot mark for the galaxy elections tab.
-export function ElectionIcon({ size = 20 }: { size?: number }) {
+// Rank insignia for the galaxy command tab. Path is "military-rank" from Tabler Icons (MIT, see THIRD-PARTY-NOTICES.md).
+export function CommandIcon({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M4 4h16v14H4z" stroke="currentColor" strokeWidth="2" />
-      <path d="M8 9h8M8 13h5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <g stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M18 7v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7l6-4z" />
+        <path d="m10 13l2-1l2 1m-4 4l2-1l2 1m-4-8l2-1l2 1" />
+      </g>
     </svg>
   );
 }
@@ -145,12 +147,13 @@ export function Credits({ amount, size = 14 }: { amount: number; size?: number }
   );
 }
 
-// Star mark for hero-planet slots.
-export function StarIcon({ size = 22 }: { size?: number }) {
+// Star mark for hero-planet slots and starred campaigns (filled).
+export function StarIcon({ size = 22, filled = false }: { size?: number; filled?: boolean }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path
         d="M12 2l2.4 7.4H22l-6 4.6 2.3 7-6.3-4.6L5.7 21l2.3-7-6-4.6h7.6L12 2z"
+        fill={filled ? "currentColor" : "none"}
         stroke="currentColor"
         strokeWidth="1.8"
         strokeLinejoin="round"

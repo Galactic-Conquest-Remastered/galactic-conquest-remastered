@@ -378,13 +378,13 @@ fn a_ground_win_flips_the_planet_and_a_ground_loss_destroys_the_attacker() {
 }
 
 #[test]
-fn a_taken_planet_pays_the_attacker_the_capture_and_the_defender_nothing() {
+fn a_taken_planet_pays_the_attacker_the_capture_and_the_defender_the_loss() {
     let mut d = started(json!({ "gameplay": { "rounding": { "step": 1, "mode": "nearest" }, "defendReward": 1 } }));
     ground_invasion_of_b2(&mut d);
     let before = (d.credits(Side::A), d.credits(Side::B));
     d.report(Side::A).unwrap();
     assert_eq!(d.credits(Side::A) - before.0, 300);
-    assert_eq!(d.credits(Side::B), before.1, "losing a world pays nothing, whatever the defence share");
+    assert_eq!(d.credits(Side::B) - before.1, 200, "losing a world pays the loss reward, not the defence share");
 }
 
 #[test]
@@ -434,13 +434,22 @@ fn the_defenders_planet_view_shows_what_a_hold_pays_and_the_attackers_shows_noth
 }
 
 #[test]
-fn a_held_space_defense_pays_the_defender_its_share_and_the_attacker_nothing() {
+fn a_held_space_defense_pays_the_defender_its_share_and_the_attacker_the_loss() {
     let mut d = started(json!({ "gameplay": { "defendReward": 0.5 } }));
     orbit_at_bcap(&mut d);
     let before = (d.credits(Side::A), d.credits(Side::B));
     d.report(Side::B).unwrap();
-    assert_eq!(d.credits(Side::A), before.0);
+    assert_eq!(d.credits(Side::A) - before.0, 300, "the failed space attack pays the loss reward");
     assert_eq!(d.credits(Side::B) - before.1, 200, "half of the capture reward times bcap's win multiplier");
+}
+
+#[test]
+fn a_lost_space_defense_pays_the_defender_the_loss() {
+    let mut d = started(json!({ "gameplay": { "defendReward": 0.5 } }));
+    orbit_at_bcap(&mut d);
+    let before = d.credits(Side::B);
+    d.report(Side::A).unwrap();
+    assert_eq!(d.credits(Side::B) - before, 300, "losing a world in orbit pays the loss reward");
 }
 
 #[test]
@@ -481,7 +490,7 @@ fn a_payout_is_rounded_once_with_the_magnitude_step_rounding_up() {
 
 #[test]
 fn losing_the_last_ship_respawns_one_with_a_fresh_id_at_the_capital() {
-    let mut d = started(json!({}));
+    let mut d = started(json!({ "gameplay": { "respawnTurns": 0 } }));
     let lost = d.only_ship(Side::A);
     orbit_at_bcap(&mut d);
     d.report(Side::B).unwrap();
@@ -548,7 +557,7 @@ fn surrender_is_refused_in_multiplayer_and_hands_the_battle_to_the_ai_in_singlep
         Err(Reject::NotSingleplayer)
     );
     let mut s = Driver::started(&Options {
-        singleplayer: true,
+        play: gc_domain::Play::Singleplayer,
         seats: vec![seat(0, Side::A)],
         ..Options::default()
     });
@@ -569,36 +578,31 @@ fn surrender_is_refused_in_multiplayer_and_hands_the_battle_to_the_ai_in_singlep
 }
 
 #[test]
-fn debug_skip_settles_the_battle_in_the_same_step_as_the_arrival() {
-    let mut d = started(json!({ "debugSkipBattles": true }));
+fn battle_cheats_leave_the_battle_running_until_someone_presses_win() {
+    let mut d = started(json!({ "battleCheats": true }));
     d.order(Side::A, "bcap").unwrap();
-    let events = d.confirm_both();
-    let kinds: Vec<&str> = events
-        .iter()
-        .map(|event| match event {
-            gc_domain::Event::ShipMoved { .. } => "moved",
-            gc_domain::Event::BattleDeclared { .. } => "declared",
-            gc_domain::Event::ShipDestroyed { .. } => "destroyed",
-            gc_domain::Event::PlanetCaptured { .. } => "captured",
-            gc_domain::Event::BattleEnded { .. } => "ended",
-            gc_domain::Event::TurnStarted { .. } => "turn",
-            _ => "other",
-        })
-        .filter(|kind| *kind != "other")
-        .collect();
-    assert_eq!(
-        kinds,
-        [
-            "moved",
-            "declared",
-            "destroyed",
-            "captured",
-            "ended",
-            "turn"
-        ]
-    );
-    assert_eq!(d.phase(), PhaseName::Planning);
-    assert_eq!(d.owner("bcap"), Some(Side::A));
+    d.confirm_both();
+    assert_eq!(d.phase(), PhaseName::Battle, "cheats no longer resolve a battle on their own");
+    d.ok(1, Command::WinBattle);
+    assert_eq!(d.campaign.stats().history().last().map(|record| record.winner), Some(Side::B), "the presser's side wins");
+}
+
+#[test]
+fn battle_cheats_let_a_pvp_player_surrender() {
+    let mut d = started(json!({ "battleCheats": true }));
+    d.order(Side::A, "bcap").unwrap();
+    d.confirm_both();
+    d.ok(0, Command::Surrender);
+    assert_eq!(d.campaign.stats().history().last().map(|record| record.winner), Some(Side::B));
+}
+
+#[test]
+fn winning_a_battle_outright_is_refused_without_battle_cheats() {
+    let mut d = started(json!({}));
+    d.order(Side::A, "bcap").unwrap();
+    d.confirm_both();
+    assert_eq!(d.player(0, Command::WinBattle), Err(Reject::CheatsOff));
+    assert_eq!(d.phase(), PhaseName::Battle);
 }
 
 #[test]
@@ -820,7 +824,7 @@ fn bots_filling_the_lobby_never_count_toward_pack_size() {
         "a 1v1 multiplayer pack is sized for one player"
     );
     let mut single = Driver::started(&Options {
-        singleplayer: true,
+        play: gc_domain::Play::Singleplayer,
         seats: vec![seat(0, Side::A)],
         settings: with_empty_loadout(settings),
         ..Options::default()
@@ -906,6 +910,72 @@ fn a_grant_world_owned_from_the_start_grants_nothing_until_it_is_conquered() {
     d.order(Side::A, "n1").unwrap();
     d.confirm_both();
     assert_eq!(owned_in_shop(&d, Side::A, "rebel-wookiee-warrior"), Some(2));
+}
+
+/// A started 1v1 on `galaxy` in which A has taken the neutral grant world n1.
+fn holding_the_grant_world(galaxy: &str, gameplay: Value) -> Driver {
+    let mut d = started(json!({ "galaxyId": galaxy, "gameplay": gameplay }));
+    d.order(Side::A, "a2").unwrap();
+    d.confirm_both();
+    d.order(Side::A, "n1").unwrap();
+    d.confirm_both();
+    d
+}
+
+/// The bot quota the side's shop shows for a unit.
+fn bot_owned_in_shop(d: &Driver, side: Side, item: &str) -> Option<u32> {
+    let viewer = gc_domain::Viewer::Seat(PlayerId::new(d.commander_seat(side)));
+    let shop = d.campaign.view(viewer, d.now()).shop?;
+    shop.items.into_iter().find_map(|row| match row {
+        gc_domain::ShopItemView::Unit { id, bot_owned, .. } if id.as_str() == item => bot_owned,
+        _ => None,
+    })
+}
+
+/// The amount and unit of the grant row the side sees on `planet`.
+fn grant_row(d: &Driver, side: Side, planet: &str) -> Option<(u32, bool)> {
+    let viewer = gc_domain::Viewer::Seat(PlayerId::new(d.commander_seat(side)));
+    let view = d.campaign.view(viewer, d.now());
+    let row = view.planets.iter().find(|row| row.id.as_str() == planet)?;
+    row.bonuses.iter().find_map(|bonus| match bonus {
+        gc_domain::BonusView::Grant { qty, in_packs, .. } => Some((*qty, *in_packs)),
+        _ => None,
+    })
+}
+
+#[test]
+fn a_pack_grant_adds_that_many_packs_to_the_stock_and_the_bot_quota() {
+    let gameplay = json!({ "startingUnits": 20, "packScaling": { "reinforcements": { "base": 6, "perPlayer": 0 }, "bots": { "reinforcements": 7 } } });
+    let d = holding_the_grant_world("spec-packs", gameplay);
+    // A pack is one purchase: the lobby pack (or the bot pack) plus the 3 of the recruitment center on a2.
+    assert_eq!(owned_in_shop(&d, Side::A, "rebel-wookiee-warrior"), Some(2 * (6 + 3)));
+    assert_eq!(bot_owned_in_shop(&d, Side::A, "rebel-wookiee-warrior"), Some(2 * (7 + 3)));
+    assert_eq!(grant_row(&d, Side::A, "n1"), Some((2, true)), "the card counts packs");
+}
+
+#[test]
+fn a_pack_grant_grows_with_the_pack_size() {
+    let small = json!({ "startingUnits": 20, "packScaling": { "reinforcements": { "base": 2, "perPlayer": 0 } } });
+    let large = json!({ "startingUnits": 20, "packScaling": { "reinforcements": { "base": 20, "perPlayer": 0 } } });
+    assert_eq!(owned_in_shop(&holding_the_grant_world("spec-packs", small), Side::A, "rebel-wookiee-warrior"), Some(2 * (2 + 3)));
+    assert_eq!(owned_in_shop(&holding_the_grant_world("spec-packs", large), Side::A, "rebel-wookiee-warrior"), Some(2 * (20 + 3)));
+}
+
+#[test]
+fn a_grant_written_before_packs_adds_its_exact_count_whatever_the_pack_size() {
+    let gameplay = json!({ "startingUnits": 20, "packScaling": { "reinforcements": { "base": 20, "perPlayer": 0 }, "bots": { "reinforcements": 15 } } });
+    let d = holding_the_grant_world("spec-bonus", gameplay);
+    assert_eq!(owned_in_shop(&d, Side::A, "rebel-wookiee-warrior"), Some(2));
+    assert_eq!(bot_owned_in_shop(&d, Side::A, "rebel-wookiee-warrior"), Some(2));
+    assert_eq!(grant_row(&d, Side::A, "n1"), Some((2, false)));
+}
+
+#[test]
+fn a_pack_of_an_upgrade_is_one_rung() {
+    let d = holding_the_grant_world("spec-packs", json!({ "startingUnits": 20 }));
+    assert_eq!(d.campaign.market(Side::A).granted("gun-tier"), 2, "two packs of an upgrade are two rungs");
+    // b2 is B's from the start, so A sees the row it could still take, as a plain count.
+    assert_eq!(grant_row(&d, Side::A, "b2"), Some((1, false)));
 }
 
 #[test]
@@ -1143,7 +1213,7 @@ fn owning_every_capturable_world_wins_and_waypoints_do_not_count() {
 
 /// A started 1v1 on the shipyard, trade hub, and recruitment center galaxy.
 fn yard() -> Driver {
-    started(json!({ "galaxyId": "spec-yard", "gameplay": { "startingUnits": 2 } }))
+    started(json!({ "galaxyId": "spec-yard", "gameplay": { "startingUnits": 2, "respawnTurns": 0 } }))
 }
 
 #[test]
@@ -1194,6 +1264,45 @@ fn a_recruitment_center_adds_its_amount_to_every_pack_of_its_unit() {
     assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 20);
 }
 
+/// The number and unit of the `item` recruitment center the side sees on `planet`.
+fn center_row(d: &Driver, side: Side, planet: &str, item: &str) -> Option<(u32, bool)> {
+    let viewer = gc_domain::Viewer::Seat(PlayerId::new(d.commander_seat(side)));
+    let view = d.campaign.view(viewer, d.now());
+    let row = view.planets.iter().find(|row| row.id.as_str() == planet)?;
+    row.bonuses.iter().find_map(|bonus| match bonus {
+        gc_domain::BonusView::RecruitmentCenter { item_id, amount, in_percent, .. } if item_id.as_str() == item => Some((*amount, *in_percent)),
+        _ => None,
+    })
+}
+
+// spec-packs gives A two 25% rocket trooper centers, on acap and a2.
+#[test]
+fn percent_recruitment_centers_add_up_on_the_players_pack_and_the_bot_pack() {
+    let gameplay = json!({ "startingUnits": 20, "packScaling": { "reinforcements": { "base": 8, "perPlayer": 0 }, "bots": { "reinforcements": 10 } } });
+    let mut d = started(json!({ "galaxyId": "spec-packs", "gameplay": gameplay }));
+    buy(&mut d, Side::A, "rebel-rocket-trooper").unwrap();
+    assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 12, "50% of 8, not 25% of 25%");
+    assert_eq!(bot_pool(&d, Side::A, "rebel-rocket-trooper"), 15, "50% of the bot pack of 10");
+    assert_eq!(center_row(&d, Side::A, "a2", "rebel-rocket-trooper"), Some((25, true)));
+    assert_eq!(center_row(&d, Side::A, "a2", "rebel-wookiee-warrior"), Some((3, false)));
+}
+
+#[test]
+fn a_granted_pack_is_as_large_as_a_bought_one_with_percent_centers() {
+    let gameplay = json!({ "startingUnits": 20, "packScaling": { "reinforcements": { "base": 8, "perPlayer": 0 }, "bots": { "reinforcements": 10 } } });
+    let d = holding_the_grant_world("spec-packs", gameplay);
+    assert_eq!(owned_in_shop(&d, Side::A, "rebel-rocket-trooper"), Some(12));
+    assert_eq!(bot_owned_in_shop(&d, Side::A, "rebel-rocket-trooper"), Some(15));
+}
+
+#[test]
+fn a_recruitment_center_written_before_percents_adds_the_same_spawns_to_any_pack() {
+    let gameplay = json!({ "startingUnits": 2, "packScaling": { "reinforcements": { "base": 20, "perPlayer": 0 } } });
+    let mut d = started(json!({ "galaxyId": "spec-yard", "gameplay": gameplay }));
+    buy(&mut d, Side::A, "rebel-rocket-trooper").unwrap();
+    assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 22);
+}
+
 #[test]
 fn a_recruitment_center_is_hidden_only_while_its_units_category_is_on_unlock() {
     // a2's recruitment center adds rocket troopers, a reinforcement.
@@ -1229,7 +1338,7 @@ fn a_last_ship_respawns_at_the_shipyard_nearest_where_it_died() {
 #[test]
 fn a_last_ship_respawns_at_the_capital_even_though_the_capital_sells_no_ships() {
     // spec-hero has capitals and no shipyards.
-    let mut d = started(json!({ "galaxyId": "spec-hero" }));
+    let mut d = started(json!({ "galaxyId": "spec-hero", "gameplay": { "respawnTurns": 0 } }));
     orbit_at_bcap(&mut d);
     d.report(Side::B).unwrap();
     assert_eq!(d.ship_planets(Side::A), [Some("acap".to_owned())]);
@@ -1362,7 +1471,7 @@ fn bots_on_a_human_side_never_get_heroes_from_a_buy() {
 #[test]
 fn the_ai_side_buys_the_bot_pack_into_its_one_stock() {
     let mut s = Driver::started(&Options {
-        singleplayer: true,
+        play: gc_domain::Play::Singleplayer,
         seats: vec![seat(0, Side::A)],
         settings: with_empty_loadout(json!({ "gameplay": { "startingUnits": 20, "packScaling": { "bots": { "reinforcements": 9, "vehicles": 3 } } } })),
         ..Options::default()
@@ -1386,6 +1495,60 @@ fn bot_quota_that_died_is_debited_from_the_bot_quota_only() {
     d.ok(0, Command::ReportBattle { winner: Side::A, report: Report { used, bot_used, ..Report::default() } });
     assert_eq!(pool(&d, Side::A, "rebel-rocket-trooper"), 7);
     assert_eq!(bot_pool(&d, Side::A, "rebel-rocket-trooper"), 4);
+}
+
+/// Each `StockLost` in `events` as side, stock owner, item, and count.
+fn losses(events: &[gc_domain::Event]) -> Vec<(Side, gc_domain::StockOwner, &str, u32)> {
+    events
+        .iter()
+        .filter_map(|event| match event {
+            gc_domain::Event::StockLost { side, owner, item, count, .. } => Some((*side, *owner, item.as_str(), *count)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn a_battle_reports_player_and_bot_losses_apart() {
+    let mut d = started(json!({ "gameplay": { "startingUnits": 5, "packScaling": { "bots": { "reinforcements": 10 } } } }));
+    buy(&mut d, Side::A, "rebel-rocket-trooper").unwrap();
+    orbit_at_bcap(&mut d);
+    let mut used = PerSide::<std::collections::BTreeMap<String, u32>>::default();
+    used[Side::A].insert("rebel-rocket-trooper".into(), 5);
+    let mut bot_used = PerSide::<std::collections::BTreeMap<String, u32>>::default();
+    bot_used[Side::A].insert("rebel-rocket-trooper".into(), 6);
+    let events = d.ok(0, Command::ReportBattle { winner: Side::A, report: Report { used, bot_used, ..Report::default() } });
+    assert_eq!(
+        losses(&events),
+        [(Side::A, gc_domain::StockOwner::Players, "rebel-rocket-trooper", 5), (Side::A, gc_domain::StockOwner::Bots, "rebel-rocket-trooper", 6)]
+    );
+}
+
+#[test]
+fn a_reported_loss_counts_only_what_the_stock_held() {
+    let mut d = started(json!({ "gameplay": { "startingUnits": 5 } }));
+    buy(&mut d, Side::A, "rebel-rocket-trooper").unwrap();
+    let held = pool(&d, Side::A, "rebel-rocket-trooper");
+    orbit_at_bcap(&mut d);
+    let mut used = PerSide::<std::collections::BTreeMap<String, u32>>::default();
+    used[Side::A].insert("rebel-rocket-trooper".into(), held + 4);
+    used[Side::A].insert("luke".into(), 1);
+    let events = d.ok(0, Command::ReportBattle { winner: Side::A, report: Report { used, ..Report::default() } });
+    assert_eq!(losses(&events), [(Side::A, gc_domain::StockOwner::Players, "rebel-rocket-trooper", held)]);
+}
+
+#[test]
+fn a_stock_loss_is_seen_by_its_own_side_only() {
+    let event = gc_domain::Event::StockLost {
+        side: Side::A,
+        owner: gc_domain::StockOwner::Players,
+        item: Driver::slug("rebel-rocket-trooper"),
+        name: "Rocket Trooper".into(),
+        count: 1,
+    };
+    assert!(event.visible_to(Some(Side::A)));
+    assert!(!event.visible_to(Some(Side::B)));
+    assert!(!event.visible_to(None));
 }
 
 /// Item ids of the bonuses side A's commander sees on planet `id`.

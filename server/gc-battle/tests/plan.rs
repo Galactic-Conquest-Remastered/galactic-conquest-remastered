@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use gc_battle::{Host, Keys, Link, plan, roster_rows};
 use gc_content::Side;
-use gc_domain::{Actor, BotDifficulty, Command, ModSync, Phase, PlayerId, SyncStatus};
+use gc_domain::{Actor, BotCaps, Command, ModSync, Phase, PlayerId, SyncStatus};
 use serde_json::{Value, json};
 use support::{Driver, Options, content, content_without};
 
@@ -182,27 +182,69 @@ fn star_unlock_rung_drives_bot_card_rank_and_revokes_reinforcement_cards() {
 }
 
 #[test]
-fn singleplayer_sends_bot_caps_by_difficulty_and_battle_size_and_multiplayer_leaves_them_to_the_mode() {
+fn singleplayer_sends_bot_caps_by_battle_size_and_multiplayer_leaves_them_to_the_mode() {
     let mp = in_battle();
     let mp_plan = plan(&mp.campaign, &content(), open_host(), keys()).unwrap();
     assert!(!mp_plan.plugin.singleplayer);
     assert_eq!(mp_plan.plugin.bot_caps, None);
 
-    for difficulty in [BotDifficulty::Padawan, BotDifficulty::Knight, BotDifficulty::Master] {
-        let name = serde_json::to_value(difficulty).unwrap();
-        let mut sp = Driver::started(&Options {
-            settings: json!({ "botDifficulty": name }),
-            seats: vec![support::seat(0, Side::A)],
-            singleplayer: true,
-            ..Options::default()
-        });
-        sp.order(Side::A, "bcap").unwrap();
-        sp.confirm(Side::A).unwrap();
-        sp.send(gc_domain::Actor::Ai(Side::B), Command::ConfirmTurn).unwrap();
-        let sp_plan = plan(&sp.campaign, &content(), open_host(), keys()).unwrap();
-        let large = sp_plan.plugin.max_players / 2 >= gc_domain::LARGE_BATTLE_SIDE;
-        assert!(sp_plan.plugin.singleplayer);
-        assert_eq!(sp_plan.plugin.bot_caps, Some(difficulty.bot_reinforcement_caps(large)));
+    let mut sp = Driver::started(&Options { seats: vec![support::seat(0, Side::A)], play: gc_domain::Play::Singleplayer, ..Options::default() });
+    sp.order(Side::A, "bcap").unwrap();
+    sp.confirm(Side::A).unwrap();
+    sp.send(gc_domain::Actor::Ai(Side::B), Command::ConfirmTurn).unwrap();
+    let sp_plan = plan(&sp.campaign, &content(), open_host(), keys()).unwrap();
+    let large = sp_plan.plugin.max_players / 2 >= gc_domain::LARGE_BATTLE_SIDE;
+    assert!(sp_plan.plugin.singleplayer);
+    assert_eq!(sp_plan.plugin.bot_caps, Some(BotCaps::singleplayer(large)));
+}
+
+#[test]
+fn the_plugin_gets_the_campaigns_bot_aim() {
+    for aim in [0, 3, 6] {
+        let driver = in_battle_with(json!({ "botAim": aim }));
+        let planned = plan(&driver.campaign, &content(), open_host(), keys()).unwrap();
+        assert_eq!(planned.plugin.bot_aim_noise_scale, aim);
+    }
+}
+
+/// A battle of `play` where the one player, on side `a`, attacks the AI; the player's bots aim 1 and the enemy's 5.
+fn battle_against_the_ai(play: gc_domain::Play, factions: &Value) -> Driver {
+    let settings = json!({ "botAim": 1, "enemyBotAim": 5, "factions": factions });
+    let mut driver = Driver::started(&Options { settings, seats: vec![support::seat(0, Side::A)], play, ..Options::default() });
+    driver.order(Side::A, "bcap").unwrap();
+    driver.confirm(Side::A).unwrap();
+    driver.send(Actor::Ai(Side::B), Command::ConfirmTurn).unwrap();
+    driver
+}
+
+#[test]
+fn against_the_ai_the_players_team_and_the_enemy_team_aim_apart() {
+    let matchups =
+        [json!({ "a": "rebel-alliance", "b": "galactic-empire" }), json!({ "a": "galactic-empire", "b": "rebel-alliance" })];
+    for play in [gc_domain::Play::Singleplayer, gc_domain::Play::Coop] {
+        for factions in &matchups {
+            let driver = battle_against_the_ai(play, factions);
+            let plugin = plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin;
+            let aim = plugin.team_aim;
+            let aim_of = |side: Side| if side == Side::A { 1 } else { 5 };
+            assert_eq!(aim.bot_aim_noise_scale_team1, aim_of(plugin.teams["1"]), "{play:?} {factions}");
+            assert_eq!(aim.bot_aim_noise_scale_team2, aim_of(plugin.teams["2"]), "{play:?} {factions}");
+            assert_eq!(plugin.bot_aim_noise_scale, 1, "{play:?}: the shared scale is the players'");
+        }
+    }
+}
+
+#[test]
+fn in_pvp_each_side_aims_with_its_own_setting_whichever_team_it_plays() {
+    let matchups =
+        [json!({ "a": "rebel-alliance", "b": "galactic-empire" }), json!({ "a": "galactic-empire", "b": "rebel-alliance" })];
+    for factions in &matchups {
+        let driver = in_battle_with(json!({ "botAim": 1, "enemyBotAim": 5, "factions": factions }));
+        let plugin = plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin;
+        let aim_of = |side: Side| if side == Side::A { 1 } else { 5 };
+        assert_eq!(plugin.team_aim.bot_aim_noise_scale_team1, aim_of(plugin.teams["1"]), "{factions}");
+        assert_eq!(plugin.team_aim.bot_aim_noise_scale_team2, aim_of(plugin.teams["2"]), "{factions}");
+        assert_eq!(plugin.bot_aim_noise_scale, 1, "the shared scale is side a's");
     }
 }
 
@@ -220,7 +262,7 @@ fn bots_on_a_human_side_get_the_bot_quota_of_reinforcements_and_vehicles_and_no_
             assert_eq!(quota, Some(&0), "{} is players only", unit.id);
         } else if !market.balance.is_unlock(category) {
             let expected = driver.campaign.economy(Side::A).bot_pool().get(&unit.id).copied().unwrap_or(0)
-                + market.granted(unit.id.as_str());
+                + market.bot_granted(unit);
             assert_eq!(quota, Some(&expected), "{}", unit.id);
             quota_rows += 1;
         }
@@ -233,7 +275,7 @@ fn bots_on_a_human_side_get_the_bot_quota_of_reinforcements_and_vehicles_and_no_
 fn comeback_battle(unlock_heroes: bool) -> Driver {
     let mode = if unlock_heroes { "unlock" } else { "count" };
     let mut driver = Driver::started(&Options {
-        settings: json!({ "comebackAfterLosses": 1, "gameplay": { "startingUnits": 500, "modes": { "hero": mode } } }),
+        settings: json!({ "comebackAfterLosses": 1, "gameplay": { "startingUnits": 500, "respawnTurns": 0, "modes": { "hero": mode } } }),
         ..Options::default()
     });
     let hero = if unlock_heroes { "leia" } else { "luke" };
@@ -267,3 +309,43 @@ fn in_unlock_mode_a_comeback_unlocks_each_locked_hero_once_and_leaves_unlocked_o
     assert_eq!(budget.get("leia"), None, "unlocked for good: unlimited, no comeback copy");
     assert_eq!(budget.get("luke"), Some(&1), "locked: one comeback spawn");
 }
+
+#[test]
+fn bots_on_a_human_side_may_play_the_heroes_it_unlocked_for_good_and_no_locked_one() {
+    let driver = comeback_battle(true);
+    let shop = plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin.shop.unwrap();
+    assert_eq!(shop.bot_budget[Side::A].get("leia"), None, "unlocked for good: unlimited for bots too");
+    assert_eq!(shop.bot_budget[Side::A].get("luke"), Some(&0), "locked: the comeback spawn is the humans'");
+}
+
+#[test]
+fn a_hero_only_battle_limits_no_hero_for_players_or_bots() {
+    let mut driver = Driver::started(&Options { settings: json!({ "galaxyId": "spec-heroes-only" }), ..Options::default() });
+    // Marches to an enemy world with no ship over it, so the battle is its hero-only ground one.
+    for planet in ["a2", "n1", "b2"] {
+        driver.order(Side::A, planet).unwrap();
+        driver.confirm_both();
+    }
+    assert_eq!(fight_mode(&driver), "HeroesVersusVillains");
+    let config = plan(&driver.campaign, &content(), open_host(), keys()).unwrap().plugin;
+    assert!(config.heroes_only);
+    let shop = config.shop.unwrap();
+    assert!(shop.units.iter().all(|unit| unit.category != "heroes" || unit.side.is_some()), "no locked foreign hero");
+    let heroes: Vec<&str> =
+        shop.units.iter().filter(|unit| unit.category == "heroes").map(|unit| unit.item_id.as_str()).collect();
+    assert!(!heroes.is_empty(), "the factions' heroes stay listed, so bots know their kits");
+    for side in Side::BOTH {
+        for hero in &heroes {
+            assert_eq!(shop.budget[side].get(*hero), None, "{hero} is open to players");
+            assert_eq!(shop.bot_budget[side].get(*hero), None, "{hero} is open to bots");
+        }
+    }
+}
+
+#[test]
+fn any_other_battle_keeps_its_hero_limits() {
+    let config = plan(&in_battle().campaign, &content(), open_host(), keys()).unwrap().plugin;
+    assert!(!config.heroes_only);
+    assert_eq!(config.shop.unwrap().budget[Side::A].get("luke"), Some(&0));
+}
+

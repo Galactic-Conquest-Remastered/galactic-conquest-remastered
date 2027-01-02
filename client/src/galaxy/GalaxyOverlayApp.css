@@ -277,6 +277,11 @@
   color: var(--amber);
 }
 
+/* The standing comeback row on a ship's tag reads white: it is news, not a choice waiting on the viewer. */
+.gx-plan--comeback {
+  color: #dde7ec;
+}
+
 /* The "+ Comeback bonus" cell joins a respawn tag a beat after the tag shows. */
 .gx-comeback-cell {
   animation: gx-comeback-in 220ms ease-out 360ms both;
@@ -383,4 +388,19 @@
 html.gx-cursor-hidden,
 html.gx-cursor-hidden * {
   cursor: none !important;
+}
+
+/* Over the map while it starts over on a loaded save; fades once the new scene has painted. */
+.gx-load-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #000;
+  opacity: 1;
+  transition: opacity 420ms ease-out 120ms;
+}
+
+.gx-load-cover.is-done {
+  opacity: 0;
+  pointer-events: none;
 }

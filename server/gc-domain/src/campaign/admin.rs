@@ -6,11 +6,12 @@ use serde_json::{Map, Value};
 use super::{Campaign, Ended, fresh_economies};
 use crate::battle::HostStatus;
 use crate::board::Board;
-use crate::clock::{Clock, PauseCause};
+use crate::clock::{Clock, PauseCause, Timer};
 use crate::cx::Cx;
 use crate::event::Event;
 use crate::ids::{Millis, PlayerId};
 use crate::phase::Phase;
+use crate::play::Play;
 use crate::reject::Reject;
 use crate::roster::{Role, SyncStatus};
 use crate::settings::ModEntry;
@@ -18,8 +19,8 @@ use crate::snapshot::Snapshot;
 
 impl Campaign {
     /// Applies a settings patch; in the lobby a new galaxy, era, or balance rebuilds the board and shops.
-    /// After the lobby only the name, max players, battle size, late-join rule, and prices stay editable; new prices
-    /// re-price the shops and ships.
+    /// After the lobby only what `only_live_fields_changed` allows stays editable; new prices re-price the shops and
+    /// ships, and a new turn timer restarts a turn the host has on hold, such as one loaded from a save.
     pub(super) fn edit_settings(&mut self, patch: &Map<String, Value>, cx: &Cx<'_>) -> Result<(), Reject> {
         let next = self.meta.settings.patched(patch, cx.content).map_err(|err| Reject::BadSettings(err.0))?;
         super::check_hosting(&next, self.meta.hosting, cx.content).map_err(|err| Reject::BadSettings(err.0))?;
@@ -32,13 +33,28 @@ impl Campaign {
             return Err(Reject::SetupLocked);
         }
         let rebuild = setup_changed || next.gameplay != self.meta.settings.gameplay;
+        let turn_seconds = self.turn_seconds();
         self.meta.settings = next;
+        if self.turn_seconds() != turn_seconds {
+            self.retime_held_turn(cx.now);
+        }
         if rebuild && in_lobby {
             self.refreeze(cx)?;
         } else if rebuild {
             self.snapshot.reprice(&self.meta.settings);
         }
         Ok(())
+    }
+
+    /// Gives a planning turn on a host pause the current turn timer in full, still on hold.
+    fn retime_held_turn(&mut self, now: Millis) {
+        let seconds = self.turn_seconds();
+        if let Phase::Planning { clock } = &mut self.turn.phase
+            && matches!(clock.timer(), Timer::Paused { cause: PauseCause::Host, .. })
+        {
+            *clock = Clock::start(now, seconds);
+            clock.pause(now, PauseCause::Host);
+        }
     }
 
     /// Re-freezes content from the current settings and resets the board and shops to their start.
@@ -73,6 +89,7 @@ impl Campaign {
     /// Moves a seat to a side as a player, or off both as an observer who cannot pick a side; clears its votes
     /// and office on the side it leaves.
     pub(super) fn assign_side(&mut self, player: PlayerId, side: Option<Side>, cx: &Cx<'_>) -> Result<(), Reject> {
+        side.map_or(Ok(()), |side| self.check_human_side(side))?;
         let full = side.is_some_and(|side| !self.has_room_on(side));
         let seat = self.roster.get_mut(player).ok_or(Reject::UnknownPlayer)?;
         if full && !(seat.side == side && seat.role == Role::Player) {
@@ -114,10 +131,11 @@ impl Campaign {
 
     /// Starts the campaign: seats turn-one commanders, re-freezes content, and opens turn 1.
     pub(super) fn start(&mut self, named: &PerSide<Option<PlayerId>>, host: PlayerId, cx: &mut Cx<'_>) -> Result<(), Reject> {
-        let ready = if self.meta.hosting.singleplayer {
-            Side::BOTH.iter().any(|side| self.roster.has_human_on(*side))
-        } else {
-            Side::BOTH.iter().all(|side| self.roster.has_human_on(*side))
+        let manned = |side: &Side| self.roster.has_human_on(*side);
+        let ready = match self.play() {
+            Play::Singleplayer => Side::BOTH.iter().any(manned),
+            Play::Coop => manned(&self.meta.coop_side),
+            Play::Pvp => Side::BOTH.iter().all(manned),
         };
         if !ready {
             return Err(Reject::NotEnoughPlayers);
@@ -132,13 +150,13 @@ impl Campaign {
         Ok(())
     }
 
-    /// On native maps (expanded maps off), moves every battle of the frozen galaxy onto worlds of the matchup's
+    /// On native maps (cross-era battles off), moves every battle of the frozen galaxy onto worlds of the matchup's
     /// era, once for the whole campaign.
     fn place_native_battles(&mut self, cx: &mut Cx<'_>) {
         let settings = &self.meta.settings;
         let Some(era) = settings.native_era().filter(|_| !settings.expanded_maps) else { return };
         let (worlds, maps) = (cx.content.native_worlds(), cx.content.maps());
-        let remap = NativeRemap::new(era, worlds, maps, self.meta.hosting.singleplayer, settings.runs_ioi());
+        let remap = NativeRemap::new(era, worlds, maps, self.meta.hosting.play.is_solo(), settings.runs_ioi());
         self.snapshot.galaxy = self.snapshot.galaxy.with_native_battles(&remap, cx.rng);
     }
 
@@ -150,7 +168,7 @@ impl Campaign {
             let connected = self.roster.active(side);
             let members = if connected.is_empty() { self.roster.members(side) } else { connected };
             let choice = match members.as_slice() {
-                [] if self.meta.hosting.singleplayer => {
+                [] if self.ai_sides().contains(&side) => {
                     self.offices[side].vacate();
                     continue;
                 }
@@ -187,6 +205,54 @@ impl Campaign {
         }
     }
 
+    /// Takes the campaign back to `saved`, an earlier state of itself, saved under `name`. The war goes back; the
+    /// people and the host's choices stay as they are now: seats and their sides, bans, the host, the mods, and every
+    /// setting a running campaign may change except prices. A battle in the save has to be started again.
+    pub fn restore(&mut self, saved: Campaign, name: &str, now: Millis) -> Vec<Event> {
+        let mut next = saved;
+        let seats: Vec<(PlayerId, Option<Side>)> = next.roster.iter().map(|(player, seat)| (player, seat.side)).collect();
+        // Seats that are gone, or have changed side, take their votes, candidacies and office with them.
+        for (player, side) in seats {
+            match self.roster.get(player) {
+                None => {
+                    next.remove_seat(player);
+                }
+                Some(seat) if seat.side != side => {
+                    for left in Side::BOTH {
+                        next.orders[left].forget_voter(player);
+                        next.economy[left].forget_voter(player);
+                        next.offices[left].forget_player(player);
+                    }
+                }
+                Some(_) => {}
+            }
+        }
+        for (player, _) in self.roster.iter() {
+            if !next.roster.contains(player) {
+                next.stats.add_player(player);
+            }
+        }
+        next.roster = self.roster.clone();
+        next.bans = self.bans.clone();
+        next.meta.host = self.meta.host;
+        next.meta.hosting = self.meta.hosting;
+        let current = &self.meta.settings;
+        let settings = &mut next.meta.settings;
+        copy_live_fields(current, settings);
+        settings.mods.clone_from(&current.mods);
+        settings.without_unsupported_shop();
+        next.reload(now);
+        for side in Side::BOTH {
+            next.vacate_absent_commander(side, now);
+        }
+        next.sync_wait(now);
+        // The clean-up above is part of loading, not news: the server would revoke a seat it reads as having left.
+        next.outbox = vec![Event::SaveLoaded { name: name.to_owned() }];
+        let events = std::mem::take(&mut next.outbox);
+        *self = next;
+        events
+    }
+
     /// Ends the campaign because the local host left.
     pub(super) fn end_by_host(&mut self, name: Option<String>) {
         let by = name.filter(|name| !name.is_empty()).or_else(|| self.host_name().map(str::to_owned)).unwrap_or_else(|| "Host".to_owned());
@@ -213,13 +279,33 @@ impl Campaign {
 /// Why a battle waits after the campaign was loaded from its save.
 const RELOADED_BATTLE: &str = "The campaign was loaded from its save. Start the battle again.";
 
-/// True when `next` differs from `current` only in the settings a running campaign may change: the live fields and prices.
+/// Copies onto `to` what a running campaign may change, prices aside, as `from` has it: the name, max players, late-join
+/// rule, bot fill and battle size, the bots' reinforcements and aims, the AI's income, the comeback bonus, battle
+/// payouts, the turn timer, the respawn wait, and elections.
+fn copy_live_fields(from: &crate::settings::Settings, to: &mut crate::settings::Settings) {
+    to.name.clone_from(&from.name);
+    to.max_players = from.max_players;
+    to.battle_size = from.battle_size;
+    to.late_join = from.late_join;
+    to.bot_fill_teams = from.bot_fill_teams;
+    to.bot_fill_capacity = from.bot_fill_capacity;
+    to.allow_ai_reinforcements = from.allow_ai_reinforcements;
+    to.bot_aim = from.bot_aim;
+    to.enemy_bot_aim = from.enemy_bot_aim;
+    to.ai_income_percent = from.ai_income_percent;
+    to.comeback_after_losses = from.comeback_after_losses;
+    to.gameplay.loss_reward = from.gameplay.loss_reward;
+    to.gameplay.defend_reward = from.gameplay.defend_reward;
+    to.gameplay.conquer_percent = from.gameplay.conquer_percent;
+    to.gameplay.turn_seconds = from.gameplay.turn_seconds;
+    to.gameplay.respawn_turns = from.gameplay.respawn_turns;
+    to.gameplay.elections = from.gameplay.elections;
+}
+
+/// True when `next` differs from `current` only in the settings a running campaign may change, prices among them.
 fn only_live_fields_changed(current: &crate::settings::Settings, next: &crate::settings::Settings) -> bool {
     let mut kept = next.clone();
-    kept.name.clone_from(&current.name);
-    kept.max_players = current.max_players;
-    kept.battle_size = current.battle_size;
-    kept.late_join = current.late_join;
+    copy_live_fields(current, &mut kept);
     kept.gameplay = kept.gameplay.without_prices();
     let mut base = current.clone();
     base.gameplay = base.gameplay.without_prices();

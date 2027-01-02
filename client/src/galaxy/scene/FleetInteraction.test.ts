@@ -99,22 +99,46 @@ describe("FleetInteraction", () => {
     expect(FleetInteraction.instance.shipsAt(view, "a", first!.planetId!)).toHaveLength(1);
   });
 
-  it("rejects a move onto an occupied planet and replaces a vote", async () => {
-    const view = await fixtureGalaxy();
-    const from = FleetInteraction.instance.ship(view, "a", "1");
-    const origin = from.isJust ? from.value.planetId! : "";
-    const neighbors = view.lanes
-      .filter(([a, b]) => a === origin || b === origin)
-      .map(([a, b]) => (a === origin ? b : a));
-    const dest = neighbors.find(
-      (id) => view.planets.find((planet) => planet.id === id)?.owner !== "b",
-    );
-    expect(dest).toBeTruthy();
-    const enemy = view.fleets.find((fleet) => fleet.side === "b")?.ships[0];
-    if (enemy && dest) enemy.planetId = dest;
-    expect(FleetInteraction.instance.orderBlockReason(view, "a", "1", dest!)).toBe(
-      "A fleet already occupies that planet.",
-    );
+  /** Ship a-1's origin, one neighbor of it, and both sides' second-party ships, on a fresh view. */
+  async function neighborSetup() {
+    const view = await viewA();
+    const lead = FleetInteraction.instance.ship(view, "a", "1");
+    const origin = lead.isJust ? lead.value.planetId! : "";
+    const dest = view.planets.find((planet) => FleetInteraction.instance.hopLanes(view, origin, planet.id).length > 0)!;
+    const friend = view.fleets.find((fleet) => fleet.side === "a")!.ships.find((ship) => ship.id === "2")!;
+    const enemy = view.fleets.find((fleet) => fleet.side === "b")!.ships[0]!;
+    return { view, origin, dest, friend, enemy };
+  }
+
+  it("blocks a move onto a friendly ship, whoever owns the planet", async () => {
+    const { view, dest, friend } = await neighborSetup();
+    friend.planetId = dest.id;
+    for (const owner of ["a", "b", null] as const) {
+      dest.owner = owner;
+      expect(FleetInteraction.instance.orderBlockReason(view, "a", "1", dest.id)).toBe(
+        "A fleet already occupies that planet.",
+      );
+    }
+  });
+
+  it("allows a move onto an enemy ship, whoever owns the planet", async () => {
+    const { view, dest, enemy } = await neighborSetup();
+    enemy.planetId = dest.id;
+    for (const owner of ["a", "b", null] as const) {
+      dest.owner = owner;
+      expect(FleetInteraction.instance.orderBlockReason(view, "a", "1", dest.id)).toBeNull();
+    }
+  });
+
+  it("treats a click on an enemy hull as a destination only while moving", () => {
+    const moving = { moveMode: true, fleetFrom: "corellia" };
+    expect(FleetInteraction.instance.hullPicksDestination("a", moving, "b")).toBe(true);
+    expect(FleetInteraction.instance.hullPicksDestination("a", moving, "a")).toBe(false);
+    expect(FleetInteraction.instance.hullPicksDestination("a", { moveMode: false, fleetFrom: "corellia" }, "b")).toBe(false);
+  });
+
+  it("rejects a hold and replaces a vote", async () => {
+    const { view, origin } = await neighborSetup();
     expect(FleetInteraction.instance.orderBlockReason(view, "a", "1", origin)).toBe(
       "Fleets jump one lane per turn.",
     );

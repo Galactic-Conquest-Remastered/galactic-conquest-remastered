@@ -38,6 +38,8 @@ The installer build needs every file below to be real. The EraLock mods in `mods
 | `client/game-assets/menu/hub-resume.jpg` | Hub: Resume card |
 | `client/game-assets/menu/mode-singleplayer.jpg` | Singleplayer card |
 | `client/game-assets/menu/mode-multiplayer.jpg` | Multiplayer card |
+| `client/game-assets/menu/mode-coop.jpg` | Multiplayer: Co-op card |
+| `client/game-assets/menu/mode-pvp.jpg` | Multiplayer: PvP card |
 | `client/game-assets/menu/singleplayer-new.jpg` | Singleplayer: New card |
 | `client/game-assets/menu/singleplayer-resume.jpg` | Singleplayer: Resume card |
 | `client/game-assets/menu/multiplayer-new.jpg` | Multiplayer: Host new card, and mods with no picture |

@@ -14,6 +14,7 @@ use gc_server::chat::Chat;
 use gc_server::config::{HostingMode, Tuning};
 use gc_server::inbox::Connection;
 use gc_server::ingest::Ingest;
+use gc_server::saves::SaveSlots;
 use gc_server::seats::Seats;
 use gc_server::store::{CampaignDir, SCHEMA_VERSION, Save, Saver};
 use serde_json::Value;
@@ -42,7 +43,7 @@ fn stored(dir: &CampaignDir) -> (Stored, PlayerId, String) {
     let mut seats = Seats::default();
     let (player, token) = seats.issue();
     let save = Save { schema_version: SCHEMA_VERSION, version: 1, campaign: driver.campaign, seats };
-    let stored = Stored { save, saver: Saver::start(dir.state()), chat: Chat::open(dir.chat()).unwrap() };
+    let stored = Stored { save, saver: Saver::start(dir.state()), chat: Chat::open(dir.chat()).unwrap(), slots: SaveSlots::new(dir) };
     (stored, player, token)
 }
 

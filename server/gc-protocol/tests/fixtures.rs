@@ -9,13 +9,13 @@ use std::path::{Path, PathBuf};
 
 use gc_content::{Content, ContentFiles, PerSide, PlanetId, Side, Slug, Source, TextFile};
 use gc_domain::{
-    Actor, CallBlock, Campaign, Command, Cx, Event, Health, HealthStatus, HostStatus, Hosting, Millis, ModEntry, ModSync,
-    PhaseName, PlayerId, PlayerStat, Reject, Report, Settings, ShipId, ShopItemView, SyncStatus, Viewer,
+    Actor, CallBlock, Campaign, Command, Cx, Event, HandOverBlock, Health, HealthStatus, HostStatus, Hosting, Millis, ModEntry, ModSync,
+    PhaseName, Play, PlayerId, PlayerStat, Reject, Report, Settings, ShipId, ShopItemView, SyncStatus, Viewer,
 };
 use gc_protocol::{
-    BattleTicket, CampaignList, ChatChannel, ChatLine, ChatRefusal, ClientMsg, CloseReason, ContentProblem, ErrorBody, FactionList, FactionSummary, GalaxyList,
+    BattleTicket, ChatChannel, ChatLine, ChatRefusal, ClientMsg, CloseReason, ContentProblem, ErrorBody, FactionList, FactionSummary, GalaxyList,
     GalaxySummary, HostSession, HostStatus as AuthStatus, HostingMode, Info, InfoFaction, InfoGalaxy, JoinRequest, JoinResponse,
-    LoginFinish, LoginFinished, LoginStart, LoginStarted, RegisterFinish, RegisterStart, RegisterStarted, SeatProof, ServerMsg,
+    LoginFinish, LoginFinished, LoginStart, LoginStarted, RegisterFinish, RegisterStart, RegisterStarted, SaveAction, SaveList, SaveSummary, SavesRequest, SeatProof, ServerMsg,
     PROTOCOL_VERSION, playback_ms,
 };
 use rand::SeedableRng;
@@ -124,7 +124,7 @@ impl<'a> Scenario<'a> {
     /// A fresh lobby with the given settings over the mock defaults.
     fn new(content: &'a Content, settings: &Value) -> Self {
         let settings = Settings::from_json(settings, content).unwrap();
-        let hosting = Hosting { mods_editable: true, singleplayer: false };
+        let hosting = Hosting { mods_editable: true, play: Play::Pvp };
         let mut rng = ChaCha8Rng::seed_from_u64(7);
         let campaign = Campaign::new(settings, hosting, &Cx { now: Millis::new(START), rng: &mut rng, content }).unwrap();
         Self { campaign, content, now: Millis::new(START), rng, version: 1, log: Vec::new() }
@@ -143,6 +143,14 @@ impl<'a> Scenario<'a> {
     fn seat(&mut self, id: u32, command: Command) -> Vec<Event> {
         let shown = format!("{command:?}");
         self.send(Actor::Player(PlayerId::new(id)), command).unwrap_or_else(|reject| panic!("seat {id} {shown}: {reject}"))
+    }
+
+    /// Loads `save`'s game into this one, as the server does, and logs what it emitted.
+    fn load(&mut self, save: &Scenario<'_>) -> Vec<Event> {
+        let events = self.campaign.restore(save.campaign.clone(), "Before Hoth", self.now);
+        self.log.push(events.clone());
+        self.version += 1;
+        events
     }
 
     /// Applies a server command and panics when it is rejected.
@@ -256,6 +264,18 @@ fn after_battle<'a>(battle: &Scenario<'a>, winner: Side) -> Scenario<'a> {
     scenario
 }
 
+/// The battle won by side A, whose players and bots each lost some of one unit it holds.
+fn after_losses<'a>(battle: &Scenario<'a>) -> Scenario<'a> {
+    let mut scenario = battle.clone();
+    let economy = scenario.campaign.economy(Side::A);
+    let mut losses = report();
+    losses.used[Side::A] = economy.pool().keys().take(1).map(|id| (id.as_str().to_owned(), 5)).collect();
+    losses.bot_used[Side::A] = economy.bot_pool().keys().take(1).map(|id| (id.as_str().to_owned(), 6)).collect();
+    scenario.advance(842_000);
+    scenario.seat(0, Command::ReportBattle { winner: Side::A, report: losses });
+    scenario
+}
+
 /// Turn 2 planning with a new ship, an order, teammate votes, shop votes, and a purchase.
 fn planning<'a>(won: &Scenario<'a>) -> Scenario<'a> {
     let mut scenario = won.clone();
@@ -320,6 +340,13 @@ fn succession<'a>(planning: &Scenario<'a>) -> Scenario<'a> {
     scenario
 }
 
+/// Side A's commander hands the office to seat 2.
+fn handover<'a>(planning: &Scenario<'a>) -> Scenario<'a> {
+    let mut scenario = planning.clone();
+    scenario.seat(0, Command::HandOver { successor: PlayerId::new(2) });
+    scenario
+}
+
 /// A capital campaign side A wins by marching on Coruscant.
 fn gameover(content: &Content) -> Scenario<'_> {
     let mut scenario = started(content, &json!({ "winCondition": "capital" }));
@@ -379,6 +406,7 @@ fn views(content: &Content) -> BTreeMap<String, ServerMsg> {
     lost.health(0, HealthStatus::Disconnected, None, 9_000, Some(2_000));
     out.insert("view-cmdr-lost".to_owned(), lost.snapshot(0));
     out.insert("view-succession".to_owned(), succession(&planning).snapshot(2));
+    out.insert("view-handover".to_owned(), handover(&planning).snapshot(2));
     let over = gameover(content);
     out.insert("view-gameover-winner".to_owned(), over.snapshot(0));
     out.insert("view-gameover-loser".to_owned(), over.snapshot(1));
@@ -401,9 +429,16 @@ fn events(content: &Content) -> Vec<ServerMsg> {
     let mut ended = planning.clone();
     ended.system(Command::EndByHost { name: Some("Dev_Rebel".to_owned()) });
     let over = gameover(content);
+    let mut loaded = planning.clone();
+    loaded.load(&battle);
+    // Side a's lost ship sits out a turn, then comes back as the next one opens.
+    let mut returned = after_battle(&battle, Side::B);
+    returned.seat(0, Command::ConfirmTurn);
+    returned.seat(1, Command::ConfirmTurn);
+    let bled = after_losses(&battle);
     let mut seen = Vec::new();
     let mut frames = Vec::new();
-    for scenario in [&battle, &planning, &ballot, &succession, &left, &ended, &over] {
+    for scenario in [&battle, &planning, &ballot, &succession, &left, &ended, &over, &loaded, &returned, &bled] {
         for (version, batch) in (1..).zip(&scenario.log) {
             let visible: Vec<Event> = batch.iter().filter(|event| event.visible_to(Some(Side::A))).cloned().collect();
             let kinds: Vec<String> = visible.iter().map(kind).collect();
@@ -430,11 +465,12 @@ fn commands() -> Vec<ClientMsg> {
     let planet = || PlanetId::new("naboo");
     let item = || Slug::parse("rebel-rocket-trooper").unwrap();
     let mods: Vec<ModEntry> = vec![serde_json::from_value(mod_entry()).unwrap()];
-    let patch = json!({ "name": "Renamed", "debugSkipBattles": true }).as_object().unwrap().clone();
+    let patch = json!({ "name": "Renamed", "battleCheats": true }).as_object().unwrap().clone();
     let health = Health { status: HealthStatus::Good, rtt_ms: Some(40), last_seen: Some(Millis::new(START)), losing_since: None };
     let list = vec![
         Command::Join { name: "Dev_Rebel".to_owned() },
         Command::SwitchSide { side: Side::B },
+        Command::SetCoopSide { side: Side::B },
         Command::Leave,
         Command::SetKyberIdentity { user_id: "12345".to_owned(), persona: "DevPersona".to_owned() },
         Command::ReportModSync(ModSync { synced: 1, total: 2, status: SyncStatus::Downloading }),
@@ -462,7 +498,9 @@ fn commands() -> Vec<ClientMsg> {
         Command::CallElection,
         Command::Stand,
         Command::CastBallot { candidate: player },
+        Command::HandOver { successor: player },
         Command::Surrender,
+        Command::WinBattle,
         Command::ReportBattle { winner: Side::A, report: report() },
         Command::SetBattleHost(HostStatus::Starting),
         Command::SetBattleHost(HostStatus::Ready { server_id: "kyber-1".to_owned() }),
@@ -541,7 +579,10 @@ fn next_reject(reason: &Reject) -> Option<Reject> {
         Reject::UnknownItem => Reject::ItemLocked,
         Reject::ItemLocked => Reject::ItemFinished,
         Reject::ItemFinished => Reject::BadVoteTarget,
-        Reject::BadVoteTarget => Reject::ElectionBlocked(CallBlock::Active),
+        Reject::BadVoteTarget => Reject::HandOverBlocked(HandOverBlock::Election),
+        Reject::HandOverBlocked(HandOverBlock::Election) => Reject::HandOverBlocked(HandOverBlock::WinnerWaiting),
+        Reject::HandOverBlocked(HandOverBlock::WinnerWaiting) => Reject::BadSuccessor,
+        Reject::BadSuccessor => Reject::ElectionBlocked(CallBlock::Active),
         Reject::ElectionBlocked(CallBlock::Active) => Reject::ElectionBlocked(CallBlock::TeamTooSmall),
         Reject::ElectionBlocked(CallBlock::TeamTooSmall) => Reject::ElectionBlocked(CallBlock::Immunity),
         Reject::ElectionBlocked(CallBlock::Immunity) => Reject::ElectionBlocked(CallBlock::Cooldown),
@@ -566,7 +607,10 @@ fn next_reject(reason: &Reject) -> Option<Reject> {
         Reject::NotSingleplayer => Reject::Unreadable("missing field `planet`".to_owned()),
         Reject::Unreadable(_) => Reject::RateLimited,
         Reject::RateLimited => Reject::WaitingForPlayers,
-        Reject::WaitingForPlayers => return None,
+        Reject::WaitingForPlayers => Reject::NotAlone,
+        Reject::NotAlone => Reject::CheatsOff,
+        Reject::CheatsOff => Reject::AiSide,
+        Reject::AiSide => return None,
     })
 }
 
@@ -643,7 +687,7 @@ fn http(content: &Content) -> BTreeMap<&'static str, Value> {
         phase: PhaseName::Lobby,
         join_password_required: false,
         hosting_mode: HostingMode::Local,
-        singleplayer: false,
+        play: Play::Pvp,
         mods_editable: true,
         galaxy: InfoGalaxy { name: lobby.campaign.snapshot().galaxy.name().to_owned(), planet_count: 24 },
     };
@@ -679,10 +723,11 @@ fn http(content: &Content) -> BTreeMap<&'static str, Value> {
     BTreeMap::from([
         ("health", json!({ "ok": true, "builtAt": 1_700_000_000_000_i64 })),
         ("info", value(&info)),
-        ("campaignList", value(&CampaignList { campaigns: vec![info.clone()] })),
         ("joinRequest", value(&JoinRequest { name: "Dev_Rebel".to_owned(), password: Some("pw".to_owned()) })),
         ("joinResponse", value(&JoinResponse { match_id: "mock-campaign".to_owned(), player_id: player, credentials: "secret".to_owned() })),
         ("seatProof", value(&SeatProof { player_id: player, credentials: "secret".to_owned() })),
+        ("savesRequest", value(&saves_requests(player))),
+        ("saveList", value(&SaveList { saves: vec![SaveSummary { id: "s1abc".to_owned(), name: "Before Hoth".to_owned(), turn: 4, saved_at: 1_700_000_000_000 }] })),
         ("battleTicket", value(&BattleTicket { server_id: "kyber-1".to_owned(), password: "pw".to_owned(), nonce: "n1".to_owned() })),
         ("galaxyList", value(&galaxies)),
         ("galaxy", value(content.galaxy("duel").unwrap())),
@@ -697,6 +742,23 @@ fn http(content: &Content) -> BTreeMap<&'static str, Value> {
         ("loginFinish", value(&login_finish)),
         ("loginFinished", value(&LoginFinished { session })),
     ])
+}
+
+/// One saves request of every action.
+fn saves_requests(player_id: PlayerId) -> Vec<SavesRequest> {
+    let save_id = || "s1abc".to_owned();
+    let name = || "Before Hoth".to_owned();
+    [
+        SaveAction::List,
+        SaveAction::Create { name: name() },
+        SaveAction::Overwrite { save_id: save_id(), name: name() },
+        SaveAction::Rename { save_id: save_id(), name: name() },
+        SaveAction::Delete { save_id: save_id() },
+        SaveAction::Load { save_id: save_id() },
+    ]
+    .into_iter()
+    .map(|action| SavesRequest { player_id, credentials: "secret".to_owned(), action })
+    .collect()
 }
 
 /// Encodes a body as JSON.

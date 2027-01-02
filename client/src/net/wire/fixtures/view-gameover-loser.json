@@ -34,9 +34,10 @@
       "allowAiReinforcements": true,
       "botFillTeams": false,
       "botFillCapacity": true,
-      "botDifficulty": "knight",
-      "cruelAi": false,
-      "debugSkipBattles": false,
+      "botAim": 3,
+      "enemyBotAim": 3,
+      "aiIncomePercent": 250,
+      "battleCheats": false,
       "shopEnabled": true,
       "comebackAfterLosses": 1,
       "mods": [],
@@ -78,7 +79,7 @@
           "first-order-at-st": 1.5,
           "first-order-flametrooper": 0.5,
           "first-order-jet-trooper": 0.8,
-          "first-order-sith-trooper": 1.0,
+          "first-order-sith-trooper": 1.2,
           "grievous": 2.5,
           "han": 1.75,
           "iden": 1.75,
@@ -280,9 +281,9 @@
         },
         "turnSeconds": 180,
         "maxShips": 3,
+        "respawnTurns": 1,
         "elections": {
           "petitionMinimum": 2,
-          "petitionPercent": 25,
           "ballotSeconds": 30,
           "quorumPercent": 40,
           "immunityTurns": 0,
@@ -293,8 +294,9 @@
     },
     "hosting": {
       "modsEditable": true,
-      "singleplayer": false
+      "play": "pvp"
     },
+    "coopSide": null,
     "host": [
       "0",
       "Dev_Rebel"
@@ -1456,6 +1458,7 @@
             }
           }
         ],
+        "respawning": null,
         "done": true,
         "holdVotes": {
           "voted": 0,
@@ -1468,6 +1471,11 @@
       },
       "b": {
         "ships": [],
+        "respawning": {
+          "id": "2",
+          "planet": "coruscant",
+          "turns": 1
+        },
         "done": true,
         "holdVotes": {
           "voted": 0,
@@ -1519,7 +1527,7 @@
     "succession": null,
     "treasury": {
       "a": null,
-      "b": 6000
+      "b": 7800
     },
     "shop": {
       "side": "b",
@@ -1901,8 +1909,8 @@
       "status": "idle",
       "standingCount": 0,
       "standingNeed": 2,
-      "eligibleVoters": 1,
-      "quorum": 1,
+      "eligibleVoters": 0,
+      "quorum": 0,
       "ballotEndsAt": null,
       "ballotTotalSeconds": 30,
       "commander": "1",
@@ -1918,7 +1926,9 @@
       "showLiveTallies": false,
       "callCutoffSeconds": 40,
       "lastResult": null,
-      "lastWinner": null
+      "lastWinner": null,
+      "handOverBlock": null,
+      "successors": []
     },
     "stock": {
       "a": null,
@@ -1942,7 +1952,7 @@
     },
     "battle": {
       "kind": "ended",
-      "stage": "orbit",
+      "stage": "ground",
       "planet": "coruscant",
       "map": null,
       "mode": null,
@@ -2061,9 +2071,9 @@
           "attacker": "a",
           "attackerShip": "1",
           "defender": "b",
-          "stage": "orbit",
-          "map": "Levels/MP/DeathStar02_01/DeathStar02_01",
-          "mode": "Mode1"
+          "stage": "ground",
+          "map": "Levels/MP/Yavin_01/Yavin_01",
+          "mode": "PlanetaryBattles"
         },
         "winner": "a",
         "kills": {
@@ -2136,8 +2146,8 @@
         ],
         "credits": [
           6000,
-          6000,
-          6000
+          6500,
+          7000
         ],
         "troops": [
           15,

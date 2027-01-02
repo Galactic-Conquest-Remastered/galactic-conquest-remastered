@@ -196,8 +196,9 @@ function BotLimits:spawnSlots(teamId, unit)
 end
 
 -- The kit and group caps for teamId's bots. allowed is false when bots there may not take reinforcements or
--- vehicles, and heroesAllowed false when they may not play heroes.
-function BotLimits:caps(match, teamId, allowed, heroesAllowed)
+-- vehicles; heroCap is how many bot heroes may be alive on the team at once, nil for the game's own caps. The kit cap
+-- closes once that many are alive; the group cap holds two bots that pick in the same instant.
+function BotLimits:caps(match, teamId, allowed, heroCap)
     local side = self.config:sideForTeam(teamId)
     if side == nil then
         return nil, nil
@@ -230,8 +231,15 @@ function BotLimits:caps(match, teamId, allowed, heroesAllowed)
                 end
             elseif #botRows > 0 then
                 cap = botRows[1].max
-                if unit.category == HEROES and not heroesAllowed then
-                    cap = 0
+                if unit.category == HEROES and heroCap ~= nil then
+                    cap = self:alive(teamId, nil, true, HEROES) >= heroCap and 0 or math.min(cap, heroCap)
+                end
+            end
+            if unit.category == HEROES and heroCap ~= nil then
+                for _, asset in ipairs(unit.assetNames) do
+                    if type(asset) == "string" and asset ~= "" then
+                        groupCaps[asset] = heroCap
+                    end
                 end
             end
             if stockCap ~= nil then
@@ -287,11 +295,11 @@ end
 
 -- Sends teamId's caps, and its bot hero price percent (nil keeps the game's price), to Kyber.dll when they changed
 -- since the last push (or force).
-function BotLimits:push(match, teamId, allowed, heroesAllowed, force, heroPricePercent)
+function BotLimits:push(match, teamId, allowed, heroCap, force, heroPricePercent)
     if not BotLimits.available() or (teamId ~= 1 and teamId ~= 2) then
         return
     end
-    local kitCaps, groupCaps = self:caps(match, teamId, allowed, heroesAllowed)
+    local kitCaps, groupCaps = self:caps(match, teamId, allowed, heroCap)
     if kitCaps == nil then
         return
     end

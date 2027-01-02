@@ -1,5 +1,6 @@
 // What one viewer may see of the campaign, with the rule-derived values already computed (mirrors gc-domain view/).
 import { z } from "zod";
+import { PlaySchema } from "@shared/game/play.js";
 import { RecordSchema, StageSchema, SuccessionReasonSchema } from "./events.js";
 import { GalaxySchema } from "./galaxy.js";
 import {
@@ -15,7 +16,7 @@ import {
   SlugSchema,
   perSide,
 } from "./primitives.js";
-import { CallBlockSchema } from "./reject.js";
+import { CallBlockSchema, HandOverBlockSchema } from "./reject.js";
 import { SettingsSchema } from "./settings.js";
 
 /** How healthy a seat's link is. */
@@ -132,6 +133,7 @@ export const BonusViewSchema = z.discriminatedUnion("type", [
     itemId: SlugSchema,
     itemName: z.string(),
     amount: CountSchema,
+    inPercent: z.boolean(),
     ...ScopeSchema,
   }),
   z.object({
@@ -142,7 +144,7 @@ export const BonusViewSchema = z.discriminatedUnion("type", [
     ...ScopeSchema,
   }),
   z.object({ type: z.literal("unlock"), itemId: SlugSchema, itemName: z.string(), free: z.boolean(), ...ScopeSchema }),
-  z.object({ type: z.literal("grant"), itemId: SlugSchema, itemName: z.string(), qty: CountSchema, ...ScopeSchema }),
+  z.object({ type: z.literal("grant"), itemId: SlugSchema, itemName: z.string(), qty: CountSchema, inPacks: z.boolean(), ...ScopeSchema }),
 ]);
 export type BonusView = z.infer<typeof BonusViewSchema>;
 
@@ -182,14 +184,25 @@ export const ShipViewSchema = z.object({
 });
 export type ShipView = z.infer<typeof ShipViewSchema>;
 
+/** A lost last ship waiting to respawn. */
+export const WaitingShipSchema = z.object({
+  id: ShipIdSchema,
+  /** Where it waits; null when no world was free. */
+  planet: PlanetIdSchema.nullable(),
+  /** Turns until it is back. */
+  turns: CountSchema,
+});
+
 /** One side's fleet. */
 export const FleetViewSchema = z.object({
   ships: z.array(ShipViewSchema),
+  /** The ship waiting to respawn; it is not one of `ships` and counts against `maxShips`. */
+  respawning: WaitingShipSchema.nullable(),
   done: z.boolean(),
   holdVotes: z.object({ voted: CountSchema, voters: CountSchema, myVote: z.boolean() }),
   shipCost: CreditsSchema,
   maxShips: CountSchema,
-  /** First turn the side may buy a ship again while the cruel AI's ship cooldown runs (own side only). */
+  /** First turn the side may buy a ship again while a high-income AI's ship cooldown runs (own side only). */
   nextShipTurn: CountSchema.nullable(),
 });
 export type FleetView = z.infer<typeof FleetViewSchema>;
@@ -320,6 +333,10 @@ export const ElectionViewSchema = z.object({
   lastResult: z.tuple([z.string().nullable(), z.boolean()]).nullable(),
   /** The last result's winner seat. */
   lastWinner: PlayerIdSchema.nullable(),
+  /** Why the commander cannot hand over now. */
+  handOverBlock: HandOverBlockSchema.nullable(),
+  /** Who the viewer may hand the office to; empty unless they command the side. */
+  successors: z.array(z.object({ id: PlayerIdSchema, name: z.string(), eliminations: CountSchema, deaths: CountSchema })),
 });
 export type ElectionView = z.infer<typeof ElectionViewSchema>;
 
@@ -367,7 +384,9 @@ export const CampaignViewSchema = z.object({
   winner: SideSchema.nullable(),
   you: YouViewSchema.nullable(),
   settings: SettingsSchema,
-  hosting: z.object({ modsEditable: z.boolean(), singleplayer: z.boolean() }),
+  hosting: z.object({ modsEditable: z.boolean(), play: PlaySchema }),
+  /** The side a co-op team plays; the AI plays the other. Null in the other modes. */
+  coopSide: SideSchema.nullable(),
   host: z.tuple([PlayerIdSchema, z.string()]).nullable(),
   ended: z.object({ by: z.string() }).nullable(),
   galaxy: GalaxySchema,

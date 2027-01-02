@@ -16,9 +16,10 @@ const sampleDraft: LobbyDraftSnapshot = {
   allowAiReinforcements: false,
   botFillTeams: false,
   botFillCapacity: false,
-  botDifficulty: "knight",
-  cruelAi: false,
-  debugSkipBattles: false,
+  botAim: 3,
+  enemyBotAim: 3,
+  aiIncomePercent: 250,
+  battleCheats: false,
   shopEnabled: true,
   comebackAfterLosses: 2,
   winCondition: "capital",
@@ -63,13 +64,26 @@ describe("HostLaunchConfigBuilder", () => {
     });
     expect(config.campaign.name).toBe("Test campaign");
     expect(config.campaign.winCondition).toBe("capital");
-    expect(config.campaign.botDifficulty).toBe("knight");
+    expect(config.campaign.botAim).toBe(3);
     expect(config.campaign.gameplay.maxShips).toBe(4);
     expect("joinPassword" in config.campaign).toBe(false);
     expect(config.server.joinPassword).toBe("join-gate");
     expect(config.auth.bootstrapToken).toBe("bootstrap-token-16chars");
     expect(config.hosting.mode).toBe("local");
     expect(config.kyber).toEqual({ enabled: true, maxPlayers: 64 });
+  });
+
+  it.each(["singleplayer", "coop", "pvp"] as const)("tells the server the campaign is %s", (play) => {
+    const config = HostLaunchConfigBuilder.instance.build({ draft: sampleDraft, bootstrapToken: "bootstrap-token-16chars", play });
+    expect(config.hosting).toEqual({ mode: "local", play });
+  });
+
+  it("starts a co-op server with the lobby's own bot fill, AI income and player cap, unlike singleplayer's fixed team", () => {
+    const draft = { ...sampleDraft, botFillTeams: true, botFillCapacity: false, aiIncomePercent: 300, maxPlayers: 10 };
+    const config = HostLaunchConfigBuilder.instance.build({ draft, bootstrapToken: "bootstrap-token-16chars", play: "coop", network: { mode: "eos" } });
+    expect(config.campaign).toMatchObject({ botFillTeams: true, botFillCapacity: false, aiIncomePercent: 300, maxPlayers: 10 });
+    expect(config.campaign.gameplay.turnSeconds).toBe(sampleDraft.gameplay.turnSeconds);
+    expect(config.server).toMatchObject({ tls: true, joinPassword: "join-gate" });
   });
 
   it("carries draft mods into the campaign settings the server starts with", () => {
@@ -79,5 +93,14 @@ describe("HostLaunchConfigBuilder", () => {
       bootstrapToken: "bootstrap-token-16chars",
     });
     expect(config.campaign.mods).toEqual(mods);
+  });
+});
+
+describe("loading a save before hosting", () => {
+  const input = { draft: sampleDraft, bootstrapToken: "bootstrap-token-16chars" };
+
+  it("names the save in the config only when one was picked", () => {
+    expect(HostLaunchConfigBuilder.instance.build({ ...input, loadSave: "Ab12Cd34" }).loadSave).toBe("Ab12Cd34");
+    expect("loadSave" in HostLaunchConfigBuilder.instance.build(input)).toBe(false);
   });
 });

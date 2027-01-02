@@ -8,7 +8,7 @@ pub mod legacy;
 use gc_content::{Content, PerSide, Side};
 use std::collections::BTreeMap;
 
-use gc_domain::{Actor, BotDifficulty, Command, Cx, Event, IncomeSource, Phase, PlayerId, Report, ShopItemView, Viewer};
+use gc_domain::{Actor, Command, Cx, Event, HIGH_AI_INCOME_PERCENT, IncomeSource, Phase, PlayerId, Report, ShopItemView, Viewer};
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;
 
@@ -16,21 +16,23 @@ use crate::support::{self, Driver, Options, seat};
 
 /// Turns after which an unfinished campaign counts as a draw.
 pub const TURN_CAP: u32 = 200;
+/// The AI income the arena plays at unless a setup is rich, in percent.
+pub const AI_INCOME_PERCENT: u32 = 200;
 
 /// Who commands a side.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Commander {
-    /// The strategic AI at a difficulty level.
-    Ai(BotDifficulty),
-    /// The strategic AI at a difficulty level, shopping by win chance per credit (`gc_ai::ShopMind::WinChance`).
-    WinShop(BotDifficulty),
-    /// The strategic AI at a difficulty level drawing its buys with another shop focus.
-    Focused(BotDifficulty, f64),
+    /// The strategic AI.
+    Ai,
+    /// The strategic AI, shopping by win chance per credit (`gc_ai::ShopMind::WinChance`).
+    WinShop,
+    /// The strategic AI drawing its buys with another shop focus.
+    Focused(f64),
     /// The planner gc-ai shipped before the strategic AI.
     Legacy,
 }
 
-/// A campaign setup: galaxy, win rule, how battles are decided and whether the cruel AI is on.
+/// A campaign setup: galaxy, win rule, how battles are decided and whether the AI income is high.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Setup {
     /// Galaxy id.
@@ -39,11 +41,9 @@ pub struct Setup {
     pub win: &'static str,
     /// Battles by the odds model from both shops instead of a coin.
     pub modeled: bool,
-    /// The cruel AI on both sides (both are AI sides here): `gc_domain::CRUEL_AI_CREDIT_PERCENT` of every battle credit in
-    /// place of the usual AI's `gc_domain::AI_CREDIT_PERCENT`.
-    pub cruel: bool,
-    /// The campaign's shared difficulty (each commander still plays at its own level).
-    pub difficulty: &'static str,
+    /// A high AI income on both sides (both are AI sides here): [`HIGH_AI_INCOME_PERCENT`] of every battle credit in
+    /// place of [`AI_INCOME_PERCENT`].
+    pub rich: bool,
 }
 /// Spawns of each stocked unit a modeled battle uses up per side: about what bots used of one stocked unit in live
 /// singleplayer battles (10 of 10, 12 of 20).
@@ -110,17 +110,20 @@ pub fn ai_vs_ai(setup: Setup, seed: u64) -> Driver {
 /// [`ai_vs_ai`] with the gameplay settings `gameplay` (a patch over the shipped balance; null for none).
 #[must_use]
 pub fn ai_vs_ai_with(setup: Setup, seed: u64, gameplay: &serde_json::Value) -> Driver {
-    let mut settings = if setup.cruel {
-        serde_json::json!({ "galaxyId": setup.galaxy, "winCondition": setup.win, "cruelAi": true, "botDifficulty": setup.difficulty })
-    } else {
-        serde_json::json!({ "galaxyId": setup.galaxy, "winCondition": setup.win })
-    };
-    if !gameplay.is_null() {
-        settings["gameplay"] = gameplay.clone();
+    let percent = if setup.rich { HIGH_AI_INCOME_PERCENT } else { AI_INCOME_PERCENT };
+    let mut settings = serde_json::json!({ "galaxyId": setup.galaxy, "winCondition": setup.win, "aiIncomePercent": percent });
+    // The Large test maps keep three fleets a side; with the shipped two the AI's four-game smoke test fails.
+    if setup.galaxy.starts_with("full-galaxy-large") {
+        settings["gameplay"] = serde_json::json!({ "maxShips": 3 });
+    }
+    if let Some(patch) = gameplay.as_object() {
+        for (key, value) in patch {
+            settings["gameplay"][key] = value.clone();
+        }
     }
     let options = Options {
         seats: vec![seat(0, Side::A)],
-        singleplayer: true,
+        play: gc_domain::Play::Singleplayer,
         settings,
         seed,
         ..Options::default()
@@ -406,9 +409,9 @@ pub fn command_turn(driver: &mut Driver, side: Side, commander: Commander, rng: 
     let commands = {
         let mut cx = Cx { now: driver.now(), rng, content };
         match commander {
-            Commander::Ai(level) => gc_ai::Opponent::new(level).plan(&driver.campaign, side, &mut cx),
-            Commander::WinShop(level) => gc_ai::Opponent::new(level).with_shop(gc_ai::ShopMind::WinChance).plan(&driver.campaign, side, &mut cx),
-            Commander::Focused(level, focus) => gc_ai::Opponent::new(level).with_focus(focus).plan(&driver.campaign, side, &mut cx),
+            Commander::Ai => gc_ai::Opponent::default().plan(&driver.campaign, side, &mut cx),
+            Commander::WinShop => gc_ai::Opponent::default().with_shop(gc_ai::ShopMind::WinChance).plan(&driver.campaign, side, &mut cx),
+            Commander::Focused(focus) => gc_ai::Opponent::default().with_focus(focus).plan(&driver.campaign, side, &mut cx),
             Commander::Legacy => legacy::plan_turn(&driver.campaign, side, &mut cx),
         }
     };

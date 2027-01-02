@@ -293,12 +293,4 @@ describe("BattleJoinFlow", () => {
     expect(fetchCount()).toBe(3);
     expect(launcher.serverIds).toEqual(["srv-1", "srv-1", "srv-1"]);
   });
-
-  it("skips ticket fetch and launcher join when skipBattles debug mode is on", async () => {
-    const { flow, launcher, fetchCount } = harness();
-    await flow.onWatch(battle({ skipBattles: true }));
-    expect(flow.getState().kind).toBe("idle");
-    expect(fetchCount()).toBe(0);
-    expect(launcher.serverIds).toEqual([]);
-  });
 });

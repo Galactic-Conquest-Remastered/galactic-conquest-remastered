@@ -529,27 +529,28 @@
 
 .lb-pn--campaign {
   top: 346px;
-  height: 202px;
+  height: 232px;
   padding: 16px 24px 0;
 }
 
 .lb-pn--campaign.is-sp {
   top: 200px;
+  height: 202px;
 }
 
 .lb-pn--mods {
-  top: 574px;
+  top: 604px;
   height: 96px;
   padding: 16px 24px;
 }
 
 .lb-pn--debug {
-  top: 574px;
+  top: 604px;
   padding: 16px 24px;
 }
 
 .lb-pn--debug.has-mods {
-  top: 696px;
+  top: 726px;
 }
 
 .lb-pn--debug.is-sp {
@@ -608,6 +609,12 @@
 
 .lb-pn-row--head {
   margin-bottom: 10px;
+}
+
+/* Joiner's star beside the campaign name. */
+.lb-star {
+  flex: none;
+  gap: 8px;
 }
 
 /* Session code panel: one full-width copy button; the code itself is too long to show. */

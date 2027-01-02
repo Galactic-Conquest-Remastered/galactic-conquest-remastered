@@ -1,6 +1,8 @@
 // Host campaign settings — BF II Options layout bound to CampaignSettings.
 import { Fragment, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
+  AI_INCOME,
+  BOT_AIM,
   COMEBACK_LOSSES_MAX,
   PLAYER_RANGE,
   snapPlayerCap,
@@ -21,7 +23,8 @@ import {
   useLobbyDraft,
   type LobbyDraftSnapshot,
 } from "../app/LocalLobbyDraft.js";
-import { useIsHost, useIsSingleplayer } from "../app/AppSession.js";
+import { useIsHost, usePlay } from "../app/AppSession.js";
+import { PLAY_LABELS, type Play } from "@shared/game/play.js";
 import { useConquestSession } from "../net/hooks/ConquestProvider.js";
 import { useCampaignView } from "../net/hooks/useCampaignView.js";
 import { useConquestStatus } from "../net/hooks/useConquestStatus.js";
@@ -56,7 +59,7 @@ export type SettingsMode = "create" | "edit";
 type CampaignSettingsScreenProps = {
   mode: SettingsMode;
   campaignName: string;
-  singleplayer?: boolean;
+  play?: Play;
   crumbs?: readonly string[];
   onBack: () => void;
   onConfirm: (campaignName: string) => void;
@@ -112,7 +115,6 @@ const PREVIEW_GROUP = import.meta.env.DEV
 
 type Help = {
   title: string;
-  warning?: string;
   body?: string;
   options?: [string, string][];
   facts?: [string, string][];
@@ -138,6 +140,13 @@ const GROUP_FOCUS: Record<GroupId, string> = {
   mods: "requireMods",
 };
 
+// First focused row where a running campaign hides the usual one.
+const RUNNING_FOCUS: Partial<Record<GroupId, string>> = {
+  economy: "lossReward",
+  forces: "comebackAfterLosses",
+  turns: "respawnTurns",
+};
+
 const HELP: Record<string, Help> = {
   name: {
     title: "Campaign name",
@@ -149,7 +158,7 @@ const HELP: Record<string, Help> = {
   },
   preset: {
     title: "Preset",
-    body: "The two factions at war. Cross-era matchups need expanded maps on.",
+    body: "The two factions at war. Cross-era matchups need cross-era battles on.",
     options: [
       ["Rebels vs Empire", "Original trilogy."],
       ["Republic vs Separatists", "Prequel era."],
@@ -158,9 +167,8 @@ const HELP: Record<string, Help> = {
     ],
   },
   expandedMaps: {
-    title: "Expanded maps",
-    warning: "Experimental",
-    body: "Things could go wrong when enabled (crashes, missing models, or broken bot spawns on some maps). Battles are fought on any world under an EraLock, which needs Instant Online Improvements. Off fights on worlds of the matchup's era only, without an EraLock, and needs a same-era matchup.",
+    title: "Cross-era battles",
+    body: "Allows cross-era matchups and non-vanilla faction combos on any world; requires Instant Online Improvements.",
     facts: [["Default", "Off"]],
   },
   galaxy: {
@@ -204,7 +212,7 @@ const HELP: Record<string, Help> = {
   },
   allowAiReinforcements: {
     title: "Bots use reinforcements",
-    body: "Bots on human teams get their own reinforcements and vehicles stock. Heroes stay with players.",
+    body: "Bots on human teams get their own reinforcements and vehicles stock.",
     options: [
       ["On", "Bots spawn from their own reinforcements and vehicles pool."],
       ["Off", "Bots spawn as standard troopers only."],
@@ -222,29 +230,16 @@ const HELP: Record<string, Help> = {
     ],
     facts: [["Default", "Fill to mode"]],
   },
-  botDifficulty: {
-    title: "Bot difficulty",
-    body: "How well bots shoot, from Padawan to Master.",
-    facts: [
-      ["Default", "Knight"],
-      ["Range", "Padawan .. Master"],
-    ],
+  enemyBotAim: {
+    title: "Enemy bot aim",
+    body: botAimHelp("How well the enemy's bots shoot."),
   },
-  aiDifficulty: {
-    title: "AI difficulty",
-    body: "How well the AI commander plans and how well bots shoot, from Padawan to Master. Singleplayer fills both sides to the battle size with reinforcement bots.",
+  aiIncome: {
+    title: "AI income",
+    body: "Multiplies the credits the AI earns. It needs to be high: the AI will lose most battles, which earns it less, and without a boost it can't afford anything.",
     facts: [
-      ["Default", "Knight"],
-      ["Range", "Padawan .. Master"],
-    ],
-  },
-  cruelAi: {
-    title: "Cruel AI",
-    body: "The AI earns more credits. It starts with the usual treasury.",
-    facts: [
-      ["Default", "Off"],
-      ["Off", "x2 earnings"],
-      ["On", "x3.5 earnings"],
+      ["Default", incomeLabel(AI_INCOME.default)],
+      ["Range", `${incomeLabel(AI_INCOME.min)} – ${incomeLabel(AI_INCOME.max)}`],
     ],
   },
   password: {
@@ -299,6 +294,14 @@ const HELP: Record<string, Help> = {
       ["Range", "1 – 16"],
     ],
   },
+  respawnTurns: {
+    title: "Respawn wait",
+    body: "Turns a side waits for a new fleet after losing its last one. The waiting fleet cannot move; buying still works.",
+    facts: [
+      ["Default", "1 turn"],
+      ["Range", "At once – 3 turns"],
+    ],
+  },
   turnMinutes: {
     title: "Turn timer",
     body: "How long a commander has to move each turn.",
@@ -312,13 +315,13 @@ const HELP: Record<string, Help> = {
   },
   lossReward: {
     title: "Loss reward",
-    body: "Share of the capture payout an attacker earns when its ground attack fails.",
-    facts: [["Default", "20%"]],
+    body: "Share of the capture payout a side earns when it loses a battle, attacking or defending.",
+    facts: [["Default", "40%"]],
   },
   defendReward: {
     title: "Defence reward",
-    body: "Share of the capture payout a side earns for holding its own world against a ground or space attack. The planet's multiplier and battle income count. Losing a world pays nothing.",
-    facts: [["Default", "40%"]],
+    body: "Share of the capture payout a side earns for holding its own world against a ground or space attack. The planet's multiplier and battle income count. Losing it pays the loss reward instead.",
+    facts: [["Default", "70%"]],
   },
   conquerPercent: {
     title: "Neutral capture",
@@ -409,7 +412,7 @@ const HELP: Record<string, Help> = {
   },
   quorumPercent: {
     title: "Quorum",
-    body: "Share of the side's connected players who must vote. If fewer vote, the commander stays.",
+    body: "Share of a side's connected players needed to open a commander ballot (at least 2) and then to vote in it. Too few votes and the commander stays.",
     facts: [
       ["Default", "40%"],
       ["Range", "0 – 100%"],
@@ -417,11 +420,30 @@ const HELP: Record<string, Help> = {
   },
 };
 
+/** Help that reads differently in co-op: one team fills half the lobby, and bot fill cannot be Off. */
+const COOP_HELP: Record<string, Help> = {
+  maxPlayers: {
+    ...HELP.maxPlayers!,
+    body: "Player cap across both sides, so your team holds half. Fill to max fills battles with bots up to this count.",
+  },
+  botFill: { ...HELP.botFill!, options: HELP.botFill!.options!.filter(([name]) => name !== "Off") },
+};
+
+/** Help that differs when an AI side plays (singleplayer and co-op), where each team's bots aim apart. */
+const AI_OPPONENT_HELP: Record<string, Help> = {
+  botAim: { title: "Team bot aim", body: botAimHelp("How well the bots on your team shoot.") },
+};
+
+// The bot aim help: what it sets, then where the slider's named values sit.
+function botAimHelp(subject: string): string {
+  return `${subject} The base game's bots are just above Bad, and Kyber's default is the middle.`;
+}
+
 // BF II Options screen for a new host or an in-lobby edit.
 export function CampaignSettingsScreen({
   mode,
   campaignName: _campaignName,
-  singleplayer: singleplayerProp,
+  play: playProp,
   crumbs: crumbsProp,
   onBack,
   onConfirm,
@@ -438,11 +460,16 @@ export function CampaignSettingsScreen({
   const view = useCampaignView();
   const session = useConquestSession();
   const { isHost: seatIsHost, localPlayer } = useConquestStatus();
-  const sessionSingleplayer = useIsSingleplayer();
+  const sessionPlay = usePlay();
   const devSp =
     import.meta.env.DEV &&
     new URLSearchParams(window.location.search).has("sp");
-  const isSingleplayer = singleplayerProp ?? (sessionSingleplayer || devSp);
+  const play: Play = playProp ?? (devSp ? "singleplayer" : sessionPlay);
+  const isSingleplayer = play === "singleplayer";
+  const isCoop = play === "coop";
+  const hasAiOpponent = isSingleplayer || isCoop;
+  // Co-op's AI side has no players, so its bot fill cannot be Off.
+  const firstBotFill = isCoop ? 1 : 0;
   const draft = useLobbyDraft();
   const direct = draft.network.mode === "direct" ? draft.network : null;
   const directProblem = direct ? directNetworkProblem(direct) : null;
@@ -464,13 +491,11 @@ export function CampaignSettingsScreen({
   const matchupPresets = LocalLobbyDraft.instance.matchupPresets();
   const isHostRole = useIsHost();
 
-  // After the start only the name, max players, battle size, late joiners and prices may change (server `only_live_fields_changed`).
+  // After the start the matchup, galaxy, starting setup, purchase rules, shop and fleet cap are locked, and their rows are
+  // hidden (server `only_live_fields_changed`).
   const running = mode === "edit" && view !== undefined && view.phase !== "lobby";
   const live = (view?.phase === "lobby" || running) && session && seatIsHost && isHostRole;
   const settings = live ? view!.settings : draft;
-  // Hosting options or a running campaign show one reduced section.
-  const reduced = hostingOnly || running;
-  const reducedFocus = hostingOnly ? "connection" : "name";
 
   const { backThen } = useCardTransit();
   const catalogs = useModCatalogs();
@@ -498,14 +523,17 @@ export function CampaignSettingsScreen({
     v === "forces" ||
     v === "turns" ||
     v === "mods";
-  const initialGroup: GroupId = reduced ? "campaign" : isPreviewGroup(PREVIEW_GROUP) ? PREVIEW_GROUP : "campaign";
+  // A running campaign has no Mods section, and each section starts on its first editable row.
+  const focusOf = running ? { ...GROUP_FOCUS, ...RUNNING_FOCUS } : GROUP_FOCUS;
+  const initialGroup: GroupId =
+    !hostingOnly && isPreviewGroup(PREVIEW_GROUP) && !(running && PREVIEW_GROUP === "mods") ? PREVIEW_GROUP : "campaign";
   const [group, setGroup] = useState<GroupId>(initialGroup);
   const [focus, setFocus] = useState(() =>
-    reduced
-      ? reducedFocus
+    hostingOnly
+      ? "connection"
       : initialGroup === "mods"
         ? catalogFocusForMods(mods, catalogs, pickedId, isCosmetic)
-        : GROUP_FOCUS[initialGroup],
+        : focusOf[initialGroup],
   );
   // Switches to the Mods section each time the parent bumps the request.
   useEffect(() => {
@@ -571,8 +599,16 @@ export function CampaignSettingsScreen({
     return settings.galaxyId;
   }, [selectedGalaxy, settings.galaxyId, mapper]);
 
+  // The two bot aim sliders are named for the players' and enemy's teams against the AI, else for each faction.
+  const firstAimLabel = hasAiOpponent ? "Team bot aim" : mapper.factionBotAimLabel(settings.factions.a);
+  const secondAimLabel = hasAiOpponent ? "Enemy bot aim" : mapper.factionBotAimLabel(settings.factions.b);
+  const pvpHelp: Record<string, Help> = {
+    botAim: { title: firstAimLabel, body: botAimHelp(`How well the ${sideAName} bots shoot.`) },
+    enemyBotAim: { title: secondAimLabel, body: botAimHelp(`How well the ${sideBName} bots shoot.`) },
+  };
   const catalogFocused = group === "mods" && focus.startsWith("cat:");
-  const baseHelp = HELP[focus] ?? HELP[focus.split(":")[0]] ?? HELP.maxPlayers;
+  const baseHelp =
+    (isCoop ? COOP_HELP[focus] : undefined) ?? (hasAiOpponent ? AI_OPPONENT_HELP[focus] : pvpHelp[focus]) ?? HELP[focus] ?? HELP[focus.split(":")[0]] ?? HELP.maxPlayers;
   const help =
     focus === "connection" && direct ? { ...baseHelp, facts: [...(baseHelp.facts ?? []), ...(reachFacts(reach) ?? [])] } : baseHelp;
   const gp = settings.gameplay;
@@ -584,7 +620,7 @@ export function CampaignSettingsScreen({
 
   // Moves the bot fill stepper by one option.
   function stepBotFill(delta: number) {
-    const next = BOT_FILL_OPTIONS[Math.min(BOT_FILL_OPTIONS.length - 1, Math.max(0, botFillIndex + delta))]!;
+    const next = BOT_FILL_OPTIONS[Math.min(BOT_FILL_OPTIONS.length - 1, Math.max(firstBotFill, botFillIndex + delta))]!;
     applyPatch({
       botFillTeams: next.botFillTeams,
       botFillCapacity: next.botFillCapacity,
@@ -637,7 +673,7 @@ export function CampaignSettingsScreen({
     </>
   );
 
-  // Price multiplier and per-faction costs; also editable in a running campaign.
+  // Price multiplier and per-faction costs.
   const pricingRows = (
     <>
       <div className="cs-sec">Pricing</div>
@@ -657,22 +693,79 @@ export function CampaignSettingsScreen({
     </>
   );
 
-  // Multiplayer lobby size and where late joiners go.
+  // What the AI earns; singleplayer and co-op only.
+  const aiIncomeRow = (
+    <SettingRow id="aiIncome" label="AI income" focus={focus} onFocus={focusRow} error={fieldErrors.aiIncomePercent}>
+      <Slider
+        min={AI_INCOME.min}
+        max={AI_INCOME.max}
+        step={AI_INCOME.step}
+        value={settings.aiIncomePercent}
+        valueLabel={incomeLabel(settings.aiIncomePercent)}
+        onChange={(aiIncomePercent) => applyPatch({ aiIncomePercent })}
+      />
+    </SettingRow>
+  );
+
+  // A bot aim for each team.
+  const botAimRows = (
+    <>
+      <SettingRow id="botAim" label={firstAimLabel} focus={focus} onFocus={focusRow} error={fieldErrors.botAim} tall>
+        <BotAimSlider label={firstAimLabel} aim={settings.botAim} onChange={(botAim) => applyPatch({ botAim })} />
+      </SettingRow>
+      <SettingRow id="enemyBotAim" label={secondAimLabel} focus={focus} onFocus={focusRow} error={fieldErrors.enemyBotAim} tall>
+        <BotAimSlider label={secondAimLabel} aim={settings.enemyBotAim} onChange={(enemyBotAim) => applyPatch({ enemyBotAim })} />
+      </SettingRow>
+    </>
+  );
+
+  // Multiplayer bot fill and how those bots play; co-op adds what its AI side earns.
+  const teamBotRows = (
+    <>
+      <SettingRow id="botFill" label="Bot fill" focus={focus} onFocus={focusRow}>
+        <Stepper
+          value={BOT_FILL_OPTIONS[botFillIndex]!.label}
+          prevDisabled={botFillIndex <= firstBotFill}
+          nextDisabled={botFillIndex >= BOT_FILL_OPTIONS.length - 1}
+          onPrev={() => stepBotFill(-1)}
+          onNext={() => stepBotFill(1)}
+        />
+      </SettingRow>
+      <CollapsibleRows open={botFillIndex !== 0}>
+        <SettingRow id="allowAiReinforcements" label="Bots use reinforcements" focus={focus} onFocus={focusRow}>
+          <Segment
+            value={settings.allowAiReinforcements ? "on" : "off"}
+            options={[
+              { id: "off", label: "Off" },
+              { id: "on", label: "On" },
+            ]}
+            onChange={(v) => applyPatch({ allowAiReinforcements: v === "on" })}
+          />
+        </SettingRow>
+        {botAimRows}
+      </CollapsibleRows>
+      {isCoop ? aiIncomeRow : null}
+    </>
+  );
+
+  // Multiplayer lobby size and, in PvP, where late joiners go (co-op has one team to join).
   const lobbyRows = (
     <>
       <SettingRow id="maxPlayers" label="Max players" focus={focus} onFocus={focusRow} error={fieldErrors.maxPlayers}>
         {playersSlider}
       </SettingRow>
-      <SettingRow id="lateJoin" label="Late joiners" focus={focus} onFocus={focusRow}>
-        <Segment
-          value={settings.lateJoin}
-          options={[
-            { id: "auto-balance", label: "Auto balance" },
-            { id: "player-chooses", label: "Player chooses" },
-          ]}
-          onChange={(v) => applyPatch({ lateJoin: v })}
-        />
-      </SettingRow>
+      {isCoop ? null : (
+        <SettingRow id="lateJoin" label="Late joiners" focus={focus} onFocus={focusRow}>
+          <Segment
+            value={settings.lateJoin}
+            options={[
+              { id: "auto-balance", label: "Auto balance" },
+              { id: "player-chooses", label: "Player chooses" },
+            ]}
+            onChange={(v) => applyPatch({ lateJoin: v })}
+          />
+        </SettingRow>
+      )}
     </>
   );
 
@@ -729,7 +822,7 @@ export function CampaignSettingsScreen({
     mode === "create"
       ? isSingleplayer
         ? ["Play", "Singleplayer", "New"]
-        : ["Play", "Multiplayer", "New"]
+        : ["Play", "Multiplayer", PLAY_LABELS[play], "New"]
       : ["Lobby"]
   );
   const displayName = localPlayer?.name ?? getPlayerDisplayName();
@@ -806,7 +899,7 @@ export function CampaignSettingsScreen({
     );
   }
 
-  // Steps through the presets this campaign may pick (same-era only with expanded maps off).
+  // Steps through the presets this campaign may pick (same-era only with cross-era battles off).
   function stepPreset(dir: -1 | 1) {
     if (pickablePresets.length === 0) return;
     const active = ShippedCatalog.instance.findPresetForPair(
@@ -822,22 +915,13 @@ export function CampaignSettingsScreen({
     }
   }
 
-  // Turns expanded maps on or off; turning it off with a cross-era matchup moves to a same-era preset.
+  // Turns cross-era battles on or off; turning it off with a cross-era matchup moves to a same-era preset.
   function setExpandedMaps(on: boolean) {
     applyPatch(expandedMapsPatch(settings.factions, on));
   }
 
   const winOptions = mapper.winConditionOptions();
   const winIndex = winOptions.indexOf(settings.winCondition);
-  const botDifficultyOptions = mapper.botDifficultyOptions();
-  const botDifficultyIndex = botDifficultyOptions.indexOf(settings.botDifficulty);
-
-  // Steps the shared difficulty between Padawan and Master.
-  function stepBotDifficulty(dir: -1 | 1) {
-    const next = mapper.stepBotDifficulty(settings.botDifficulty, dir);
-    if (next !== settings.botDifficulty) applyPatch({ botDifficulty: next });
-  }
-
   // Steps win condition, skipping capital on maps that have none.
   function stepWin(dir: -1 | 1) {
     const options = supportsCapitals
@@ -919,9 +1003,20 @@ export function CampaignSettingsScreen({
           <>
             <div className="cs-sec">General</div>
             {nameRow}
-            <div className="cs-sec">{isSingleplayer ? "Bots" : "Lobby"}</div>
-            {isSingleplayer ? battleSizeRows : lobbyRows}
-            {pricingRows}
+            <div className="cs-sec">Bots</div>
+            {isSingleplayer ? (
+              <>
+                {botAimRows}
+                {aiIncomeRow}
+                {battleSizeRows}
+              </>
+            ) : (
+              <>
+                {teamBotRows}
+                <div className="cs-sec">Lobby</div>
+                {lobbyRows}
+              </>
+            )}
           </>
         );
       }
@@ -937,7 +1032,7 @@ export function CampaignSettingsScreen({
               onNext={() => stepPreset(1)}
             />
           </SettingRow>
-          <SettingRow id="expandedMaps" label="Expanded maps" focus={focus} onFocus={focusRow}>
+          <SettingRow id="expandedMaps" label="Cross-era battles" focus={focus} onFocus={focusRow}>
             <Segment
               value={settings.expandedMaps ? "on" : "off"}
               options={[
@@ -1002,72 +1097,12 @@ export function CampaignSettingsScreen({
           <div className="cs-sec">Bots</div>
           {isSingleplayer ? (
             <>
-              <SettingRow
-                id="aiDifficulty"
-                label="AI difficulty"
-                focus={focus}
-                onFocus={focusRow}
-                error={fieldErrors.botDifficulty}
-              >
-                <Stepper
-                  value={mapper.botDifficultyLabel(settings.botDifficulty)}
-                  prevDisabled={botDifficultyIndex <= 0}
-                  nextDisabled={botDifficultyIndex >= botDifficultyOptions.length - 1}
-                  onPrev={() => stepBotDifficulty(-1)}
-                  onNext={() => stepBotDifficulty(1)}
-                />
-              </SettingRow>
-              <SettingRow id="cruelAi" label="Cruel AI" focus={focus} onFocus={focusRow}>
-                <Segment
-                  value={settings.cruelAi ? "on" : "off"}
-                  options={[
-                    { id: "off", label: "Off" },
-                    { id: "on", label: "On" },
-                  ]}
-                  onChange={(v) => applyPatch({ cruelAi: v === "on" })}
-                />
-              </SettingRow>
+              {botAimRows}
+              {aiIncomeRow}
               {battleSizeRows}
             </>
           ) : (
-            <>
-              <SettingRow id="botFill" label="Bot fill" focus={focus} onFocus={focusRow}>
-                <Stepper
-                  value={BOT_FILL_OPTIONS[botFillIndex]!.label}
-                  prevDisabled={botFillIndex <= 0}
-                  nextDisabled={botFillIndex >= BOT_FILL_OPTIONS.length - 1}
-                  onPrev={() => stepBotFill(-1)}
-                  onNext={() => stepBotFill(1)}
-                />
-              </SettingRow>
-              <CollapsibleRows open={botFillIndex !== 0}>
-                <SettingRow id="allowAiReinforcements" label="Bots use reinforcements" focus={focus} onFocus={focusRow}>
-                  <Segment
-                    value={settings.allowAiReinforcements ? "on" : "off"}
-                    options={[
-                      { id: "off", label: "Off" },
-                      { id: "on", label: "On" },
-                    ]}
-                    onChange={(v) => applyPatch({ allowAiReinforcements: v === "on" })}
-                  />
-                </SettingRow>
-                <SettingRow
-                  id="botDifficulty"
-                  label="Bot difficulty"
-                  focus={focus}
-                  onFocus={focusRow}
-                  error={fieldErrors.botDifficulty}
-                >
-                  <Stepper
-                    value={mapper.botDifficultyLabel(settings.botDifficulty)}
-                    prevDisabled={botDifficultyIndex <= 0}
-                    nextDisabled={botDifficultyIndex >= botDifficultyOptions.length - 1}
-                    onPrev={() => stepBotDifficulty(-1)}
-                    onNext={() => stepBotDifficulty(1)}
-                  />
-                </SettingRow>
-              </CollapsibleRows>
-            </>
+            teamBotRows
           )}
           {!isSingleplayer ? <div className="cs-sec">Lobby</div> : null}
           {!isSingleplayer ? lobbyRows : null}
@@ -1139,16 +1174,20 @@ export function CampaignSettingsScreen({
       return (
         <>
           <div className="cs-sec">Payouts</div>
-          <SettingRow id="startCredits" label="Starting credits" focus={focus} onFocus={focusRow} error={fieldErrors.startingCredits}>
-            <Slider
-              min={0}
-              max={gp.scale * 5}
-              step={Math.max(1, Math.round(gp.scale / 20))}
-              value={Economy.instance.startingCredits(gp)}
-              valueLabel={formatCredits(Economy.instance.startingCredits(gp))}
-              onChange={(v) => applyGameplay({ startingUnits: v / gp.scale })}
-            />
-          </SettingRow>
+          {running ? null : (
+            <>
+              <SettingRow id="startCredits" label="Starting credits" focus={focus} onFocus={focusRow} error={fieldErrors.startingCredits}>
+                <Slider
+                  min={0}
+                  max={gp.scale * 5}
+                  step={Math.max(1, Math.round(gp.scale / 20))}
+                  value={Economy.instance.startingCredits(gp)}
+                  valueLabel={formatCredits(Economy.instance.startingCredits(gp))}
+                  onChange={(v) => applyGameplay({ startingUnits: v / gp.scale })}
+                />
+              </SettingRow>
+            </>
+          )}
           <SettingRow id="lossReward" label="Loss reward" focus={focus} onFocus={focusRow}>
             <Slider
               min={0}
@@ -1177,44 +1216,52 @@ export function CampaignSettingsScreen({
             />
           </SettingRow>
           {pricingRows}
-          <div className="cs-sec">Shop</div>
-          <SettingRow id="shopEnabled" label="Enabled" focus={focus} onFocus={focusRow}>
-            <Segment
-              value={settings.shopEnabled ? "on" : "off"}
-              options={[
-                { id: "off", label: "Off" },
-                { id: "on", label: "On" },
-              ]}
-              onChange={(v) => applyPatch({ shopEnabled: v === "on" })}
-            />
-          </SettingRow>
+          {running ? null : (
+            <>
+              <div className="cs-sec">Shop</div>
+              <SettingRow id="shopEnabled" label="Enabled" focus={focus} onFocus={focusRow}>
+                <Segment
+                  value={settings.shopEnabled ? "on" : "off"}
+                  options={[
+                    { id: "off", label: "Off" },
+                    { id: "on", label: "On" },
+                  ]}
+                  onChange={(v) => applyPatch({ shopEnabled: v === "on" })}
+                />
+              </SettingRow>
+            </>
+          )}
         </>
       );
     }
     if (pane === "forces") {
       return (
         <>
-          <div className="cs-sec">Starting loadout</div>
-          <SettingRow id="startingKit" label="Starting kit" focus={focus} onFocus={focusRow}>
-            <Picker value="Configure" onClick={() => setStartingKitOpen(true)} />
-          </SettingRow>
-          <div className="cs-sec">Pack sizes</div>
-          <SettingRow id="packSizes" label="Pack sizes by lobby size" focus={focus} onFocus={focusRow}>
-            <Picker value="Configure" onClick={() => setPacksOpen(true)} />
-          </SettingRow>
-          <div className="cs-sec">Purchase modes</div>
-          {(["reinforcement", "vehicle", "hero"] as const).map((cat) => (
-            <SettingRow key={cat} id={`mode:${cat}`} label={CATEGORY_LABEL[cat]} focus={focus} onFocus={focusRow}>
-              <Segment
-                value={gp.modes[cat]}
-                options={[
-                  { id: "count", label: "Shared stock" },
-                  { id: "unlock", label: "Permanent unlock" },
-                ]}
-                onChange={(mode: SpawnMode) => applyGameplay({ modes: { [cat]: mode } })}
-              />
-            </SettingRow>
-          ))}
+          {running ? null : (
+            <>
+              <div className="cs-sec">Starting loadout</div>
+              <SettingRow id="startingKit" label="Starting kit" focus={focus} onFocus={focusRow}>
+                <Picker value="Configure" onClick={() => setStartingKitOpen(true)} />
+              </SettingRow>
+              <div className="cs-sec">Pack sizes</div>
+              <SettingRow id="packSizes" label="Pack sizes by lobby size" focus={focus} onFocus={focusRow}>
+                <Picker value="Configure" onClick={() => setPacksOpen(true)} />
+              </SettingRow>
+              <div className="cs-sec">Purchase modes</div>
+              {(["reinforcement", "vehicle", "hero"] as const).map((cat) => (
+                <SettingRow key={cat} id={`mode:${cat}`} label={CATEGORY_LABEL[cat]} focus={focus} onFocus={focusRow}>
+                  <Segment
+                    value={gp.modes[cat]}
+                    options={[
+                      { id: "count", label: "Shared stock" },
+                      { id: "unlock", label: "Permanent unlock" },
+                    ]}
+                    onChange={(mode: SpawnMode) => applyGameplay({ modes: { [cat]: mode } })}
+                  />
+                </SettingRow>
+              ))}
+            </>
+          )}
           <div className="cs-sec">Comeback</div>
           <SettingRow id="comebackAfterLosses" label="Comeback after" focus={focus} onFocus={focusRow}>
             <Stepper
@@ -1231,19 +1278,38 @@ export function CampaignSettingsScreen({
     if (pane === "turns") {
       return (
         <>
-          <div className="cs-sec">Turns &amp; fleets</div>
-          <SettingRow id="maxShips" label="Max fleets per side" focus={focus} onFocus={focusRow} error={fieldErrors.maxShips}>
+          <div className="cs-sec">{running ? "Turns" : "Turns & fleets"}</div>
+          {running ? null : (
+            <>
+              <SettingRow id="maxShips" label="Max fleets per side" focus={focus} onFocus={focusRow} error={fieldErrors.maxShips}>
+                <Stepper
+                  value={String(gp.maxShips)}
+                  prevDisabled={gp.maxShips <= mapper.maxShipsRange().min}
+                  nextDisabled={gp.maxShips >= mapper.maxShipsRange().max}
+                  onPrev={() => {
+                    const next = mapper.stepMaxShips(gp.maxShips, -1);
+                    if (next !== gp.maxShips) applyGameplay({ maxShips: next });
+                  }}
+                  onNext={() => {
+                    const next = mapper.stepMaxShips(gp.maxShips, 1);
+                    if (next !== gp.maxShips) applyGameplay({ maxShips: next });
+                  }}
+                />
+              </SettingRow>
+            </>
+          )}
+          <SettingRow id="respawnTurns" label="Respawn wait" focus={focus} onFocus={focusRow} error={fieldErrors.respawnTurns}>
             <Stepper
-              value={String(gp.maxShips)}
-              prevDisabled={gp.maxShips <= mapper.maxShipsRange().min}
-              nextDisabled={gp.maxShips >= mapper.maxShipsRange().max}
+              value={mapper.respawnTurnsLabel(gp.respawnTurns)}
+              prevDisabled={gp.respawnTurns <= mapper.respawnTurnsRange().min}
+              nextDisabled={gp.respawnTurns >= mapper.respawnTurnsRange().max}
               onPrev={() => {
-                const next = mapper.stepMaxShips(gp.maxShips, -1);
-                if (next !== gp.maxShips) applyGameplay({ maxShips: next });
+                const next = mapper.stepRespawnTurns(gp.respawnTurns, -1);
+                if (next !== gp.respawnTurns) applyGameplay({ respawnTurns: next });
               }}
               onNext={() => {
-                const next = mapper.stepMaxShips(gp.maxShips, 1);
-                if (next !== gp.maxShips) applyGameplay({ maxShips: next });
+                const next = mapper.stepRespawnTurns(gp.respawnTurns, 1);
+                if (next !== gp.respawnTurns) applyGameplay({ respawnTurns: next });
               }}
             />
           </SettingRow>
@@ -1346,7 +1412,7 @@ export function CampaignSettingsScreen({
         <div className="cs-side-sec">
           <div className="cs-side-hd">{hostingOnly ? "Hosting" : "Campaign"}</div>
           <div className="cs-groups" role="tablist" aria-label="Campaign setup">
-            {(reduced ? [{ id: "campaign" as GroupId, label: hostingOnly ? "Hosting" : "Match" }] : CAMPAIGN_GROUPS).map((g) => (
+            {(hostingOnly ? [{ id: "campaign" as GroupId, label: "Hosting" }] : CAMPAIGN_GROUPS.filter((g) => !running || g.id !== "mods")).map((g) => (
               <button
                 key={g.id}
                 type="button"
@@ -1358,24 +1424,25 @@ export function CampaignSettingsScreen({
                   playClickSound("soft");
                   setGroup(g.id);
                   setFocus(
-                    reduced
-                      ? reducedFocus
+                    hostingOnly
+                      ? "connection"
                       : g.id === "mods"
                         ? catalogFocusForMods(mods, catalogs, pickedId, isCosmetic)
-                        : GROUP_FOCUS[g.id],
+                        : focusOf[g.id],
                   );
                 }}
               >
                 {g.label}
-                {!reduced && g.id === "mods" && modCount > 0 ? <small>{modCount}</small> : null}
+                {g.id === "mods" && modCount > 0 ? <small>{modCount}</small> : null}
               </button>
             ))}
           </div>
         </div>
-        {!reduced ? (
+        {!hostingOnly ? (
         <div className="cs-side-sec">
           <div className="cs-side-hd-row">
             <span className="cs-side-hd">Gameplay</span>
+            {running ? null : (
             <div className="cs-side-hd-acts">
               <button
                 type="button"
@@ -1412,6 +1479,7 @@ export function CampaignSettingsScreen({
                 <ExportIcon size={13} />
               </button>
             </div>
+            )}
             <input
               ref={fileInput}
               type="file"
@@ -1435,7 +1503,7 @@ export function CampaignSettingsScreen({
                 onClick={() => {
                   playClickSound("soft");
                   setGroup(g.id);
-                  setFocus(GROUP_FOCUS[g.id]);
+                  setFocus(focusOf[g.id]);
                 }}
               >
                 {g.label}
@@ -1468,7 +1536,6 @@ export function CampaignSettingsScreen({
             <>
               <div className="cs-aur">{help.title}</div>
               <h2>{help.title}</h2>
-              {help.warning ? <div className="cs-help-warn">{help.warning}</div> : null}
               {help.body ? <p>{help.body}</p> : null}
               {help.options && help.options.length > 0 ? (
                 <div className="cs-help-opts">
@@ -1665,6 +1732,42 @@ function Picker({ value, onClick }: { value: string; onClick: () => void }) {
       {value}
       <span aria-hidden="true" />
     </button>
+  );
+}
+
+/** The bot aim values named under its slider. */
+const BOT_AIM_LANDMARKS: Record<number, string> = { [BOT_AIM.max]: "Bad", [BOT_AIM.default]: "Default", [BOT_AIM.min]: "Perfect" };
+
+// An AI income percent as a multiple of a player's, such as 2.5x.
+function incomeLabel(percent: number): string {
+  return `${percent / 100}x`;
+}
+
+// Bot aim picker: a thumb that snaps along ticks, worst on the left and perfect on the right, the named ones labelled.
+function BotAimSlider({ label, aim, onChange }: { label: string; aim: number; onChange: (aim: number) => void }) {
+  const at = (value: number) => `${((BOT_AIM.max - value) / (BOT_AIM.max - BOT_AIM.min)) * 100}%`;
+  return (
+    <div className="cs-notches">
+      <span className="cs-notch-rail" aria-hidden="true">
+        {Array.from({ length: BOT_AIM.max - BOT_AIM.min + 1 }, (_, step) => {
+          const value = BOT_AIM.max - step;
+          return (
+            <i key={value} style={{ left: at(value) }}>
+              {BOT_AIM_LANDMARKS[value]}
+            </i>
+          );
+        })}
+        <b style={{ left: at(aim) }} />
+      </span>
+      <input
+        type="range"
+        aria-label={label}
+        min={BOT_AIM.min}
+        max={BOT_AIM.max}
+        value={BOT_AIM.max - aim}
+        onChange={(event) => onChange(BOT_AIM.max - Number(event.target.value))}
+      />
+    </div>
   );
 }
 

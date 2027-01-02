@@ -62,6 +62,8 @@ fn each_broken_rule_makes_the_galaxy_invalid() {
         ("a battle income of 0", Box::new(|g| planet(g, "a2")["bonuses"] = json!([{ "type": "battle-income", "percent": 0 }]))),
         ("a shipyard over 100", Box::new(|g| planet(g, "a2")["bonuses"] = json!([{ "type": "shipyard", "percent": 101 }]))),
         ("a trade hub of 0 units", Box::new(|g| planet(g, "a2")["bonuses"] = json!([{ "type": "trade-hub", "units": 0 }]))),
+        ("a recruitment center of 101 percent", Box::new(|g| planet(g, "a2")["bonuses"] = json!([{ "type": "recruitment-center", "itemId": "rebel-rocket-trooper", "percent": 101 }]))),
+        ("a recruitment center with percent and amount", Box::new(|g| planet(g, "a2")["bonuses"] = json!([{ "type": "recruitment-center", "itemId": "rebel-rocket-trooper", "percent": 25, "amount": 2 }]))),
         ("a recruitment center of 0", Box::new(|g| planet(g, "a2")["bonuses"] = json!([{ "type": "recruitment-center", "itemId": "rebel-rocket-trooper", "amount": 0 }]))),
     ];
     for (label, mutate) in mutations {

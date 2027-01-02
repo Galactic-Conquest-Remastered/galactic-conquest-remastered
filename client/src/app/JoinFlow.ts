@@ -4,6 +4,7 @@ import { ConquestApi } from "../net/ConquestApi.js";
 import { CampaignTransport, DisabledTlsProxy } from "../net/CampaignTransport.js";
 import { ConquestSession } from "../net/ConquestSession.js";
 import { HostClaim } from "../net/HostClaim.js";
+import { JoinCodes } from "../net/JoinCodes.js";
 import { SeatVault } from "../net/SeatVault.js";
 import { appLog } from "./AppLog.js";
 import { JoinProbe } from "./JoinProbe.js";
@@ -84,7 +85,7 @@ export class JoinFlow {
     const api = ConquestApi.forOrigin(endpoint.origin);
     if (await JoinProbe.instance.predatesVersionCheck(api, endpoint.matchID)) return Result.err(OUTDATED.host.detail);
     // A returning player gets their own seat back (side, rank, votes) instead of a new one.
-    const saved = input.hostAccess ? undefined : await this.savedSeat(endpoint.matchID);
+    const saved = input.hostAccess ? undefined : await this.savedSeat(input.joinCode);
     if (saved) {
       const reopened = await this.openSeat(api, endpoint, input, saved);
       if (reopened.isOk || !ConquestSession.refusedSeat(reopened.error)) return reopened;
@@ -107,10 +108,14 @@ export class JoinFlow {
     return this.openSeat(api, endpoint, input, joined.value);
   }
 
-  /** This PC's saved joiner seat in `matchID`, if it has one and its credentials are still known. */
-  private async savedSeat(matchID: string): Promise<Seat | undefined> {
-    const row = SessionCatalog.instance.find(matchID);
-    if (row?.role !== "joiner") return undefined;
+  /**
+   * This PC's saved joiner seat in the campaign `joinCode` reaches, if its credentials are still known. The certificate
+   * pin must match too: the seat token is never sent to another host that only copied the campaign id.
+   */
+  private async savedSeat(joinCode: string): Promise<Seat | undefined> {
+    const matchID = JoinCodes.instance.identity(joinCode)?.matchID;
+    const row = matchID ? SessionCatalog.instance.find(matchID) : undefined;
+    if (row?.role !== "joiner" || (row.joinCode && !JoinCodes.instance.sameCampaign(row.joinCode, joinCode))) return undefined;
     const credentials = row.credentials || (await SeatVault.instance.credentials(row.matchID, row.playerID));
     return credentials ? { matchID: row.matchID, playerID: row.playerID, credentials } : undefined;
   }

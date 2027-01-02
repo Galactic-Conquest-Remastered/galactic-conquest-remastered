@@ -7,7 +7,7 @@ use rand::{Rng, RngCore};
 use serde::{Deserialize, Serialize};
 
 use crate::battle_link::{BattleLink, WeightedOption};
-use crate::galaxy::{ERA_MATCHUPS, Look};
+use crate::galaxy::{ERA_MATCHUPS, EraFallback, Look};
 use crate::ioi::Ioi;
 use crate::issue::Issue;
 use crate::map_catalog::{MapCatalog, MapMode};
@@ -204,28 +204,37 @@ impl<'a> NativeRemap<'a> {
         Self { era, worlds, catalog, singleplayer, on_ioi }
     }
 
-    /// The link and fallback of one planet of `look` (none for galaxy-wide battles) on worlds of the era.
+    /// The link and fallback of one planet of `look` (none for galaxy-wide battles) on worlds of the era; `own`
+    /// holds the matches the map names to stand in for the planet's.
     pub(crate) fn planet(
         &self,
         look: Option<Look>,
         link: Option<&BattleLink>,
         fallback: Option<&MapMode>,
+        own: &[EraFallback],
         rng: &mut dyn RngCore,
     ) -> (Option<BattleLink>, Option<MapMode>) {
         let mut picks = Picks::default();
-        let link = link.map(|link| self.link(link, look, &mut picks, rng));
-        let fallback = fallback.map(|battle| self.battle(battle, look, &mut picks, rng));
+        let link = link.map(|link| self.link(link, look, own, &mut picks, rng));
+        let fallback = fallback.map(|battle| self.battle(battle, look, own, &mut picks, rng));
         (link, fallback)
     }
 
     /// A link with every option moved; options that land on the same battle are merged and their weights added.
-    fn link(&self, link: &BattleLink, look: Option<Look>, picks: &mut Picks<'a>, rng: &mut dyn RngCore) -> BattleLink {
+    fn link(
+        &self,
+        link: &BattleLink,
+        look: Option<Look>,
+        own: &[EraFallback],
+        picks: &mut Picks<'a>,
+        rng: &mut dyn RngCore,
+    ) -> BattleLink {
         match link {
-            BattleLink::Fixed(battle) => BattleLink::Fixed(self.battle(battle, look, picks, rng)),
+            BattleLink::Fixed(battle) => BattleLink::Fixed(self.battle(battle, look, own, picks, rng)),
             BattleLink::Weighted { options } => {
                 let mut merged: Vec<WeightedOption> = Vec::new();
                 for option in options {
-                    let battle = self.battle(&option.battle, look, picks, rng);
+                    let battle = self.battle(&option.battle, look, own, picks, rng);
                     match merged.iter_mut().find(|seen| seen.battle.map == battle.map && seen.battle.mode == battle.mode) {
                         Some(seen) => seen.weight += option.weight,
                         None => merged.push(WeightedOption { battle, weight: option.weight }),
@@ -236,11 +245,30 @@ impl<'a> NativeRemap<'a> {
         }
     }
 
-    /// One match: kept when playable (native, and run by IOI when the campaign runs IOI), else on the planet's
-    /// replacement world, in the same mode when it has it.
-    fn battle(&self, battle: &MapMode, look: Option<Look>, picks: &mut Picks<'a>, rng: &mut dyn RngCore) -> MapMode {
+    /// One match: kept when playable (native, and run by IOI when the campaign runs IOI), else the map's own
+    /// stand-in for this era when it is playable, else the planet's replacement world, in the same mode when it
+    /// has it.
+    fn battle(
+        &self,
+        battle: &MapMode,
+        look: Option<Look>,
+        own: &[EraFallback],
+        picks: &mut Picks<'a>,
+        rng: &mut dyn RngCore,
+    ) -> MapMode {
         if self.worlds.is_playable(battle, self.era, self.on_ioi) {
             return battle.clone();
+        }
+        let named = own
+            .iter()
+            .filter(|row| row.era == self.era && row.backs.map == battle.map && row.backs.mode == battle.mode)
+            .map(|row| &row.battle)
+            .find(|row| {
+                (self.singleplayer || !self.catalog.is_single_player_only(&row.mode))
+                    && self.worlds.is_playable(row, self.era, self.on_ioi)
+            });
+        if let Some(named) = named {
+            return named.clone();
         }
         let space = is_space_mode(&battle.mode);
         let slot = if space { &mut picks.space } else { &mut picks.ground };
@@ -325,7 +353,7 @@ mod tests {
         let naboo = BattleLink::Fixed(battle(&catalog, "Naboo", "Galactic Assault"));
         let heroes = battle(&catalog, "Hoth", "Heroes Versus Villains");
         let mut rng = ChaCha8Rng::seed_from_u64(1);
-        assert_eq!(remap.planet(Some(Look::Desert), Some(&naboo), Some(&heroes), &mut rng), (Some(naboo), Some(heroes)));
+        assert_eq!(remap.planet(Some(Look::Desert), Some(&naboo), Some(&heroes), &[], &mut rng), (Some(naboo), Some(heroes)));
     }
 
     #[test]
@@ -338,7 +366,7 @@ mod tests {
         let link = BattleLink::Fixed(yavin);
         for seed in 0..40 {
             let (Some(BattleLink::Fixed(moved)), Some(fallback)) =
-                remap.planet(Some(Look::Forest), Some(&link), Some(&kamino), &mut ChaCha8Rng::seed_from_u64(seed))
+                remap.planet(Some(Look::Forest), Some(&link), Some(&kamino), &[], &mut ChaCha8Rng::seed_from_u64(seed))
             else {
                 panic!("fixed link and fallback")
             };
@@ -355,7 +383,7 @@ mod tests {
         let yavin = BattleLink::Fixed(battle(&catalog, "Yavin 4", "CO-OP Attack"));
         let mut rng = ChaCha8Rng::seed_from_u64(1);
         assert!(worlds.is_playable(&battle(&catalog, "Yavin 4", "CO-OP Attack"), Era::Ot, false));
-        assert_eq!(remap.planet(Some(Look::Forest), Some(&yavin), None, &mut rng).0, Some(yavin));
+        assert_eq!(remap.planet(Some(Look::Forest), Some(&yavin), None, &[], &mut rng).0, Some(yavin));
     }
 
     #[test]
@@ -364,7 +392,7 @@ mod tests {
         let remap = NativeRemap::new(Era::Prequel, &worlds, &catalog, false, true);
         let takodana = BattleLink::Fixed(battle(&catalog, "Takodana", "Supremacy"));
         for seed in 0..20 {
-            let (link, _) = remap.planet(Some(Look::Forest), Some(&takodana), None, &mut ChaCha8Rng::seed_from_u64(seed));
+            let (link, _) = remap.planet(Some(Look::Forest), Some(&takodana), None, &[], &mut ChaCha8Rng::seed_from_u64(seed));
             let Some(BattleLink::Fixed(moved)) = link else { panic!("fixed") };
             assert!(["Naboo", "Kashyyyk"].contains(&moved.map_name.as_str()), "{}", moved.map_name);
             assert_eq!(moved.mode, "Mode1");
@@ -383,7 +411,7 @@ mod tests {
         };
         for seed in 0..20 {
             let (Some(BattleLink::Weighted { options }), _) =
-                remap.planet(Some(Look::Forest), Some(&link), None, &mut ChaCha8Rng::seed_from_u64(seed))
+                remap.planet(Some(Look::Forest), Some(&link), None, &[], &mut ChaCha8Rng::seed_from_u64(seed))
             else {
                 panic!("weighted")
             };
@@ -400,7 +428,7 @@ mod tests {
         let extraction = BattleLink::Fixed(battle(&catalog, "Kessel", "Extraction"));
         for seed in 0..20 {
             let (Some(BattleLink::Fixed(moved)), _) =
-                remap.planet(Some(Look::Rock), Some(&extraction), None, &mut ChaCha8Rng::seed_from_u64(seed))
+                remap.planet(Some(Look::Rock), Some(&extraction), None, &[], &mut ChaCha8Rng::seed_from_u64(seed))
             else {
                 panic!("fixed")
             };
@@ -414,14 +442,14 @@ mod tests {
         let (catalog, worlds) = shipped();
         let space = BattleLink::Fixed(battle(&catalog, "Ryloth", "Starfighter Assault"));
         let remap = NativeRemap::new(Era::Ot, &worlds, &catalog, false, true);
-        let (Some(BattleLink::Fixed(moved)), _) = remap.planet(None, Some(&space), None, &mut ChaCha8Rng::seed_from_u64(4)) else {
+        let (Some(BattleLink::Fixed(moved)), _) = remap.planet(None, Some(&space), None, &[], &mut ChaCha8Rng::seed_from_u64(4)) else {
             panic!("fixed")
         };
         assert!(["Fondor", "Endor"].contains(&moved.map_name.as_str()) && moved.mode == "SpaceBattle", "{moved:?}");
         let venator = battle(&catalog, "Republic Venator", "CO-OP Attack");
         let multiplayer = NativeRemap::new(Era::Sequel, &worlds, &catalog, false, true);
         for seed in 0..20 {
-            let (_, Some(moved)) = multiplayer.planet(None, None, Some(&venator), &mut ChaCha8Rng::seed_from_u64(seed)) else {
+            let (_, Some(moved)) = multiplayer.planet(None, None, Some(&venator), &[], &mut ChaCha8Rng::seed_from_u64(seed)) else {
                 panic!("fallback")
             };
             assert!(!catalog.is_single_player_only(&moved.mode), "{moved:?}");

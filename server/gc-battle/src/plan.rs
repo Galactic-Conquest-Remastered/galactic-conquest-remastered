@@ -2,9 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use gc_content::{Content, Era, Faction, KitRules, PerSide, Side, Slug};
+use gc_content::{Content, Era, Faction, HERO_ONLY_MODES, KitRules, PerSide, Side, Slug};
 use gc_content::ItemCategory;
-use gc_domain::{BattleSize, BotCaps, Campaign, CatalogItem, Fight, LARGE_BATTLE_SIDE, Phase, Settings, Stage};
+use gc_domain::{BattleSize, BotCaps, Campaign, CatalogItem, Fight, LARGE_BATTLE_SIDE, Phase, Play, Settings, Stage};
 use serde::{Deserialize, Serialize};
 
 use crate::unlocks::{Progression, revoked};
@@ -119,6 +119,16 @@ pub struct GearLimits {
     pub progression_tiers: PerSide<Progression>,
 }
 
+/// What each Kyber team's bots aim with, 0 (never misses) upward.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TeamAim {
+    /// Kyber team 1's bots.
+    pub bot_aim_noise_scale_team1: u32,
+    /// Kyber team 2's bots.
+    pub bot_aim_noise_scale_team2: u32,
+}
+
 /// The per-match config written as `server/gc-config.lua`.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[expect(clippy::struct_excessive_bools, reason = "independent plugin switches mirrored one to one into the Lua config")]
@@ -151,14 +161,20 @@ pub struct PluginConfig {
     pub bot_fill_capacity: bool,
     /// With capacity fill: `vanilla` also lets bots even up sides that already pass the mode's size.
     pub battle_size: BattleSize,
-    /// Kyber `AutoPlayers.AimNoiseScale`.
+    /// Kyber `AutoPlayers.AimNoiseScale`: the shared base, side `a`'s aim in PvP and the player side's against the AI.
     pub bot_aim_noise_scale: u32,
-    /// Singleplayer campaign: bots on the player's team never play heroes.
+    /// Each team's own aim (`AimNoiseScaleTeam1` and `Team2`).
+    #[serde(flatten)]
+    pub team_aim: TeamAim,
+    /// An AI opponent plays a side (singleplayer and co-op): bots on a team with humans never play heroes. The key
+    /// keeps its older name, which the plugin reads.
     pub singleplayer: bool,
     /// Singleplayer caps on bot reinforcements alive at once, by difficulty and battle size; omitted in
     /// multiplayer, where bots may fill what the mode's own limits leave after the humans.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bot_caps: Option<BotCaps>,
+    /// A hero-only battle: every hero is open, and the plugin puts no cap on bot heroes.
+    pub heroes_only: bool,
     /// Players the bots fill toward: the mode's vanilla count or the campaign's max players.
     pub max_players: u32,
 }
@@ -261,7 +277,7 @@ pub fn plan(campaign: &Campaign, content: &Content, host: Host, keys: Keys) -> R
     Ok(Plan { spec: spec(campaign, content, fight, host), plugin, armed, missing_factions })
 }
 
-/// The side that plays Kyber team 1. On native maps (expanded maps off) it is the era's light faction, as the
+/// The side that plays Kyber team 1. On native maps (cross-era battles off) it is the era's light faction, as the
 /// world's own teams have it. Each EraLock puts the first faction of its pair on team 1 (the light slot) and the
 /// second on team 2, whatever their era; with neither, side `a` is team 1.
 fn team_one_side(ids: &PerSide<Slug>, content: &Content, expanded_maps: bool) -> Side {
@@ -285,7 +301,8 @@ fn plugin_config(
     keys: Keys,
 ) -> PluginConfig {
     let settings = &campaign.meta().settings;
-    let singleplayer = campaign.meta().hosting.singleplayer;
+    let ai_opponent = campaign.play() != Play::Pvp;
+    let heroes_only = HERO_ONLY_MODES.contains(&fight.mode.as_str());
     PluginConfig {
         schema_version: 1,
         secret: keys.secret,
@@ -295,16 +312,49 @@ fn plugin_config(
         stage: stage_name(fight.stage),
         teams: BTreeMap::from([("1", team_one), ("2", team_one.opponent())]),
         players: roster_rows(campaign),
-        shop: settings.shop_is_on().then(|| shop_limits(campaign, content, factions)),
+        shop: settings.shop_is_on().then(|| {
+            let mut shop = shop_limits(campaign, content, factions);
+            if heroes_only {
+                open_heroes(&mut shop);
+            }
+            shop
+        }),
         allow_ai_reinforcements: settings.allow_ai_reinforcements || !settings.shop_is_on(),
         bot_fill_teams: settings.bot_fill_teams,
         bot_fill_capacity: settings.bot_fill_capacity,
         battle_size: settings.battle_size,
-        bot_aim_noise_scale: settings.bot_difficulty.aim_noise_scale(),
-        singleplayer,
-        bot_caps: singleplayer.then(|| settings.bot_difficulty.bot_reinforcement_caps(large_battle(settings, content, fight, host))),
+        bot_aim_noise_scale: settings.bot_aim,
+        team_aim: team_aim(campaign, team_one),
+        singleplayer: ai_opponent,
+        bot_caps: ai_opponent.then(|| BotCaps::singleplayer(large_battle(settings, content, fight, host))),
+        heroes_only,
         max_players: player_cap(fill_players(settings, content, fight), host),
     }
+}
+
+/// Shop category id of heroes.
+const HEROES: &str = "heroes";
+
+/// Lifts every hero limit: a hero with no budget row is unlimited for players and bots and is never used up, and the
+/// foreign factions' locked heroes are dropped.
+fn open_heroes(shop: &mut ShopLimits) {
+    let heroes: BTreeSet<&str> =
+        shop.units.iter().filter(|unit| unit.category == HEROES).map(|unit| unit.item_id.as_str()).collect();
+    for side in Side::BOTH {
+        shop.budget[side].retain(|id, _| !heroes.contains(id.as_str()));
+        shop.bot_budget[side].retain(|id, _| !heroes.contains(id.as_str()));
+    }
+    shop.units.retain(|unit| unit.category != HEROES || unit.side.is_some());
+}
+
+/// In PvP, `botAim` for side `a`'s team and `enemyBotAim` for side `b`'s; against the AI, the enemy aim for a team the
+/// AI side plays and the bot aim for a team the players play.
+fn team_aim(campaign: &Campaign, team_one: Side) -> TeamAim {
+    let settings = &campaign.meta().settings;
+    let ai = campaign.ai_sides();
+    let second = |side: Side| if campaign.play() == Play::Pvp { side == Side::B } else { ai.contains(&side) };
+    let aim = |side: Side| if second(side) { settings.enemy_bot_aim } else { settings.bot_aim };
+    TeamAim { bot_aim_noise_scale_team1: aim(team_one), bot_aim_noise_scale_team2: aim(team_one.opponent()) }
 }
 
 /// What the shop holds back: each side's stock, its kits and the locked foreign kits, and the unlocks and star
@@ -378,7 +428,7 @@ fn even_sides_room(campaign: &Campaign, settings: &Settings) -> u32 {
 }
 
 /// The server spec: name, battle, cap (room for every seated player, the battle size, and bots evening the
-/// sides), and the campaign mods plus the era's EraLock (only with expanded maps).
+/// sides), and the campaign mods plus the era's EraLock (only with cross-era battles).
 fn spec(campaign: &Campaign, content: &Content, fight: &Fight, host: Host) -> BattleSpec {
     let settings = &campaign.meta().settings;
     let where_ = campaign.snapshot().galaxy.planet(fight.planet.as_str()).map_or(fight.planet.as_str(), gc_content::Planet::name);
@@ -426,8 +476,9 @@ fn budget(campaign: &Campaign, side: Side) -> BTreeMap<String, u32> {
     budget
 }
 
-/// Bot quota for one side: reinforcements and vehicles in count mode get the bot quota plus grants, in unlock mode the
-/// same 0 or unlimited as the humans; heroes are 0, so bots on a side with humans never spawn them.
+/// Bot quota for one side. A unit unlocked for good is unlimited for bots too (left out), heroes included; a locked
+/// unlock-mode unit is 0. Counted reinforcements and vehicles get the bot quota plus grants; counted heroes are 0, so
+/// bots on a side with humans never spawn them.
 fn bot_budget(campaign: &Campaign, side: Side) -> BTreeMap<String, u32> {
     let market = campaign.market(side);
     let economy = campaign.economy(side);
@@ -437,15 +488,13 @@ fn bot_budget(campaign: &Campaign, side: Side) -> BTreeMap<String, u32> {
             continue;
         };
         let id = unit.id.to_string();
-        if !ItemCategory::has_bot_quota(unit.category.id()) {
-            budget.insert(id, 0);
-        } else if market.unlimited(unit, economy) {
+        if market.unlimited(unit, economy) {
             // Unlimited for the humans, so unlimited for the bots too: left out.
-        } else if market.balance.is_unlock(unit.category.id()) {
+        } else if !ItemCategory::has_bot_quota(unit.category.id()) || market.balance.is_unlock(unit.category.id()) {
             budget.insert(id, 0);
         } else {
             let quota = economy.bot_pool().get(&unit.id).copied().unwrap_or(0);
-            budget.insert(id, quota + market.granted(unit.id.as_str()));
+            budget.insert(id, quota + market.bot_granted(unit));
         }
     }
     budget

@@ -1,5 +1,5 @@
-// Paces treasury changes onto the credits widget: spends at once, turn income only after the turn animation ends.
-import type { CreditChangeView } from "../model/types.js";
+// Paces ledger lines onto the credits widget: spends at once, income and losses once the map has played their move or battle.
+import type { LedgerChangeView } from "../model/types.js";
 
 /** Gap between two ledger lines entering, so each one ticks the counter on its own. */
 export const LEDGER_STEP_MS = 420;
@@ -7,35 +7,41 @@ export const LEDGER_STEP_MS = 420;
 export const LEDGER_HOLD_MS = 3200;
 
 /** A line on screen and when it entered. */
-export type LedgerRow = CreditChangeView & { shownAt: number };
+export type LedgerRow = LedgerChangeView & { shownAt: number };
 
-/** Holds back turn income until the turn has played out, then releases every change one line at a time. */
+/** Holds back income and losses until their action has played out, then releases every change one line at a time. */
 export class CreditLedger {
   private lastSeq: number;
-  /** Income received while the turn still plays out. */
-  private pending: CreditChangeView[] = [];
+  /** Income and losses whose move or battle still plays out. */
+  private pending: LedgerChangeView[] = [];
   /** Released changes waiting for their line slot. */
-  private queued: CreditChangeView[] = [];
+  private queued: LedgerChangeView[] = [];
   private rows: LedgerRow[] = [];
   private nextSlotAt = 0;
   private lastShownAt = 0;
 
   /** Starts after `seen`: changes already in the log when the map opened never replay. */
-  constructor(seen: readonly CreditChangeView[]) {
+  constructor(seen: readonly LedgerChangeView[]) {
     this.lastSeq = seen.reduce((max, change) => Math.max(max, change.seq), 0);
   }
 
-  /** Takes changes newer than the last seen; spends queue now, income waits until `turnDone`. */
-  ingest(changes: readonly CreditChangeView[], turnDone: boolean): void {
+  /** Takes changes newer than the last seen; spends queue now, income and losses wait for `release`. */
+  ingest(changes: readonly LedgerChangeView[]): void {
     for (const change of changes) {
       if (change.seq <= this.lastSeq) continue;
       this.lastSeq = change.seq;
       (change.kind === "spend" ? this.queued : this.pending).push(change);
     }
-    if (turnDone && this.pending.length > 0) {
-      this.queued.push(...this.pending);
-      this.pending = [];
-    }
+    this.lossesLast();
+  }
+
+  /** Queues the waiting lines whose action has played out, `settled` saying so for a line's planet. */
+  release(settled: (planetId: string | undefined) => boolean): void {
+    const ready = this.pending.filter((change) => settled(change.planetId));
+    if (ready.length === 0) return;
+    this.pending = this.pending.filter((change) => !ready.includes(change));
+    this.queued.push(...ready);
+    this.lossesLast();
   }
 
   /** Brings queued lines on screen one per step and clears the lines once their hold ran out. */
@@ -56,11 +62,22 @@ export class CreditLedger {
 
   /** Signed credits already in the treasury that the counter has not counted yet. */
   uncounted(): number {
-    const sum = (changes: readonly CreditChangeView[]) => changes.reduce((total, change) => total + change.amount, 0);
+    const sum = (changes: readonly LedgerChangeView[]) =>
+      changes.reduce((total, change) => total + (change.kind === "lost" ? 0 : change.amount), 0);
     return sum(this.pending) + sum(this.queued);
   }
 
-  /** When `advance` next has work, or null when nothing waits. */
+  /** Losses queue behind every credit line. */
+  private lossesLast(): void {
+    this.queued.sort((a, b) => Number(a.kind === "lost") - Number(b.kind === "lost"));
+  }
+
+  /** True while a line still waits for its action to play out. */
+  waiting(): boolean {
+    return this.pending.length > 0;
+  }
+
+  /** When `advance` next has work, or null when nothing is queued or on screen. */
   nextWakeAt(): number | null {
     if (this.queued.length > 0) return this.nextSlotAt;
     if (this.rows.length > 0) return this.lastShownAt + LEDGER_HOLD_MS;

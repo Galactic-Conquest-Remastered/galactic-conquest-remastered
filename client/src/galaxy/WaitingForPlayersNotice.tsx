@@ -21,7 +21,7 @@ export function WaitingForPlayersNotice({ names, leaving }: WaitingForPlayersNot
   return (
     <aside className={`gx-ecn gx-hit${shown ? " is-in" : ""}${leaving ? " is-leaving" : ""}`} aria-label="Campaign paused" role="status">
       <div className="gx-ecn-kicker">
-        <span className="gx-ecn-pip" aria-hidden="true" />
+        <i aria-hidden="true" />
         Campaign paused
       </div>
       <div className="gx-ecn-title">Waiting for players</div>

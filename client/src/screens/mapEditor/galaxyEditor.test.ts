@@ -477,4 +477,38 @@ describe("galaxyDraft", () => {
     draft = clearPlanetMatchupOverride(draft, naboo.id, cw);
     expect(draft.matchups[cw]?.planets[naboo.id]).toBeUndefined();
   });
+
+  it("keeps a pack grant and an old count grant through export, and previews each in its own unit", () => {
+    let draft = createBlankGalaxyDraft();
+    const id = draft.planets[0]!.id;
+    const bonuses = [
+      { type: "grant" as const, itemId: "empire-rocket-trooper", packs: 2 },
+      { type: "grant" as const, itemId: "rebel-rocket-trooper", qty: 20 },
+    ];
+    draft = { ...draft, planets: draft.planets.map((p) => (p.id === id ? { ...p, bonuses } : p)) };
+    const exported = serializeGalaxyObject(draft) as { planets: { id: string; bonuses?: unknown[] }[] };
+    expect(exported.planets.find((p) => p.id === id)?.bonuses).toEqual(bonuses);
+    const shown = draftToGalaxyViewState(draft, "galactic-empire|rebel-alliance").planets.find((p) => p.id === id)?.bonuses;
+    expect(shown?.map((b) => (b.type === "grant" ? [b.qty, b.inPacks] : null))).toEqual([
+      [2, true],
+      [20, false],
+    ]);
+  });
+
+  it("keeps percent and flat recruitment centers through export, and previews each in its own unit", () => {
+    let draft = createBlankGalaxyDraft();
+    const id = draft.planets[0]!.id;
+    const bonuses = [
+      { type: "recruitment-center" as const, itemId: "empire-rocket-trooper", percent: 25 },
+      { type: "recruitment-center" as const, itemId: "rebel-rocket-trooper", amount: 2 },
+    ];
+    draft = { ...draft, planets: draft.planets.map((p) => (p.id === id ? { ...p, bonuses } : p)) };
+    const exported = serializeGalaxyObject(draft) as { planets: { id: string; bonuses?: unknown[] }[] };
+    expect(exported.planets.find((p) => p.id === id)?.bonuses).toEqual(bonuses);
+    const shown = draftToGalaxyViewState(draft, "galactic-empire|rebel-alliance").planets.find((p) => p.id === id)?.bonuses;
+    expect(shown?.map((b) => (b.type === "recruitment-center" ? [b.amount, b.inPercent] : null))).toEqual([
+      [25, true],
+      [2, false],
+    ]);
+  });
 });

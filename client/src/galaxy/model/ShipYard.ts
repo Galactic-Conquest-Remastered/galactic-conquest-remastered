@@ -31,7 +31,7 @@ export class ShipYard {
   ): Result<string, ShipBuildBlock> {
     const side = state.viewerSide;
     const fleet = side ? state.fleets.find((row) => row.side === side) : undefined;
-    if (!fleet || fleet.ships.length >= fleet.maxShips) {
+    if (!fleet || this.full(fleet)) {
       return Result.err("at-max");
     }
     const planet = state.planets.find((row) => row.id === planetId);
@@ -54,7 +54,7 @@ export class ShipYard {
   ): boolean {
     const side = state.viewerSide;
     const fleet = side ? state.fleets.find((row) => row.side === side) : undefined;
-    if (!fleet || fleet.ships.length >= fleet.maxShips) return false;
+    if (!fleet || this.full(fleet)) return false;
     const planet = state.planets.find((row) => row.id === planetId);
     if (!planet || !planet.capturable || planet.owner !== side) return false;
     if (!this.isYardSite(state, planet)) return false;
@@ -66,6 +66,11 @@ export class ShipYard {
   /** Short reason text for a block code. */
   reasonLabel(block: ShipBuildBlock): string {
     return REASONS[block];
+  }
+
+  /** True at the ship cap; a ship waiting to respawn holds one of the places. */
+  private full(fleet: GalaxyViewState["fleets"][number]): boolean {
+    return fleet.ships.length + (fleet.respawning ? 1 : 0) >= fleet.maxShips;
   }
 
   /** True when the viewer's side may buy ships here: a shipyard that covers its faction, capital or not. */

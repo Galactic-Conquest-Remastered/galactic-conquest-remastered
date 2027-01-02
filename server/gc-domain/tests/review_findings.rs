@@ -241,7 +241,7 @@ fn balance_is_locked_after_the_lobby() {
     let mut d = Driver::started(&Options::default());
     let before = d.campaign.clone();
     assert!(
-        d.player(0, patch(&json!({ "gameplay": { "turnSeconds": 120 } }))).is_err(),
+        d.player(0, patch(&json!({ "gameplay": { "maxShips": 5 } }))).is_err(),
         "gameplay changed after the start"
     );
     assert_eq!(d.campaign, before);

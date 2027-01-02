@@ -64,14 +64,15 @@ describe.skipIf(!GcMaster.available())("Conquest socket lifecycle (gc-master)", 
   it("reconnects by itself after the server restarts and accepts commands again", { timeout: 60_000 }, async () => {
     campaign = await E2eCampaign.start();
     const { joiner } = await campaign.hostAndJoiner();
-    const before = joiner.getSnapshot().version;
+    // The kill may come before the last save, so the reloaded version says nothing; the drop and the return do.
+    let dropped = false;
+    const stop = joiner.subscribe(() => {
+      dropped ||= joiner.getSnapshot().status !== "connected";
+    });
 
     await campaign.master.restart();
-    await E2eCampaign.waitFor(
-      () => joiner.getSnapshot().status === "connected" && joiner.getSnapshot().version !== before,
-      "joiner back on the restarted server",
-      20_000,
-    );
+    await E2eCampaign.waitFor(() => dropped && joiner.getSnapshot().status === "connected", "joiner back on the restarted server", 20_000);
+    stop();
 
     expect(joiner.getSnapshot().closedReason).toBeNull();
     expect((await joiner.commands.switchSide("a")).isOk).toBe(true);
@@ -83,7 +84,7 @@ describe.skipIf(!GcMaster.available())("Conquest socket lifecycle (gc-master)", 
     const proof = host.seat();
     host.dispose();
 
-    await campaign.master.restart();
+    await campaign.master.restartWith();
     const resumed = await ConquestSession.open({ serverUrl: proof.origin, ...proof, displayName: "Host" });
     const session = resumed.unwrapOrElse((error) => {
       throw new Error(error);
@@ -94,8 +95,35 @@ describe.skipIf(!GcMaster.available())("Conquest socket lifecycle (gc-master)", 
     session.dispose();
   });
 
-  it("parses every live frame of a played turn without dropping a field", { timeout: 60_000 }, async () => {
-    campaign = await E2eCampaign.start({ debugSkipBattles: true });
+  it("takes new bot, payout and timer settings on a started campaign loaded from its save, and keeps them", { timeout: 60_000 }, async () => {
+    campaign = await E2eCampaign.start();
+    const { host } = await campaign.hostAndJoiner();
+    expect((await host.commands.start()).isOk).toBe(true);
+    const proof = host.seat();
+    host.dispose();
+    // Restarts the server on the same save and reopens the host seat; a graceful stop writes the last save first.
+    const reload = async () => {
+      await campaign!.master.restartWith();
+      const opened = await ConquestSession.open({ serverUrl: proof.origin, ...proof, displayName: "Host" });
+      return opened.unwrapOrElse((error) => {
+        throw new Error(error);
+      });
+    };
+
+    const loaded = await reload();
+    expect(loaded.getSnapshot().view?.phase).not.toBe("lobby");
+    const changed = { botAim: 1, enemyBotAim: 5, aiIncomePercent: 400, botFillTeams: true, botFillCapacity: false, comebackAfterLosses: 1 };
+    const rules = { lossReward: 0.9, turnSeconds: 90, respawnTurns: 3 };
+    expect((await loaded.commands.editSettings({ ...changed, gameplay: rules })).isOk).toBe(true);
+    loaded.dispose();
+    const again = await reload();
+
+    expect(again.getSnapshot().view?.settings).toMatchObject({ ...changed, gameplay: rules });
+    again.dispose();
+  });
+
+  it("parses every live frame of a played turn without dropping a field",{ timeout: 60_000 }, async () => {
+    campaign = await E2eCampaign.start({ battleCheats: true });
     const hostPort = new RecordingWebSocketPort();
     const joinerPort = new RecordingWebSocketPort();
     const host = await campaign.seat("Host", hostPort);
@@ -116,7 +144,10 @@ describe.skipIf(!GcMaster.available())("Conquest socket lifecycle (gc-master)", 
     await host.commands.setOrder(ship.id, to);
     await host.commands.confirmTurn();
     await joiner.commands.skipTurn();
-    await E2eCampaign.waitFor(() => (host.getSnapshot().view?.turn ?? 0) >= 2, "turn 2", 30_000);
+    const view = () => host.getSnapshot().view!;
+    await E2eCampaign.waitFor(() => view().turn >= 2 || view().phase === "battle", "the turn to resolve", 30_000);
+    if (view().phase === "battle") expect((await host.commands.winBattle()).isOk).toBe(true);
+    await E2eCampaign.waitFor(() => view().turn >= 2, "turn 2", 30_000);
 
     expect(hostPort.frames.length).toBeGreaterThan(10);
     expect(driftingFrames([...hostPort.frames, ...joinerPort.frames])).toEqual([]);

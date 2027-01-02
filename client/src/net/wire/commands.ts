@@ -36,6 +36,7 @@ export const CommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("kick"), player: PlayerIdSchema }),
   z.object({ type: z.literal("ban"), player: PlayerIdSchema }),
   z.object({ type: z.literal("assignSide"), player: PlayerIdSchema, side: SideSchema.nullable() }),
+  z.object({ type: z.literal("setCoopSide"), side: SideSchema }),
   z.object({ type: z.literal("setMods"), mods: z.array(ModEntrySchema) }),
   z.object({ type: z.literal("start"), commanders: perSide(PlayerIdSchema.nullable()) }),
   z.object({ type: z.literal("pauseClock") }),
@@ -54,7 +55,9 @@ export const CommandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("callElection") }),
   z.object({ type: z.literal("stand") }),
   z.object({ type: z.literal("castBallot"), candidate: PlayerIdSchema }),
+  z.object({ type: z.literal("handOver"), successor: PlayerIdSchema }),
   z.object({ type: z.literal("surrender") }),
+  z.object({ type: z.literal("winBattle") }),
   ReportSchema.extend({ type: z.literal("reportBattle"), winner: SideSchema }),
   // The battle server's status, flattened next to the tag.
   z.discriminatedUnion("state", [

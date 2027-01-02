@@ -1,5 +1,6 @@
 // Host path: spawn gc-master, join, have the shell claim the host seat, then open the socket; or load a saved campaign.
 import { Result } from "true-myth/result";
+import type { Play } from "@shared/game/play.js";
 import { ConquestApi } from "../net/ConquestApi.js";
 import { ConquestSession } from "../net/ConquestSession.js";
 import { HostClaim } from "../net/HostClaim.js";
@@ -25,11 +26,14 @@ export type HostStartResult = {
   joinCode: string;
   matchID: string;
   master: MasterServerInfo;
-  singleplayer: boolean;
+  play: Play;
 };
 
 export type HostStartOptions = {
-  singleplayer?: boolean;
+  /** A new campaign is PvP unless said otherwise; a loaded one keeps its own mode. */
+  play?: Play;
+  /** For a loaded campaign: a save it goes back to before the server serves it. */
+  loadSave?: string;
 };
 
 /** Orchestrates self-hosted master startup and host seat connection. */
@@ -71,9 +75,9 @@ export class HostFlow {
   ): Promise<Result<HostStartResult, string>> {
     ListenHost.instance.clear();
     const bootstrapToken = generateBootstrapToken();
-    const singleplayer = opts?.singleplayer ?? false;
+    const play = opts?.play ?? "pvp";
     // Each campaign owns its data dir, so host registration never collides.
-    const booted = await bootMaster(draft, bootstrapToken, `./data/campaigns/${generateCampaignId()}`, singleplayer);
+    const booted = await bootMaster(draft, bootstrapToken, `./data/campaigns/${generateCampaignId()}`, play);
     if (booted.isErr) return Result.err(booted.error);
     const { master, joinCode, origin, joinPassword } = booted.value;
     const api = ConquestApi.forOrigin(origin);
@@ -121,7 +125,7 @@ export class HostFlow {
       }
     }
 
-    return finishHosting(draft, session, { ...booted.value, displayName, singleplayer }, joined.value, draft);
+    return finishHosting(draft, session, { ...booted.value, displayName, play }, joined.value, draft);
   }
 
   /** Starts the master on the saved campaign's own data folder and reopens the stored host seat. */
@@ -132,7 +136,7 @@ export class HostFlow {
     opts?: HostStartOptions,
   ): Promise<Result<HostStartResult, string>> {
     ListenHost.instance.clear();
-    const singleplayer = opts?.singleplayer ?? false;
+    const play = opts?.play ?? saved.play;
     const folder = await LocalSaves.instance.folderOf(saved.matchID);
     if (folder.isErr) return Result.err(folder.error);
     if (!folder.value) return Result.err("This campaign's save is no longer on this PC.");
@@ -140,7 +144,7 @@ export class HostFlow {
     if (!credentials) return Result.err("This PC no longer has the host seat for this campaign.");
 
     // The save's folder already has a registered host, so this token is never used.
-    const booted = await bootMaster(draft, generateBootstrapToken(), `./data/campaigns/${folder.value}`, singleplayer);
+    const booted = await bootMaster(draft, generateBootstrapToken(), `./data/campaigns/${folder.value}`, play, opts?.loadSave);
     if (booted.isErr) return Result.err(booted.error);
     const { master, joinCode, origin } = booted.value;
     // The server creates a fresh campaign when the save does not load; that is not the campaign the player picked.
@@ -161,7 +165,7 @@ export class HostFlow {
       await MasterServerHost.instance.stop();
       return Result.err("The saved seat is no longer this campaign's host.");
     }
-    return finishHosting(draft, session, { ...booted.value, displayName, singleplayer }, seat);
+    return finishHosting(draft, session, { ...booted.value, displayName, play }, seat);
   }
 }
 
@@ -179,9 +183,10 @@ async function bootMaster(
   draft: LobbyDraftSnapshot,
   bootstrapToken: string,
   dataDir: string,
-  singleplayer: boolean,
+  play: Play,
+  loadSave?: string,
 ): Promise<Result<BootedMaster, string>> {
-  const network = singleplayer ? undefined : draft.network;
+  const network = play === "singleplayer" ? undefined : draft.network;
   let config;
   try {
     config = HostLaunchConfigBuilder.instance.build({
@@ -190,8 +195,9 @@ async function bootMaster(
       dataDir,
       publicAddress: "127.0.0.1:0",
       port: 0,
-      singleplayer,
+      play,
       network,
+      loadSave,
     });
   } catch (error) {
     return Result.err(error instanceof Error ? error.message : "Invalid campaign settings.");
@@ -222,20 +228,20 @@ async function bootMaster(
 async function finishHosting(
   draft: LobbyDraftSnapshot,
   session: ConquestSession,
-  hosted: BootedMaster & { displayName: string; singleplayer: boolean },
+  hosted: BootedMaster & { displayName: string; play: Play },
   seat: { matchID: string; playerID: string; credentials: string },
   // The settings a new campaign started with; a loaded campaign keeps the ones already in the catalog.
   settings?: LobbyDraftSnapshot,
 ): Promise<Result<HostStartResult, string>> {
-  const { master, joinCode, origin, displayName, singleplayer } = hosted;
-  const network = singleplayer ? undefined : draft.network;
+  const { master, joinCode, origin, displayName, play } = hosted;
+  const network = play === "singleplayer" ? undefined : draft.network;
   const info = await ConquestApi.forOrigin(origin).info(seat.matchID);
   await SessionCatalog.instance.recordConnected({
     persist: { joinCode, serverOrigin: origin, ...seat, displayName, savedAt: Date.now() },
     role: "host",
     info: info.isOk ? info.value : undefined,
     ...(settings ? { settings } : {}),
-    singleplayer,
+    play,
     network,
   });
 
@@ -250,10 +256,10 @@ async function finishHosting(
   }
   return Result.ok({
     session,
-    joinCode: singleplayer ? "" : joinCode,
+    joinCode: play === "singleplayer" ? "" : joinCode,
     matchID: seat.matchID,
     master,
-    singleplayer,
+    play,
   });
 }
 

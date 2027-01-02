@@ -183,6 +183,19 @@ export class JoinCodes {
     return [parsed.value.origin, ...parsed.value.alternates].some((origin) => !isLoopbackOrigin(origin));
   }
 
+  /** Which campaign a code reaches: its id and certificate pin (null when unpinned); null for a malformed code. */
+  identity(code: string): { matchID: string; fingerprint: string | null } | null {
+    const parsed = this.isEos(code) ? this.parseEos(code) : this.parse(code);
+    return parsed.ok ? { matchID: parsed.value.matchID, fingerprint: parsed.value.fingerprint } : null;
+  }
+
+  /** True when two codes reach the same campaign on a host holding the same certificate, at any address. */
+  sameCampaign(first: string, second: string): boolean {
+    const a = this.identity(first);
+    const b = this.identity(second);
+    return a !== null && b !== null && a.matchID === b.matchID && a.fingerprint === b.fingerprint;
+  }
+
   /** True when the code reaches its host over EOS (`eos:` prefix). */
   isEos(code: string): boolean {
     return code.trim().toLowerCase().startsWith(EOS_PREFIX);

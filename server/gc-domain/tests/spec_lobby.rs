@@ -607,7 +607,7 @@ fn a_player_cannot_make_themselves_host() {
 #[test]
 fn the_ai_cannot_issue_host_or_seat_commands() {
     let mut d = Driver::lobby(&Options {
-        singleplayer: true,
+        play: gc_domain::Play::Singleplayer,
         seats: vec![seat(0, Side::A)],
         ..Options::default()
     });
@@ -635,7 +635,7 @@ fn the_hosts_patch_merges_into_settings() {
             settings.gameplay.turn_seconds,
             settings.gameplay.max_ships
         ),
-        ("Outer Rim", 120, 3)
+        ("Outer Rim", 120, 2)
     );
 }
 
@@ -1160,7 +1160,7 @@ fn leaving_after_the_start_keeps_the_seat_and_its_side_until_it_rejoins() {
     assert!(d.active(Side::B).contains(&3), "a rejoin did not reopen the kept seat");
 }
 
-/// Expanded maps and the shop toggle cannot change once the campaign runs.
+/// Cross-era battles and the shop toggle cannot change once the campaign runs.
 #[test]
 fn expanded_maps_and_the_shop_are_locked_after_the_start() {
     for value in [json!({ "expandedMaps": true }), json!({ "shopEnabled": false })] {

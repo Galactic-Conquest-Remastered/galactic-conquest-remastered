@@ -10,8 +10,9 @@ use gc_domain::{Campaign, Command, Comeback, Event, PlayerId, Report, Settings, 
 use serde_json::{Value, json};
 use support::{Driver, Options, content};
 
-/// A started 1v1 on `spec-line` with the given settings.
-fn started(settings: Value) -> Driver {
+/// A started 1v1 on `spec-line` with the given settings and instant respawns.
+fn started(mut settings: Value) -> Driver {
+    settings["gameplay"]["respawnTurns"] = json!(0);
     Driver::started(&Options { settings, ..Options::default() })
 }
 

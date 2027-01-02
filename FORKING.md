@@ -6,7 +6,7 @@ How to get a fork running on Windows.
 
 - [Node.js](https://nodejs.org) 22.12 or newer.
 - [Rust](https://rustup.rs) (stable) with the Visual Studio C++ Build Tools. See [Tauri's Windows prerequisites](https://tauri.app/start/prerequisites/#windows).
-- To play matches from your build: Battlefront II, IOI, and the [Kyber launcher](https://kyber.gg) with one match played, as in the [README](README.md#installation).
+- To play matches from your build: Battlefront II, IOI, and the [Kyber launcher](https://kyber.gg) with one match played, as in the [README](README.md#installation-tutorial).
 
 ## Get the code
 

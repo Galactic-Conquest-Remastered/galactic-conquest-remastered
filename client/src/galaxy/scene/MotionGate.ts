@@ -37,7 +37,19 @@ export type QueuedPurchase = {
   regen?: boolean;
   /** True when this beat announces the side's new comeback bonus (alone, or on its respawn). */
   comeback?: boolean;
+  /** Turns left, when this beat shows a ship still waiting to respawn. */
+  waiting?: number;
+  /** Hull opacity the fade starts from (0 when unset). */
+  fadeFrom?: number;
+  /** Hull opacity the fade ends at (1 when unset). */
+  fadeTo?: number;
 };
+
+/** Opacity of a hull waiting to respawn. */
+export const WAITING_ALPHA = 0.2;
+
+/** A ship waiting to respawn, as one snapshot holds it. */
+export type WaitingSpot = { id: string; side: Side; planetId: string; turns: number };
 
 /** One ship destruction replayed as an explosion at the hull's world. */
 export type QueuedDestroy = {
@@ -138,6 +150,8 @@ export type IngestMeta = {
   motionUntil?: number;
   /** Each side's comeback bonus and the ship it is announced on. */
   comebacks?: Record<Side, ComebackView | null>;
+  /** Ships waiting to respawn; they are not among the diffed hulls, so moving their wait never plays as a jump. */
+  waiting?: WaitingSpot[];
 };
 
 type MotionGateOptions = {
@@ -166,6 +180,8 @@ export class MotionGate {
   private lastTurn: number | null = null;
   private lastPhase: TurnPhase | null = null;
   private playedPurchases = new Set<string>();
+  /** Planet of each ship that waited to respawn in the last snapshot. */
+  private waitingAt = new Map<string, string>();
   /** Highest destruction seq already played or baselined; null until the first snapshot. */
   private lastDestroySeq: number | null = null;
   /** Highest capture seq already played or baselined; null until the first snapshot. */
@@ -228,6 +244,20 @@ export class MotionGate {
     return false;
   }
 
+  /**
+   * True once nothing left to play concerns `planetId` (a move there, its explosions, capture or result card), or
+   * nothing is left at all when no planet is given. Never while the map is off screen.
+   */
+  settled(planetId?: string): boolean {
+    if (this.held) return false;
+    if (planetId === undefined) return !this.busy;
+    return !this.sequence().some((action) => {
+      if (action.kind === "move") return action.toPlanetId === planetId;
+      if (action.kind === "result") return action.result.planetId === planetId;
+      return action.planetId === planetId;
+    });
+  }
+
   /** True when this gate queued the playback that ends at `motionUntil`, so the client need not wait out the server's estimate. */
   covers(motionUntil: number): boolean {
     return motionUntil <= this.coveredUntil;
@@ -257,11 +287,19 @@ export class MotionGate {
     if (!this.active) this.startNext(now);
   }
 
-  /** Lets the queue proceed past the battle result the HUD just showed and dismissed. */
+  /** Lets the queue proceed past the battle result the HUD just showed and dismissed, on a fresh safety clock. */
   releaseResultGate(): void {
     if (this.active?.kind !== "result") return;
     this.active = null;
-    this.startNext(this.now());
+    const now = this.now();
+    this.busySince = now;
+    this.armSafety(now);
+    this.startNext(now);
+  }
+
+  /** True while the queue sits on a result card, which stays up until the player dismisses it. */
+  private get waitingOnPlayer(): boolean {
+    return this.active?.kind === "result";
   }
 
   /** Active action, then the ones still waiting. */
@@ -282,11 +320,15 @@ export class MotionGate {
     return waiting?.fromPlanetId ?? null;
   }
 
-  /** True while a newly bought enemy fleet stays hidden waiting for its focus turn. */
-  isPurchaseHidden(side: Side, id: string): boolean {
-    return this.queue.some(
-      (action) => action.kind === "purchase" && action.side === side && action.id === id && action.fadeIn,
+  /**
+   * Opacity a hull keeps while its own fade waits its turn: 0 for a newly bought enemy fleet or a new arrival, the
+   * waiting opacity for a ship about to return where it waited; null when no fade is queued.
+   */
+  queuedAlpha(side: Side, id: string): number | null {
+    const queued = this.queue.find(
+      (action): action is QueuedPurchase => action.kind === "purchase" && action.side === side && action.id === id && action.fadeIn,
     );
+    return queued ? (queued.fadeFrom ?? 0) : null;
   }
 
   /** Active destruction explosion with progress, or null. */
@@ -355,7 +397,9 @@ export class MotionGate {
     const dur = this.purchaseDurationMs;
     const elapsed = Math.max(0, now - this.activeAt);
     const t = dur > 0 ? Math.min(1, elapsed / dur) : 1;
-    const fade = this.active.fadeIn ? Math.min(1, Math.max(0, (elapsed - 240) / 720)) : 1;
+    const { fadeFrom = 0, fadeTo = 1 } = this.active;
+    const rise = this.active.fadeIn ? Math.min(1, Math.max(0, (elapsed - 240) / 720)) : 1;
+    const fade = fadeFrom + (fadeTo - fadeFrom) * rise;
     return { action: this.active, t, fade };
   }
 
@@ -368,6 +412,8 @@ export class MotionGate {
     const prevPhase = this.lastPhase;
     this.spots = this.toSpots(ships);
     this.fingerprint = fingerprint;
+    const waited = this.waitingAt;
+    this.waitingAt = new Map((meta?.waiting ?? []).map((spot) => [this.spotKey(spot.side, spot.id), spot.planetId]));
     this.lastTurn = meta?.turn ?? this.lastTurn;
     this.lastPhase = meta?.phase ?? this.lastPhase;
     if (!previous) {
@@ -379,6 +425,7 @@ export class MotionGate {
           this.playedPurchases.add(`r${ship.regeneratedTurn}:${ship.side}:${ship.id}`);
         }
       }
+      for (const spot of meta?.waiting ?? []) this.playedPurchases.add(this.waitingKey(meta?.turn, spot));
       for (const side of ["a", "b"] as const) {
         const comeback = meta?.comebacks?.[side];
         if (comeback?.shipId != null) this.playedPurchases.add(this.comebackKey(side, comeback));
@@ -394,7 +441,7 @@ export class MotionGate {
     // Purchased new fleets always play first, before either side's moves, destroys, or captures.
     const purchases = this.orderPurchases(this.resolvedPurchases(ships, meta, prevTurn, prevPhase), firstMover);
     // Regenerations are the final beat of a turn: they wait until every move, battle and buy from both sides has finished.
-    const regens = this.resolvedRegens(ships, meta);
+    const regens = [...this.resolvedRegens(ships, meta, waited), ...this.resolvedWaits(meta, waited)];
     // A comeback shown on a ship of its own plays after the battle that gave it, ahead of the turn-start regens.
     const comebacks = this.resolvedComebacks(ships, meta);
     const lost = this.newDestroys(meta?.destructions, previous);
@@ -433,7 +480,7 @@ export class MotionGate {
   /** Advances finished moves and enforces the safety timeout. */
   tick(now = this.now()): void {
     if (!this.busy) return;
-    if (!this.held && this.busySince != null && now - this.busySince >= this.safetyMs) {
+    if (!this.held && !this.waitingOnPlayer && this.busySince != null && now - this.busySince >= this.safetyMs) {
       this.forceIdle();
       return;
     }
@@ -486,6 +533,7 @@ export class MotionGate {
     this.lastGatedHistoryCount = null;
     this.pendingOwners.clear();
     this.playedPurchases.clear();
+    this.waitingAt.clear();
     this.coveredUntil = 0;
   }
 
@@ -527,7 +575,8 @@ export class MotionGate {
       .sort()
       .join("|");
     const comebacks = `${meta?.comebacks?.a?.battle ?? ""}/${meta?.comebacks?.b?.battle ?? ""}`;
-    return `${meta?.turn ?? ""}:${meta?.phase ?? ""}:d${this.maxDestroySeq(meta?.destructions)}:c${this.maxCaptureSeq(meta?.captures)}:k${comebacks}|${list}`;
+    const waiting = (meta?.waiting ?? []).map((spot) => `${spot.side}:${spot.id}@${spot.planetId}:${spot.turns}`).join("|");
+    return `${meta?.turn ?? ""}:${meta?.phase ?? ""}:d${this.maxDestroySeq(meta?.destructions)}:c${this.maxCaptureSeq(meta?.captures)}:k${comebacks}:w${waiting}|${list}`;
   }
 
   /** Latest planet id for each living hull. */
@@ -724,7 +773,7 @@ export class MotionGate {
   }
 
   /** Ships regenerated at this turn's start fade in with a camera focus, for both sides. */
-  private resolvedRegens(ships: ShipSpot[], meta: IngestMeta | undefined): QueuedPurchase[] {
+  private resolvedRegens(ships: ShipSpot[], meta: IngestMeta | undefined, waited: Map<string, string>): QueuedPurchase[] {
     const out: QueuedPurchase[] = [];
     if (meta?.turn == null) return out;
     for (const ship of ships) {
@@ -735,9 +784,29 @@ export class MotionGate {
       const comeback = meta.comebacks?.[ship.side];
       const announces = comeback?.onRespawn === true && comeback.shipId === ship.id;
       if (announces) this.playedPurchases.add(this.comebackKey(ship.side, comeback));
-      out.push({ kind: "purchase", id: ship.id, side: ship.side, planetId: ship.planetId, fadeIn: true, regen: true, ...(announces ? { comeback: true } : {}) });
+      // A ship that returns where it waited fades up from its waiting opacity; anywhere else it appears from nothing.
+      const stayed = waited.get(this.spotKey(ship.side, ship.id)) === ship.planetId;
+      out.push({ kind: "purchase", id: ship.id, side: ship.side, planetId: ship.planetId, fadeIn: true, regen: true, ...(stayed ? { fadeFrom: WAITING_ALPHA } : {}), ...(announces ? { comeback: true } : {}) });
     }
     return out;
+  }
+
+  /** Each turn a ship waits to respawn gets a camera focus; the first one fades it in. */
+  private resolvedWaits(meta: IngestMeta | undefined, waited: Map<string, string>): QueuedPurchase[] {
+    const out: QueuedPurchase[] = [];
+    for (const spot of meta?.waiting ?? []) {
+      const key = this.waitingKey(meta?.turn, spot);
+      if (this.playedPurchases.has(key)) continue;
+      this.playedPurchases.add(key);
+      const fadeIn = !waited.has(this.spotKey(spot.side, spot.id));
+      out.push({ kind: "purchase", id: spot.id, side: spot.side, planetId: spot.planetId, fadeIn, fadeTo: WAITING_ALPHA, waiting: spot.turns });
+    }
+    return out;
+  }
+
+  /** Played-set key of one turn's wait. */
+  private waitingKey(turn: number | undefined, spot: WaitingSpot): string {
+    return `w${turn ?? ""}:${spot.side}:${spot.id}`;
   }
 
   /** New comeback bonuses shown on a ship already on the map: a camera focus with no fade, for both sides. */
@@ -805,6 +874,8 @@ export class MotionGate {
     this.activeJumpStarted = false;
     this.arrivalHeldAt = null;
     if (this.active) {
+      // A result card waits for the player: the cap must not drop what is queued behind it.
+      if (this.waitingOnPlayer) this.clearSafety();
       this.emit();
       return;
     }
@@ -832,7 +903,7 @@ export class MotionGate {
 
   /** Starts the one safety timer for this sequence, counting from when it went busy. */
   private armSafety(now = this.now()): void {
-    if (this.safetyTimer != null || this.held) return;
+    if (this.safetyTimer != null || this.held || this.waitingOnPlayer) return;
     const spent = this.busySince != null ? Math.max(0, now - this.busySince) : 0;
     const timer = setTimeout(() => {
       this.safetyTimer = null;

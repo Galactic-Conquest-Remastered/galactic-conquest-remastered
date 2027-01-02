@@ -1,4 +1,4 @@
-/* Full-stage election call and ballot. */
+/* The Command tab: the election call and ballot, and the hand-over card. */
 
 .gx-elec {
   position: absolute;
@@ -11,20 +11,50 @@
   color: #dde7ec;
 }
 
+/* Subtab strip where the shop's category tabs sit. */
+.gx-elec-subtabs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 128px;
+}
+
+/* The card hangs under the strip, centered by the flex stage (a transform would be clobbered by menu-enter-fade). */
 .gx-elec-stage {
   position: absolute;
-  inset: 0;
+  left: 0;
+  right: 0;
+  top: 200px;
   display: flex;
-  align-items: center;
   justify-content: center;
+  align-items: flex-start;
   pointer-events: none;
 }
 
-/* Centered by the flex stage (a transform would be clobbered by menu-enter-fade); lifted 35px to match Campaign. */
+/* A battle banner fills the slot above, so both drop below it (as the connection chips do). */
+.gx-elec--battle .gx-elec-subtabs {
+  top: 208px;
+}
+
+.gx-elec--battle .gx-elec-stage {
+  top: 272px;
+}
+
+/* A refused command: a short red line between the strip and the card. */
+.gx-elec-err {
+  position: absolute;
+  top: -26px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font: 500 15px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.1em;
+  color: var(--bad);
+}
+
 .gx-elec-box {
   position: relative;
   flex: none;
-  margin-top: -70px;
   display: flex;
   flex-direction: column;
   border: 1px solid #d2dce2;
@@ -352,6 +382,15 @@
 }
 
 .gx-elec-cols--head span:nth-child(n + 3) {
+  text-align: right;
+}
+
+/* Hand-over list: no vote column. */
+.gx-elec-cols--team {
+  grid-template-columns: 1fr 90px 90px;
+}
+
+.gx-elec-cols--team.gx-elec-cols--head span:nth-child(n + 2) {
   text-align: right;
 }
 

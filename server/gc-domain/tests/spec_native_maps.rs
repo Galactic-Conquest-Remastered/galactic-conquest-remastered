@@ -27,7 +27,7 @@ fn battles(driver: &Driver) -> Vec<MapMode> {
 fn native_maps_refuse_a_cross_era_matchup() {
     let settings = json!({ "galaxyId": "spec-line", "factions": { "a": "galactic-empire", "b": "separatist-alliance" }, "expandedMaps": false });
     let err = Settings::from_json(&settings, &content()).unwrap_err();
-    assert!(err.0.starts_with("Expanded maps off needs a same-era matchup"), "{err}");
+    assert!(err.0.starts_with("Cross-era battles off needs a same-era matchup"), "{err}");
     let same_era = json!({ "galaxyId": "spec-line", "factions": { "a": "first-order", "b": "resistance" }, "expandedMaps": false });
     assert!(Settings::from_json(&same_era, &content()).is_ok(), "either side order is the era's pair");
 }
@@ -82,26 +82,26 @@ fn ioi(version: &str) -> ModEntry {
     ModEntry { name, version: version.to_owned(), file_size: None }
 }
 
-/// A two-player lobby with expanded maps on and the given mod list.
+/// A two-player lobby with cross-era battles on and the given mod list.
 fn expanded_with(mods: Vec<ModEntry>) -> Driver {
     let mut d = Driver::lobby(&Options { settings: json!({ "expandedMaps": true }), ..Options::default() });
     d.ok(0, Command::SetMods { mods });
     d
 }
 
-/// Expanded maps need IOI 7.02 in the mod list to start.
+/// Cross-era battles need IOI 7.02 in the mod list to start.
 #[test]
 fn expanded_maps_refuse_the_start_without_ioi_7_02() {
     for (mods, what) in [(Vec::new(), "no IOI"), (vec![ioi("7.01")], "IOI 7.01")] {
         let mut d = expanded_with(mods);
         d.auto_ioi = false;
         let started = d.player(0, Command::Start { commanders: PerSide::default() });
-        assert!(started.is_err(), "expanded maps started with {what}");
+        assert!(started.is_err(), "cross-era battles started with {what}");
         assert_eq!(d.phase(), PhaseName::Lobby, "{what}");
     }
 }
 
-/// Expanded maps start once IOI 7.02 is in the mod list.
+/// Cross-era battles start once IOI 7.02 is in the mod list.
 #[test]
 fn expanded_maps_start_with_ioi_7_02() {
     let mut d = expanded_with(vec![ioi("7.02")]);

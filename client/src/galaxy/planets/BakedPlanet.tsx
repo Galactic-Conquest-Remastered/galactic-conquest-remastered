@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { SphereGeometry } from "three";
 import type { PlanetTuning } from "../model/types.js";
-import { noRaycast } from "../sceneShared";
+import { cameraZoom, noRaycast } from "../sceneShared";
+import { BakePacer } from "./BakePacer";
 import { BakeQueue } from "./BakeQueue";
 import { BakeReadiness } from "./BakeReadiness";
 import { PlanetBaker, type PlanetBake } from "./PlanetBaker";
@@ -131,9 +132,10 @@ export function BakedPlanet({
   // Pumps the first-bake queue, then draws a wanted sharp bake a face at a time and crossfades the surface to it.
   useFrame((state) => {
     BakeQueue.instance.pump(gl, state.clock.elapsedTime);
+    BakePacer.instance.tick(state.clock.elapsedTime * 1000);
     if (!materials || !blend) return;
     blend.want(sharpScale !== undefined && sharpScale > bakeScale ? sharpScale : undefined);
-    blend.frame(materials);
+    blend.frame(materials, cameraZoom.moving);
   });
 
   if (!materials) return <>{fallback}</>;

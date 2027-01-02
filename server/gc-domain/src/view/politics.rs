@@ -1,4 +1,4 @@
-//! Office views: the viewer's election, both commander rows, and the latest succession notice.
+//! Office views: the viewer's election and hand-over choices, both commander rows, and the latest succession notice.
 
 use std::collections::BTreeMap;
 
@@ -8,7 +8,7 @@ use serde::Serialize;
 use crate::campaign::Campaign;
 use crate::health::{Health, HealthStatus, commander_link_is_bad};
 use crate::ids::{Millis, PlayerId};
-use crate::office::{CallBlock, Contest, SuccessionReason, call_cutoff_seconds, petition_threshold, quorum};
+use crate::office::{CallBlock, Contest, HandOverBlock, SuccessionReason, call_cutoff_seconds, electorate, petition_threshold, quorum};
 
 /// One ballot candidate.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -26,6 +26,20 @@ pub struct CandidateView {
     pub votes_visible: Option<u32>,
     /// True for the incumbent.
     pub is_incumbent: bool,
+}
+
+/// A teammate the commander may hand the office to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SuccessorView {
+    /// Seat.
+    pub id: PlayerId,
+    /// Name.
+    pub name: String,
+    /// Campaign eliminations.
+    pub eliminations: u32,
+    /// Campaign deaths.
+    pub deaths: u32,
 }
 
 /// The viewer side's election.
@@ -74,6 +88,10 @@ pub struct ElectionView {
     pub last_result: Option<(Option<String>, bool)>,
     /// The last result's winner seat, so notices tell apart two players with one name.
     pub last_winner: Option<PlayerId>,
+    /// Why the commander cannot hand over now.
+    pub hand_over_block: Option<HandOverBlock>,
+    /// Who the viewer may hand the office to; empty unless they command the side.
+    pub successors: Vec<SuccessorView>,
 }
 
 /// One side's commander row.
@@ -94,7 +112,7 @@ pub struct CommanderRow {
     pub bad_connection: bool,
 }
 
-/// The latest automatic hand-over on the viewer's side.
+/// The latest change of commander without a ballot on the viewer's side.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SuccessionView {
@@ -125,9 +143,9 @@ impl Campaign {
         ElectionView {
             status: contest.status,
             standing_count: narrow(contest.standing),
-            standing_need: narrow(petition_threshold(self.roster(), side, rules)),
-            eligible_voters: narrow(active),
-            quorum: narrow(quorum(active, rules)),
+            standing_need: narrow(petition_threshold(self.roster(), side, office.commander(), rules)),
+            eligible_voters: narrow(electorate(self.roster(), side, office.commander()).len()),
+            quorum: narrow(quorum(self.roster(), side, office.commander(), rules)),
             ballot_ends_at: contest.ends_at,
             ballot_total_seconds: rules.ballot_seconds,
             commander: office.commander(),
@@ -144,7 +162,19 @@ impl Campaign {
             call_cutoff_seconds: (self.turn_seconds() > 0).then(|| call_cutoff_seconds(rules)),
             last_result: office.last_result().map(|result| (result.winner.map(|id| self.seat_name(id)), result.quorum_met)),
             last_winner: office.last_result().and_then(|result| result.winner),
+            hand_over_block: office.hand_over_block(self.roster(), side),
+            successors: me.filter(|me| office.is_commander(*me)).map_or_else(Vec::new, |me| self.successor_views(side, me)),
         }
+    }
+
+    /// The teammates `commander` may hand the office to.
+    fn successor_views(&self, side: Side, commander: PlayerId) -> Vec<SuccessorView> {
+        self.successors(side, commander)
+            .map(|id| {
+                let score = self.stats().score(id);
+                SuccessorView { id, name: self.seat_name(id), eliminations: score.eliminations, deaths: score.deaths }
+            })
+            .collect()
     }
 
     /// The candidates on the open ballot with their votes so far, or those of the last result while its tallies are shown.
@@ -174,7 +204,7 @@ impl Campaign {
     }
 
     /// A seat's display name, or its id when it has left.
-    fn seat_name(&self, id: PlayerId) -> String {
+    pub(crate) fn seat_name(&self, id: PlayerId) -> String {
         self.roster().get(id).map_or_else(|| id.to_string(), |player| player.name.clone())
     }
 

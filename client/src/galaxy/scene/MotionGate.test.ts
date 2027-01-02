@@ -27,6 +27,17 @@ describe("MotionGate", () => {
     vi.useRealTimers();
   });
 
+  it("settles a planet once nothing left to play concerns it, and never while held", () => {
+    const gate = gateAt(() => 0);
+    gate.ingest([A1], "a", 0);
+    gate.ingest([{ ...A1, planetId: "kuat" }], "a", 0);
+    expect([gate.settled("kuat"), gate.settled("hoth"), gate.settled()]).toEqual([false, true, false]);
+    gate.reset();
+    expect(gate.settled("kuat")).toBe(true);
+    gate.hold(true);
+    expect(gate.settled("kuat")).toBe(false);
+  });
+
   it("baselines the first snapshot without animating", () => {
     const gate = gateAt(() => 0);
     expect(gate.ingest([A1, A2], "a")).toBe(false);
@@ -57,7 +68,7 @@ describe("MotionGate", () => {
       viewerSide: "a",
       destructions: [],
     });
-    expect(next.isPurchaseHidden("a", "9") || next.purchaseActive()?.action.regen).toBeTruthy();
+    expect(next.queuedAlpha("a", "9") === 0 || next.purchaseActive()?.action.regen).toBeTruthy();
     next.reset();
   });
 
@@ -176,6 +187,44 @@ describe("MotionGate", () => {
     gate.releaseResultGate();
     expect(gate.sequence().map((a) => a.kind)).toEqual(["move"]);
     expect(gate.hasPendingTurnAnimation()).toBe(true);
+    gate.reset();
+  });
+
+  it("keeps a comeback queued behind a result card however long the card is read", () => {
+    vi.useFakeTimers();
+    let now = 0;
+    const gate = gateAt(() => now);
+    const defeat = {
+      outcome: "defeat" as const,
+      winner: "b" as const,
+      winnerName: "CIS",
+      planetId: "kuat",
+      label: "Orbit battle · Kuat",
+      durationSeconds: null,
+      kills: null,
+      eliminations: null,
+      deaths: null,
+    };
+    gate.ingest([A1, B1], "a", 0, { turn: 3, phase: "resolving", destructions: [] });
+    gate.ingest([B1, { ...A2, regeneratedTurn: 4 }], "a", 0, {
+      turn: 4,
+      phase: "planning",
+      destructions: [{ seq: 1, side: "a", fleetId: "1", planetId: "kuat", fromPlanetId: "sullust" }],
+      historyCount: 5,
+      lastResult: defeat,
+      comebacks: { a: { battle: 5, shipId: "2", onRespawn: true }, b: null },
+    });
+    for (let step = 0; step < 300; step++) {
+      now += 1000;
+      vi.advanceTimersByTime(1000);
+      gate.tick(now);
+    }
+    expect(gate.sequence().map((a) => a.kind)).toEqual(["result", "purchase"]);
+    gate.releaseResultGate();
+    expect(gate.activeAction()).toMatchObject({ kind: "purchase", id: "2", comeback: true });
+    // The cap is back once the card is gone.
+    vi.advanceTimersByTime(60_000);
+    expect(gate.busy).toBe(false);
     gate.reset();
   });
 
@@ -475,6 +524,48 @@ describe("MotionGate", () => {
     gate.reset();
   });
 
+  it("shows a waiting ship once each turn, fading it in the first time, and never as a jump", () => {
+    let now = 0;
+    const gate = gateAt(() => now);
+    const wait = (turns: number) => [{ id: "9", side: "a" as const, planetId: "yavin", turns }];
+    gate.ingest([A1, B1], "a", 0, { turn: 3, phase: "planning" });
+    gate.ingest([B1], "a", 0, { turn: 4, phase: "planning", waiting: wait(2) });
+    expect(gate.sequence()).toMatchObject([{ kind: "purchase", id: "9", waiting: 2, fadeIn: true, fadeTo: 0.2 }]);
+    expect(gate.purchaseActive(1650)?.fade).toBe(0.2);
+    now = 2000;
+    gate.tick();
+    expect(gate.busy).toBe(false);
+    // The same turn again (a buy) replays nothing.
+    gate.ingest([B1, A2], "a", now, { turn: 4, phase: "planning", waiting: wait(2) });
+    expect(gate.busy).toBe(false);
+    gate.ingest([B1, A2], "a", now, { turn: 5, phase: "planning", waiting: wait(1) });
+    expect(gate.sequence()).toMatchObject([{ kind: "purchase", id: "9", waiting: 1, fadeIn: false }]);
+    expect(gate.purchaseActive(now)?.fade).toBe(0.2);
+    gate.reset();
+  });
+
+  it("does not replay a wait the first snapshot already held", () => {
+    const gate = gateAt(() => 0);
+    const waiting = [{ id: "9", side: "a" as const, planetId: "yavin", turns: 1 }];
+    gate.ingest([B1], "a", 0, { turn: 4, phase: "planning", waiting });
+    gate.ingest([B1], "a", 0, { turn: 4, phase: "resolving", waiting });
+    expect(gate.busy).toBe(false);
+    gate.reset();
+  });
+
+  it.each([
+    ["where it waited", "yavin", 0.2],
+    ["at another world", "hoth", 0],
+  ])("returns a waited ship %s", (_, planetId, from) => {
+    const gate = gateAt(() => 0);
+    gate.ingest([B1], "a", 0, { turn: 4, phase: "planning", waiting: [{ id: "9", side: "a", planetId: "yavin", turns: 1 }] });
+    gate.ingest([B1, { id: "9", side: "a", planetId, regeneratedTurn: 5 }], "a", 0, { turn: 5, phase: "planning", waiting: [] });
+    expect(gate.sequence()).toMatchObject([{ kind: "purchase", id: "9", regen: true }]);
+    expect(gate.purchaseActive(0)?.fade).toBe(from);
+    expect(gate.purchaseActive(1650)?.fade).toBe(1);
+    gate.reset();
+  });
+
   it("queues planet changes in first-mover then id order", () => {
     const gate = gateAt(() => 0);
     gate.ingest([A1, A2, B1], "b");
@@ -740,13 +831,13 @@ describe("MotionGate", () => {
     expect(gate.purchaseActive(200)?.action.id).toBe("2");
     expect(gate.purchaseActive(200)?.action.side).toBe("a");
     expect(gate.purchaseActive(200)?.fade).toBe(1);
-    expect(gate.isPurchaseHidden("b", "2")).toBe(true);
-    expect(gate.isPurchaseHidden("a", "2")).toBe(false);
+    expect(gate.queuedAlpha("b", "2")).toBe(0);
+    expect(gate.queuedAlpha("a", "2")).toBeNull();
 
     // Advance past purchase:a:2 -> purchase:b:2 becomes active, no longer hidden, fades 0 -> 1.
     now = 1800;
     gate.tick(1800);
-    expect(gate.isPurchaseHidden("b", "2")).toBe(false);
+    expect(gate.queuedAlpha("b", "2")).toBeNull();
     expect(gate.purchaseActive(1800)?.action.side).toBe("b");
     expect(gate.purchaseActive(1800)?.fade).toBe(0);
     expect(gate.purchaseActive(2760)?.fade).toBe(1);

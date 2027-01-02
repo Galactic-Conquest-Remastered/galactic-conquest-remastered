@@ -15,21 +15,61 @@
           {
             "map": "Hoth",
             "gamemode": "Galactic Assault",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Kamino",
+                "gamemode": "Galactic Assault"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Hoth",
             "gamemode": "Supremacy",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Kamino",
+                "gamemode": "Supremacy"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Hoth",
             "gamemode": "Blast",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Kamino",
+                "gamemode": "Blast"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Blast"
+              }
+            },
             "weight": 0.35
           },
           {
             "map": "Hoth",
             "gamemode": "Strike",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Kamino",
+                "gamemode": "Strike"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Strike"
+              }
+            },
             "weight": 0.35
           }
         ]
@@ -68,6 +108,10 @@
           "factions": [
             "rebel-alliance"
           ]
+        },
+        {
+          "type": "shipyard",
+          "percent": 0
         }
       ],
       "winMultiplier": 2,
@@ -82,31 +126,91 @@
           {
             "map": "Tatooine",
             "gamemode": "Galactic Assault",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Kamino",
+                "gamemode": "Galactic Assault"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Tatooine",
             "gamemode": "Supremacy",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Kamino",
+                "gamemode": "Supremacy"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Tatooine - Mos Eisley",
             "gamemode": "Blast",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Kamino",
+                "gamemode": "Blast"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Blast"
+              }
+            },
             "weight": 0.175
           },
           {
             "map": "Tatooine",
             "gamemode": "Strike",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Kamino",
+                "gamemode": "Strike"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Strike"
+              }
+            },
             "weight": 0.175
           },
           {
             "map": "Jabba's Palace",
             "gamemode": "Extraction",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Kamino",
+                "gamemode": "Galactic Assault"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.175
           },
           {
             "map": "Tatooine",
             "gamemode": "Jetpack Cargo",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Kamino",
+                "gamemode": "Supremacy"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.175
           }
         ]
@@ -163,22 +267,51 @@
       "id": "endor",
       "name": "Endor",
       "owner": "b",
-      "capital": "b",
       "battle": {
         "options": [
           {
             "map": "Endor",
             "gamemode": "Galactic Assault",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Kamino",
+                "gamemode": "Galactic Assault"
+              },
+              "sequel": {
+                "map": "Crait",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.3
           },
           {
             "map": "Endor - Research Station 9",
             "gamemode": "Blast",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Kamino",
+                "gamemode": "Blast"
+              },
+              "sequel": {
+                "map": "Crait",
+                "gamemode": "Blast"
+              }
+            },
             "weight": 0.35
           },
           {
             "map": "Endor",
             "gamemode": "Strike",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Kamino",
+                "gamemode": "Strike"
+              },
+              "sequel": {
+                "map": "Crait",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.35
           }
         ]
@@ -194,14 +327,6 @@
       },
       "bonuses": [
         {
-          "type": "recruitment-center",
-          "itemId": "rebel-ewok-hunter",
-          "amount": 3,
-          "factions": [
-            "rebel-alliance"
-          ]
-        },
-        {
           "type": "shop-discount",
           "itemId": "rebel-ewok-hunter",
           "percent": 50,
@@ -215,6 +340,14 @@
           "percent": 15,
           "factions": [
             "resistance"
+          ]
+        },
+        {
+          "type": "recruitment-center",
+          "itemId": "rebel-ewok-hunter",
+          "percent": 100,
+          "factions": [
+            "rebel-alliance"
           ]
         }
       ],
@@ -230,26 +363,76 @@
           {
             "map": "Yavin 4",
             "gamemode": "Galactic Assault",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Geonosis",
+                "gamemode": "Galactic Assault"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Yavin 4",
             "gamemode": "Supremacy",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Geonosis",
+                "gamemode": "Supremacy"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Yavin 4",
             "gamemode": "Blast",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Geonosis",
+                "gamemode": "Blast"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Blast"
+              }
+            },
             "weight": 0.2334
           },
           {
             "map": "Yavin 4",
             "gamemode": "Strike",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Geonosis",
+                "gamemode": "Galactic Assault"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Strike"
+              }
+            },
             "weight": 0.2333
           },
           {
             "map": "Yavin 4",
             "gamemode": "Jetpack Cargo",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Geonosis",
+                "gamemode": "Supremacy"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.2333
           }
         ]
@@ -278,7 +461,7 @@
         {
           "type": "grant",
           "itemId": "empire-death-trooper",
-          "qty": 3,
+          "packs": 1,
           "factions": [
             "galactic-empire"
           ]
@@ -296,11 +479,31 @@
           {
             "map": "Bespin",
             "gamemode": "Blast",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Naboo - Palace Hangar",
+                "gamemode": "Blast"
+              },
+              "sequel": {
+                "map": "Starkiller Base",
+                "gamemode": "Blast"
+              }
+            },
             "weight": 0.5
           },
           {
             "map": "Bespin",
             "gamemode": "Jetpack Cargo",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Naboo",
+                "gamemode": "Galactic Assault"
+              },
+              "sequel": {
+                "map": "Starkiller Base",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.5
           }
         ]
@@ -337,11 +540,31 @@
           {
             "map": "Kessel",
             "gamemode": "Blast",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Naboo - Palace Hangar",
+                "gamemode": "Blast"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Blast"
+              }
+            },
             "weight": 0.5
           },
           {
             "map": "Kessel",
             "gamemode": "Extraction",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Naboo",
+                "gamemode": "Galactic Assault"
+              },
+              "sequel": {
+                "map": "Jakku",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.5
           }
         ]
@@ -361,7 +584,7 @@
         {
           "type": "grant",
           "itemId": "empire-isb-agent",
-          "qty": 3,
+          "packs": 1,
           "factions": [
             "galactic-empire"
           ]
@@ -379,21 +602,61 @@
           {
             "map": "Naboo",
             "gamemode": "Galactic Assault",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Endor",
+                "gamemode": "Galactic Assault"
+              },
+              "sequel": {
+                "map": "Starkiller Base",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Naboo",
             "gamemode": "Supremacy",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Endor",
+                "gamemode": "Galactic Assault"
+              },
+              "sequel": {
+                "map": "Starkiller Base",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Naboo - Theed Palace",
             "gamemode": "Blast",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Endor - Ewok Village",
+                "gamemode": "Blast"
+              },
+              "sequel": {
+                "map": "Starkiller Base",
+                "gamemode": "Blast"
+              }
+            },
             "weight": 0.35
           },
           {
             "map": "Naboo",
             "gamemode": "Strike",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Endor",
+                "gamemode": "Strike"
+              },
+              "sequel": {
+                "map": "Starkiller Base",
+                "gamemode": "Strike"
+              }
+            },
             "weight": 0.35
           }
         ]
@@ -430,22 +693,67 @@
           {
             "map": "Kashyyyk",
             "gamemode": "Galactic Assault",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Bespin",
+                "gamemode": "Jetpack Cargo"
+              },
+              "sequel": {
+                "map": "Ajan Kloss",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Kashyyyk",
             "gamemode": "Supremacy",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Bespin",
+                "gamemode": "Blast"
+              },
+              "sequel": {
+                "map": "Ajan Kloss",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Kashyyyk",
             "gamemode": "Blast",
-            "weight": 0.35
+            "eraFallbacks": {
+              "ot": {
+                "map": "Bespin",
+                "gamemode": "Blast"
+              },
+              "sequel": {
+                "map": "Ajan Kloss",
+                "gamemode": "Supremacy"
+              }
+            },
+            "weight": 0.2334
           },
           {
             "map": "Kashyyyk",
             "gamemode": "Strike",
-            "weight": 0.35
+            "eraFallbacks": {
+              "ot": {
+                "map": "Bespin",
+                "gamemode": "Jetpack Cargo"
+              },
+              "sequel": {
+                "map": "Ajan Kloss",
+                "gamemode": "Supremacy"
+              }
+            },
+            "weight": 0.2333
+          },
+          {
+            "map": "Kashyyyk",
+            "gamemode": "Heroes Versus Villains",
+            "weight": 0.2333
           }
         ]
       },
@@ -461,7 +769,7 @@
         {
           "type": "recruitment-center",
           "itemId": "rebel-wookiee-warrior",
-          "amount": 3,
+          "percent": 30,
           "factions": [
             "rebel-alliance"
           ]
@@ -517,7 +825,7 @@
         {
           "type": "recruitment-center",
           "itemId": "republic-wookiee-warrior",
-          "amount": 3,
+          "percent": 30,
           "factions": [
             "galactic-republic"
           ]
@@ -537,26 +845,67 @@
     {
       "id": "kamino",
       "name": "Kamino",
+      "owner": "b",
       "battle": {
         "options": [
           {
             "map": "Kamino",
             "gamemode": "Galactic Assault",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Hoth",
+                "gamemode": "Galactic Assault"
+              },
+              "sequel": {
+                "map": "Starkiller Base",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Kamino",
             "gamemode": "Supremacy",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Hoth",
+                "gamemode": "Supremacy"
+              },
+              "sequel": {
+                "map": "Starkiller Base",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Kamino",
             "gamemode": "Blast",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Hoth",
+                "gamemode": "Blast"
+              },
+              "sequel": {
+                "map": "Starkiller Base",
+                "gamemode": "Blast"
+              }
+            },
             "weight": 0.35
           },
           {
             "map": "Kamino",
             "gamemode": "Strike",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Hoth",
+                "gamemode": "Strike"
+              },
+              "sequel": {
+                "map": "Starkiller Base",
+                "gamemode": "Strike"
+              }
+            },
             "weight": 0.35
           }
         ]
@@ -569,14 +918,6 @@
         "blurb": "Ocean cloning world. Storms and stilt cities."
       },
       "bonuses": [
-        {
-          "type": "grant",
-          "itemId": "boba",
-          "qty": 1,
-          "factions": [
-            "galactic-empire"
-          ]
-        },
         {
           "type": "shop-discount",
           "itemId": "republic-arc-trooper",
@@ -600,6 +941,14 @@
           "factions": [
             "galactic-republic"
           ]
+        },
+        {
+          "type": "shop-discount",
+          "itemId": "boba",
+          "percent": 50,
+          "factions": [
+            "galactic-empire"
+          ]
         }
       ],
       "winMultiplier": 1,
@@ -610,7 +959,17 @@
       "name": "Scarif",
       "battle": {
         "map": "Scarif",
-        "gamemode": "Supremacy"
+        "gamemode": "Supremacy",
+        "eraFallbacks": {
+          "prequel": {
+            "map": "Kashyyyk",
+            "gamemode": "Supremacy"
+          },
+          "sequel": {
+            "map": "Crait",
+            "gamemode": "Galactic Assault"
+          }
+        }
       },
       "layout": {
         "x": 37.7,
@@ -630,7 +989,7 @@
         {
           "type": "recruitment-center",
           "itemId": "rebel-rocket-trooper",
-          "amount": 2,
+          "percent": 20,
           "factions": [
             "rebel-alliance"
           ]
@@ -645,7 +1004,7 @@
         {
           "type": "grant",
           "itemId": "republic-arc-trooper",
-          "qty": 10,
+          "packs": 1,
           "factions": [
             "galactic-republic"
           ]
@@ -661,7 +1020,7 @@
         {
           "type": "grant",
           "itemId": "rebel-rocket-trooper",
-          "qty": 10,
+          "packs": 1,
           "factions": [
             "rebel-alliance"
           ]
@@ -679,16 +1038,46 @@
           {
             "map": "Geonosis",
             "gamemode": "Galactic Assault",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Yavin 4",
+                "gamemode": "Galactic Assault"
+              },
+              "sequel": {
+                "map": "Takodana",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Geonosis",
             "gamemode": "Supremacy",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Yavin 4",
+                "gamemode": "Supremacy"
+              },
+              "sequel": {
+                "map": "Takodana",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Geonosis",
             "gamemode": "Blast",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Yavin 4",
+                "gamemode": "Blast"
+              },
+              "sequel": {
+                "map": "Takodana",
+                "gamemode": "Blast"
+              }
+            },
             "weight": 0.7
           }
         ]
@@ -735,6 +1124,16 @@
           {
             "map": "Felucia",
             "gamemode": "Supremacy",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Tatooine",
+                "gamemode": "Supremacy"
+              },
+              "sequel": {
+                "map": "Takodana",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.3
           },
           {
@@ -756,6 +1155,10 @@
           "type": "shop-discount",
           "itemId": "star-unlocks",
           "percent": 20
+        },
+        {
+          "type": "shipyard",
+          "percent": 20
         }
       ],
       "winMultiplier": 1,
@@ -770,21 +1173,61 @@
           {
             "map": "Jakku",
             "gamemode": "Galactic Assault",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Kessel",
+                "gamemode": "Extraction"
+              },
+              "prequel": {
+                "map": "Geonosis",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Jakku",
             "gamemode": "Supremacy",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Kessel",
+                "gamemode": "Blast"
+              },
+              "prequel": {
+                "map": "Geonosis",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Jakku",
             "gamemode": "Blast",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Kessel",
+                "gamemode": "Blast"
+              },
+              "prequel": {
+                "map": "Geonosis",
+                "gamemode": "Blast"
+              }
+            },
             "weight": 0.35
           },
           {
             "map": "Jakku",
             "gamemode": "Strike",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Kessel",
+                "gamemode": "Extraction"
+              },
+              "prequel": {
+                "map": "Geonosis",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.35
           }
         ]
@@ -800,7 +1243,7 @@
         {
           "type": "grant",
           "itemId": "resistance-gunner",
-          "qty": 5,
+          "packs": 1,
           "factions": [
             "resistance"
           ]
@@ -824,21 +1267,61 @@
           {
             "map": "Takodana",
             "gamemode": "Galactic Assault",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Yavin 4",
+                "gamemode": "Galactic Assault"
+              },
+              "prequel": {
+                "map": "Kashyyyk",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Takodana",
             "gamemode": "Supremacy",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Yavin 4",
+                "gamemode": "Supremacy"
+              },
+              "prequel": {
+                "map": "Kashyyyk",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Takodana",
             "gamemode": "Blast",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Yavin 4",
+                "gamemode": "Blast"
+              },
+              "prequel": {
+                "map": "Kashyyyk",
+                "gamemode": "Blast"
+              }
+            },
             "weight": 0.35
           },
           {
             "map": "Takodana",
             "gamemode": "Strike",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Yavin 4",
+                "gamemode": "Strike"
+              },
+              "prequel": {
+                "map": "Kashyyyk",
+                "gamemode": "Strike"
+              }
+            },
             "weight": 0.35
           }
         ]
@@ -854,7 +1337,7 @@
         {
           "type": "grant",
           "itemId": "resistance-jump-trooper",
-          "qty": 8,
+          "packs": 1,
           "factions": [
             "resistance"
           ]
@@ -862,7 +1345,7 @@
         {
           "type": "grant",
           "itemId": "rebel-rocket-trooper",
-          "qty": 8,
+          "packs": 1,
           "factions": [
             "rebel-alliance"
           ]
@@ -879,21 +1362,61 @@
           {
             "map": "Crait",
             "gamemode": "Galactic Assault",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Scarif",
+                "gamemode": "Supremacy"
+              },
+              "prequel": {
+                "map": "Felucia",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Crait",
             "gamemode": "Supremacy",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Scarif",
+                "gamemode": "Supremacy"
+              },
+              "prequel": {
+                "map": "Felucia",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Crait",
             "gamemode": "Blast",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Scarif",
+                "gamemode": "Supremacy"
+              },
+              "prequel": {
+                "map": "Felucia",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.35
           },
           {
             "map": "Crait",
             "gamemode": "Strike",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Scarif",
+                "gamemode": "Supremacy"
+              },
+              "prequel": {
+                "map": "Felucia",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.35
           }
         ]
@@ -935,6 +1458,16 @@
           {
             "map": "Ajan Kloss",
             "gamemode": "Supremacy",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Endor",
+                "gamemode": "Galactic Assault"
+              },
+              "prequel": {
+                "map": "Kamino",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.3
           },
           {
@@ -955,7 +1488,7 @@
         {
           "type": "recruitment-center",
           "itemId": "resistance-jump-trooper",
-          "amount": 2,
+          "percent": 20,
           "factions": [
             "resistance"
           ]
@@ -963,7 +1496,7 @@
         {
           "type": "grant",
           "itemId": "empire-death-trooper",
-          "qty": 3,
+          "packs": 1,
           "factions": [
             "galactic-empire"
           ]
@@ -980,21 +1513,61 @@
           {
             "map": "Starkiller Base",
             "gamemode": "Galactic Assault",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Hoth",
+                "gamemode": "Galactic Assault"
+              },
+              "prequel": {
+                "map": "Kashyyyk",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Starkiller Base",
             "gamemode": "Supremacy",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Hoth",
+                "gamemode": "Supremacy"
+              },
+              "prequel": {
+                "map": "Kashyyyk",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Starkiller Base",
             "gamemode": "Blast",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Hoth",
+                "gamemode": "Blast"
+              },
+              "prequel": {
+                "map": "Kashyyyk",
+                "gamemode": "Blast"
+              }
+            },
             "weight": 0.35
           },
           {
             "map": "Starkiller Base",
             "gamemode": "Strike",
+            "eraFallbacks": {
+              "ot": {
+                "map": "Hoth",
+                "gamemode": "Strike"
+              },
+              "prequel": {
+                "map": "Kashyyyk",
+                "gamemode": "Strike"
+              }
+            },
             "weight": 0.35
           }
         ]
@@ -1027,7 +1600,7 @@
         {
           "type": "grant",
           "itemId": "empire-rocket-trooper",
-          "qty": 8,
+          "packs": 1,
           "factions": [
             "galactic-empire"
           ]
@@ -1042,7 +1615,7 @@
         {
           "type": "grant",
           "itemId": "empire-isb-agent",
-          "qty": 3,
+          "packs": 1,
           "factions": [
             "galactic-empire"
           ]
@@ -1060,21 +1633,61 @@
           {
             "map": "Death Star II",
             "gamemode": "Strike",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Geonosis",
+                "gamemode": "Galactic Assault"
+              },
+              "sequel": {
+                "map": "Takodana",
+                "gamemode": "Strike"
+              }
+            },
             "weight": 0.35
           },
           {
             "map": "Death Star II",
             "gamemode": "Blast",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Geonosis",
+                "gamemode": "Blast"
+              },
+              "sequel": {
+                "map": "Takodana",
+                "gamemode": "Blast"
+              }
+            },
             "weight": 0.35
           },
           {
             "map": "Death Star II",
             "gamemode": "Supremacy",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Geonosis",
+                "gamemode": "Supremacy"
+              },
+              "sequel": {
+                "map": "Takodana",
+                "gamemode": "Supremacy"
+              }
+            },
             "weight": 0.15
           },
           {
             "map": "Death Star II",
             "gamemode": "Galactic Assault",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Geonosis",
+                "gamemode": "Galactic Assault"
+              },
+              "sequel": {
+                "map": "Takodana",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.15
           }
         ]
@@ -1129,23 +1742,44 @@
       "id": "coruscant",
       "name": "Coruscant",
       "owner": "b",
+      "capital": "b",
       "battle": {
         "options": [
           {
             "map": "Death Star II",
             "gamemode": "Galactic Assault",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Naboo",
+                "gamemode": "Galactic Assault"
+              },
+              "sequel": {
+                "map": "Crait",
+                "gamemode": "Galactic Assault"
+              }
+            },
             "weight": 0.5
           },
           {
             "map": "Death Star II",
             "gamemode": "Supremacy",
+            "eraFallbacks": {
+              "prequel": {
+                "map": "Naboo",
+                "gamemode": "Supremacy"
+              },
+              "sequel": {
+                "map": "Crait",
+                "gamemode": "Blast"
+              }
+            },
             "weight": 0.5
           }
         ]
       },
       "layout": {
-        "x": -1,
-        "z": -5,
+        "x": 0.5,
+        "z": -8.92,
         "radius": 0.6,
         "look": "city",
         "blurb": "Planet-wide city at the heart of the Core.",
@@ -1171,7 +1805,7 @@
         {
           "type": "grant",
           "itemId": "rebel-rocket-trooper",
-          "qty": 20,
+          "packs": 2,
           "factions": [
             "rebel-alliance"
           ]
@@ -1179,31 +1813,22 @@
         {
           "type": "grant",
           "itemId": "resistance-jump-trooper",
-          "qty": 15,
+          "packs": 2,
           "factions": [
             "resistance"
           ]
+        },
+        {
+          "type": "shipyard",
+          "percent": 0
         }
       ],
-      "winMultiplier": 1.75,
-      "lossMultiplier": 1
-    },
-    {
-      "id": "j01",
-      "name": "Ajan Kloss Junction",
-      "capturable": false,
-      "layout": {
-        "x": -6.6,
-        "z": -13.5,
-        "radius": 0.5,
-        "blurb": "Hyperspace junction."
-      },
-      "winMultiplier": 0,
-      "lossMultiplier": 0
+      "winMultiplier": 2,
+      "lossMultiplier": 1.75
     },
     {
       "id": "j02",
-      "name": "Starkiller Base Junction",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": -14.5,
@@ -1216,7 +1841,7 @@
     },
     {
       "id": "j03",
-      "name": "Core Junction A",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 7,
@@ -1229,7 +1854,7 @@
     },
     {
       "id": "j04",
-      "name": "Felucia Junction A",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 23.6,
@@ -1242,7 +1867,7 @@
     },
     {
       "id": "j05",
-      "name": "Kamino Junction",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 31.5,
@@ -1255,7 +1880,7 @@
     },
     {
       "id": "j06",
-      "name": "Felucia Junction B",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 34.5,
@@ -1268,7 +1893,7 @@
     },
     {
       "id": "j07",
-      "name": "Naboo Junction",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 14.5,
@@ -1281,7 +1906,7 @@
     },
     {
       "id": "j08",
-      "name": "Geonosis Junction A",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 32.6,
@@ -1294,7 +1919,7 @@
     },
     {
       "id": "j09",
-      "name": "Geonosis Junction B",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 22.8,
@@ -1307,7 +1932,7 @@
     },
     {
       "id": "j10",
-      "name": "Tatooine Junction",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 31,
@@ -1320,7 +1945,7 @@
     },
     {
       "id": "j11",
-      "name": "Hoth Junction A",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 1.3,
@@ -1333,7 +1958,7 @@
     },
     {
       "id": "j12",
-      "name": "Bespin Junction",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": -3,
@@ -1346,7 +1971,7 @@
     },
     {
       "id": "j13",
-      "name": "Hoth Junction B",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": 6,
@@ -1359,7 +1984,7 @@
     },
     {
       "id": "j14",
-      "name": "Endor Junction",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": -9.1,
@@ -1372,7 +1997,7 @@
     },
     {
       "id": "j15",
-      "name": "Jakku Junction A",
+      "name": "Junction",
       "capturable": false,
       "layout": {
         "x": -15.5,
@@ -1384,32 +2009,20 @@
       "lossMultiplier": 0
     },
     {
-      "id": "j16",
-      "name": "Jakku Junction B",
+      "id": "waypoint",
+      "name": "Junction",
       "capturable": false,
       "layout": {
-        "x": -5.8,
-        "z": 4,
+        "x": -4.78,
+        "z": -12.35,
         "radius": 0.5,
-        "blurb": "Hyperspace junction."
+        "blurb": "Hyperlane waypoint. Cannot be owned."
       },
       "winMultiplier": 0,
       "lossMultiplier": 0
     }
   ],
   "lanes": [
-    [
-      "ajan-kloss",
-      "j01"
-    ],
-    [
-      "coruscant",
-      "j01"
-    ],
-    [
-      "j01",
-      "starkiller-base"
-    ],
     [
       "j02",
       "jakku"
@@ -1559,16 +2172,16 @@
       "jakku"
     ],
     [
-      "coruscant",
-      "j16"
+      "waypoint",
+      "starkiller-base"
     ],
     [
-      "j16",
-      "jakku"
+      "waypoint",
+      "ajan-kloss"
     ],
     [
-      "j16",
-      "takodana"
+      "waypoint",
+      "coruscant"
     ]
   ],
   "fleetStart": {
@@ -1579,8 +2192,7 @@
     "galactic-republic@separatist-alliance": {
       "planets": {
         "coruscant": {
-          "owner": "a",
-          "capital": "a"
+          "owner": "a"
         },
         "kamino": {
           "owner": "a"
@@ -1596,8 +2208,7 @@
           "capital": null
         },
         "geonosis": {
-          "owner": "b",
-          "capital": "b"
+          "owner": "b"
         },
         "scarif": {
           "owner": "b"
@@ -1611,7 +2222,7 @@
         },
         "endor": {
           "owner": "a",
-          "capital": null
+          "capital": "a"
         },
         "ajan-kloss": {
           "owner": "b",
@@ -1624,15 +2235,16 @@
           "owner": "a"
         },
         "hoth": {
-          "owner": "b"
+          "owner": "b",
+          "capital": "b"
         },
         "bespin": {
           "owner": "a"
         }
       },
       "fleetStart": {
-        "a": "coruscant",
-        "b": "geonosis"
+        "a": "endor",
+        "b": "hoth"
       }
     },
     "resistance@first-order": {
@@ -1672,11 +2284,10 @@
         },
         "endor": {
           "owner": "b",
-          "capital": null
+          "capital": "b"
         },
         "coruscant": {
-          "owner": "b",
-          "capital": "b"
+          "owner": "b"
         },
         "mustafar": {
           "owner": "b"
@@ -1691,7 +2302,7 @@
       },
       "fleetStart": {
         "a": "hoth",
-        "b": "coruscant"
+        "b": "endor"
       }
     },
     "separatist-alliance@galactic-empire": {
@@ -1715,7 +2326,7 @@
         },
         "endor": {
           "owner": "b",
-          "capital": null
+          "capital": "b"
         },
         "yavin": {
           "owner": "b"
@@ -1763,13 +2374,12 @@
           "owner": "b"
         },
         "coruscant": {
-          "owner": "b",
-          "capital": "b"
+          "owner": "b"
         }
       },
       "fleetStart": {
         "a": "hoth",
-        "b": "coruscant"
+        "b": "endor"
       }
     },
     "galactic-republic@first-order": {

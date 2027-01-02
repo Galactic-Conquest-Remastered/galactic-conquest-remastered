@@ -1,7 +1,10 @@
 // Per faction matchup EraLock compatibility, and native-maps (IOI alone) compatibility, of one editor match.
+import { ERA_MATCHUPS } from "@shared/galaxy/matchupControl.js";
+import type { Era } from "@shared/galaxy/schema.js";
 import { MapCatalog } from "@shared/galaxy/mapCatalog.js";
 import { BundledEraLockCatalog } from "@shared/mods/bundledEraLocks.js";
 import { IoiSupport } from "@shared/mods/ioiSupport.js";
+import nativeWorlds from "@shared/mods/native-worlds.json" with { type: "json" };
 import { ShippedCatalog } from "../../app/ShippedCatalog.js";
 
 export type MatchupCompatibility = {
@@ -34,4 +37,26 @@ export function hasIncompatibleMatchup(rows: readonly MatchupCompatibility[]): b
 export function nativeMapsCompatible(map: string, gamemode: string): boolean {
   const resolved = MapCatalog.instance.resolve(map, gamemode);
   return !resolved || IoiSupport.instance.isSupported(resolved.map, resolved.mode);
+}
+
+/** The eras with their own worlds, each with its same-era matchup key. */
+export const FALLBACK_ERAS: readonly { id: Era; matchupKey: string }[] = (["ot", "prequel", "sequel"] as const).map(
+  (id, index) => ({ id, matchupKey: ERA_MATCHUPS[index]!.join("@") }),
+);
+
+/** Hero mode ids: they mix every era's heroes, so any era may play them (mirrors native_worlds.rs). */
+const HERO_MODES = new Set(["HeroesVersusVillains", "Mode6", "Mode7"]);
+
+// The era of a same-era matchup key; undefined for "any" and cross-era pairs.
+export function eraOfMatchup(matchupKey: string): Era | undefined {
+  const pair = matchupKey.split("@");
+  return FALLBACK_ERAS.find((era) => era.matchupKey.split("@").every((faction) => pair.includes(faction)))?.id;
+}
+
+// True when a campaign of `era` plays the match as it is without cross-era battles: the era's own world, or heroes.
+export function eraAllows(era: Era, map: string, gamemode: string): boolean {
+  const resolved = MapCatalog.instance.resolve(map, gamemode);
+  if (!resolved) return false;
+  if (HERO_MODES.has(resolved.mode)) return true;
+  return nativeWorlds.worlds.some((world) => world.era === era && world.maps.includes(resolved.mapName));
 }

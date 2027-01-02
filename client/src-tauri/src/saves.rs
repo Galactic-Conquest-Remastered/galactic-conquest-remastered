@@ -27,7 +27,7 @@ pub fn local_saves_sweep(app: AppHandle) -> Result<Vec<String>, String> {
 }
 
 /// `<app data>/master-data/data/campaigns`, where each hosted campaign has its own data folder.
-fn saves_root(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn saves_root(app: &AppHandle) -> Result<PathBuf, String> {
     let local = app.path().app_local_data_dir().map_err(|error| format!("Could not find the app data folder: {error}"))?;
     Ok(local.join(crate::master_server::MASTER_DATA_FOLDER).join("data").join("campaigns"))
 }
@@ -64,7 +64,7 @@ fn unstarted_ids(folder: &Path) -> Option<Vec<String>> {
 }
 
 /// The folder under `root` holding `campaigns/<match_id>/state.json`.
-fn save_folder_in(root: &Path, match_id: &str) -> Option<String> {
+pub(crate) fn save_folder_in(root: &Path, match_id: &str) -> Option<String> {
     fs::read_dir(root)
         .ok()?
         .filter_map(Result::ok)
@@ -74,7 +74,7 @@ fn save_folder_in(root: &Path, match_id: &str) -> Option<String> {
 
 /// True for ids made of letters, digits, `-` and `_` (the server's campaign ids and the app's folder ids), so an id
 /// can never climb out of the data folder.
-fn is_campaign_id(id: &str) -> bool {
+pub(crate) fn is_campaign_id(id: &str) -> bool {
     (1..=MAX_CAMPAIGN_ID).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 

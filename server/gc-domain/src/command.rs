@@ -7,6 +7,7 @@ use serde_json::{Map, Value};
 use crate::battle::{HostStatus, Report};
 use crate::ids::{PlayerId, ShipId};
 use crate::health::Health;
+use crate::hunt::Hunt;
 use crate::roster::ModSync;
 use crate::settings::ModEntry;
 
@@ -33,6 +34,11 @@ pub enum Command {
     /// Picks a side in the lobby.
     SwitchSide {
         /// The side.
+        side: Side,
+    },
+    /// Host: in a co-op lobby, moves the whole team to a side; the AI takes the other.
+    SetCoopSide {
+        /// The team's side.
         side: Side,
     },
     /// Leaves the campaign for good.
@@ -83,6 +89,12 @@ pub enum Command {
     PauseClock,
     /// Host or server: resumes the planning clock.
     ResumeClock,
+    /// The AI opponent saves what it remembers for its next turn. Never on the wire.
+    #[serde(skip)]
+    RememberHunt {
+        /// The memory.
+        hunt: Hunt,
+    },
     /// Commander: plans one ship's hyperlane jump.
     SetOrder {
         /// The ship.
@@ -140,8 +152,16 @@ pub enum Command {
         /// The candidate.
         candidate: PlayerId,
     },
-    /// Gives the current battle to the AI opponent (singleplayer only).
+    /// Commander: passes the office to a connected teammate at once, without a vote.
+    HandOver {
+        /// The new commander.
+        successor: PlayerId,
+    },
+    /// Gives the current battle to the other side (singleplayer, a co-op commander alone in the match, or anyone
+    /// in the battle with battle cheats on).
     Surrender,
+    /// Debug: gives the current battle to the sender's side; needs battle cheats on.
+    WinBattle,
     /// Host or server: reports the winner and stats of the current battle.
     ReportBattle {
         /// The winning side.

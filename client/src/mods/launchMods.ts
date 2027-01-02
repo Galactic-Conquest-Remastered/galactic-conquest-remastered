@@ -30,7 +30,7 @@ export function playerLaunchMods(
   return [...shared, ...picked.mods.filter((mod) => client(mod) && !sharedKeys.has(catalogModKey(mod)))];
 }
 
-/** Name and version only, in load order, appending the matchup's bundled EraLock mod when the campaign plays expanded maps. */
+/** Name and version only, in load order, appending the matchup's bundled EraLock mod when the campaign plays cross-era battles. */
 export function launchModList(
   mods: readonly ModIdentity[] | undefined,
   factions?: { a: { id: string } | string; b: { id: string } | string },

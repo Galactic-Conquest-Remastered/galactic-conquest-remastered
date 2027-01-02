@@ -62,7 +62,7 @@
     "grievous": 2.5,
     "dooku": 2.5,
     "maul": 2.5,
-    "first-order-sith-trooper": 1
+    "first-order-sith-trooper": 1.2
   },
   "unlockCategoryDefaults": {
     "reinforcement": 0.5,
@@ -200,10 +200,10 @@
     }
   },
   "turnSeconds": 180,
-  "maxShips": 3,
+  "maxShips": 2,
+  "respawnTurns": 1,
   "elections": {
-    "petitionMinimum": 3,
-    "petitionPercent": 25,
+    "petitionMinimum": 2,
     "ballotSeconds": 30,
     "quorumPercent": 40,
     "immunityTurns": 2,

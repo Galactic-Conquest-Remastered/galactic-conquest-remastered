@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use gc_content::{
-    Balance, Bonus, Galaxy, ItemCategory, Loadout, Side, Slug, granted_qty, has_unlock, percent_off, recruits_per_pack, ship_percent_off,
+    Balance, Bonus, Galaxy, Granted, ItemCategory, Loadout, Side, Slug, granted_of, has_unlock, percent_off, recruited_pack, ship_percent_off,
 };
 use serde::{Deserialize, Serialize};
 
@@ -309,28 +309,31 @@ impl Economy {
         self.votes.clear();
     }
 
-    /// Spends stock that died in battle; unlimited unlock-mode items are not counted down.
-    pub fn consume(&mut self, item: &str, count: u32) {
-        let Some(have) = self.pool.get_mut(item) else { return };
-        *have = have.saturating_sub(count);
-        if *have == 0 {
-            self.pool.remove(item);
-        }
+    /// Spends stock that died in battle and returns how many spawns it took; the caller leaves out unlimited units.
+    pub fn consume(&mut self, item: &str, count: u32) -> u32 {
+        take(&mut self.pool, item, count)
     }
 
-    /// Spends bot quota that died in battle.
-    pub fn consume_bots(&mut self, item: &str, count: u32) {
-        let Some(have) = self.bot_pool.get_mut(item) else { return };
-        *have = have.saturating_sub(count);
-        if *have == 0 {
-            self.bot_pool.remove(item);
-        }
+    /// Spends bot quota that died in battle and returns how many spawns it took.
+    pub fn consume_bots(&mut self, item: &str, count: u32) -> u32 {
+        take(&mut self.bot_pool, item, count)
     }
 
     /// Drops every vote for an item that can no longer be bought the voted way.
     fn clear_votes_for(&mut self, item: &Slug) {
         self.votes.retain(|_, voted| voted != item);
     }
+}
+
+/// Takes up to `count` of `item` out of a stock, dropping the row at zero; returns how many it took.
+fn take(stock: &mut BTreeMap<Slug, u32>, item: &str, count: u32) -> u32 {
+    let Some(have) = stock.get_mut(item) else { return 0 };
+    let taken = count.min(*have);
+    *have -= taken;
+    if *have == 0 {
+        stock.remove(item);
+    }
+    taken
 }
 
 /// Read-only pricing for one side: planet bonuses it owns, lobby-size packs, and the balance.
@@ -350,7 +353,7 @@ pub struct Market<'a> {
     pub balance: &'a Balance,
     /// Effective players per side frozen for this turn's pack sizes.
     pub pack_players: u32,
-    /// True on a side only bots play (the AI side in singleplayer): its purchases add the bot packs.
+    /// True on a side only bots play (the AI side in singleplayer and co-op): its purchases add the bot packs.
     pub bots_only: bool,
 }
 
@@ -407,7 +410,7 @@ impl Market<'_> {
     }
 
     /// Spawns one purchase of a count-mode unit adds to the side's stock: the lobby-size pack (the bot pack on a
-    /// side only bots play) plus owned recruitment centers.
+    /// side only bots play), made bigger by owned recruitment centers.
     #[must_use]
     pub fn pack_for(&self, unit: &Unit) -> u32 {
         let category = unit.category.id();
@@ -416,31 +419,52 @@ impl Market<'_> {
         }
         let bot_pack = self.balance.bot_pack_size(category).filter(|_| self.bots_only);
         let pack = bot_pack.unwrap_or_else(|| self.balance.pack_size(category, self.pack_players).max(1));
-        pack.saturating_add(self.recruits(unit))
+        self.recruited(unit, pack)
     }
 
     /// Spawns one purchase adds to the bot quota: count-mode reinforcements and vehicles on a side with humans get the
-    /// bot pack plus owned recruitment centers; every other row gets none.
+    /// bot pack, made bigger by owned recruitment centers; every other row gets none.
     #[must_use]
     pub fn bot_pack_for(&self, unit: &Unit) -> Option<u32> {
-        let category = unit.category.id();
         if self.bots_only {
             return None;
         }
-        self.balance.bot_pack_size(category).map(|pack| pack.saturating_add(self.recruits(unit)))
+        self.bot_pack(unit)
     }
 
-    /// Extra spawns per purchase from owned recruitment centers.
-    fn recruits(&self, unit: &Unit) -> u32 {
-        recruits_per_pack(&self.owned_bonuses(), unit.id.as_str(), self.faction)
+    /// The bot pack of a category that has one, with owned recruitment centers.
+    fn bot_pack(&self, unit: &Unit) -> Option<u32> {
+        self.balance.bot_pack_size(unit.category.id()).map(|pack| self.recruited(unit, pack))
     }
 
-    /// Free copies or rungs granted by owned planets that were captured this campaign; a planet owned from the start grants nothing until it is lost and retaken.
-    /// Units in an unlock-mode category get none: grants are count-mode and upgrade bonuses.
+    /// A pack of `base` spawns with owned recruitment centers.
+    fn recruited(&self, unit: &Unit, base: u32) -> u32 {
+        recruited_pack(&self.owned_bonuses(), unit.id.as_str(), self.faction, base)
+    }
+
+    /// Free spawns, copies or rungs of a row from owned planets captured this campaign, as the side's own stock counts
+    /// them: a granted pack is as large as one purchase.
     #[must_use]
     pub fn granted(&self, item: &str) -> u32 {
+        let pack = match self.catalog.find(item) {
+            Some(CatalogItem::Unit(unit)) => self.pack_for(unit),
+            _ => 1,
+        };
+        self.grants(item).total(pack)
+    }
+
+    /// Free spawns the bot quota gets from the same grants: a granted pack is as large as one bot pack.
+    #[must_use]
+    pub fn bot_granted(&self, unit: &Unit) -> u32 {
+        let pack = self.bot_pack(unit).unwrap_or_else(|| self.pack_for(unit));
+        self.grants(unit.id.as_str()).total(pack)
+    }
+
+    /// Grant rows of owned planets that were captured this campaign; a planet owned from the start grants nothing until
+    /// it is lost and retaken. Units in an unlock-mode category get none: grants are count-mode and upgrade bonuses.
+    fn grants(&self, item: &str) -> Granted {
         if self.is_unlock_unit(item) {
-            return 0;
+            return Granted::default();
         }
         let rows: Vec<Bonus> = self
             .galaxy
@@ -449,7 +473,7 @@ impl Market<'_> {
             .filter(|planet| self.board.owner(planet.id().as_str()) == Some(self.side) && self.board.was_conquered(planet.id().as_str()))
             .flat_map(|planet| planet.bonuses().iter().filter(|bonus| bonus.applies_to(self.faction)).cloned())
             .collect();
-        granted_qty(&rows, item, self.faction)
+        granted_of(&rows, item, self.faction)
     }
 
     /// The rung an upgrade effectively stands at: paid rungs plus grants, never below the highest rung paid for,

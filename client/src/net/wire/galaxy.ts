@@ -44,10 +44,10 @@ export const BonusSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("battle-income"), percent: z.number().int(), ...ScopeSchema }),
   z.object({ type: z.literal("shipyard"), percent: z.number().int(), ...ScopeSchema }),
   z.object({ type: z.literal("trade-hub"), units: z.number(), ...ScopeSchema }),
-  z.object({ type: z.literal("recruitment-center"), itemId: SlugSchema, amount: z.number().int(), ...ScopeSchema }),
+  z.object({ type: z.literal("recruitment-center"), itemId: SlugSchema, percent: z.number().int().optional(), amount: z.number().int().optional(), ...ScopeSchema }),
   z.object({ type: z.literal("shop-discount"), itemId: SlugSchema, percent: z.number().int(), ...ScopeSchema }),
   z.object({ type: z.literal("unlock"), itemId: SlugSchema, free: z.boolean().optional(), ...ScopeSchema }),
-  z.object({ type: z.literal("grant"), itemId: SlugSchema, qty: z.number().int(), ...ScopeSchema }),
+  z.object({ type: z.literal("grant"), itemId: SlugSchema, packs: z.number().int().optional(), qty: z.number().int().optional(), ...ScopeSchema }),
 ]);
 
 /** One planet, station, or waypoint. */

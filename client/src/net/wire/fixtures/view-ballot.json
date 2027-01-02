@@ -39,9 +39,10 @@
       "allowAiReinforcements": true,
       "botFillTeams": false,
       "botFillCapacity": true,
-      "botDifficulty": "knight",
-      "cruelAi": false,
-      "debugSkipBattles": false,
+      "botAim": 3,
+      "enemyBotAim": 3,
+      "aiIncomePercent": 250,
+      "battleCheats": false,
       "shopEnabled": true,
       "comebackAfterLosses": 1,
       "mods": [],
@@ -83,7 +84,7 @@
           "first-order-at-st": 1.5,
           "first-order-flametrooper": 0.5,
           "first-order-jet-trooper": 0.8,
-          "first-order-sith-trooper": 1.0,
+          "first-order-sith-trooper": 1.2,
           "grievous": 2.5,
           "han": 1.75,
           "iden": 1.75,
@@ -285,9 +286,9 @@
         },
         "turnSeconds": 180,
         "maxShips": 3,
+        "respawnTurns": 1,
         "elections": {
           "petitionMinimum": 2,
-          "petitionPercent": 25,
           "ballotSeconds": 30,
           "quorumPercent": 40,
           "immunityTurns": 0,
@@ -298,8 +299,9 @@
     },
     "hosting": {
       "modsEditable": true,
-      "singleplayer": false
+      "play": "pvp"
     },
+    "coopSide": null,
     "host": [
       "0",
       "Dev_Rebel"
@@ -1488,6 +1490,7 @@
             }
           }
         ],
+        "respawning": null,
         "done": false,
         "holdVotes": {
           "voted": 0,
@@ -1514,6 +1517,7 @@
             }
           }
         ],
+        "respawning": null,
         "done": false,
         "holdVotes": {
           "voted": 0,
@@ -1969,7 +1973,7 @@
       "status": "ballot",
       "standingCount": 2,
       "standingNeed": 2,
-      "eligibleVoters": 3,
+      "eligibleVoters": 2,
       "quorum": 2,
       "ballotEndsAt": 1700000872000,
       "ballotTotalSeconds": 30,
@@ -2011,7 +2015,9 @@
       "showLiveTallies": true,
       "callCutoffSeconds": 40,
       "lastResult": null,
-      "lastWinner": null
+      "lastWinner": null,
+      "handOverBlock": "election",
+      "successors": []
     },
     "stock": {
       "a": {
@@ -2126,7 +2132,7 @@
         ],
         "credits": [
           6000,
-          6000
+          6500
         ],
         "troops": [
           15,

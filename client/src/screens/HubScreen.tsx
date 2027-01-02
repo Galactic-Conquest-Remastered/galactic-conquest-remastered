@@ -1,10 +1,9 @@
 // Galactic Conquest hub — Home cards, Lobbies browser, Mods and Map editor tabs.
 import { useEffect, useRef, useState } from "react";
-import { getPlayerDisplayName, lastHostedCampaign, listRunningMatches, listSavedCampaigns } from "../campaigns";
+import { getPlayerDisplayName, lastHostedCampaign, listSavedCampaigns } from "../campaigns";
 import { ModServices } from "../mods/ModServices";
 import { ModsPage } from "../mods/page/ModsPage";
-import type { ListedCampaign } from "../app/CampaignListing";
-import { LobbyBrowserScreen } from "./LobbyBrowserScreen";
+import { LobbyBrowserScreen, type JoinTarget } from "./LobbyBrowserScreen";
 import { MapEditorScreen } from "./mapEditor/MapEditorScreen";
 import { useCardBurst } from "../ui/CardBurst";
 import { CardHover } from "../ui/CardHover";
@@ -32,7 +31,7 @@ type HubScreenProps = {
   onResume: () => void;
   onSaved: () => void;
   /** Joins a campaign picked in the Lobbies tab. */
-  onJoinListed: (campaign: ListedCampaign) => void;
+  onJoinListed: (campaign: JoinTarget) => void;
   /** True while a Lobbies tab join is in progress. */
   joining: boolean;
   backgroundOnly?: boolean;
@@ -186,7 +185,7 @@ export function HubScreen({
 // True when Resume opens another menu at once; a dialog (nothing to resume, or a singleplayer load) keeps the hub up.
 function resumeLeavesHub(): boolean {
   const last = lastHostedCampaign();
-  return last ? !last.singleplayer : listRunningMatches().length > 0;
+  return last !== undefined && last.play !== "singleplayer";
 }
 
 type HomeBodyProps = {

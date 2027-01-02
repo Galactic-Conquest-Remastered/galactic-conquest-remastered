@@ -43,6 +43,7 @@
   --panel: rgba(0, 0, 0, 0.45);
   --light: #c62f1d; /* rebel side */
   --dark: #2fa84f; /* empire side */
+  --good: #2fa84f;
   --bad: #e4543f;
 }
 

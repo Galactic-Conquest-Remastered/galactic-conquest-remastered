@@ -213,24 +213,23 @@
     "type": "rejected",
     "id": 31,
     "reason": {
-      "code": "election-blocked",
-      "detail": "active"
+      "code": "hand-over-blocked",
+      "detail": "election"
     }
   },
   {
     "type": "rejected",
     "id": 32,
     "reason": {
-      "code": "election-blocked",
-      "detail": "team-too-small"
+      "code": "hand-over-blocked",
+      "detail": "winner-waiting"
     }
   },
   {
     "type": "rejected",
     "id": 33,
     "reason": {
-      "code": "election-blocked",
-      "detail": "immunity"
+      "code": "bad-successor"
     }
   },
   {
@@ -238,7 +237,7 @@
     "id": 34,
     "reason": {
       "code": "election-blocked",
-      "detail": "cooldown"
+      "detail": "active"
     }
   },
   {
@@ -246,54 +245,78 @@
     "id": 35,
     "reason": {
       "code": "election-blocked",
-      "detail": "too-late"
+      "detail": "team-too-small"
     }
   },
   {
     "type": "rejected",
     "id": 36,
     "reason": {
-      "code": "no-petition"
+      "code": "election-blocked",
+      "detail": "immunity"
     }
   },
   {
     "type": "rejected",
     "id": 37,
     "reason": {
-      "code": "no-ballot"
+      "code": "election-blocked",
+      "detail": "cooldown"
     }
   },
   {
     "type": "rejected",
     "id": 38,
     "reason": {
-      "code": "not-a-candidate"
+      "code": "election-blocked",
+      "detail": "too-late"
     }
   },
   {
     "type": "rejected",
     "id": 39,
     "reason": {
-      "code": "bad-identity"
+      "code": "no-petition"
     }
   },
   {
     "type": "rejected",
     "id": 40,
     "reason": {
-      "code": "identity-taken"
+      "code": "no-ballot"
     }
   },
   {
     "type": "rejected",
     "id": 41,
     "reason": {
-      "code": "bad-mod-sync"
+      "code": "not-a-candidate"
     }
   },
   {
     "type": "rejected",
     "id": 42,
+    "reason": {
+      "code": "bad-identity"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 43,
+    "reason": {
+      "code": "identity-taken"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 44,
+    "reason": {
+      "code": "bad-mod-sync"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 45,
     "reason": {
       "code": "bad-mods",
       "detail": "Duplicate mod"
@@ -301,14 +324,14 @@
   },
   {
     "type": "rejected",
-    "id": 43,
+    "id": 46,
     "reason": {
       "code": "mods-locked"
     }
   },
   {
     "type": "rejected",
-    "id": 44,
+    "id": 47,
     "reason": {
       "code": "bad-settings",
       "detail": "Unknown galaxy"
@@ -316,63 +339,63 @@
   },
   {
     "type": "rejected",
-    "id": 45,
+    "id": 48,
     "reason": {
       "code": "setup-locked"
     }
   },
   {
     "type": "rejected",
-    "id": 46,
+    "id": 49,
     "reason": {
       "code": "not-enough-players"
     }
   },
   {
     "type": "rejected",
-    "id": 47,
+    "id": 50,
     "reason": {
       "code": "bad-commander-pick"
     }
   },
   {
     "type": "rejected",
-    "id": 48,
+    "id": 51,
     "reason": {
       "code": "no-battle"
     }
   },
   {
     "type": "rejected",
-    "id": 49,
+    "id": 52,
     "reason": {
       "code": "not-a-participant"
     }
   },
   {
     "type": "rejected",
-    "id": 50,
+    "id": 53,
     "reason": {
       "code": "bad-report"
     }
   },
   {
     "type": "rejected",
-    "id": 51,
+    "id": 54,
     "reason": {
       "code": "not-expired"
     }
   },
   {
     "type": "rejected",
-    "id": 52,
+    "id": 55,
     "reason": {
       "code": "not-singleplayer"
     }
   },
   {
     "type": "rejected",
-    "id": 53,
+    "id": 56,
     "reason": {
       "code": "unreadable",
       "detail": "missing field `planet`"
@@ -380,16 +403,37 @@
   },
   {
     "type": "rejected",
-    "id": 54,
+    "id": 57,
     "reason": {
       "code": "rate-limited"
     }
   },
   {
     "type": "rejected",
-    "id": 55,
+    "id": 58,
     "reason": {
       "code": "waiting-for-players"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 59,
+    "reason": {
+      "code": "not-alone"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 60,
+    "reason": {
+      "code": "cheats-off"
+    }
+  },
+  {
+    "type": "rejected",
+    "id": 61,
+    "reason": {
+      "code": "ai-side"
     }
   }
 ]

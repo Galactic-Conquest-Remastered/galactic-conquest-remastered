@@ -21,6 +21,8 @@ type BattlePickerModalProps = {
   current: { map: string; gamemode?: string | null } | null;
   /** True when the slot can hold a weighted list, so shift-click may pick several modes on one planet. */
   multi?: boolean;
+  /** Limits the offered maps and modes; omitted offers every one. */
+  allows?: (map: string, gamemode: string) => boolean;
   /** Called with one pair per picked mode, in pick order. */
   onSelect: (pairs: BattlePair[]) => void;
   onClose: () => void;
@@ -43,6 +45,7 @@ export function BattlePickerModal({
   look,
   current,
   multi = false,
+  allows,
   onSelect,
   onClose,
 }: BattlePickerModalProps) {
@@ -54,7 +57,17 @@ export function BattlePickerModal({
   const [selectedModes, setSelectedModes] = useState<string[]>(() => (current?.gamemode ? [current.gamemode] : []));
   const [selectedMap, setSelectedMap] = useState<string | null>(current?.map ?? null);
 
-  const rankedMaps = useMemo(() => listRankedMapsForLook(look), [look]);
+  // Ranked maps for this world type, keeping only the modes `allows` accepts and the maps that still have one.
+  const rankedMaps = useMemo(() => {
+    const all = listRankedMapsForLook(look);
+    if (!allows) return all;
+    return all
+      .map((entry) => ({
+        ...entry,
+        supportedModes: new Set([...entry.supportedModes].filter((mode) => allows(entry.map, mode))),
+      }))
+      .filter((entry) => entry.supportedModes.size > 0);
+  }, [look, allows]);
   const mapByName = useMemo(() => new Map(rankedMaps.map((m) => [m.map, m])), [rankedMaps]);
   const activeMapEntry = selectedMap ? (mapByName.get(selectedMap) ?? null) : null;
   const activeCategory =

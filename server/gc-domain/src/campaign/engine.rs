@@ -3,7 +3,7 @@
 use gc_content::{ItemCategory, PlanetId, Side, trade_units};
 
 use super::Campaign;
-use crate::battle::{Fight, HostStatus, Report, Stage};
+use crate::battle::{Fight, HostStatus, Stage};
 use crate::clock::Clock;
 use crate::cx::Cx;
 use crate::economy::TrendPoint;
@@ -41,10 +41,14 @@ impl Campaign {
         self.open_offices(cx.now);
     }
 
-    /// Players per side for pack sizes: the rounded-up average of both teams' connected humans; bots and offline seats never count.
+    /// Players per side for pack sizes: connected humans averaged over the sides humans play, rounded up; the AI's
+    /// side, bots and offline seats never count.
     fn effective_players_per_side(&self) -> u32 {
-        let players = Side::BOTH.iter().map(|side| self.roster.active(*side).len()).sum::<usize>();
-        u32::try_from(players.div_ceil(2)).unwrap_or(u32::MAX).max(1)
+        let ai = self.ai_sides();
+        let teams: Vec<usize> =
+            Side::BOTH.into_iter().filter(|side| !ai.contains(side)).map(|side| self.roster.active(side).len()).collect();
+        let average = teams.iter().sum::<usize>().div_ceil(teams.len().max(1));
+        u32::try_from(average).unwrap_or(u32::MAX).max(1)
     }
 
     /// Ends planning: records each side's standing, then resolves first mover's orders, then the other side's.
@@ -119,7 +123,7 @@ impl Campaign {
             match self.resolve_side(side, cx) {
                 Step::Done => cursor.advance(),
                 Step::Won(winner) => return self.game_over(winner),
-                Step::Battle(fight) => return self.declare_battle(fight, cursor, cx),
+                Step::Battle(fight) => return self.declare_battle(fight, cursor),
             }
         }
         match self.victor() {
@@ -182,7 +186,7 @@ impl Campaign {
 
     /// The battle an arrival starts: orbit when an enemy ship is there, otherwise a ground fight.
     fn invasion(&mut self, side: Side, ship: ShipId, planet: PlanetId, enemy_ship: bool, cx: &mut Cx<'_>) -> Fight {
-        let rules = playable(cx.content, &self.meta.settings, self.meta.hosting.singleplayer);
+        let rules = playable(cx.content, &self.meta.settings, self.meta.hosting.play.is_solo());
         let galaxy = &self.snapshot.galaxy;
         let (stage, battle) = if enemy_ship {
             (Stage::Orbit, orbit_battle(galaxy, planet.as_str(), &rules, cx.content, cx.rng))
@@ -219,33 +223,51 @@ impl Campaign {
         self.economy[side].claim_unlocks(free);
     }
 
-    /// Pauses resolution for a Kyber battle, or settles it at once under debug skip; open petitions end.
-    fn declare_battle(&mut self, fight: Fight, cursor: Cursor, cx: &mut Cx<'_>) {
+    /// Pauses resolution for a Kyber battle; open petitions end.
+    fn declare_battle(&mut self, fight: Fight, cursor: Cursor) {
         self.fail_petitions();
         self.emit(Event::BattleDeclared { fight: fight.clone() });
-        let skipped = self.meta.settings.debug_skip_battles.then(|| self.debug_winner(&fight));
         self.turn.phase = Phase::Battle { fight, cursor, host: HostStatus::Starting };
-        // Debug skip settles in the same step, so the arrival, the blast, and the rest of the turn reach clients as one change.
-        if let Some(winner) = skipped {
-            self.settle(winner, &Report::default(), false, cx);
-        }
     }
 
-    /// Ends the turn: fail open petitions, pay trade hubs, respawn sides left with no ships (showing a comeback that
-    /// waited for a ship on it), reset the shop round, and open the next turn.
+    /// Ends the turn: fail open petitions, pay trade hubs, move respawns on, reset the shop round, and open the next
+    /// turn.
     fn end_turn(&mut self, cx: &mut Cx<'_>) {
         self.fail_petitions();
         self.turn.number += 1;
         for side in Side::BOTH {
             self.pay_trade(side);
-            if self.board.fleet(side).ships().is_empty() {
-                let faction = self.snapshot.factions[side].id.as_str();
-                let (ship, planet) = self.board.respawn(side, faction, &self.snapshot.galaxy, cx.rng, Some(self.turn.number));
-                let comeback = self.show_comeback_on_respawn(side, ship);
-                self.emit(Event::ShipRespawned { side, ship, planet, comeback });
-            }
+            self.advance_respawn(side, cx);
         }
         self.begin_planning(cx);
+    }
+
+    /// Respawns a side left with no ships, at once or after the setting's wait, and brings back a ship whose wait is
+    /// over. A ship still waiting is announced each turn with the turns it has left.
+    fn advance_respawn(&mut self, side: Side, cx: &mut Cx<'_>) {
+        let (turn, wait) = (self.turn.number, self.meta.settings.gameplay.respawn_turns);
+        let faction = self.snapshot.factions[side].id.as_str();
+        let galaxy = &self.snapshot.galaxy;
+        let fleet = self.board.fleet(side);
+        let back = match fleet.waiting() {
+            Some(waiting) if turn >= waiting.returns_turn => {
+                self.board.return_waiting(side, faction, galaxy, cx.rng, turn).map(|(ship, planet)| (ship, Some(planet)))
+            }
+            None if fleet.ships().is_empty() && wait == 0 => Some(self.board.respawn(side, faction, galaxy, cx.rng, Some(turn))),
+            None if fleet.ships().is_empty() => {
+                self.board.hold_respawn(side, faction, galaxy, cx.rng, turn.saturating_add(wait));
+                None
+            }
+            _ => None,
+        };
+        if let Some((ship, planet)) = back {
+            let comeback = self.show_comeback_on_respawn(side, ship);
+            self.emit(Event::ShipRespawned { side, ship, planet, comeback });
+        } else if let Some(waiting) = self.board.fleet(side).waiting() {
+            let (ship, planet) = (waiting.ship, waiting.planet.clone());
+            let turns = waiting.returns_turn.saturating_sub(turn);
+            self.emit(Event::ShipRespawning { side, ship, planet, turns });
+        }
     }
 
     /// Pays `side` the trade hub credits of every world it owns.

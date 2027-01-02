@@ -8,8 +8,8 @@
 // Settings, all optional:
 //   GC_AI_SIDE_TURN      turn the live battle starts from (default 8); earlier turns are fast-forwarded
 //   GC_AI_SIDE_BATTLE    "<map>/<mode>" every world fights (default "Death Star II/Galactic Assault")
-//   GC_AI_SIDE_LEVEL     padawan, knight or master (default knight)
-//   GC_AI_SIDE_CRUEL     1 for the cruel AI
+//   GC_AI_SIDE_AIM       bot aim, 0 to 6 (default 3)
+//   GC_AI_SIDE_INCOME    AI income percent, 100 to 500 (default 250)
 //   GC_AI_SIDE_FACTIONS  "<human faction>,<AI faction>" (default "rebel-alliance,galactic-empire")
 //   GC_AI_SIDE_WINNERS   who wins the fast-forwarded battles: alternate (default), human or ai
 //   GC_AI_SIDE_REQUIRE_HERO  1 to fail when the AI holds a hero and its bots never spawn one
@@ -19,6 +19,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { AI_INCOME, BOT_AIM } from "@shared/game/settings.js";
 import type { ConquestSession } from "./ConquestSession.js";
 import { BattleRig } from "./testing/BattleRig.js";
 import { GcMaster } from "./testing/GcMaster.js";
@@ -35,8 +36,8 @@ function setting<T extends string>(name: string, fallback: T, allowed: readonly 
 
 const TURN = Number(process.env.GC_AI_SIDE_TURN ?? "8");
 const [MAP, MODE] = (process.env.GC_AI_SIDE_BATTLE ?? "Death Star II/Galactic Assault").split("/").map((part) => part.trim());
-const LEVEL = setting("GC_AI_SIDE_LEVEL", "knight", ["padawan", "knight", "master"] as const);
-const CRUEL = process.env.GC_AI_SIDE_CRUEL === "1";
+const AIM = Number(process.env.GC_AI_SIDE_AIM ?? BOT_AIM.default);
+const INCOME = Number(process.env.GC_AI_SIDE_INCOME ?? AI_INCOME.default);
 const [HUMAN_FACTION, AI_FACTION] = (process.env.GC_AI_SIDE_FACTIONS ?? "rebel-alliance,galactic-empire").split(",").map((part) => part.trim());
 const WINNERS: Winners = setting("GC_AI_SIDE_WINNERS", "alternate", ["alternate", "human", "ai"] as const);
 const REQUIRE_HERO = process.env.GC_AI_SIDE_REQUIRE_HERO === "1";
@@ -106,7 +107,7 @@ describe.skipIf(!enabled)("AI-side bots in a live singleplayer battle", () => {
     await rig?.stop();
   });
 
-  const label = `turn ${TURN}, ${MAP} ${MODE}, ${LEVEL}${CRUEL ? " cruel" : ""} ${AI_FACTION}, ${TIMESCALE}x`;
+  const label = `turn ${TURN}, ${MAP} ${MODE}, aim ${AIM} income ${INCOME}% ${AI_FACTION}, ${TIMESCALE}x`;
   it(`AI-side bots spawn the reinforcements the AI bought, within its stock (${label})`, { timeout: 90 * MINUTE }, async () => {
     if (!rig) throw new Error("The rig did not start");
     const campaign = await openSingleplayer(
@@ -114,7 +115,7 @@ describe.skipIf(!enabled)("AI-side bots in a live singleplayer battle", () => {
       {
         galaxy: { id: "headless-ai-side", name: "Headless AI side", battle: { map: MAP, gamemode: MODE } },
         mods: IOI_MODS,
-        settings: { factions: { a: HUMAN_FACTION, b: AI_FACTION }, botDifficulty: LEVEL, cruelAi: CRUEL },
+        settings: { factions: { a: HUMAN_FACTION, b: AI_FACTION }, botAim: AIM, enemyBotAim: AIM, aiIncomePercent: INCOME },
       },
       { sessions, started: (master) => masters.push(master) },
     );

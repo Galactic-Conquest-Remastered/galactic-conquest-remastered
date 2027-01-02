@@ -1,11 +1,10 @@
-//! Cruel AI: in singleplayer every AI side earns `AI_CREDIT_PERCENT` of each battle credit, and the cruel AI
-//! `CRUEL_AI_CREDIT_PERCENT` at every difficulty; its starting treasury is not multiplied, and it waits two full turns
-//! between ship purchases.
+//! AI income: in singleplayer every AI side earns the `aiIncomePercent` setting of each battle credit; its starting
+//! treasury is not multiplied, and from `HIGH_AI_INCOME_PERCENT` it waits two full turns between ship purchases.
 
 mod support;
 
 use gc_content::{PlanetId, Side};
-use gc_domain::{AI_CREDIT_PERCENT, Actor, CRUEL_AI_CREDIT_PERCENT, Command, Reject};
+use gc_domain::{Actor, Command, HIGH_AI_INCOME_PERCENT, Reject};
 use serde_json::{Value, json};
 use support::{Driver, Options, seat};
 
@@ -13,7 +12,7 @@ use support::{Driver, Options, seat};
 fn singleplayer(settings: Value) -> Driver {
     Driver::started(&Options {
         seats: vec![seat(0, Side::A)],
-        singleplayer: true,
+        play: gc_domain::Play::Singleplayer,
         settings,
         ..Options::default()
     })
@@ -46,26 +45,18 @@ fn ai_ground_battle(driver: &mut Driver, winner: Side) -> (u64, u64) {
 }
 
 #[test]
-fn the_cruel_ai_starts_with_the_usual_treasury_at_every_difficulty() {
-    for level in ["padawan", "knight", "master"] {
-        let normal = singleplayer(json!({ "botDifficulty": level }));
-        let cruel = singleplayer(json!({ "botDifficulty": level, "cruelAi": true }));
-        assert_eq!(
-            cruel.credits(Side::B),
-            normal.credits(Side::B),
-            "{level}: no head start"
-        );
-        assert_eq!(
-            cruel.credits(Side::A),
-            normal.credits(Side::A),
-            "{level}: the human starts as usual"
-        );
+fn the_ai_starts_with_the_usual_treasury_at_every_income() {
+    let usual = singleplayer(json!({ "aiIncomePercent": 100 }));
+    for percent in [250, 350, 500] {
+        let richer = singleplayer(json!({ "aiIncomePercent": percent }));
+        assert_eq!(richer.credits(Side::B), usual.credits(Side::B), "{percent}%: no head start");
+        assert_eq!(richer.credits(Side::A), usual.credits(Side::A), "{percent}%: the human starts as usual");
     }
 }
 
 #[test]
 fn the_ai_earns_its_percent_of_what_a_human_earns_for_the_same_battle() {
-    let (_, ai) = ai_ground_battle(&mut singleplayer(json!({})), Side::B);
+    let (_, ai) = ai_ground_battle(&mut singleplayer(json!({ "aiIncomePercent": 200 })), Side::B);
     let mut humans = Driver::started(&Options { seats: vec![seat(0, Side::A), seat(1, Side::B)], ..Options::default() });
     humans.order(Side::B, "acap").unwrap();
     humans.order(Side::A, "a2").unwrap();
@@ -74,24 +65,23 @@ fn the_ai_earns_its_percent_of_what_a_human_earns_for_the_same_battle() {
     humans.report(Side::B).unwrap();
     let human = humans.credits(Side::B) - before;
     assert!(human > 0, "the human is paid for taking the capital");
-    assert_eq!(ai, human * AI_CREDIT_PERCENT / 100);
+    assert_eq!(ai, human * 2);
 }
 
-/// The cruel AI's pay for a battle the usual AI was paid `ai` for: the same base at the cruel percent, rounded down.
-fn cruel_pay(ai: u64) -> u64 {
-    ai * 100 / AI_CREDIT_PERCENT * CRUEL_AI_CREDIT_PERCENT / 100
+/// The pay at `percent` for a battle an AI on 200% was paid `doubled` for: the same base, rounded down.
+fn pay_at(doubled: u64, percent: u64) -> u64 {
+    doubled / 2 * percent / 100
 }
 
 #[test]
-fn the_cruel_ai_earns_its_percent_on_battle_credits_at_every_difficulty_and_the_human_does_not() {
-    for level in ["padawan", "knight", "master"] {
-        let (human, ai) = ai_ground_battle(&mut singleplayer(json!({ "botDifficulty": level })), Side::B);
-        let (cruel_human, cruel_ai) = ai_ground_battle(&mut singleplayer(json!({ "botDifficulty": level, "cruelAi": true })), Side::B);
-        assert!(ai > 0, "{level}: the AI is paid for taking the capital");
-        assert_eq!(ai * 100 % AI_CREDIT_PERCENT, 0, "{level}: the usual AI earns a whole multiple of the base");
-        assert_eq!(human, 0, "{level}: losing a planet pays nothing");
-        assert_eq!(cruel_ai, cruel_pay(ai), "{level}");
-        assert_eq!(cruel_human, human, "{level}");
+fn the_ai_income_setting_scales_the_ais_battle_credits_and_not_the_humans() {
+    let (human, doubled) = ai_ground_battle(&mut singleplayer(json!({ "aiIncomePercent": 200 })), Side::B);
+    assert!(doubled > 0, "the AI is paid for taking the capital");
+    assert!(human > 0, "losing a planet pays the loss reward");
+    for percent in [100, 250, 350, 500] {
+        let (player, ai) = ai_ground_battle(&mut singleplayer(json!({ "aiIncomePercent": percent })), Side::B);
+        assert_eq!(ai, pay_at(doubled, percent), "{percent}%");
+        assert_eq!(player, human, "{percent}%");
     }
 }
 
@@ -109,13 +99,11 @@ fn human_attacks_b2(driver: &mut Driver, winner: Side) -> u64 {
 }
 
 #[test]
-fn the_cruel_ai_earns_its_percent_when_it_holds_its_world() {
-    let gameplay = json!({ "defendReward": 1 });
-    let ai = human_attacks_b2(&mut singleplayer(json!({ "botDifficulty": "master", "gameplay": gameplay })), Side::B);
-    let cruel_ai =
-        human_attacks_b2(&mut singleplayer(json!({ "botDifficulty": "master", "cruelAi": true, "gameplay": gameplay })), Side::B);
-    assert!(ai > 0, "holding a world pays its defence share");
-    assert_eq!(cruel_ai, cruel_pay(ai));
+fn the_ai_income_setting_applies_when_the_ai_holds_its_world() {
+    let holds = |percent: u32| human_attacks_b2(&mut singleplayer(json!({ "aiIncomePercent": percent, "gameplay": { "defendReward": 1 } })), Side::B);
+    let doubled = holds(200);
+    assert!(doubled > 0, "holding a world pays its defence share");
+    assert_eq!(holds(350), pay_at(doubled, 350));
 }
 
 /// The AI buys a ship on the b2 shipyard.
@@ -137,8 +125,8 @@ fn quiet_turn(driver: &mut Driver) {
 }
 
 #[test]
-fn the_cruel_ai_waits_two_full_turns_after_buying_a_ship() {
-    let mut d = singleplayer(json!({ "cruelAi": true, "gameplay": { "startingUnits": 20 } }));
+fn a_high_income_ai_waits_two_full_turns_after_buying_a_ship() {
+    let mut d = singleplayer(json!({ "aiIncomePercent": HIGH_AI_INCOME_PERCENT, "gameplay": { "startingUnits": 20, "maxShips": 3 } }));
     ai_buys_ship(&mut d).unwrap();
     assert_eq!(
         d.campaign.next_ship_turn(Side::B),
@@ -166,8 +154,8 @@ fn the_cruel_ai_waits_two_full_turns_after_buying_a_ship() {
 }
 
 #[test]
-fn a_normal_ai_has_no_ship_cooldown() {
-    let mut d = singleplayer(json!({ "gameplay": { "startingUnits": 20 } }));
+fn an_ai_below_the_high_income_has_no_ship_cooldown() {
+    let mut d = singleplayer(json!({ "aiIncomePercent": HIGH_AI_INCOME_PERCENT - 50, "gameplay": { "startingUnits": 20 } }));
     ai_buys_ship(&mut d).unwrap();
     assert_eq!(d.campaign.next_ship_turn(Side::B), None);
     assert_ne!(ai_buys_ship(&mut d), Err(Reject::ShipCooldown));
@@ -175,7 +163,7 @@ fn a_normal_ai_has_no_ship_cooldown() {
 
 #[test]
 fn a_respawned_last_ship_starts_no_ship_cooldown() {
-    let mut d = singleplayer(json!({ "cruelAi": true, "gameplay": { "startingUnits": 20 } }));
+    let mut d = singleplayer(json!({ "aiIncomePercent": HIGH_AI_INCOME_PERCENT, "gameplay": { "startingUnits": 20, "respawnTurns": 0 } }));
     ai_ground_battle(&mut d, Side::A);
     let ships = d.campaign.board().fleet(Side::B).ships();
     assert!(
@@ -187,8 +175,8 @@ fn a_respawned_last_ship_starts_no_ship_cooldown() {
 }
 
 #[test]
-fn the_cruel_ai_sees_its_ship_cooldown_in_its_view_and_the_human_does_not() {
-    let mut d = singleplayer(json!({ "cruelAi": true, "gameplay": { "startingUnits": 20 } }));
+fn a_high_income_ai_sees_its_ship_cooldown_in_its_view_and_the_human_does_not() {
+    let mut d = singleplayer(json!({ "aiIncomePercent": HIGH_AI_INCOME_PERCENT, "gameplay": { "startingUnits": 20 } }));
     ai_buys_ship(&mut d).unwrap();
     let now = d.now();
     let own = d.campaign.view(gc_domain::Viewer::Commander(Side::B), now);
@@ -202,12 +190,23 @@ fn the_cruel_ai_sees_its_ship_cooldown_in_its_view_and_the_human_does_not() {
 }
 
 #[test]
-fn multiplayer_refuses_the_cruel_ai() {
-    let mut lobby = Driver::lobby(&Options::default());
-    let patch = json!({ "cruelAi": true }).as_object().cloned().unwrap();
-    let refused = lobby.player(0, Command::EditSettings { patch });
-    assert!(
-        matches!(refused, Err(Reject::BadSettings(_))),
-        "{refused:?}"
-    );
+fn the_host_cannot_set_bot_aim_or_ai_income_out_of_range() {
+    let outside = [json!({ "botAim": 7 }), json!({ "enemyBotAim": 7 }), json!({ "aiIncomePercent": 50 }), json!({ "aiIncomePercent": 550 })];
+    for patch in outside {
+        let mut lobby = Driver::lobby(&Options::default());
+        let refused = lobby.player(0, Command::EditSettings { patch: patch.as_object().cloned().unwrap() });
+        assert!(matches!(refused, Err(Reject::BadSettings(_))), "{patch}: {refused:?}");
+    }
+}
+
+#[test]
+fn a_running_campaign_takes_new_bot_aims_and_ai_income_and_pays_the_new_rate() {
+    let (_, doubled) = ai_ground_battle(&mut singleplayer(json!({ "aiIncomePercent": 200 })), Side::B);
+    let mut d = singleplayer(json!({ "aiIncomePercent": 200 }));
+    let patch = json!({ "botAim": 1, "enemyBotAim": 5, "aiIncomePercent": 400 });
+    d.ok(0, Command::EditSettings { patch: patch.as_object().cloned().unwrap() });
+    let settings = &d.campaign.meta().settings;
+    assert_eq!((settings.bot_aim, settings.enemy_bot_aim, settings.ai_income_percent), (1, 5, 400));
+    let (_, ai) = ai_ground_battle(&mut d, Side::B);
+    assert_eq!(ai, pay_at(doubled, 400));
 }

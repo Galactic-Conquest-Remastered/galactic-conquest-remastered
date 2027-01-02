@@ -48,7 +48,7 @@ export function ElectionCallNotice({
         ×
       </button>
       <div className="gx-ecn-kicker">
-        <span className="gx-ecn-pip" aria-hidden="true" />
+        <i aria-hidden="true" />
         Petition open
       </div>
       <div className="gx-ecn-title">Election call</div>

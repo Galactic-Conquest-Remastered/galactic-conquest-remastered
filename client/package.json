@@ -1,7 +1,7 @@
 {
   "name": "client",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.2.0",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -23,7 +23,10 @@
     "test:lag": "node ../scripts/build/headless-battle.mjs --suite lag",
     "test:sample": "node ../scripts/build/headless-battle.mjs --suite sample",
     "test:preround": "node ../scripts/build/headless-battle.mjs --suite preround",
-    "test:own-mods": "node ../scripts/build/headless-battle.mjs --suite own-mods"
+    "test:own-mods": "node ../scripts/build/headless-battle.mjs --suite own-mods",
+    "test:coop": "node ../scripts/build/headless-battle.mjs --suite coop",
+    "test:shop-off": "node ../scripts/build/headless-battle.mjs --suite shop-off",
+    "test:unlock-bots": "node ../scripts/build/headless-battle.mjs --suite unlock-bots"
   },
   "dependencies": {
     "@fontsource/roboto": "^5.3.1",

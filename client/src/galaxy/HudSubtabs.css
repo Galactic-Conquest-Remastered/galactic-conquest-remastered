@@ -1,0 +1,40 @@
+/* The subtab strip of a HUD tab: the shop's category tab look (accepted Shop subtabs). */
+.gx-subtabs {
+  display: flex;
+  justify-content: center;
+  height: 36px;
+  margin-bottom: 18px;
+}
+
+.gx-subtabs button {
+  display: flex;
+  align-items: center;
+  padding: 0 22px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #808a90;
+  font: 500 16px "Roboto Condensed", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: inset 1px 0 0 #3a4448;
+  cursor: pointer;
+}
+
+.gx-subtabs button.is-on {
+  color: #dde7ec;
+  border-bottom-color: #d2dce2;
+}
+
+.gx-subtabs button:hover,
+.gx-subtabs button:focus-visible {
+  color: #dde7ec;
+  outline: none;
+}
+
+/* Unavailable subtab: dimmed like an unavailable HUD tab. */
+.gx-subtabs button:disabled {
+  color: #808a90;
+  opacity: 0.4;
+  cursor: default;
+}

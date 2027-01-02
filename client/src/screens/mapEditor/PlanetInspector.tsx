@@ -1,6 +1,6 @@
 // Right-hand context menu for the selected world: identity, surface noise knobs, matchup-aware control, distributed matches, and bonuses.
 import { useMemo, useState } from "react";
-import type { PlanetBonus } from "@shared/galaxy/bonuses.js";
+import { packCount, pluralName, soldInPacks, type PlanetBonus } from "@shared/galaxy/bonuses.js";
 import type { GalaxySide } from "@shared/galaxy/schema.js";
 import { formatCredits } from "@shared/gameplay/creditDisplay.js";
 import { Economy } from "@shared/gameplay/economy.js";
@@ -11,11 +11,18 @@ import { PlanetIcon } from "../../galaxy/planets/planetThumbnails";
 import { recipeForLook } from "../../galaxy/planets/recipes";
 import { hashId } from "../../galaxy/sceneShared";
 import { CreditIcon, GemIcon, LockIcon, PlusIcon, RouteIcon, StarIcon, UsersIcon } from "../../ui/icons";
+import { BfButton, BfDialog, useDialogClose } from "../../ui/BfDialog";
 import { ScrollFadeBox } from "../../ui/ScrollFadeBox";
 import { playClickSound, playHoverSound } from "../../ui/sounds";
 import { PLANET_LOOKS, lookInfo } from "./biomeMap";
 import { BonusItemPickerModal } from "./BonusItemPickerModal";
-import { hasIncompatibleMatchup, matchCompatibility, nativeMapsCompatible } from "./eraLockCompat";
+import {
+  FALLBACK_ERAS,
+  eraAllows,
+  hasIncompatibleMatchup,
+  matchCompatibility,
+  nativeMapsCompatible,
+} from "./eraLockCompat";
 import { FactionScopeSelect } from "./FactionScopeSelect";
 import {
   battleOptionsList,
@@ -23,6 +30,7 @@ import {
   findBonusConflict,
   getEffectiveFleetStart,
   getEffectivePlanetControl,
+  matchKey,
   isFleetStartPlanet,
   listBonusItemOptions,
   optionsToBattleSpec,
@@ -35,7 +43,8 @@ import {
   type EditorPlanet,
 } from "./galaxyDraft";
 import { MatchCompatModal } from "./MatchCompatModal";
-import { MatchupSelector } from "./MatchupSelector";
+import type { Era } from "@shared/galaxy/schema.js";
+import { MatchupSelector, MeStepper } from "./MatchupSelector";
 import { MeNumberField } from "./MeNumberField";
 import { MeSlider } from "./MeSlider";
 import type { NumberRule } from "./numberRule";
@@ -53,12 +62,19 @@ const TABS: { id: Tab; label: string }[] = [
 // Number field of each bonus type that takes one: label, schema bounds (`@shared/galaxy/bonuses`), and starting value.
 const BONUS_NUMBER: Partial<Record<PlanetBonus["type"], { label: string; rule: NumberRule; initial: number }>> = {
   "battle-income": { label: "Battle pay %", rule: { integer: true, min: 1, max: 100 }, initial: 25 },
-  shipyard: { label: "Ships % off", rule: { integer: true, min: 1, max: 100 }, initial: 20 },
+  shipyard: { label: "Ships % off", rule: { integer: true, min: 0, max: 100 }, initial: 0 },
   "trade-hub": { label: "Captures / turn", rule: { positive: true }, initial: 0.25 },
   "recruitment-center": { label: "Extra / pack", rule: { integer: true, min: 1 }, initial: 1 },
   "shop-discount": { label: "Discount %", rule: { integer: true, min: 1, max: 100 }, initial: 20 },
   grant: { label: "Quantity", rule: { integer: true, min: 1 }, initial: 1 },
 };
+
+// The number field for a bonus of `type` on a shop item of `category`: units sold in packs take percents and packs.
+function numberFieldFor(type: PlanetBonus["type"], category: string): (typeof BONUS_NUMBER)["grant"] {
+  if (type === "recruitment-center" && soldInPacks(category)) return { label: "Pack size +%", rule: { integer: true, min: 1, max: 100 }, initial: 25 };
+  if (type === "grant" && soldInPacks(category)) return { ...BONUS_NUMBER.grant!, label: "Packs" };
+  return BONUS_NUMBER[type];
+}
 
 // Credits a trade hub of `units` pays per turn at the default credit scale and rounding.
 function tradeHubCredits(units: number): number {
@@ -106,6 +122,10 @@ type PlanetInspectorProps = {
   onSetFleetStart: (side: GalaxySide, id: string) => void;
   onSetWaypoint: (id: string, waypoint: boolean) => void;
   onEditBattleSlot: (planetId: string, index: number) => void;
+  fallbackEra: Era;
+  onPickFallbackEra: (era: Era) => void;
+  onEditEraFallback: (planetId: string, index: number, era: Era) => void;
+  onClearEraFallback: (planetId: string, match: { map: string; gamemode: string }, era: Era) => void;
   onAddBattleSlot: (planetId: string) => void;
   onUnlink: (a: string, b: string) => void;
   onSelect: (id: string) => void;
@@ -174,6 +194,24 @@ function BonusTypeIcon({ type }: { type: PlanetBonus["type"] }) {
   );
 }
 
+// Explains what a fallback is; Back or Escape closes.
+function AboutFallbacksDialog({ onClose }: { onClose: () => void }) {
+  const [closing, dismiss] = useDialogClose(onClose);
+  return (
+    <BfDialog aur="Fallbacks" title="Fallbacks" size="narrow" closing={closing} onCancel={dismiss}>
+      <p>
+        With cross-era battles off, a match from another era than the campaign's factions cannot be played. Its
+        fallback for that preset is played instead. With none set, a random map that suits the planet is used.
+      </p>
+      <div className="bf-dlg-acts">
+        <BfButton kind="hot" onClick={dismiss}>
+          Back
+        </BfButton>
+      </div>
+    </BfDialog>
+  );
+}
+
 // Edits one selected world on the right; keeps BF2 hairline discipline across World, Surface, Control, Match, and Bonus.
 export function PlanetInspector(props: PlanetInspectorProps) {
   const {
@@ -190,6 +228,10 @@ export function PlanetInspector(props: PlanetInspectorProps) {
     onSetFleetStart,
     onSetWaypoint,
     onEditBattleSlot,
+    fallbackEra: era,
+    onPickFallbackEra,
+    onEditEraFallback,
+    onClearEraFallback,
     onAddBattleSlot,
     onUnlink,
     onSelect,
@@ -212,6 +254,7 @@ export function PlanetInspector(props: PlanetInspectorProps) {
   );
   const selectedItem = pickerItems.find((i) => i.key === bonusItemKey) ?? pickerItems[0];
   const bonusItemId = selectedItem?.id ?? "star-level";
+  const inPacks = soldInPacks(selectedItem?.group ?? "");
   const autoScope = useMemo(
     () => resolveBonusAutoScope(bonusType, selectedItem?.key ?? bonusItemKey, items),
     [bonusItemKey, bonusType, items, selectedItem],
@@ -238,6 +281,20 @@ export function PlanetInspector(props: PlanetInspectorProps) {
     .map(([a, b]) => (a === planet.id ? b : a));
   const matchOptions = useMemo(() => battleOptionsList(planet.battle), [planet.battle]);
   const probCheck = useMemo(() => validateBattleProbabilities(matchOptions), [matchOptions]);
+  // Fallback controls are hidden until asked for.
+  const [showFallbacks, setShowFallbacks] = useState(false);
+  const [aboutFallbacks, setAboutFallbacks] = useState(false);
+  const eraIndex = FALLBACK_ERAS.findIndex((row) => row.id === era);
+  const presetName = resolveMatchupKeyDescriptor(FALLBACK_ERAS[eraIndex]!.matchupKey).presetName ?? "";
+  // The matches the shown era cannot play, each needing a fallback.
+  const stranded = matchOptions
+    .map((option, index) => ({ option, index }))
+    .filter(({ option }) => !eraAllows(era, option.map, option.gamemode));
+
+  // Shows the previous or next preset's fallbacks, without touching the map's preset.
+  function stepEra(dir: -1 | 1) {
+    onPickFallbackEra(FALLBACK_ERAS[(eraIndex + dir + FALLBACK_ERAS.length) % FALLBACK_ERAS.length]!.id);
+  }
   const matchCompat = useMemo(
     () =>
       matchOptions.map((o) => ({
@@ -278,12 +335,12 @@ export function PlanetInspector(props: PlanetInspectorProps) {
     if (bonusType === "shipyard") return { type: "shipyard", percent: bonusNum, ...scope };
     if (bonusType === "trade-hub") return { type: "trade-hub", units: bonusNum, ...scope };
     if (bonusType === "recruitment-center") {
-      return { type: "recruitment-center", itemId: bonusItemId, amount: bonusNum, ...scope };
+      return { type: "recruitment-center", itemId: bonusItemId, ...(inPacks ? { percent: bonusNum } : { amount: bonusNum }), ...scope };
     }
     if (bonusType === "shop-discount") return { type: "shop-discount", itemId: bonusItemId, percent: bonusNum, ...scope };
     if (bonusType === "unlock") return { type: "unlock", itemId: bonusItemId, ...(bonusFree ? { free: true } : {}), ...scope };
-    return { type: "grant", itemId: bonusItemId, qty: bonusNum, ...scope };
-  }, [bonusItemId, bonusNum, bonusType, bonusFree, effectiveBonusFactions]);
+    return { type: "grant", itemId: bonusItemId, ...(inPacks ? { packs: bonusNum } : { qty: bonusNum }), ...scope };
+  }, [bonusItemId, bonusNum, bonusType, bonusFree, inPacks, effectiveBonusFactions]);
 
   const previewItemLabel = selectedItem?.label ?? bonusItemId;
   const bonusConflict = useMemo(
@@ -331,8 +388,8 @@ export function PlanetInspector(props: PlanetInspectorProps) {
     }
     if (bonus.type === "shipyard") {
       return {
-        title: `Shipyard −${bonus.percent}%`,
-        desc: `While held, the owning faction can buy ships here, and every ship it buys costs ${bonus.percent}% less. A lost last ship respawns at whichever of the capital and held shipyards is fewest jumps from where it died.`,
+        title: bonus.percent > 0 ? `Shipyard −${bonus.percent}%` : "Shipyard",
+        desc: `While held, the owning faction can buy ships here${bonus.percent > 0 ? `, and every ship it buys costs ${bonus.percent}% less` : ""}. A lost last ship respawns at whichever of the capital and held shipyards is fewest jumps from where it died.`,
         scope,
       };
     }
@@ -351,9 +408,10 @@ export function PlanetInspector(props: PlanetInspectorProps) {
       ) ?? items.find((i) => i.id === bonus.itemId);
     const item = matched?.label ?? bonus.itemId;
     if (bonus.type === "recruitment-center") {
+      const more = bonus.percent === undefined ? `${bonus.amount}` : `${bonus.percent}%`;
       return {
-        title: `Recruits +${bonus.amount} ${item}`,
-        desc: `While held, every ${item} pack the owning faction buys holds ${bonus.amount} more.`,
+        title: `+${more} ${bonus.amount === 1 ? item : pluralName(item)} per pack`,
+        desc: `While held, every ${item} pack the owning faction buys holds ${more} more.`,
         scope,
       };
     }
@@ -373,15 +431,17 @@ export function PlanetInspector(props: PlanetInspectorProps) {
         scope,
       };
     }
+    const amount = bonus.packs === undefined ? `${bonus.qty ?? 1}× ${item}` : packCount(bonus.packs, item);
+    const gift = bonus.packs === undefined ? `${bonus.qty ?? 1} free ${item}` : `${packCount(bonus.packs, item)} free`;
     return {
-      title: `Grants ${bonus.qty}× ${item}`,
-      desc: `Only on conquest: a faction that captures this world gets ${bonus.qty} free ${item} while it holds it. A faction that owns it from the start gets nothing until it loses and retakes it.`,
+      title: `Grants ${amount}`,
+      desc: `Only on conquest: a faction that captures this world gets ${gift} while it holds it. A faction that owns it from the start gets nothing until it loses and retakes it.`,
       scope,
     };
   }
 
   const needsItem = ITEM_BONUS_TYPES.has(bonusType);
-  const numberField = BONUS_NUMBER[bonusType];
+  const numberField = numberFieldFor(bonusType, selectedItem?.group ?? "");
 
   return (
     <aside className="me-panel me-right me-insp" key={planet.id}>
@@ -808,6 +868,87 @@ export function PlanetInspector(props: PlanetInspectorProps) {
                 </div>
               </div>
             ))}
+            <div className="me-fallbacks">
+              <div className="me-row me-row--last">
+                <span>
+                  Fallbacks
+                  <button
+                    type="button"
+                    className="me-about"
+                    aria-label="About fallbacks"
+                    onMouseEnter={playHoverSound}
+                    onClick={() => {
+                      playClickSound("soft");
+                      setAboutFallbacks(true);
+                    }}
+                  >
+                    i
+                  </button>
+                </span>
+                <Seg
+                  value={showFallbacks ? "show" : "hide"}
+                  options={[
+                    { id: "hide", label: "Hide" },
+                    { id: "show", label: "Show" },
+                  ]}
+                  onPick={(id) => setShowFallbacks(id === "show")}
+                />
+              </div>
+              {showFallbacks ? (
+                <>
+                  <div className="me-row me-row--last">
+                    <span>Preset</span>
+                    <MeStepper
+                      value={presetName}
+                      prevLabel="Previous fallback preset"
+                      nextLabel="Next fallback preset"
+                      onPrev={() => stepEra(-1)}
+                      onNext={() => stepEra(1)}
+                    />
+                  </div>
+                  {stranded.length === 0 ? <em className="me-none">Every match works with this preset.</em> : null}
+                  {stranded.map(({ option, index }) => {
+                    const set = planet.eraFallbacks?.[matchKey(option.map, option.gamemode)]?.[era];
+                    return (
+                      <div key={`${option.map}::${option.gamemode}::${index}`} className="me-fallback">
+                        <span>
+                          {option.map}, {option.gamemode}
+                        </span>
+                        <div className="me-match-line">
+                          <button
+                            type="button"
+                            className="me-match-pick"
+                            onMouseEnter={playHoverSound}
+                            onClick={() => {
+                              playClickSound("soft");
+                              onEditEraFallback(planet.id, index, era);
+                            }}
+                          >
+                            <b>{set?.map ?? "Random"}</b>
+                            <span>{set?.gamemode}</span>
+                          </button>
+                          {set ? (
+                            <button
+                              type="button"
+                              className="me-match-del"
+                              aria-label="Remove fallback"
+                              onMouseEnter={playHoverSound}
+                              onClick={() => {
+                                playClickSound("soft");
+                                onClearEraFallback(planet.id, option, era);
+                              }}
+                            >
+                              ×
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </>
+              ) : null}
+            </div>
+            {aboutFallbacks ? <AboutFallbacksDialog onClose={() => setAboutFallbacks(false)} /> : null}
             {compatOpen && compatIndex !== null ? (
               <MatchCompatModal
                 map={compatOpen.map}
@@ -879,7 +1020,9 @@ export function PlanetInspector(props: PlanetInspectorProps) {
                 onChange={(e) => {
                   const nextType = e.currentTarget.value as PlanetBonus["type"];
                   setBonusType(nextType);
-                  const spec = BONUS_NUMBER[nextType];
+                  const pool = nextType === "recruitment-center" ? items.filter((i) => i.factionId !== null) : items;
+                  const item = pool.find((i) => i.key === bonusItemKey) ?? pool[0];
+                  const spec = numberFieldFor(nextType, item?.group ?? "");
                   if (spec) setBonusNum(spec.initial);
                 }}
               >
@@ -915,7 +1058,11 @@ export function PlanetInspector(props: PlanetInspectorProps) {
                   title={ITEM_PICKER_TITLES[bonusType] ?? "Shop item"}
                   items={pickerItems}
                   current={selectedItem?.key ?? bonusItemKey}
-                  onSelect={setBonusItemKey}
+                  onSelect={(key) => {
+                    setBonusItemKey(key);
+                    const spec = numberFieldFor(bonusType, pickerItems.find((i) => i.key === key)?.group ?? "");
+                    if (spec && spec.label !== numberField?.label) setBonusNum(spec.initial);
+                  }}
                   onClose={() => setPickingItem(false)}
                 />
               ) : null}

@@ -1,7 +1,7 @@
 //! HTTP request and response bodies.
 
 use gc_content::{PerSide, Slug};
-use gc_domain::{PhaseName, PlayerId};
+use gc_domain::{PhaseName, Play, PlayerId};
 use serde::{Deserialize, Serialize};
 
 /// Longest release number a client's report is read to.
@@ -70,6 +70,79 @@ pub struct SeatProof {
     pub player_id: PlayerId,
     /// The seat's credentials.
     pub credentials: String,
+}
+
+/// `POST /v1/campaigns/{id}/saves`: the host reads or changes the campaign's saves. The reply lists them as they
+/// are afterwards.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SavesRequest {
+    /// The host's seat.
+    #[serde(rename = "playerID")]
+    pub player_id: PlayerId,
+    /// The seat's credentials.
+    pub credentials: String,
+    /// What to do.
+    pub action: SaveAction,
+}
+
+/// What to do with a campaign's saves.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase", deny_unknown_fields)]
+pub enum SaveAction {
+    /// Only lists them.
+    List,
+    /// Saves the campaign as it is now.
+    Create {
+        /// The save's name (trimmed, 1 to 64 characters).
+        name: String,
+    },
+    /// Replaces a save with the campaign as it is now.
+    Overwrite {
+        /// The save.
+        save_id: String,
+        /// Its name from now on.
+        name: String,
+    },
+    /// Renames a save; what it holds stays.
+    Rename {
+        /// The save.
+        save_id: String,
+        /// The new name.
+        name: String,
+    },
+    /// Deletes a save.
+    Delete {
+        /// The save.
+        save_id: String,
+    },
+    /// Takes the campaign back to a save. Singleplayer only.
+    Load {
+        /// The save.
+        save_id: String,
+    },
+}
+
+/// One save of a campaign.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveSummary {
+    /// The save.
+    pub id: String,
+    /// The player's name for it.
+    pub name: String,
+    /// The campaign turn it holds.
+    pub turn: u32,
+    /// When it was written, in milliseconds since the Unix epoch.
+    pub saved_at: u64,
+}
+
+/// The reply of the saves route, newest first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveList {
+    /// The campaign's saves.
+    pub saves: Vec<SaveSummary>,
 }
 
 /// `POST /v1/campaigns/{id}/battle/ticket` response: how to join the live Kyber server.
@@ -147,8 +220,8 @@ pub struct Info {
     pub join_password_required: bool,
     /// Where battle servers run.
     pub hosting_mode: HostingMode,
-    /// Singleplayer against the AI.
-    pub singleplayer: bool,
+    /// Singleplayer, co-op or PvP.
+    pub play: Play,
     /// True when the host may edit mods.
     pub mods_editable: bool,
     /// The galaxy.
@@ -232,13 +305,6 @@ pub struct FactionList {
     pub factions: Vec<FactionSummary>,
     /// Skipped host files.
     pub errors: Vec<ContentProblem>,
-}
-
-/// `GET /v1/campaigns`: every campaign this server runs.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct CampaignList {
-    /// Each campaign's public facts.
-    pub campaigns: Vec<Info>,
 }
 
 /// `GET /v1/auth/host/status`.

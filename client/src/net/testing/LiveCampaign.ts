@@ -211,6 +211,8 @@ export function writeTestGalaxy(dir: string, id: string, name: string, battle: T
 
 /** The live campaign a file's cases play their battles in: both PCs' rigs, their map sessions, and the battles' mods. */
 export type Campaign = {
+  /** True when the campaign was made with the shop off, so no limits are sent. */
+  shopOff: boolean;
   hostRig: BattleRig;
   joinerRig: BattleRig;
   rigs: BattleRig[];
@@ -283,7 +285,7 @@ export async function joinBattle(campaign: Campaign, battle: ReadyBattle): Promi
     );
   }
   // The client enforces the limits itself, so they must be there before the player picks a kit on the deploy screen.
-  if (!limitsExpected(campaign.mods)) {
+  if (campaign.shopOff || !limitsExpected(campaign.mods)) {
     note("joiner is in the host's server; the shop is off for this campaign, so no limits are expected");
     return;
   }
@@ -374,6 +376,8 @@ export type CampaignOptions = {
   rigs?: { hostRig: BattleRig; joinerRig: BattleRig };
   /** How the joiner's map reaches the host: Direct (default) or Epic's relays with an `eos:` code (rigs need EOS slots). */
   network?: "direct" | "eos";
+  /** "coop" seats both PCs on the humans' side against gc-master's AI; default is a PvP campaign, one PC per side. */
+  play?: "coop" | "pvp";
 };
 
 /** The Clone Wars matchup: the Republic against the Separatists. */
@@ -408,8 +412,10 @@ export async function openCampaign(options: CampaignOptions, track: { rigs: Batt
   const work = mkdtempSync(join(tmpdir(), "gc-headless-battle-"));
   note(`work folder ${work}`);
   const eos = options.network === "eos";
+  const coop = options.play === "coop";
   // Both rigs are one EA account, which the plugin cannot seat by roster, so it splits them by join order instead.
-  const hostEnv = CLONE_WARS ? { ...options.hostEnv, GC_SPLIT_HUMANS: "1" } : options.hostEnv;
+  // Co-op puts both on one side, which the roster gives them as it is.
+  const hostEnv = CLONE_WARS && !coop ? { ...options.hostEnv, GC_SPLIT_HUMANS: "1" } : options.hostEnv;
   const { hostRig, joinerRig } = options.rigs ?? (await startRigs(work, hostEnv, options.joinerEnv, eos));
   for (const rig of [hostRig, joinerRig]) if (!track.rigs.includes(rig)) track.rigs.push(rig);
 
@@ -429,7 +435,7 @@ export async function openCampaign(options: CampaignOptions, track: { rigs: Batt
     ...(CLONE_WARS ? { factions: CLONE_WARS_FACTIONS } : {}),
   });
   const draft = { ...settings, network: eos ? { mode: "eos" as const } : { mode: "direct" as const, port } };
-  const config = HostLaunchConfigBuilder.instance.build({ draft, bootstrapToken: BOOTSTRAP, network: draft.network });
+  const config = HostLaunchConfigBuilder.instance.build({ draft, bootstrapToken: BOOTSTRAP, network: draft.network, play: options.play ?? "pvp" });
   const launch = { ...config, galaxies: { userDir: join(work, "galaxies") }, factions: { userDir: join(work, "factions") } };
   const master = await GcMaster.start(launch, {
     GC_SHELL_BATTLE_URL: shell.url,
@@ -466,8 +472,11 @@ export async function openCampaign(options: CampaignOptions, track: { rigs: Batt
   track.sessions.push(joiner);
   note(`joiner reached the campaign through ${resolved.value.origin}`);
 
-  await host.commands.switchSide("a");
-  await joiner.commands.switchSide("b");
+  // Co-op seats every join on the humans' side (A until the host moves it).
+  if (!coop) {
+    await host.commands.switchSide("a");
+    await joiner.commands.switchSide("b");
+  }
   await host.commands.start();
   await waitFor(() => host.getSnapshot().view?.phase === "planning", "planning", MINUTE);
   const mods = campaignMods(host.getSnapshot().view!);
@@ -485,7 +494,7 @@ export async function openCampaign(options: CampaignOptions, track: { rigs: Batt
   const hostGame = hostRig.liveGames()[0] ?? (await hostRig.park(hostMods));
   const joinerGame = options.joinerPark ? (joinerRig.liveGames()[0] ?? (await joinerRig.park(mods))) : (joinerRig.liveGames()[0] ?? "none (joins through kyber_cli)");
   note(`parked games: host pid ${hostGame}, joiner pid ${joinerGame}`);
-  const campaign = { hostRig, joinerRig, rigs: [hostRig, joinerRig], host, joiner, mods, pluginDir: shell.pluginDir };
+  const campaign = { hostRig, joinerRig, rigs: [hostRig, joinerRig], host, joiner, mods, pluginDir: shell.pluginDir, shopOff: settings.shopEnabled === false };
   checkGames(campaign.rigs);
   return campaign;
 }

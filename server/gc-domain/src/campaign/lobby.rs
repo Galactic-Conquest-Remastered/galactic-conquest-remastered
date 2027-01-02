@@ -8,6 +8,7 @@ use crate::event::Event;
 use crate::health::Health;
 use crate::ids::PlayerId;
 use crate::phase::Phase;
+use crate::play::Play;
 use crate::reject::Reject;
 use crate::roster::{
     KyberIdentity, MAX_KYBER_FIELD_LEN, ModSync, Player, Role, SyncStatus, clean_name,
@@ -16,8 +17,8 @@ use crate::roster::{
 use crate::settings::LateJoin;
 
 impl Campaign {
-    /// Takes a seat on the thinner side (ties go to `a`). After the start the `late_join` setting rules: auto
-    /// balance fixes that side, and player-chooses leaves the seat without a side until the player picks one.
+    /// Takes a seat: on the team's side in co-op, else on the thinner side (ties go to `a`). After a PvP start the
+    /// `late_join` setting rules: auto balance fixes that side, and player-chooses leaves the seat without one.
     pub(super) fn join(&mut self, player: PlayerId, raw_name: &str, now: crate::ids::Millis) -> Result<(), Reject> {
         let name = clean_name(raw_name).ok_or(Reject::BadName)?;
         if self.roster.contains(player) {
@@ -30,8 +31,9 @@ impl Campaign {
             return Err(Reject::Full);
         }
         let late = self.turn.phase != Phase::Lobby;
-        let side = (!late || self.meta.settings.late_join == LateJoin::AutoBalance)
-            .then(|| self.thinner_side());
+        let side = self
+            .coop_side()
+            .or_else(|| (!late || self.meta.settings.late_join == LateJoin::AutoBalance).then(|| self.thinner_side()));
         if side.is_some_and(|side| !self.has_room_on(side)) {
             return Err(Reject::Full);
         }
@@ -74,6 +76,7 @@ impl Campaign {
 
     /// Moves the caller to `side` in the lobby; after the start only a late joiner without a side may pick, once.
     pub(super) fn switch_side(&mut self, player: PlayerId, side: Side) -> Result<(), Reject> {
+        self.check_human_side(side)?;
         let late = self.turn.phase != Phase::Lobby;
         let room = self.has_room_on(side);
         let seat = self.roster.get_mut(player).ok_or(Reject::UnknownPlayer)?;
@@ -89,6 +92,29 @@ impl Campaign {
         seat.side = Some(side);
         if late {
             self.ensure_solo(side);
+        }
+        Ok(())
+    }
+
+    /// Refuses a seat on the side a co-op campaign gives the AI.
+    pub(super) fn check_human_side(&self, side: Side) -> Result<(), Reject> {
+        if self.coop_side().is_some_and(|team| team != side) {
+            return Err(Reject::AiSide);
+        }
+        Ok(())
+    }
+
+    /// Moves the whole co-op team, and the AI with it, to the other side of the matchup.
+    pub(super) fn set_coop_side(&mut self, side: Side, cx: &Cx<'_>) -> Result<(), Reject> {
+        if self.play() != Play::Coop {
+            return Err(Reject::NotAllowed);
+        }
+        self.meta.coop_side = side;
+        for (_, seat) in self.roster.iter_mut() {
+            seat.side = seat.side.map(|_| side);
+        }
+        for each in Side::BOTH {
+            self.vacate_absent_commander(each, cx.now);
         }
         Ok(())
     }

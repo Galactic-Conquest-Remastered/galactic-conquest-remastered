@@ -246,6 +246,37 @@ export const GalaxyMatchupOverrideSchema = z.object({
 
 export type GalaxyMatchupOverride = z.infer<typeof GalaxyMatchupOverrideSchema>;
 
+/** The eras that have their own worlds; a cross-era matchup has none. */
+export const EraSchema = z.enum(["ot", "prequel", "sequel"]);
+export type Era = z.infer<typeof EraSchema>;
+
+/** The match a planet plays in `era` instead of `match` when cross-era battles are off and `match` is not from that era. */
+export const EraFallbackSchema = z.object({
+  era: EraSchema,
+  match: FixedBattleInputSchema,
+  battle: FixedBattleInputSchema,
+});
+export type EraFallback = z.infer<typeof EraFallbackSchema>;
+
+/** Moves each battle option's `eraFallbacks` block onto the planet, as the server's parser does. */
+function liftEraFallbacks(input: unknown): unknown {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return input;
+  const row = input as Record<string, unknown>;
+  const battle = row.battle as Record<string, unknown> | undefined;
+  if (!battle || typeof battle !== "object") return input;
+  const lifted: unknown[] = [];
+  const strip = (option: unknown) => {
+    if (!option || typeof option !== "object" || !("eraFallbacks" in option)) return option;
+    const { eraFallbacks, ...rest } = option as Record<string, unknown>;
+    for (const [era, fallback] of Object.entries((eraFallbacks ?? {}) as Record<string, unknown>)) {
+      lifted.push({ era, match: { map: rest.map, gamemode: rest.gamemode }, battle: fallback });
+    }
+    return rest;
+  };
+  const stripped = Array.isArray(battle.options) ? { ...battle, options: battle.options.map(strip) } : strip(battle);
+  return lifted.length > 0 ? { ...row, battle: stripped, eraFallbacks: lifted } : input;
+}
+
 /** Shared planet fields. Battle is optional so waypoints can omit it. */
 function planetRowShape<T extends z.ZodType, F extends z.ZodType>(battle: T, fallback: F) {
   return {
@@ -261,12 +292,13 @@ function planetRowShape<T extends z.ZodType, F extends z.ZodType>(battle: T, fal
     layout: PlanetLayoutSchema,
     battle: battle.optional(),
     fallbackBattle: fallback.optional(),
+    eraFallbacks: z.array(EraFallbackSchema).optional(),
   };
 }
 
 /** Planet row with Zod plain-English map/mode resolution. */
 export const GalaxyPlanetStructuralSchema = z.preprocess(
-  defaultPlanetMultipliers,
+  (input) => liftEraFallbacks(defaultPlanetMultipliers(input)),
   z.object(planetRowShape(BattleLinkSchema, FixedBattleInputSchema)),
 );
 

@@ -1,4 +1,4 @@
-![Galactic Conquest Remastered](docs/images/logo.webp)
+[![Galactic Conquest Remastered trailer](https://img.youtube.com/vi/-ZZvyAto9n8/maxresdefault.jpg)](https://www.youtube.com/watch?v=-ZZvyAto9n8)
 
 # Battlefront II Galactic Conquest Remastered
 
@@ -16,7 +16,7 @@ This mod aims to give galactic conquest the more modern vibe of battlefront 2017
 - **Map editor** Make your own custom galactic maps and share them with others
 
 
-## Installation
+## Installation tutorial
 
 [![Install tutorial video](https://img.youtube.com/vi/PHpj4ezQvNI/maxresdefault.jpg)](https://www.youtube.com/watch?v=PHpj4ezQvNI)
 

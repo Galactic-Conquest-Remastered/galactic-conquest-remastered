@@ -1,0 +1,77 @@
+/* A save row: the campaign row's hairlines and amber selection, one size down. */
+.sv-row {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  flex: none;
+  height: 72px;
+  border-top: 1px solid #3a4448;
+}
+
+.sv-pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 24px;
+  border: 0;
+  background: transparent;
+  color: var(--title);
+  font-family: "Roboto Condensed", sans-serif;
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.sv-pick:focus-visible {
+  outline: none;
+}
+
+.sv-name {
+  overflow: hidden;
+  font-weight: 500;
+  font-size: 19px;
+  letter-spacing: 0.05em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sv-facts {
+  display: flex;
+  gap: 18px;
+  font-weight: 500;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sv-row:hover,
+.sv-row:focus-within,
+.sv-row.is-on {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+.sv-row:hover .sv-name,
+.sv-row:focus-within .sv-name,
+.sv-row.is-on .sv-name {
+  color: var(--amber);
+  filter: var(--amber-scan-filter);
+}
+
+.sv-row.is-on {
+  background: var(--amber-scan-row-fill), #0d0805;
+}
+
+.sv-acts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 16px;
+}

@@ -1,9 +1,9 @@
 // Plain data shapes for the galaxy HUD and 3D scene view models.
 import type { Look as PlanetLook } from "../../net/wire/galaxy.js";
 import type { PhaseName, Role as PlayerRole, Side } from "../../net/wire/primitives.js";
-import type { CallBlock as ElectionCallBlockReason } from "../../net/wire/reject.js";
+import type { CallBlock as ElectionCallBlockReason, HandOverBlock } from "../../net/wire/reject.js";
 import type { WinCondition } from "../../net/wire/settings.js";
-import type { HealthStatus as ConnectionHealthStatus } from "../../net/wire/view.js";
+import type { ElectionView, HealthStatus as ConnectionHealthStatus } from "../../net/wire/view.js";
 
 export type { ConnectionHealthStatus, PlanetLook, PlayerRole, Side };
 
@@ -133,12 +133,22 @@ export type HoldVotesView = {
   myVote: boolean;
 };
 
+/** A lost last ship waiting out its respawn turns: shown faded, and no part of the fleet's `ships`. */
+export type WaitingShipView = {
+  shipId: string;
+  /** Null when no world was free. */
+  planetId: string | null;
+  /** Turns until it is back. */
+  turns: number;
+};
+
 /** One side's ships, planning-done flag, and hold-vote tally. */
 export type GalaxyFleetView = {
   id: Side;
   side: Side;
   name: string;
   ships: FleetShipView[];
+  respawning: WaitingShipView | null;
   done: boolean;
   holdVotes: HoldVotesView;
   shipCost: number;
@@ -154,10 +164,10 @@ export type PlanetBonusView =
   | { type: "battle-income"; percent: number; credits: number; factions?: string[] }
   | { type: "shipyard"; percent: number; factions?: string[] }
   | { type: "trade-hub"; credits: number; factions?: string[] }
-  | { type: "recruitment-center"; itemId: string; itemName: string; amount: number; factions?: string[] }
+  | { type: "recruitment-center"; itemId: string; itemName: string; amount: number; inPercent: boolean; factions?: string[] }
   | { type: "shop-discount"; itemId: string; percent: number; itemName: string; factions?: string[] }
   | { type: "unlock"; itemId: string; itemName: string; free: boolean; factions?: string[] }
-  | { type: "grant"; itemId: string; itemName: string; qty: number; factions?: string[] };
+  | { type: "grant"; itemId: string; itemName: string; qty: number; inPacks: boolean; factions?: string[] };
 
 export type OwnershipCountsView = {
   a: number;
@@ -184,7 +194,7 @@ export type CommanderSuccessionView = {
   successorId: string;
   successorName: string;
   isLocalSuccessor: boolean;
-  reason: "disconnected" | "left";
+  reason: "disconnected" | "left" | "handover";
   turn: number;
 };
 
@@ -228,8 +238,8 @@ export type GalaxyViewState = {
   factions: Record<Side, { id: string; name: string; shipCost: number }>;
   destructions: ShipDestructionView[];
   captures: PlanetCaptureView[];
-  /** The viewer side's treasury income and spending, numbered by arrival. */
-  creditChanges: CreditChangeView[];
+  /** The viewer side's treasury income, spending, and battle losses, numbered by arrival. */
+  ledgerChanges: LedgerChangeView[];
   /** Server epoch ms when this turn's move/battle/destruction animations should be done; 0 = none pending. */
   motionUntil: number;
   battle: BattleStatusView;
@@ -303,15 +313,28 @@ export type ShopCategoryView = {
   label: string;
 };
 
-/** One treasury change: income from the turn (revealed after its animation) or a purchase (shown at once). */
-export type CreditChangeView = {
+/**
+ * One line under the credits widget: turn income or spawns lost in battle (both revealed once the map has played
+ * their move or battle), or a purchase (shown at once).
+ */
+export type LedgerChangeView = {
   seq: number;
-  kind: "income" | "spend";
-  /** Signed credits: positive income, negative spending. */
-  amount: number;
-  /** Plain-case line text, e.g. "Captured Kuat" or "Rocket Trooper ×4". */
+  /** Plain-case line text, e.g. "Captured Kuat", "Rocket Trooper ×4" or "Rocket Trooper (Bots)". */
   label: string;
-};
+  /** World whose move or battle gave the line; absent for purchases and trade. */
+  planetId?: string;
+} & (
+  | {
+      kind: "income" | "spend";
+      /** Signed credits: positive income, negative spending. */
+      amount: number;
+    }
+  | {
+      kind: "lost";
+      /** Spawns taken from the players' stock or the bot quota. */
+      count: number;
+    }
+);
 
 export type ShopBuyEventView = {
   seq: number;
@@ -429,6 +452,10 @@ export type ElectionViewState = {
     winnerPlayerId: string | null;
     quorumMet: boolean;
   } | null;
+  /** Why the commander cannot hand over now. */
+  handOverBlock: HandOverBlock | null;
+  /** Teammates the viewer may hand the office to; empty unless they command the side. */
+  successors: ElectionView["successors"];
 };
 
 export type CampaignStockRowView = {

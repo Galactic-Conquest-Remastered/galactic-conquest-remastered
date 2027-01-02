@@ -1,6 +1,6 @@
 //! Reward previews: bonus rows with credit amounts and attack payouts per planet.
 
-use gc_content::{Bonus, Payout, PayoutInput, Planet, Side, Slug, battle_income_percent};
+use gc_content::{Bonus, ItemCategory, Payout, PayoutInput, Planet, Side, Slug, battle_income_percent};
 use serde::Serialize;
 
 use crate::campaign::Campaign;
@@ -34,14 +34,16 @@ pub enum BonusView {
         /// Faction scope.
         factions: Option<Vec<Slug>>,
     },
-    /// Recruitment center: extra spawns in every pack of one unit.
+    /// Recruitment center: bigger packs of one unit.
     RecruitmentCenter {
         /// Unit id.
         item_id: Slug,
         /// Unit name.
         item_name: String,
-        /// Extra spawns per pack.
+        /// Percent added to the pack size, or with `in_percent` unset the flat extra spawns per pack.
         amount: u32,
+        /// True when `amount` is a percent.
+        in_percent: bool,
         /// Faction scope.
         factions: Option<Vec<Slug>>,
     },
@@ -67,14 +69,16 @@ pub enum BonusView {
         /// Faction scope.
         factions: Option<Vec<Slug>>,
     },
-    /// Free copies or rungs for the owner.
+    /// Free packs, copies or rungs for the owner.
     Grant {
         /// Item id.
         item_id: Slug,
         /// Item name.
         item_name: String,
-        /// Copies or rungs.
+        /// Packs when `in_packs`, else copies or rungs.
         qty: u32,
+        /// True for a unit sold in packs whose grant counts packs.
+        in_packs: bool,
         /// Faction scope.
         factions: Option<Vec<Slug>>,
     },
@@ -127,9 +131,13 @@ impl Campaign {
                     }
                     Bonus::Shipyard { percent, .. } => BonusView::Shipyard { percent: (*percent).min(100), factions },
                     Bonus::TradeHub { units, .. } => BonusView::TradeHub { credits: Credits::new(balance.credits(*units)), factions },
-                    Bonus::RecruitmentCenter { item, amount, .. } => {
-                        BonusView::RecruitmentCenter { item_id: item.clone(), item_name: self.item_name(item), amount: *amount, factions }
-                    }
+                    Bonus::RecruitmentCenter { item, percent, amount, .. } => BonusView::RecruitmentCenter {
+                        item_id: item.clone(),
+                        item_name: self.item_name(item),
+                        amount: percent.or(*amount).unwrap_or(0),
+                        in_percent: percent.is_some(),
+                        factions,
+                    },
                     Bonus::ShopDiscount { item, percent, .. } => {
                         BonusView::ShopDiscount { item_id: item.clone(), item_name: self.item_name(item), percent: (*percent).min(100), factions }
                     }
@@ -139,8 +147,15 @@ impl Campaign {
                         free: *free && self.unlock_mode_unit(item),
                         factions,
                     },
-                    Bonus::Grant { item, qty, .. } => {
-                        BonusView::Grant { item_id: item.clone(), item_name: self.item_name(item), qty: (*qty).max(1), factions }
+                    Bonus::Grant { item, packs, qty, .. } => {
+                        let in_packs = packs.is_some() && self.sold_in_packs(item);
+                        BonusView::Grant {
+                            item_id: item.clone(),
+                            item_name: self.item_name(item),
+                            qty: packs.or(*qty).unwrap_or(1),
+                            in_packs,
+                            factions,
+                        }
                     }
                 }
             })
@@ -173,6 +188,15 @@ impl Campaign {
         let balance = &self.meta().settings.gameplay;
         Side::BOTH.iter().any(|side| {
             matches!(self.snapshot().catalogs[*side].find(item.as_str()), Some(CatalogItem::Unit(unit)) if balance.is_unlock(unit.category.id()))
+        })
+    }
+
+    /// True when either side's catalog sells `item` in packs of more than one: a counted reinforcement or vehicle.
+    fn sold_in_packs(&self, item: &Slug) -> bool {
+        let balance = &self.meta().settings.gameplay;
+        Side::BOTH.iter().any(|side| {
+            matches!(self.snapshot().catalogs[*side].find(item.as_str()), Some(CatalogItem::Unit(unit))
+                if ItemCategory::has_bot_quota(unit.category.id()) && !balance.is_unlock(unit.category.id()))
         })
     }
 

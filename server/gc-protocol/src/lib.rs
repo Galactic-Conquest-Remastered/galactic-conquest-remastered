@@ -13,9 +13,9 @@ use serde::{Deserialize, Serialize};
 
 pub use chat::{ChatChannel, ChatLine, ChatRefusal, MAX_CHAT_CHARS};
 pub use http::{
-    BattleTicket, CampaignList, ClientVersion, ContentProblem, ErrorBody, ErrorDetail, FactionList, FactionSummary, GalaxyList, GalaxySummary, HostSession,
+    BattleTicket, ClientVersion, ContentProblem, ErrorBody, ErrorDetail, FactionList, FactionSummary, GalaxyList, GalaxySummary, HostSession,
     HostStatus, HostingMode, Info, InfoFaction, InfoGalaxy, JoinRequest, JoinResponse, LoginFinish, LoginFinished, LoginStart, LoginStarted, RegisterFinish,
-    RegisterStart, RegisterStarted, SeatProof,
+    RegisterStart, RegisterStarted, SaveAction, SaveList, SaveSummary, SavesRequest, SeatProof,
 };
 pub use playback::{
     MOTION_MS_ARRIVAL, MOTION_MS_PER_CAPTURE, MOTION_MS_PER_DESTROY, MOTION_MS_PER_MOVE, MOTION_MS_PER_PURCHASE, MOTION_MS_PER_REGEN,
@@ -27,7 +27,7 @@ pub const MAX_CLIENT_FRAME_BYTES: usize = 64 * 1024;
 
 /// The wire protocol version; a client that speaks another one is told to update instead of misreading frames.
 /// Raise it whenever a frame, view field, or enum value changes in a way an older client cannot read.
-pub const PROTOCOL_VERSION: u32 = 3;
+pub const PROTOCOL_VERSION: u32 = 6;
 
 /// What an app that reports no protocol speaks: the releases before the version check, v0.1.0 among them.
 pub const UNREPORTED_PROTOCOL_VERSION: u32 = 2;

@@ -1,5 +1,6 @@
 // Tauri entry: Kyber CLI check, match launch, and a background Battlefront session.
 mod app_log;
+mod campaign_saves;
 mod dev_paths;
 mod direct_reach;
 mod display;
@@ -517,6 +518,11 @@ pub fn run() {
             master_server_build_freshness,
             saves::local_save_folder,
             saves::local_saves_sweep,
+            campaign_saves::local_campaign_saves,
+            campaign_saves::local_save_rename,
+            campaign_saves::local_save_delete,
+            campaign_saves::local_campaign_rename,
+            campaign_saves::local_campaign_delete,
             host_auth::host_claim_local,
             host_auth::host_claim_remote,
             host_secrets::seat_credentials_store,

@@ -1,0 +1,13 @@
+{
+  "campaignId": "KG14AKdSv2rR4CDI",
+  "host": {
+    "credentials": "BHuCLEeNyACYogjfGCGS122AxiugbotGYhgb4QImJxQ",
+    "playerId": "0"
+  },
+  "joiner": {
+    "credentials": "el_PGuFOgJjG9Irf1W0mRjyDT-EFrp1KTTP6nLF_y84",
+    "playerId": "1"
+  },
+  "singleplayer": false,
+  "started": true
+}

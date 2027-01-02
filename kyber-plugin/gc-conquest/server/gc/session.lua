@@ -1,6 +1,7 @@
 -- Process-lifetime plugin state: the active match, config reloads, the chat link, and one handler per Kyber server event.
 
 local AiPolicy = require("gc/ai_policy")
+local BotAim = require("gc/bot_aim")
 local ChatRelay = require("gc/chat_relay")
 local Delivery = require("gc/delivery")
 local Http = require("common/http")
@@ -31,6 +32,7 @@ function Session.new()
         delivery = Delivery.new(),
         unlockMask = UnlockMask.new(),
         lobby = LobbyControl.new(),
+        botAim = BotAim.new(),
     }, Session)
     session.match = Match.new(MatchConfig.empty(), session.delivery, session.unlockMask, false)
     session.link = nil
@@ -248,6 +250,7 @@ function Session:onTick(dt)
     end
     local match = self.match
     match:advance(dt)
+    self.botAim:track(match.config)
     self:pumpLink(dt)
     if match.pendingInitialSync then
         match.pendingInitialSync = false

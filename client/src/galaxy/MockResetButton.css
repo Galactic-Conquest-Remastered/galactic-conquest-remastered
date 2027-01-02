@@ -1,0 +1,7 @@
+/* DEV-only move test Reset button, mirroring End turn's corner inset. */
+.mock-reset {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 50;
+}

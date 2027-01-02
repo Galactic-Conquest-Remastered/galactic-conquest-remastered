@@ -4,7 +4,7 @@ mod support;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use gc_content::{PerSide, PlanetId, Side};
+use gc_content::{Balance, PerSide, PlanetId, Side};
 use gc_domain::{
     Actor, Campaign, Command, Contest, HostStatus, Phase, PlayerId, PlayerStat, Report, Settings, Viewer,
 };
@@ -268,13 +268,19 @@ fn late_join_burst(rng: &mut ChaCha8Rng) -> Vec<(Actor, Command)> {
 
 /// A host settings patch: settings that stay editable after the start, and locked ones.
 fn random_patch(rng: &mut ChaCha8Rng) -> Map<String, Value> {
-    let value = match rng.random_range(0..7) {
+    let value = match rng.random_range(0..13) {
         0 => json!({ "maxPlayers": *pick(rng, &[2, 4, 6, 40]) }),
         1 => json!({ "lateJoin": *pick(rng, &["auto-balance", "player-chooses"]) }),
         2 => json!({ "battleSize": *pick(rng, &["vanilla", "custom"]) }),
         3 => json!({ "gameplay": { "turnSeconds": *pick(rng, &[0, 30, 600]) } }),
         4 => json!({ "shopEnabled": rng.random_bool(0.5) }),
         5 => json!({ "gameplay": { "priceMultiplier": *pick(rng, &[0.5, 1.0, 2.5]) } }),
+        6 => json!({ "botAim": *pick(rng, &[0, 3, 6]), "enemyBotAim": *pick(rng, &[0, 3, 6]) }),
+        7 => json!({ "aiIncomePercent": *pick(rng, &[100, 250, 500]) }),
+        8 => json!({ "botFillTeams": rng.random_bool(0.5), "botFillCapacity": rng.random_bool(0.5) }),
+        9 => json!({ "allowAiReinforcements": rng.random_bool(0.5), "comebackAfterLosses": *pick(rng, &[0, 1, 3]) }),
+        10 => json!({ "gameplay": { "respawnTurns": *pick(rng, &[0, 1, 3]), "lossReward": *pick(rng, &[0.0, 0.4, 1.0]) } }),
+        11 => json!({ "gameplay": { "elections": { "immunityTurns": *pick(rng, &[0, 2, 5]), "quorumPercent": *pick(rng, &[0, 50, 100]) } } }),
         _ => json!({ "expandedMaps": rng.random_bool(0.5) }),
     };
     value.as_object().cloned().unwrap_or_default()
@@ -316,15 +322,34 @@ fn locked_settings_issues(before: &Campaign, after: &Campaign, command: &Command
         return Vec::new();
     }
     let was = &before.meta().settings;
+    let locked_rules = |rules: &Balance| {
+        let free = Balance::default();
+        Balance {
+            loss_reward: free.loss_reward,
+            defend_reward: free.defend_reward,
+            conquer_percent: free.conquer_percent,
+            turn_seconds: free.turn_seconds,
+            respawn_turns: free.respawn_turns,
+            elections: free.elections,
+            ..rules.without_prices()
+        }
+    };
     let editable = Settings {
         name: was.name.clone(),
         max_players: was.max_players,
         battle_size: was.battle_size,
         late_join: was.late_join,
-        gameplay: after.meta().settings.gameplay.without_prices(),
+        bot_fill_teams: was.bot_fill_teams,
+        bot_fill_capacity: was.bot_fill_capacity,
+        allow_ai_reinforcements: was.allow_ai_reinforcements,
+        bot_aim: was.bot_aim,
+        enemy_bot_aim: was.enemy_bot_aim,
+        ai_income_percent: was.ai_income_percent,
+        comeback_after_losses: was.comeback_after_losses,
+        gameplay: locked_rules(&after.meta().settings.gameplay),
         ..after.meta().settings.clone()
     };
-    let locked = Settings { gameplay: was.gameplay.without_prices(), ..was.clone() };
+    let locked = Settings { gameplay: locked_rules(&was.gameplay), ..was.clone() };
     let mut out = Vec::new();
     if editable != locked {
         out.push(format!("{command:?} changed a locked setting after the start"));

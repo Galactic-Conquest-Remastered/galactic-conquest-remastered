@@ -1,5 +1,5 @@
 // Full-bleed 3D galaxy with the scaled HTML HUD on top.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Side } from "../net/wire/primitives.js";
 import { useIsSingleplayer } from "../app/AppSession.js";
 import { ConquestProvider } from "../net/hooks/ConquestProvider.js";
@@ -15,6 +15,8 @@ import type { LaneMark } from "./Lanes";
 import { CommandErrorText } from "../net/CommandErrorText.js";
 import { useCommands } from "../net/hooks/useCommands.js";
 import { createDevMockSessionIfRequested } from "./model/devMock.js";
+import { MockConquestSession } from "./model/MockConquestSession.js";
+import { MockResetButton } from "./MockResetButton.js";
 import { useGalaxyView } from "./model/useGalaxyView.js";
 import { serverHolding, usePresentedGalaxy } from "./scene/usePresentedGalaxy.js";
 import { MotionGate } from "./scene/MotionGate.js";
@@ -61,6 +63,8 @@ export function GalaxyOverlayApp({ onReady }: GalaxyOverlayAppProps = {}) {
     null,
   );
   const [mockReady, setMockReady] = useState(false);
+  // A loaded save rewinds the campaign: the map starts over, so nothing animates from the game that was left.
+  const appSession = useConquestSession();
 
   useEffect(() => {
     let active = true;
@@ -79,14 +83,38 @@ export function GalaxyOverlayApp({ onReady }: GalaxyOverlayAppProps = {}) {
   }
 
   if (mockSession) {
+    const reset = mockSession instanceof MockConquestSession ? mockSession.resetMoveTest : null;
     return (
       <ConquestProvider session={mockSession}>
-        <GalaxyOverlayBody onReady={onReady} />
+        <LoadedGalaxy session={mockSession} onReady={onReady} />
+        {reset ? <MockResetButton onReset={reset} /> : null}
       </ConquestProvider>
     );
   }
 
-  return <GalaxyOverlayBody onReady={onReady} />;
+  return <LoadedGalaxy session={appSession} onReady={onReady} />;
+}
+
+// The galaxy stage, started over for each save loaded in this session.
+function LoadedGalaxy({ session, onReady }: GalaxyOverlayAppProps & { session: ConquestSessionPort | null }) {
+  const loads = useSyncExternalStore(
+    useCallback((listener: () => void) => session?.subscribe(listener) ?? (() => {}), [session]),
+    () => session?.getSnapshot().events.loads ?? 0,
+  );
+  // A black cover over the start-over, lifted when the new scene has painted. The first mount has none: the match
+  // entry fade covers that one.
+  const [firstLoads] = useState(loads);
+  const [painted, setPainted] = useState(firstLoads);
+  const ready = useCallback(() => {
+    setPainted(loads);
+    onReady?.();
+  }, [loads, onReady]);
+  return (
+    <>
+      <GalaxyOverlayBody key={loads} onReady={ready} />
+      {loads !== firstLoads ? <div className={`gx-load-cover${painted === loads ? " is-done" : ""}`} aria-hidden="true" /> : null}
+    </>
+  );
 }
 
 /** True when DEV mock query is present but the fixture is not ready yet. */
@@ -110,20 +138,21 @@ function GalaxyOverlayBody({ onReady }: GalaxyOverlayAppProps) {
   const [destinationId, setDestinationId] = useState<string | null>(null);
   const [tab, setTab] = useState<HudTab>("fleet");
   const [toast, setToast] = useState<string | null>(null);
-  // Shop/Elections/Campaign close while ships move, explode, or regenerate so the camera shots are seen.
+  // Shop/Command/Campaign close while ships move, explode, or regenerate so the camera shots are seen.
   // The server's own motionUntil floor (serverHolding) backstops MotionGate.busy in case a snapshot
   // update was ever missed, so the tab still snaps back even when no local animation got queued.
   // A finished campaign never locks the HUD: its end banner plays over a free map and top buttons.
   const motionBusy = galaxy?.winner == null && (MotionGate.instance.busy || serverHolding(galaxy));
-  // A battle that is starting, live, or failed to launch also keeps the player on the map: no Shop, Elections or Campaign.
+  // A battle that is starting, live, or failed to launch also closes Shop and Campaign. Command stays for the hand-over.
   const battleKind = galaxy?.battle.kind;
   const battleLive = galaxy?.winner == null && (battleKind === "starting" || battleKind === "ready" || battleKind === "failed");
   const hudLocked = motionBusy || battleLive;
   // The host turning the shop off while it is open also sends the player back to the map.
   const shopGone = tab === "shop" && view?.shopEnabled === false;
   useEffect(() => {
-    if ((hudLocked || shopGone) && tab !== "fleet") setTab("fleet");
-  }, [hudLocked, shopGone, tab]);
+    const closed = tab === "command" ? motionBusy : hudLocked || shopGone;
+    if (closed && tab !== "fleet") setTab("fleet");
+  }, [hudLocked, motionBusy, shopGone, tab]);
   // Destination just ordered; drives the confirm burst in the scene.
   const [pickFlash, setPickFlash] = useState<{ planetId: string; seq: number } | null>(null);
   const [moveBlock, setMoveBlock] = useState<string | null>(null);
@@ -301,43 +330,6 @@ function GalaxyOverlayBody({ onReady }: GalaxyOverlayAppProps) {
     setSelectedId(null);
   }, []);
 
-  // Selects our hull, or the planet under an enemy hull.
-  const handleSelectFleet = useCallback(
-    (side: Side, fleetId: string) => {
-      if (!galaxy) return;
-      const ship = FleetInteraction.instance.ship(galaxy, side, fleetId);
-      if (ship.isNothing || !ship.value.planetId || ship.value.destroyed) return;
-      const planetId = ship.value.planetId;
-      setMoveMode(false);
-      setDestinationId(null);
-      setSelectedId(planetId);
-      if (!viewerSide || side !== viewerSide) {
-        shipOrderStore.select(null);
-        setFleetFrom(null);
-        return;
-      }
-      shipOrderStore.select(fleetId);
-      setFleetFrom(planetId);
-    },
-    [galaxy, viewerSide],
-  );
-
-  // One-off camera shot from a notice's Go to; a fresh key re-runs it on the same ship.
-  const [goToShot, setGoToShot] = useState<(CameraShot & { key: string }) | null>(null);
-
-  // Go to: selects our ship, back on the map tab, and pans and zooms the camera onto its hull.
-  const goToShip = useCallback(
-    (fleetId: string) => {
-      if (!galaxy || !viewerSide) return;
-      const anchor = ShipLayout.instance.anchor(galaxy, viewerSide, fleetId);
-      if (!anchor) return;
-      setTab("fleet");
-      handleSelectFleet(viewerSide, fleetId);
-      setGoToShot({ ...startShot(anchor), key: `${fleetId}:${Date.now()}` });
-    },
-    [galaxy, handleSelectFleet, viewerSide],
-  );
-
   // Routes a planet click through the pure pick rules.
   const handleSelect = useCallback(
     (id: string | null) => {
@@ -379,6 +371,47 @@ function GalaxyOverlayBody({ onReady }: GalaxyOverlayAppProps) {
       }
     },
     [cancelMove, dispatchFleetTarget, fleetFrom, galaxy, moveMode, selectedFleetId, selectedId, viewerSide],
+  );
+
+  // Selects our hull, or the planet under an enemy hull; while moving, an enemy hull is a destination.
+  const handleSelectFleet = useCallback(
+    (side: Side, fleetId: string) => {
+      if (!galaxy) return;
+      const ship = FleetInteraction.instance.ship(galaxy, side, fleetId);
+      if (ship.isNothing || !ship.value.planetId || ship.value.destroyed) return;
+      const planetId = ship.value.planetId;
+      if (FleetInteraction.instance.hullPicksDestination(viewerSide, { moveMode, fleetFrom }, side)) {
+        handleSelect(planetId);
+        return;
+      }
+      setMoveMode(false);
+      setDestinationId(null);
+      setSelectedId(planetId);
+      if (!viewerSide || side !== viewerSide) {
+        shipOrderStore.select(null);
+        setFleetFrom(null);
+        return;
+      }
+      shipOrderStore.select(fleetId);
+      setFleetFrom(planetId);
+    },
+    [fleetFrom, galaxy, handleSelect, moveMode, viewerSide],
+  );
+
+  // One-off camera shot from a notice's Go to; a fresh key re-runs it on the same ship.
+  const [goToShot, setGoToShot] = useState<(CameraShot & { key: string }) | null>(null);
+
+  // Go to: selects our ship, back on the map tab, and pans and zooms the camera onto its hull.
+  const goToShip = useCallback(
+    (fleetId: string) => {
+      if (!galaxy || !viewerSide) return;
+      const anchor = ShipLayout.instance.anchor(galaxy, viewerSide, fleetId);
+      if (!anchor) return;
+      setTab("fleet");
+      handleSelectFleet(viewerSide, fleetId);
+      setGoToShot({ ...startShot(anchor), key: `${fleetId}:${Date.now()}` });
+    },
+    [galaxy, handleSelectFleet, viewerSide],
   );
 
   // Escape cancels move mode / fleet selection.
@@ -575,6 +608,8 @@ function GalaxyOverlayBody({ onReady }: GalaxyOverlayAppProps) {
             tab={tab}
             onTab={setTab}
             locked={hudLocked}
+            commandLocked={motionBusy}
+            battleLive={battleLive}
             onGoToShip={goToShip}
           />
           {moveBlock && tab === "fleet" ? (

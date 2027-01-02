@@ -137,10 +137,30 @@ function shipHexStyle(hex: string | undefined): CSSProperties {
   return hex ? ({ visibility: "hidden", "--ship-hex": hex } as CSSProperties) : { visibility: "hidden" };
 }
 
-/** Bare faction-colored diamond over a hull that has no plan tag. */
-export function ShipDiamondView({ elRef, hex }: { elRef: RefObject<HTMLDivElement | null>; hex: string }) {
+/** The tag row that stays on a ship for as long as its side holds the comeback bonus. */
+function ComebackRow() {
+  return (
+    <div className="gx-plan gx-plan--comeback">
+      <i className="gx-plan-ico" aria-hidden="true">
+        <StarIcon size={14} />
+      </i>
+      <span>Comeback bonus</span>
+    </div>
+  );
+}
+
+/** Faction-colored diamond over a hull that has no plan tag, with the comeback tag while its side holds the bonus. */
+export function ShipDiamondView({ elRef, hex, comeback = false }: { elRef: RefObject<HTMLDivElement | null>; hex: string; comeback?: boolean }) {
   return (
     <div ref={elRef} className="gx-fleet-badge gx-fleet-badge--bare" style={shipHexStyle(hex)}>
+      {comeback ? (
+        <div className="gx-fleet-badge-full">
+          <div className="gx-tag">
+            <ComebackRow />
+          </div>
+          <i className="gx-fleet-badge-tip" aria-hidden="true" />
+        </div>
+      ) : null}
       <i className="gx-fleet-badge-far" aria-hidden="true" />
     </div>
   );
@@ -152,12 +172,18 @@ type PurchaseFleetBadgeViewProps = {
   respawned?: boolean;
   /** The beat announces the side's new comeback bonus. */
   comeback?: boolean;
+  /** Turns left, for a ship still waiting to respawn; 0 when no world is free. */
+  waiting?: number;
 };
 
-// Floating tag shown over a newly bought or respawned fleet, or a ship announcing a comeback bonus, during turn
+// Floating tag shown over a newly bought, respawned or still-waiting fleet, or a ship announcing a comeback bonus, during turn
 // resolution (matches the mover tag style); a comeback on a respawn adds a pipe-divided "+ Comeback bonus" cell.
-export function PurchaseFleetBadgeView({ elRef, respawned = false, comeback = false }: PurchaseFleetBadgeViewProps) {
+export function PurchaseFleetBadgeView({ elRef, respawned = false, comeback = false, waiting }: PurchaseFleetBadgeViewProps) {
   const alone = comeback && !respawned;
+  const label =
+    waiting != null
+      ? waiting === 0 ? "Waiting for a free world" : `${waiting} ${waiting === 1 ? "turn" : "turns"} until respawn`
+      : alone ? "Comeback bonus" : respawned ? "Ship respawned" : "Purchased new fleet";
   return (
     <div ref={elRef} className="gx-fleet-badge gx-fleet-badge--mover" style={{ visibility: "hidden" }}>
       <div className="gx-fleet-badge-full">
@@ -166,7 +192,7 @@ export function PurchaseFleetBadgeView({ elRef, respawned = false, comeback = fa
             <i className="gx-plan-ico" aria-hidden="true">
               {alone ? <StarIcon size={14} /> : <RouteIcon size={14} />}
             </i>
-            <span>{alone ? "Comeback bonus" : respawned ? "Ship respawned" : "Purchased new fleet"}</span>
+            <span>{label}</span>
             {comeback && respawned ? <em className="gx-fleet-badge-count gx-comeback-cell">+ Comeback bonus</em> : null}
           </div>
         </div>
@@ -189,6 +215,8 @@ type FleetBadgeViewProps = {
   holdsMove?: boolean;
   /** Vote target to mark on the focused ship's rows. */
   yourTarget?: string | null;
+  /** The ship's side holds the comeback bonus. */
+  comeback?: boolean;
   /** Faction color of the diamond when this is not the target ship. */
   hex?: string;
 };
@@ -207,6 +235,7 @@ export function FleetBadgeView({
   yours = false,
   holdsMove = false,
   yourTarget = null,
+  comeback = false,
   hex,
 }: FleetBadgeViewProps) {
   const ordered = [...rows].sort((a, b) => Number(a.lead) - Number(b.lead));
@@ -223,6 +252,7 @@ export function FleetBadgeView({
     <div ref={elRef} className={classes} style={shipHexStyle(hex)}>
       <div className="gx-fleet-badge-full">
         <div className="gx-tag">
+          {comeback ? <ComebackRow /> : null}
           {rows.length === 0 ? (
             <div className="gx-plan gx-plan--needs">
               <span>Needs orders</span>

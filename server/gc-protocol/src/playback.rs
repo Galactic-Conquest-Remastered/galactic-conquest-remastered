@@ -16,6 +16,8 @@ pub const MOTION_MS_PER_PURCHASE: u64 = 1650;
 pub const MOTION_MS_PER_DESTROY: u64 = 1400;
 /// A respawned ship's focus and fade-in.
 pub const MOTION_MS_PER_REGEN: u64 = 1550;
+/// A focus on a ship still waiting to respawn.
+pub const MOTION_MS_PER_WAITING: u64 = 1650;
 /// A comeback bonus's focus on the loser's ship; one shown on a respawn plays inside that respawn's beat.
 pub const MOTION_MS_PER_COMEBACK: u64 = 1650;
 /// One planet's color transition.
@@ -34,6 +36,7 @@ pub fn playback_ms(events: &[Event], revealed_purchases: u64) -> u64 {
             Event::ShipDestroyed { .. } => MOTION_MS_PER_DESTROY,
             Event::PlanetCaptured { .. } => MOTION_MS_PER_CAPTURE,
             Event::ShipRespawned { .. } => MOTION_MS_PER_REGEN,
+            Event::ShipRespawning { planet: Some(_), .. } => MOTION_MS_PER_WAITING,
             Event::ComebackGained { ship: Some(_), .. } => MOTION_MS_PER_COMEBACK,
             _ => 0,
         })

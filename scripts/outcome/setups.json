@@ -3,7 +3,7 @@
   "map": "Levels/MP/DeathStar02_01/DeathStar02_01",
   "mode": "Blast",
   "killTarget": 100,
-  "botCapsComment": "Bot reinforcements alive at once (per kit, per team): what GC gives a singleplayer Knight battle of 20 or more per side, such as Supremacy (gc-domain bot_reinforcement_caps). Without it the plugin falls back to IOI Blast's own player limit, 3 per kit.",
+  "botCapsComment": "Bot reinforcements alive at once (per kit, per team): these runs were set to the caps the Knight difficulty of 0.1.1 gave a battle of 20 or more per side, such as Supremacy (GC now gives 5 and 9, gc-domain `BotCaps::singleplayer`). Without it the plugin falls back to IOI Blast's own player limit, 3 per kit.",
   "botCaps": [
     5,
     7

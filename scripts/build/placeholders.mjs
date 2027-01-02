@@ -14,8 +14,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..", "..");
 export const CREATE_COMMAND = "npm run assets:placeholders";
 
-// Where the per-user installer puts the app.
-const DEFAULT_INSTALL_DIR = join(process.env.LOCALAPPDATA ?? "", "Galactic Conquest Remastered");
+// Where the installer puts the app.
+const DEFAULT_INSTALL_DIR = join(process.env.ProgramFiles ?? "", "Galactic Conquest Remastered");
 
 // Every optional asset, grouped as in assets.json.
 function groups() {
@@ -151,7 +151,7 @@ function docs() {
     "npm run assets:import",
     "```",
     "",
-    "Copies the art, sound and music from an installed Galactic Conquest (`%LOCALAPPDATA%\\Galactic Conquest Remastered\\game-assets`) into `client/game-assets`. It fills gaps and replaces placeholders but never your own files. Pass another install folder after `--`. Installers built before 2026-12-03 keep the art inside `client.exe`, so this needs a newer one.",
+    "Copies the art, sound and music from an installed Galactic Conquest (`%ProgramFiles%\\Galactic Conquest Remastered\\game-assets`) into `client/game-assets`. It fills gaps and replaces placeholders but never your own files. Pass another install folder after `--`. Installers built before 2026-12-03 keep the art inside `client.exe`, so this needs a newer one.",
     "",
     "## Your own files",
     "",
